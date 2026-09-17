@@ -1,0 +1,16 @@
+{
+  "name": "pams-fitness-and-sports",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "client": "npm run dev --prefix client",
+    "server": "npm run dev --prefix backend",
+    "start": "npm run start --prefix backend",
+    "build:client": "npm run build --prefix client",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}

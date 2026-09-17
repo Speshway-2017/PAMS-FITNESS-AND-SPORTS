@@ -1,0 +1,41 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const connectDB = require('./src/config/db');
+const { notFound, errorHandler } = require('./src/middlewares/errorHandler');
+const apiRoutes = require('./src/routes');
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Connect to Database
+if (process.env.MONGO_URI) {
+  connectDB();
+}
+
+// Middleware
+app.use(cors({
+  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  credentials: true,
+}));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// API Routes
+app.use('/api', apiRoutes);
+
+// Root Endpoint
+app.get('/', (req, res) => {
+  res.send('PAMS Fitness & Sports API Server is running');
+});
+
+// Error Handling Middlewares
+app.use(notFound);
+app.use(errorHandler);
+
+// Start Server
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});
+
+module.exports = app;
