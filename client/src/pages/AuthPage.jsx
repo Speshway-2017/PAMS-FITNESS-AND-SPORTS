@@ -1,0 +1,423 @@
+import React, { useState, useEffect } from 'react';
+import heroAthleteImg from '../assets/hero_athlete.jpg';
+import badmintonSmashImg from '../assets/badminton_smash_exact.jpg';
+import footballImg from '../assets/football_slide_exact.jpg';
+import gymPushupsImg from '../assets/gym_pushups.jpg';
+
+const motivationSlides = [
+  {
+    id: 'fitness',
+    image: heroAthleteImg,
+    title: 'Better Fitness.\nBigger Dreams.',
+    subtitle: 'Join PAMS and take the first step towards a healthier, stronger you.',
+    tag: '⚡ LIMITLESS POTENTIAL',
+  },
+  {
+    id: 'badminton',
+    image: badmintonSmashImg,
+    title: 'Unleash Your\nInner Champion.',
+    subtitle: 'Smash your goals on BWF standard professional synthetic arena courts.',
+    tag: '🏸 PLAY WITH PASSION',
+  },
+  {
+    id: 'football',
+    image: footballImg,
+    title: 'Elevate Your Game\nEvery Single Day.',
+    subtitle: 'Experience competitive play on FIFA-grade all-weather floodlit turf.',
+    tag: '⚽ RELENTLESS DRIVE',
+  },
+  {
+    id: 'strength',
+    image: gymPushupsImg,
+    title: 'Turn Effort Into\nExcellence.',
+    subtitle: 'Transform your body with elite conditioning and certified coaches.',
+    tag: '💪 DISCIPLINE & POWER',
+  },
+];
+
+const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess }) => {
+  const [authMode, setAuthMode] = useState(initialMode); // 'login' | 'signup'
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Carousel State for 4 rotating motivational images (changes automatically)
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % motivationSlides.length);
+    }, 4500);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Form State
+  const [emailOrPhone, setEmailOrPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  // Status message
+  const [statusMessage, setStatusMessage] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setStatusMessage(null);
+
+    // Validate signup password matching
+    if (authMode === 'signup' && password !== confirmPassword) {
+      setIsLoading(false);
+      setStatusMessage({ type: 'error', text: 'Passwords do not match. Please re-enter.' });
+      return;
+    }
+
+    setTimeout(() => {
+      setIsLoading(false);
+      setStatusMessage({
+        type: 'success',
+        text: authMode === 'login' ? 'Welcome back! Login successful.' : 'Account created successfully!',
+      });
+
+      setTimeout(() => {
+        if (onAuthSuccess) {
+          onAuthSuccess({
+            name: fullName || emailOrPhone.split('@')[0] || 'Member',
+            emailOrPhone,
+            authMode,
+            pendingBooking,
+          });
+        }
+      }, 900);
+    }, 1000);
+  };
+
+  const handleSocialAuth = (provider) => {
+    setIsLoading(true);
+    setStatusMessage(null);
+    setTimeout(() => {
+      setIsLoading(false);
+      setStatusMessage({
+        type: 'success',
+        text: `Successfully authenticated with ${provider}!`,
+      });
+      setTimeout(() => {
+        if (onAuthSuccess) {
+          onAuthSuccess({
+            name: `${provider} User`,
+            emailOrPhone: `user@${provider.toLowerCase()}.com`,
+            authMode,
+            pendingBooking,
+          });
+        }
+      }, 900);
+    }, 800);
+  };
+
+  const currentMotivation = motivationSlides[activeSlide];
+
+  return (
+    <div className="auth-page-root">
+      {/* Top Back Navigation Bar */}
+      <div className="auth-top-bar">
+        <button type="button" className="btn-auth-back" onClick={onBack}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Back to {pendingBooking ? 'Booking' : 'Home'}
+        </button>
+
+        {pendingBooking && (
+          <div className="auth-pending-badge">
+            ⚡ Complete your <strong>{pendingBooking.activity}</strong> Day Pass (₹{pendingBooking.amount})
+          </div>
+        )}
+      </div>
+
+      {/* Main Split Screen Container */}
+      <div className="auth-split-container">
+        {/* LEFT COLUMN: Motivational Multi-Image Hero Banner Carousel */}
+        <div className="auth-hero-banner">
+          {/* Layered Cross-Fading Background Images */}
+          {motivationSlides.map((slide, idx) => (
+            <img
+              key={slide.id}
+              src={slide.image}
+              alt="PAMS Motivation"
+              className={`auth-hero-bg-img ${activeSlide === idx ? 'active-slide-img' : 'hidden-slide-img'}`}
+            />
+          ))}
+
+          <div className="auth-hero-overlay" />
+
+          {/* Top Brand Logo */}
+          <div className="auth-brand-header">
+            <div className="auth-brand-logo-wrap">
+              <svg width="34" height="34" viewBox="0 0 40 40" fill="none" className="auth-brand-logo-icon">
+                <path d="M8 32L18 8L28 8L34 20L26 20L22 12L14 32H8Z" fill="#FF2430" />
+                <path d="M18 32L24 20L30 32H18Z" fill="#FFFFFF" />
+              </svg>
+              <div className="auth-brand-name-group">
+                <span className="auth-brand-pams">PAMS</span>
+                <span className="auth-brand-sub">FITNESS & SPORTS</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Dynamic Hero Motivational Typography */}
+          <div className="auth-hero-text-content" key={activeSlide}>
+            <span className="auth-hero-pill-tag">{currentMotivation.tag}</span>
+            <h1 className="auth-hero-main-title">
+              {currentMotivation.title.split('\n').map((line, i) => (
+                <React.Fragment key={i}>
+                  {line}
+                  {i === 0 && <br />}
+                </React.Fragment>
+              ))}
+            </h1>
+            <p className="auth-hero-sub-text">{currentMotivation.subtitle}</p>
+
+            {/* Indicator Dots */}
+            <div className="auth-carousel-dots-row">
+              {motivationSlides.map((_, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  className={`auth-carousel-dot ${activeSlide === i ? 'active' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveSlide(i);
+                  }}
+                  aria-label={`Go to slide ${i + 1}`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Auth Card (Login / Signup) */}
+        <div className="auth-form-card-wrapper">
+          <div className="auth-form-card">
+            {/* Top Login vs Signup Switcher Pills */}
+            <div className="auth-tab-switcher">
+              <button
+                type="button"
+                className={`auth-tab-pill ${authMode === 'login' ? 'active' : ''}`}
+                onClick={() => {
+                  setAuthMode('login');
+                  setStatusMessage(null);
+                }}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                className={`auth-tab-pill ${authMode === 'signup' ? 'active' : ''}`}
+                onClick={() => {
+                  setAuthMode('signup');
+                  setStatusMessage(null);
+                }}
+              >
+                Signup
+              </button>
+            </div>
+
+            {/* Status notification toast */}
+            {statusMessage && (
+              <div className={`auth-status-toast ${statusMessage.type}`}>
+                {statusMessage.type === 'success' ? '✓ ' : '⚠️ '}
+                {statusMessage.text}
+              </div>
+            )}
+
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="auth-main-form">
+              {authMode === 'signup' && (
+                <div className="auth-input-group">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Full Name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="auth-input-field"
+                  />
+                </div>
+              )}
+
+              <div className="auth-input-group">
+                <input
+                  type="text"
+                  required
+                  placeholder="Email or Phone"
+                  value={emailOrPhone}
+                  onChange={(e) => setEmailOrPhone(e.target.value)}
+                  className="auth-input-field"
+                />
+              </div>
+
+              <div className="auth-input-group auth-password-group">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  placeholder="Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="auth-input-field"
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle-btn"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                      <line x1="1" y1="1" x2="23" y2="23"></line>
+                    </svg>
+                  )}
+                </button>
+              </div>
+
+              {authMode === 'signup' && (
+                <div className="auth-input-group auth-password-group">
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Confirm Password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="auth-input-field"
+                  />
+                  <button
+                    type="button"
+                    className="auth-password-toggle-btn"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label="Toggle confirm password"
+                  >
+                    {showConfirmPassword ? (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                    ) : (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              {/* Primary Action Button */}
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="btn-auth-primary-submit"
+              >
+                {isLoading ? (
+                  <span className="auth-loading-spinner" />
+                ) : authMode === 'login' ? (
+                  'Login'
+                ) : (
+                  'Sign Up'
+                )}
+              </button>
+
+              {/* Forgot Password Link (Only on login) */}
+              {authMode === 'login' && (
+                <div className="auth-forgot-password-row">
+                  <button
+                    type="button"
+                    className="auth-forgot-password-link"
+                    onClick={() => alert('Password reset link sent to your email/phone.')}
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+              )}
+
+              {/* Or Divider */}
+              <div className="auth-or-divider">
+                <span className="auth-or-line"></span>
+                <span className="auth-or-text">or</span>
+                <span className="auth-or-line"></span>
+              </div>
+
+              {/* Social Login Buttons */}
+              <div className="auth-social-buttons-stack">
+                <button
+                  type="button"
+                  className="auth-social-btn btn-google"
+                  onClick={() => handleSocialAuth('Google')}
+                >
+                  <svg className="social-icon" width="20" height="20" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.25 21.36 7.34 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.26C.46 8.16 0 9.94 0 12s.46 3.84 1.26 5.42l4.02-3.15z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.25 2.64 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                  </svg>
+                  <span>Continue with Google</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-social-btn btn-apple"
+                  onClick={() => handleSocialAuth('Apple')}
+                >
+                  <svg className="social-icon" width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF">
+                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.87c.65-.79 1.1-1.9 1-3.01-.95.04-2.09.64-2.77 1.43-.6.69-1.12 1.82-.98 2.91 1.06.08 2.12-.54 2.75-1.33z"/>
+                  </svg>
+                  <span>Continue with Apple</span>
+                </button>
+              </div>
+
+              {/* Bottom Switcher Link */}
+              <div className="auth-bottom-switch-row">
+                {authMode === 'login' ? (
+                  <p className="auth-bottom-text">
+                    Don't have an account?{' '}
+                    <button
+                      type="button"
+                      className="auth-switch-link"
+                      onClick={() => {
+                        setAuthMode('signup');
+                        setStatusMessage(null);
+                      }}
+                    >
+                      Sign Up
+                    </button>
+                  </p>
+                ) : (
+                  <p className="auth-bottom-text">
+                    Already have an account?{' '}
+                    <button
+                      type="button"
+                      className="auth-switch-link"
+                      onClick={() => {
+                        setAuthMode('login');
+                        setStatusMessage(null);
+                      }}
+                    >
+                      Login
+                    </button>
+                  </p>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AuthPage;

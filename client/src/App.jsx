@@ -1,122 +1,307 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import React, { useState, useEffect } from 'react';
+import Navbar from './components/Navbar';
+import Hero from './components/Hero';
+import SportsSection from './components/SportsSection';
+import SportsStrip from './components/SportsStrip';
+import GymFitnessSection from './components/GymFitnessSection';
+import TrainersSection, { trainersData } from './components/TrainersSection';
+import MembershipSection from './components/MembershipSection';
+import TrainerProfilePage from './pages/TrainerProfilePage';
+import BookingPage from './pages/BookingPage';
+import AuthPage from './pages/AuthPage';
+import Footer from './components/Footer';
+import BookingModal from './components/BookingModal';
+import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [currentView, setCurrentView] = useState('home'); // 'home' | 'trainer-profile' | 'booking-page' | 'auth-page'
+  const [activeTab, setActiveTab] = useState('home');
+  const [selectedSport, setSelectedSport] = useState('gym');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalProgramData, setModalProgramData] = useState(null);
+  const [selectedTrainer, setSelectedTrainer] = useState(null);
+  const [selectedBookingService, setSelectedBookingService] = useState(null);
+
+  // Auth & Booking Flow State
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authInitialMode, setAuthInitialMode] = useState('signup'); // 'login' | 'signup'
+  const [pendingBooking, setPendingBooking] = useState(null);
+  const [isBookingPreConfirmed, setIsBookingPreConfirmed] = useState(false);
+
+  // Active section tracking on scroll (only on home view)
+  useEffect(() => {
+    if (currentView !== 'home') return;
+
+    const handleScroll = () => {
+      const scrollPosition = window.scrollY + 140;
+      const sportsEl = document.getElementById('sports');
+      const gymsEl = document.getElementById('gyms');
+      const trainersEl = document.getElementById('trainers');
+      const membershipEl = document.getElementById('membership');
+      const aboutEl = document.getElementById('about');
+
+      if (aboutEl && scrollPosition >= aboutEl.offsetTop) {
+        setActiveTab('about');
+      } else if (membershipEl && scrollPosition >= membershipEl.offsetTop) {
+        setActiveTab('membership');
+      } else if (trainersEl && scrollPosition >= trainersEl.offsetTop) {
+        setActiveTab('trainers');
+      } else if (gymsEl && scrollPosition >= gymsEl.offsetTop) {
+        setActiveTab('gyms');
+      } else if (sportsEl && scrollPosition >= sportsEl.offsetTop) {
+        setActiveTab('sports');
+      } else {
+        setActiveTab('home');
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [currentView]);
+
+  // Join Now on landing page -> Go to Login / Signup Auth page
+  const handleOpenJoin = () => {
+    setAuthInitialMode('signup');
+    setPendingBooking(null);
+    setCurrentView('auth-page');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBookItem = (item) => {
+    setSelectedBookingService(item);
+    setIsBookingPreConfirmed(false);
+    setCurrentView('booking-page');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Called from BookingPage when user books a slot for one day (or membership)
+  const handleProceedToAuth = (bookingDetails) => {
+    setPendingBooking(bookingDetails);
+    setAuthInitialMode('login');
+    setCurrentView('auth-page');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Called when user successfully logs in or signs up
+  const handleAuthSuccess = (userData) => {
+    setCurrentUser(userData);
+
+    if (userData.pendingBooking) {
+      // Return to Booking page with confirmation state
+      setSelectedBookingService({
+        ...userData.pendingBooking,
+        title: userData.pendingBooking.activity,
+      });
+      setIsBookingPreConfirmed(true);
+      setCurrentView('booking-page');
+    } else {
+      // Return to home page
+      setCurrentView('home');
+      setActiveTab('home');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setPendingBooking(null);
+    setIsBookingPreConfirmed(false);
+  };
+
+  const handleTrainerProfile = (trainer) => {
+    setSelectedTrainer(trainer);
+    setCurrentView('trainer-profile');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBackToTrainers = () => {
+    setCurrentView('home');
+    setActiveTab('trainers');
+    setTimeout(() => {
+      const trainersSection = document.getElementById('trainers');
+      if (trainersSection) {
+        trainersSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 100);
+  };
+
+  const handleBackToHome = () => {
+    setCurrentView('home');
+    setActiveTab('home');
+    setPendingBooking(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavClick = (tabId) => {
+    setActiveTab(tabId);
+
+    if (currentView !== 'home') {
+      setCurrentView('home');
+      setTimeout(() => {
+        performScroll(tabId);
+      }, 100);
+    } else {
+      performScroll(tabId);
+    }
+  };
+
+  const performScroll = (tabId) => {
+    if (tabId === 'home') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (tabId === 'gyms') {
+      const gymSection = document.getElementById('gyms');
+      if (gymSection) {
+        gymSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } else if (tabId === 'sports') {
+      const sportsSection = document.getElementById('sports');
+      if (sportsSection) {
+        sportsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } else if (tabId === 'trainers') {
+      const trainersSection = document.getElementById('trainers');
+      if (trainersSection) {
+        trainersSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } else if (tabId === 'membership') {
+      const membershipSection = document.getElementById('membership');
+      if (membershipSection) {
+        membershipSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } else if (tabId === 'about') {
+      const aboutSection = document.getElementById('about');
+      if (aboutSection) {
+        aboutSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
+
+  const handleSelectSport = (sportId) => {
+    setSelectedSport(sportId);
+    if (sportId === 'gym') {
+      const gymSection = document.getElementById('gyms');
+      if (gymSection) {
+        gymSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    const sportsSection = document.getElementById('sports');
+    if (sportsSection) {
+      sportsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleExploreSports = () => {
+    const sportsSection = document.getElementById('sports');
+    if (sportsSection) {
+      sportsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app-root">
+      {/* Top Header Navigation (Hidden on Login/Signup Page) */}
+      {currentView !== 'auth-page' && (
+        <Navbar
+          activeTab={activeTab}
+          setActiveTab={handleNavClick}
+          onOpenJoin={handleOpenJoin}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+        />
+      )}
 
-      <div className="ticks"></div>
+      {/* Main Page Content Router */}
+      {currentView === 'auth-page' ? (
+        <main>
+          <AuthPage
+            initialMode={authInitialMode}
+            pendingBooking={pendingBooking}
+            onBack={() => {
+              if (pendingBooking) {
+                setCurrentView('booking-page');
+              } else {
+                handleBackToHome();
+              }
+            }}
+            onAuthSuccess={handleAuthSuccess}
+          />
+        </main>
+      ) : currentView === 'booking-page' ? (
+        <main>
+          <BookingPage
+            initialService={selectedBookingService}
+            onBackToHome={handleBackToHome}
+            onProceedToAuth={handleProceedToAuth}
+            authenticatedUser={currentUser}
+            isPreConfirmed={isBookingPreConfirmed}
+          />
+        </main>
+      ) : currentView === 'trainer-profile' ? (
+        <main>
+          <TrainerProfilePage
+            trainer={selectedTrainer}
+            allTrainers={trainersData}
+            onBackToTrainers={handleBackToTrainers}
+            onSelectOtherTrainer={(trainer) => {
+              setSelectedTrainer(trainer);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        </main>
+      ) : (
+        <main>
+          {/* Hero Section with 3-Slide Dynamic Carousel */}
+          <div id="home">
+            <Hero
+              onOpenJoin={handleOpenJoin}
+              onExploreSports={handleExploreSports}
+            />
+          </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          {/* Quick Category Sports Selector Strip */}
+          <SportsStrip
+            selectedSport={selectedSport}
+            onSelectSport={handleSelectSport}
+          />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          {/* Dedicated Sports Showcase Section */}
+          <SportsSection
+            onBookSport={handleBookItem}
+          />
+
+          {/* GYM & FITNESS Section */}
+          <GymFitnessSection
+            onBookClass={handleBookItem}
+          />
+
+          {/* MEET OUR TRAINERS Section (After Gym Section) */}
+          <TrainersSection
+            onSelectTrainer={handleTrainerProfile}
+          />
+
+          {/* CHOOSE YOUR PLAN / PRICING MEMBERSHIP Section */}
+          <MembershipSection
+            onSelectPlan={handleBookItem}
+          />
+        </main>
+      )}
+
+      {/* Footer Section with About Anchor (Hidden on Login/Signup Page) */}
+      {currentView !== 'auth-page' && (
+        <div id="about">
+          <Footer />
+        </div>
+      )}
+
+      {/* Interactive Reservation / Join Modal */}
+      <BookingModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        initialData={modalProgramData}
+      />
+    </div>
+  );
 }
 
-export default App
+export default App;

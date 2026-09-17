@@ -2,16 +2,18 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./src/config/db');
+const { connectCloudinary } = require('./src/config/cloudinary');
 const { notFound, errorHandler } = require('./src/middlewares/errorHandler');
 const apiRoutes = require('./src/routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Connect to Database
+// Connect to Database & Services
 if (process.env.MONGO_URI) {
   connectDB();
 }
+connectCloudinary();
 
 // Middleware
 app.use(cors({
