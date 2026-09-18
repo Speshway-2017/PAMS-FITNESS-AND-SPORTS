@@ -1,6 +1,10 @@
 import React from 'react';
+import { useLandingContent } from '../utils/landingContent';
 
 const Footer = () => {
+  const landingContent = useLandingContent();
+  const contact = landingContent?.contact || {};
+
   return (
     <footer className="footer-section">
       <div className="footer-container">
@@ -60,16 +64,17 @@ const Footer = () => {
             <div className="footer-col">
               <h4>Contact</h4>
               <ul>
-                <li><span className="footer-meta">📍 Prime Hub, Sports Avenue</span></li>
-                <li><span className="footer-meta">📞 +1 (800) 555-PAMS</span></li>
-                <li><span className="footer-meta">✉️ support@pamsfitness.com</span></li>
+                <li><span className="footer-meta">📍 {contact.address || 'Plot 42, Sports Arena, Hitech City, Hyderabad'}</span></li>
+                <li><span className="footer-meta">📞 {contact.phone || '+91 98765 43210'}</span></li>
+                <li><span className="footer-meta">✉️ {contact.supportEmail || contact.email || 'support@pamsfitness.com'}</span></li>
+                <li><span className="footer-meta">⏰ {contact.workingHours || 'Mon-Sun: 5:00 AM – 11:00 PM'}</span></li>
               </ul>
             </div>
           </div>
         </div>
 
         <div className="footer-bottom">
-          <p>&copy; {new Date().getFullYear()} PAMS Fitness & Sports. All rights reserved.</p>
+          <p>{contact.copyrightText || `© ${new Date().getFullYear()} PAMS Fitness & Sports Arena. All rights reserved.`}</p>
           <div className="footer-bottom-links">
             <a href="#privacy">Privacy Policy</a>
             <span>•</span>

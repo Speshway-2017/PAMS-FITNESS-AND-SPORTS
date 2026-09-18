@@ -6,55 +6,39 @@ import cricketActionImg from '../assets/cricket_action.jpg';
 import basketballActionImg from '../assets/basketball_action.jpg';
 import swimmingActionImg from '../assets/swimming_action.jpg';
 import pickleballActionImg from '../assets/pickleball_action.jpg';
+import { useLandingContent } from '../utils/landingContent';
 
-const sportsGridData = [
-  {
-    id: 'football',
-    name: 'Football',
-    type: 'Outdoor',
-    image: footballSlideImg,
-  },
-  {
-    id: 'badminton',
-    name: 'Badminton',
-    type: 'Indoor',
-    image: badmintonSmashImg,
-  },
-  {
-    id: 'cricket',
-    name: 'Cricket',
-    type: 'Outdoor',
-    image: cricketActionImg,
-  },
-  {
-    id: 'basketball',
-    name: 'Basketball',
-    type: 'Indoor',
-    image: basketballActionImg,
-  },
-  {
-    id: 'swimming',
-    name: 'Swimming',
-    type: 'Indoor',
-    image: swimmingActionImg,
-  },
-  {
-    id: 'pickleball',
-    name: 'Pickleball',
-    type: 'Indoor',
-    image: pickleballActionImg,
-  },
+const imageMap = {
+  football: footballSlideImg,
+  badminton: badmintonSmashImg,
+  cricket: cricketActionImg,
+  basketball: basketballActionImg,
+  swimming: swimmingActionImg,
+  pickleball: pickleballActionImg,
+};
+
+const defaultSportImages = [
+  footballSlideImg,
+  badmintonSmashImg,
+  cricketActionImg,
+  basketballActionImg,
+  swimmingActionImg,
+  pickleballActionImg,
 ];
 
 const SportsSection = ({ onBookSport }) => {
+  const landingContent = useLandingContent();
+  const sportsData = landingContent?.sports || {};
+  const sportsItems = sportsData.items || [];
+
   return (
     <section className="sports-showcase-section" id="sports">
       <div className="sports-showcase-container">
         {/* Top Sports Feature Header Banner */}
         <div className="sports-banner-card">
           <div className="sports-banner-left">
-            <h2 className="sports-banner-title">SPORTS</h2>
-            <p className="sports-banner-subtitle">Play. Compete. Grow.</p>
+            <h2 className="sports-banner-title">{sportsData.sectionTitle || 'SPORTS'}</h2>
+            <p className="sports-banner-subtitle">{sportsData.sectionSubtitle || 'Play. Compete. Grow.'}</p>
           </div>
 
           {/* Dynamic Red Speed Streak Lines */}
@@ -75,35 +59,44 @@ const SportsSection = ({ onBookSport }) => {
           </div>
         </div>
 
-        {/* 6 Sports Cards Grid (3x2 layout) */}
+        {/* Sports Cards Grid */}
         <div className="sports-showcase-grid">
-          {sportsGridData.map((sport) => (
-            <div key={sport.id} className="sport-showcase-card">
-              {/* Background Action Photography */}
-              <img
-                src={sport.image}
-                alt={sport.name}
-                className="sport-card-bg-img"
-                loading="lazy"
-              />
-              <div className="sport-card-dark-scrim" />
+          {sportsItems.map((sport, idx) => {
+            const bgImage = imageMap[sport.id] || defaultSportImages[idx % defaultSportImages.length];
+            return (
+              <div key={sport.id || idx} className="sport-showcase-card">
+                {/* Background Action Photography */}
+                <img
+                  src={bgImage}
+                  alt={sport.name}
+                  className="sport-card-bg-img"
+                  loading="lazy"
+                />
+                <div className="sport-card-dark-scrim" />
 
-              {/* Card Foreground Content */}
-              <div className="sport-card-content">
-                <div className="sport-card-header">
-                  <h3 className="sport-card-name">{sport.name}</h3>
-                  <span className="sport-card-type">{sport.type}</span>
+                {/* Card Foreground Content */}
+                <div className="sport-card-content">
+                  <div className="sport-card-header">
+                    <h3 className="sport-card-name">{sport.name}</h3>
+                    <span className="sport-card-type">{sport.type}</span>
+                  </div>
+
+                  {sport.pricePerHour && (
+                    <div style={{ fontSize: '0.78rem', color: '#CBD5E1', marginBottom: '8px' }}>
+                      From <strong style={{ color: '#fff' }}>₹{sport.pricePerHour}</strong> / hr
+                    </div>
+                  )}
+
+                  <button
+                    className="btn-sport-book-now"
+                    onClick={() => onBookSport(sport)}
+                  >
+                    Book Now
+                  </button>
                 </div>
-
-                <button
-                  className="btn-sport-book-now"
-                  onClick={() => onBookSport(sport)}
-                >
-                  Book Now
-                </button>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

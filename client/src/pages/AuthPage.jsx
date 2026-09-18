@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { loginUser, signupUser } from '../services/api';
 import heroAthleteImg from '../assets/hero_athlete.jpg';
 import badmintonSmashImg from '../assets/badminton_smash_exact.jpg';
 import footballImg from '../assets/football_slide_exact.jpg';
@@ -60,7 +61,7 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
   const [statusMessage, setStatusMessage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setStatusMessage(null);
@@ -72,25 +73,56 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
       return;
     }
 
-    setTimeout(() => {
+    try {
+      let res;
+      if (authMode === 'login') {
+        res = await loginUser({ emailOrPhone, password });
+      } else {
+        res = await signupUser({ name: fullName, email: emailOrPhone, password });
+      }
+
+      if (res.token) {
+        localStorage.setItem('pams_auth_token', res.token);
+      }
+      if (res.user) {
+        localStorage.setItem('pams_current_user', JSON.stringify(res.user));
+      }
+
+      const userData = res.user || {
+        name: fullName || emailOrPhone.split('@')[0] || 'Member',
+        emailOrPhone,
+        role: emailOrPhone.toLowerCase() === 'abhigangamolla@gmail.com' ? 'superadmin' : 'member',
+      };
+
       setIsLoading(false);
       setStatusMessage({
         type: 'success',
-        text: authMode === 'login' ? 'Welcome back! Login successful.' : 'Account created successfully!',
+        text:
+          userData.role === 'superadmin'
+            ? '⚡ Super Admin Verified! Opening Dashboard...'
+            : authMode === 'login'
+            ? 'Welcome back! Login successful.'
+            : 'Account created successfully!',
       });
 
       setTimeout(() => {
         if (onAuthSuccess) {
           onAuthSuccess({
-            name: fullName || emailOrPhone.split('@')[0] || 'Member',
-            emailOrPhone,
+            ...userData,
             authMode,
             pendingBooking,
           });
         }
-      }, 900);
-    }, 1000);
+      }, 700);
+    } catch (error) {
+      setIsLoading(false);
+      setStatusMessage({
+        type: 'error',
+        text: error.message || 'Authentication failed. Please check your credentials.',
+      });
+    }
   };
+
 
   const handleSocialAuth = (provider) => {
     setIsLoading(true);
@@ -230,6 +262,8 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
                 {statusMessage.text}
               </div>
             )}
+
+
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="auth-main-form">

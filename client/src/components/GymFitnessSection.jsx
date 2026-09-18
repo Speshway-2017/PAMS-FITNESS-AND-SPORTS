@@ -9,6 +9,7 @@ import swimmingImg from '../assets/swimming_action.jpg';
 import basketballImg from '../assets/basketball_action.jpg';
 import footballSlideImg from '../assets/football_slide_exact.jpg';
 import pickleballImg from '../assets/pickleball_action.jpg';
+import { useLandingContent } from '../utils/landingContent';
 
 const categories = [
   {
@@ -479,6 +480,8 @@ const classesCatalog = {
 };
 
 const GymFitnessSection = ({ onBookClass }) => {
+  const landingContent = useLandingContent();
+  const gymData = landingContent?.gym || {};
   const [activeCategory, setActiveCategory] = useState('all');
 
   const handleCategoryClick = (catId) => {
@@ -494,13 +497,13 @@ const GymFitnessSection = ({ onBookClass }) => {
         {/* Section Header */}
         <div className="gym-fitness-header">
           <div className="gym-title-row">
-            <h2 className="gym-fitness-title">GYM & FITNESS</h2>
+            <h2 className="gym-fitness-title">{gymData.sectionTitle || 'GYM & FITNESS'}</h2>
             <span className="gym-active-category-pill">
               {currentCategoryObj.name}
             </span>
           </div>
           <p className="gym-fitness-subtitle">
-            Modern equipment. Expert trainers. Real results.
+            {gymData.sectionSubtitle || 'Modern equipment. Expert trainers. Real results.'}
           </p>
         </div>
 

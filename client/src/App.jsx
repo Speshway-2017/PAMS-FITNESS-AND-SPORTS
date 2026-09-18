@@ -9,12 +9,13 @@ import MembershipSection from './components/MembershipSection';
 import TrainerProfilePage from './pages/TrainerProfilePage';
 import BookingPage from './pages/BookingPage';
 import AuthPage from './pages/AuthPage';
+import SuperAdminDashboard from './pages/SuperAdminDashboard';
 import Footer from './components/Footer';
 import BookingModal from './components/BookingModal';
 import './App.css';
 
 function App() {
-  const [currentView, setCurrentView] = useState('home'); // 'home' | 'trainer-profile' | 'booking-page' | 'auth-page'
+  const [currentView, setCurrentView] = useState('home'); // 'home' | 'trainer-profile' | 'booking-page' | 'auth-page' | 'superadmin-dashboard'
   const [activeTab, setActiveTab] = useState('home');
   const [selectedSport, setSelectedSport] = useState('gym');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -23,7 +24,14 @@ function App() {
   const [selectedBookingService, setSelectedBookingService] = useState(null);
 
   // Auth & Booking Flow State
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_current_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
   const [authInitialMode, setAuthInitialMode] = useState('signup'); // 'login' | 'signup'
   const [pendingBooking, setPendingBooking] = useState(null);
   const [isBookingPreConfirmed, setIsBookingPreConfirmed] = useState(false);
@@ -67,6 +75,11 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenSuperAdmin = () => {
+    setCurrentView('superadmin-dashboard');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleBookItem = (item) => {
     setSelectedBookingService(item);
     setIsBookingPreConfirmed(false);
@@ -86,7 +99,9 @@ function App() {
   const handleAuthSuccess = (userData) => {
     setCurrentUser(userData);
 
-    if (userData.pendingBooking) {
+    if (userData.role === 'superadmin') {
+      setCurrentView('superadmin-dashboard');
+    } else if (userData.pendingBooking) {
       // Return to Booking page with confirmation state
       setSelectedBookingService({
         ...userData.pendingBooking,
@@ -106,7 +121,12 @@ function App() {
     setCurrentUser(null);
     setPendingBooking(null);
     setIsBookingPreConfirmed(false);
+    localStorage.removeItem('pams_auth_token');
+    localStorage.removeItem('pams_current_user');
+    setCurrentView('home');
+    setActiveTab('home');
   };
+
 
   const handleTrainerProfile = (trainer) => {
     setSelectedTrainer(trainer);
@@ -200,19 +220,28 @@ function App() {
 
   return (
     <div className="app-root">
-      {/* Top Header Navigation (Hidden on Login/Signup Page) */}
-      {currentView !== 'auth-page' && (
+      {/* Top Header Navigation (Hidden on Login/Signup Page & Super Admin Dashboard) */}
+      {currentView !== 'auth-page' && currentView !== 'superadmin-dashboard' && (
         <Navbar
           activeTab={activeTab}
           setActiveTab={handleNavClick}
           onOpenJoin={handleOpenJoin}
+          onOpenSuperAdmin={handleOpenSuperAdmin}
           currentUser={currentUser}
           onLogout={handleLogout}
         />
       )}
 
       {/* Main Page Content Router */}
-      {currentView === 'auth-page' ? (
+      {currentView === 'superadmin-dashboard' ? (
+        <main>
+          <SuperAdminDashboard
+            currentUser={currentUser}
+            onBackToHome={handleBackToHome}
+            onLogout={handleLogout}
+          />
+        </main>
+      ) : currentView === 'auth-page' ? (
         <main>
           <AuthPage
             initialMode={authInitialMode}
@@ -287,12 +316,13 @@ function App() {
         </main>
       )}
 
-      {/* Footer Section with About Anchor (Hidden on Login/Signup Page) */}
-      {currentView !== 'auth-page' && (
+      {/* Footer Section with About Anchor (Hidden on Login/Signup Page & Admin Dashboard) */}
+      {currentView !== 'auth-page' && currentView !== 'superadmin-dashboard' && (
         <div id="about">
           <Footer />
         </div>
       )}
+
 
       {/* Interactive Reservation / Join Modal */}
       <BookingModal

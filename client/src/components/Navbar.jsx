@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
+import { useLandingContent } from '../utils/landingContent';
 
-const Navbar = ({ onOpenJoin, activeTab, setActiveTab, currentUser, onLogout }) => {
+const Navbar = ({ onOpenJoin, onOpenSuperAdmin, activeTab, setActiveTab, currentUser, onLogout }) => {
+  const landingContent = useLandingContent();
+  const announcement = landingContent?.announcement || {};
+
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+
+  const isSuperAdmin = currentUser?.role === 'superadmin' || currentUser?.role === 'admin';
 
   const navLinks = [
     { id: 'home', label: 'Home' },
@@ -16,7 +22,39 @@ const Navbar = ({ onOpenJoin, activeTab, setActiveTab, currentUser, onLogout }) 
   ];
 
   return (
-    <header className="navbar-header">
+    <>
+      {announcement.enabled && (
+        <div style={{
+          background: 'linear-gradient(90deg, #D90429, #FF202B, #9B0014)',
+          color: '#fff',
+          padding: '7px 16px',
+          fontSize: '0.78rem',
+          fontWeight: 700,
+          textAlign: 'center',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '10px',
+          zIndex: 1000,
+          position: 'relative',
+          letterSpacing: '0.2px',
+        }}>
+          {announcement.badge && (
+            <span style={{
+              background: 'rgba(0, 0, 0, 0.3)',
+              padding: '2px 8px',
+              borderRadius: '999px',
+              fontSize: '0.7rem',
+              textTransform: 'uppercase',
+              letterSpacing: '0.6px',
+            }}>
+              {announcement.badge}
+            </span>
+          )}
+          <span>{announcement.text}</span>
+        </div>
+      )}
+      <header className="navbar-header">
       <div className="navbar-container">
         {/* Brand Logo */}
         <div className="brand-logo" onClick={() => setActiveTab('home')}>
@@ -59,6 +97,40 @@ const Navbar = ({ onOpenJoin, activeTab, setActiveTab, currentUser, onLogout }) 
 
         {/* Right Actions */}
         <div className="navbar-actions">
+          {/* Quick Super Admin Hub Button for authenticated admins */}
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={onOpenSuperAdmin}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                background: 'linear-gradient(135deg, rgba(255, 32, 43, 0.2), rgba(255, 32, 43, 0.08))',
+                border: '1px solid rgba(255, 32, 43, 0.6)',
+                borderRadius: 999,
+                padding: '6px 14px',
+                color: '#FF4D58',
+                fontSize: '0.8rem',
+                fontWeight: 800,
+                letterSpacing: '0.5px',
+                cursor: 'pointer',
+                boxShadow: '0 0 16px rgba(255, 32, 43, 0.3)',
+                transition: 'all 0.2s',
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.transform = 'scale(1.05)';
+                e.currentTarget.style.boxShadow = '0 0 24px rgba(255, 32, 43, 0.6)';
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.transform = 'scale(1)';
+                e.currentTarget.style.boxShadow = '0 0 16px rgba(255, 32, 43, 0.3)';
+              }}
+            >
+              ⚡ SUPER ADMIN HUB
+            </button>
+          )}
+
           {/* Search Toggle */}
           <div className="search-wrapper">
             {isSearchOpen && (
@@ -92,7 +164,7 @@ const Navbar = ({ onOpenJoin, activeTab, setActiveTab, currentUser, onLogout }) 
                 className="btn-nav-user-profile"
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
               >
-                <span className="user-avatar-circle">
+                <span className="user-avatar-circle" style={{ background: isSuperAdmin ? '#FF202B' : undefined }}>
                   {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
                 </span>
                 <span className="user-name-label">{currentUser.name}</span>
@@ -102,9 +174,27 @@ const Navbar = ({ onOpenJoin, activeTab, setActiveTab, currentUser, onLogout }) 
                 <div className="nav-user-dropdown-menu">
                   <div className="dropdown-user-header">
                     <strong>{currentUser.name}</strong>
-                    <small>{currentUser.emailOrPhone}</small>
+                    <small>{currentUser.emailOrPhone || currentUser.email}</small>
+                    {isSuperAdmin && (
+                      <span style={{ fontSize: '0.68rem', color: '#FF202B', fontWeight: 800, marginTop: 4, display: 'block' }}>
+                        ⚡ SUPER ADMIN
+                      </span>
+                    )}
                   </div>
                   <div className="dropdown-divider" />
+                  {isSuperAdmin && (
+                    <button
+                      type="button"
+                      className="dropdown-item-btn"
+                      style={{ color: '#FF4D58', fontWeight: 700 }}
+                      onClick={() => {
+                        setUserDropdownOpen(false);
+                        if (onOpenSuperAdmin) onOpenSuperAdmin();
+                      }}
+                    >
+                      ⚡ Open Admin Dashboard
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="dropdown-item-btn"
@@ -190,6 +280,7 @@ const Navbar = ({ onOpenJoin, activeTab, setActiveTab, currentUser, onLogout }) 
         </div>
       )}
     </header>
+    </>
   );
 };
 

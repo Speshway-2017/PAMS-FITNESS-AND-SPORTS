@@ -6,14 +6,21 @@ const { connectCloudinary } = require('./src/config/cloudinary');
 const { notFound, errorHandler } = require('./src/middlewares/errorHandler');
 const apiRoutes = require('./src/routes');
 
+const seedSuperAdmin = require('./src/utils/seedSuperAdmin');
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Connect to Database & Services
 if (process.env.MONGO_URI) {
-  connectDB();
+  connectDB().then(() => {
+    seedSuperAdmin();
+  }).catch((err) => {
+    console.error('DB connect seed error:', err.message);
+  });
 }
 connectCloudinary();
+
 
 // Middleware
 app.use(cors({
