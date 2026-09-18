@@ -1,48 +1,21 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import heroAthleteImg from '../assets/hero_athlete.jpg';
 import cricketHeroImg from '../assets/cricket_action.jpg';
 import basketballHeroImg from '../assets/basketball_action.jpg';
+import { useLandingContent } from '../utils/landingContent';
 
-const heroSlides = [
-  {
-    id: 0,
-    categoryTracker: ['FITNESS', 'SPORTS', 'WELLNESS'],
-    headlineTop: 'TRAIN HARD.',
-    headlineHighlight: 'PLAY HARDER.',
-    subtext: 'Get access to world-class gyms, expert trainers, and multiple sports — all in one place.',
-    image: heroAthleteImg,
-    altText: 'Elite Gym Training at PAMS Fitness',
-    badge: 'Strength & Performance',
-  },
-  {
-    id: 1,
-    categoryTracker: ['CRICKET', 'BASKETBALL', 'ARENA'],
-    headlineTop: 'UNLEASH POWER.',
-    headlineHighlight: 'OWN THE GAME.',
-    subtext: 'Floodlit cricket stadiums, championship basketball courts, and professional sports coaching.',
-    image: cricketHeroImg,
-    altText: 'Cricket Championship Turf at PAMS',
-    badge: 'Pro Sports Arena',
-  },
-  {
-    id: 2,
-    categoryTracker: ['SWIMMING', 'BADMINTON', 'YOGA'],
-    headlineTop: 'CHAMPIONS RISE.',
-    headlineHighlight: 'REACH NEW PEAKS.',
-    subtext: 'Olympic temperature-controlled pools, precision badminton courts, and holistic wellness studios.',
-    image: basketballHeroImg,
-    altText: 'Championship Court at PAMS Sports',
-    badge: 'Agility & Recovery',
-  },
-];
+const defaultHeroImages = [heroAthleteImg, cricketHeroImg, basketballHeroImg];
 
 const Hero = ({ onOpenJoin, onExploreSports }) => {
+  const landingContent = useLandingContent();
+  const cmsSlides = landingContent?.hero?.slides || [];
+
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const slideCount = heroSlides.length;
+  const slideCount = cmsSlides.length || 3;
 
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || slideCount <= 1) return;
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % slideCount);
     }, 5000);
@@ -57,7 +30,19 @@ const Hero = ({ onOpenJoin, onExploreSports }) => {
     setCurrentSlide((prev) => (prev + 1) % slideCount);
   };
 
-  const activeSlideData = heroSlides[currentSlide];
+  const activeSlideData = cmsSlides[currentSlide] || {
+    categoryTracker: 'FITNESS / SPORTS / WELLNESS',
+    headlineTop: 'TRAIN HARD.',
+    headlineHighlight: 'PLAY HARDER.',
+    subtext: 'Get access to world-class gyms, expert trainers, and multiple sports — all in one place.',
+    ctaPrimary: 'Join Now',
+    ctaSecondary: 'Explore Sports',
+    badge: 'Strength & Performance',
+  };
+
+  const categoryArray = typeof activeSlideData.categoryTracker === 'string'
+    ? activeSlideData.categoryTracker.split('/').map((s) => s.trim()).filter(Boolean)
+    : ['FITNESS', 'SPORTS', 'WELLNESS'];
 
   return (
     <section
@@ -71,10 +56,10 @@ const Hero = ({ onOpenJoin, onExploreSports }) => {
         {/* Left Content Column with Dynamic Slide Animation */}
         <div className="hero-content" key={`content-${currentSlide}`}>
           <div className="hero-category-tracker">
-            {activeSlideData.categoryTracker.map((cat, i) => (
+            {categoryArray.map((cat, i) => (
               <React.Fragment key={cat}>
                 <span>{cat}</span>
-                {i < activeSlideData.categoryTracker.length - 1 && (
+                {i < categoryArray.length - 1 && (
                   <span className="divider">/</span>
                 )}
               </React.Fragment>
@@ -82,7 +67,7 @@ const Hero = ({ onOpenJoin, onExploreSports }) => {
           </div>
 
           <h1 className="hero-headline">
-            {activeSlideData.headlineTop}
+            {activeSlideData.headlineTop}{' '}
             <span className="hero-headline-highlight">
               {activeSlideData.headlineHighlight}
             </span>
@@ -92,10 +77,10 @@ const Hero = ({ onOpenJoin, onExploreSports }) => {
 
           <div className="hero-cta-group">
             <button className="btn-hero-primary" onClick={onOpenJoin}>
-              Join Now <span className="arrow-icon">→</span>
+              {activeSlideData.ctaPrimary || 'Join Now'} <span className="arrow-icon">→</span>
             </button>
             <button className="btn-hero-secondary" onClick={onExploreSports}>
-              Explore Sports
+              {activeSlideData.ctaSecondary || 'Explore Sports'}
             </button>
           </div>
         </div>
@@ -103,17 +88,17 @@ const Hero = ({ onOpenJoin, onExploreSports }) => {
         {/* Right Athlete Visual Column Carousel */}
         <div className="hero-visual-wrapper">
           <div className="hero-image-frame">
-            {heroSlides.map((slide, index) => (
+            {cmsSlides.map((slide, index) => (
               <div
-                key={slide.id}
+                key={slide.id || index}
                 className={`hero-slide-item ${index === currentSlide ? 'active' : ''}`}
               >
                 <img
-                  src={slide.image}
-                  alt={slide.altText}
+                  src={defaultHeroImages[index % defaultHeroImages.length]}
+                  alt={slide.badge || 'PAMS Fitness and Sports'}
                   className="hero-athlete-img"
                 />
-                <div className="hero-slide-tag">{slide.badge}</div>
+                <div className="hero-slide-tag">{slide.badge || 'PAMS Arena'}</div>
               </div>
             ))}
 
@@ -146,9 +131,9 @@ const Hero = ({ onOpenJoin, onExploreSports }) => {
 
           {/* Slider Pagination Dots (3 Dots/Pills) */}
           <div className="hero-slider-pagination">
-            {heroSlides.map((slide, index) => (
+            {cmsSlides.map((slide, index) => (
               <button
-                key={slide.id}
+                key={slide.id || index}
                 className={`pagination-dot ${currentSlide === index ? 'active' : ''}`}
                 onClick={() => setCurrentSlide(index)}
                 aria-label={`Go to slide ${index + 1}`}

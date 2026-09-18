@@ -1,129 +1,16 @@
 import React, { useState } from 'react';
-
-const pricingPlansData = {
-  gym: {
-    title: 'Gym & Fitness',
-    plans: [
-      {
-        id: 'gym-basic',
-        name: 'Basic',
-        subtitle: 'For beginners',
-        popular: false,
-        prices: {
-          monthly: '1,499',
-          quarterly: '3,999',
-          yearly: '13,999',
-        },
-        features: [
-          'Gym Access',
-          'Group Classes',
-          'Locker Facility',
-        ],
-      },
-      {
-        id: 'gym-standard',
-        name: 'Standard',
-        subtitle: 'For regulars',
-        popular: true,
-        prices: {
-          monthly: '2,499',
-          quarterly: '6,499',
-          yearly: '22,999',
-        },
-        features: [
-          'Gym Access',
-          'Group Classes',
-          'Sports Access',
-          'Locker Facility',
-        ],
-      },
-      {
-        id: 'gym-premium',
-        name: 'Premium',
-        subtitle: 'For athletes',
-        popular: false,
-        prices: {
-          monthly: '3,999',
-          quarterly: '10,499',
-          yearly: '36,999',
-        },
-        features: [
-          'Gym Access',
-          'All Classes',
-          'Sports Access',
-          'Personal Training',
-          'Locker Facility',
-        ],
-      },
-    ],
-  },
-  sports: {
-    title: 'Sports Pass',
-    plans: [
-      {
-        id: 'sports-basic',
-        name: 'Basic',
-        subtitle: 'Single Sport',
-        popular: false,
-        prices: {
-          monthly: '1,299',
-          quarterly: '3,499',
-          yearly: '11,999',
-        },
-        features: [
-          '1 Selected Sport Access',
-          '2 Practice Sessions / Week',
-          'Locker Facility',
-        ],
-      },
-      {
-        id: 'sports-standard',
-        name: 'Standard',
-        subtitle: 'Multi-Sport',
-        popular: true,
-        prices: {
-          monthly: '2,299',
-          quarterly: '5,999',
-          yearly: '20,999',
-        },
-        features: [
-          '2 Sports Courts Access',
-          'Group Coaching Drills',
-          'Tournament Entry Pass',
-          'Locker Facility',
-        ],
-      },
-      {
-        id: 'sports-premium',
-        name: 'Premium',
-        subtitle: 'All Sports Pass',
-        popular: false,
-        prices: {
-          monthly: '3,699',
-          quarterly: '9,699',
-          yearly: '33,999',
-        },
-        features: [
-          'All 6 Sports Unlimited Access',
-          'Weekend Match Leagues',
-          'Personal Coaching Sessions',
-          'Sports Recovery Zone',
-          'Locker Facility',
-        ],
-      },
-    ],
-  },
-};
+import { useLandingContent } from '../utils/landingContent';
 
 const MembershipSection = ({ onSelectPlan }) => {
+  const landingContent = useLandingContent();
+  const cmsMemberships = landingContent?.memberships || {};
+
   const [category, setCategory] = useState('gym'); // 'gym' | 'sports'
   const [duration, setDuration] = useState('monthly'); // 'monthly' | 'quarterly' | 'yearly'
   const [selectedPlanName, setSelectedPlanName] = useState('Standard');
 
-  // Safe fallback to 'gym' if category is anything unexpected or stale in HMR
-  const activeCategory = pricingPlansData[category] ? category : 'gym';
-  const currentCategoryData = pricingPlansData[activeCategory] || pricingPlansData.gym;
-  const plans = currentCategoryData?.plans || pricingPlansData.gym.plans;
+  const activeCategory = category === 'sports' ? 'sports' : 'gym';
+  const plans = cmsMemberships[activeCategory] || [];
 
   const getDurationSuffix = () => {
     if (duration === 'quarterly') return '/ quarter';
@@ -188,7 +75,7 @@ const MembershipSection = ({ onSelectPlan }) => {
         {/* 3 Pricing Plan Cards Grid */}
         <div className="pricing-cards-grid" key={`${activeCategory}-${duration}`}>
           {plans.map((plan) => {
-            const price = plan.prices?.[duration] || plan.prices?.monthly || '1,499';
+            const price = plan[`${duration}Price`] || plan.prices?.[duration] || plan.monthlyPrice || '1,499';
             const isSelected = selectedPlanName.toLowerCase() === plan.name.toLowerCase();
 
             return (
@@ -219,7 +106,7 @@ const MembershipSection = ({ onSelectPlan }) => {
 
                 {/* Features List */}
                 <ul className="plan-features-list">
-                  {plan.features.map((feature, idx) => (
+                  {(plan.features || []).map((feature, idx) => (
                     <li key={idx} className="feature-item">
                       <span className="feature-check-icon">✓</span>
                       <span className="feature-text">{feature}</span>
@@ -235,7 +122,7 @@ const MembershipSection = ({ onSelectPlan }) => {
                     e.stopPropagation();
                     setSelectedPlanName(plan.name);
                     onSelectPlan({
-                      title: `${plan.name} Plan (${currentCategoryData.title})`,
+                      title: `${plan.name} Plan (${activeCategory === 'gym' ? 'Gym & Fitness' : 'Sports Arena'})`,
                       program: `${plan.name} - ₹${price} ${getDurationSuffix()}`,
                     });
                   }}

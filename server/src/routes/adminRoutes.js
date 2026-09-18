@@ -1,0 +1,43 @@
+const express = require('express');
+const router = express.Router();
+const {
+  getDashboardStats,
+  getAllUsers,
+  createUserByAdmin,
+  updateUser,
+  deleteUser,
+  getAllBookings,
+  updateBookingStatus,
+  getAllTrainers,
+  createTrainer,
+  updateTrainer,
+  deleteTrainer,
+  getAllPlans,
+  getActivityLogs,
+  getLandingContent,
+  updateLandingContent,
+} = require('../controllers/adminController');
+const { protect, authorize, requireSuperAdmin } = require('../middlewares/authMiddleware');
+
+// Super Admin & Admin access
+router.get('/stats', protect, authorize('superadmin', 'admin'), getDashboardStats);
+router.get('/bookings', protect, authorize('superadmin', 'admin'), getAllBookings);
+router.put('/bookings/:id/status', protect, authorize('superadmin', 'admin'), updateBookingStatus);
+router.get('/trainers', protect, authorize('superadmin', 'admin'), getAllTrainers);
+router.get('/plans', protect, authorize('superadmin', 'admin'), getAllPlans);
+router.get('/landing-content', getLandingContent);
+
+// Super Admin Only Exclusive Access
+router.get('/users', protect, requireSuperAdmin, getAllUsers);
+router.post('/users', protect, requireSuperAdmin, createUserByAdmin);
+router.put('/users/:id', protect, requireSuperAdmin, updateUser);
+router.delete('/users/:id', protect, requireSuperAdmin, deleteUser);
+
+router.post('/trainers', protect, requireSuperAdmin, createTrainer);
+router.put('/trainers/:id', protect, requireSuperAdmin, updateTrainer);
+router.delete('/trainers/:id', protect, requireSuperAdmin, deleteTrainer);
+
+router.get('/logs', protect, requireSuperAdmin, getActivityLogs);
+router.put('/landing-content', protect, requireSuperAdmin, updateLandingContent);
+
+module.exports = router;
