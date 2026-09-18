@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useLandingContent } from '../utils/landingContent';
+import { useLandingContent, DEFAULT_LANDING_CONTENT } from '../utils/landingContent';
 
 const MembershipSection = ({ onSelectPlan }) => {
   const landingContent = useLandingContent();
@@ -10,7 +10,9 @@ const MembershipSection = ({ onSelectPlan }) => {
   const [selectedPlanName, setSelectedPlanName] = useState('Standard');
 
   const activeCategory = category === 'sports' ? 'sports' : 'gym';
-  const plans = cmsMemberships[activeCategory] || [];
+  const plans = (Array.isArray(cmsMemberships[activeCategory]) && cmsMemberships[activeCategory].length > 0)
+    ? cmsMemberships[activeCategory]
+    : (DEFAULT_LANDING_CONTENT.memberships[activeCategory] || []);
 
   const getDurationSuffix = () => {
     if (duration === 'quarterly') return '/ quarter';
@@ -23,9 +25,9 @@ const MembershipSection = ({ onSelectPlan }) => {
       <div className="pricing-container">
         {/* Section Heading */}
         <div className="pricing-header">
-          <h2 className="pricing-title">CHOOSE YOUR PLAN</h2>
+          <h2 className="pricing-title">{cmsMemberships.sectionTitle || 'CHOOSE YOUR PLAN'}</h2>
           <p className="pricing-subtitle">
-            Flexible plans for every fitness goal.
+            {cmsMemberships.sectionSubtitle || 'Flexible plans for every fitness goal.'}
           </p>
 
           {/* Top Category Filter: Gym vs Sports */}

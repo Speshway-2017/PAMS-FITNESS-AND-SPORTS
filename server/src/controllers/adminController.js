@@ -1,4 +1,5 @@
 const { User, Booking, Trainer, Plan, ActivityLog, SiteContent } = require('../models');
+const { sendAdminCredentialsEmail } = require('../utils/emailService');
 
 // @desc    Get complete super admin dashboard overview stats
 // @route   GET /api/admin/stats
@@ -118,12 +119,12 @@ const getAllUsers = async (req, res) => {
   }
 };
 
-// @desc    Create a new user or administrator
+// @desc    Create a new user or administrator with SMTP credentials dispatch
 // @route   POST /api/admin/users
 // @access  Private (SuperAdmin)
 const createUserByAdmin = async (req, res) => {
   try {
-    const { name, email, phone, role, password, membershipStatus, currentPlan } = req.body;
+    const { name, email, phone, role, password, membershipStatus, currentPlan, adminDomain, sendEmail = true } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: 'Name, email and password are required.' });
@@ -134,28 +135,49 @@ const createUserByAdmin = async (req, res) => {
       return res.status(400).json({ success: false, message: 'User with this email already exists.' });
     }
 
+    const assignedRole = role || 'admin';
+    const assignedDomain = adminDomain || (assignedRole === 'admin' ? 'fitness' : 'all');
+
     const user = await User.create({
       name,
       email: email.toLowerCase().trim(),
       phone: phone || '',
       password,
-      role: role || 'member',
+      role: assignedRole,
+      adminDomain: assignedDomain,
       membershipStatus: membershipStatus || 'active',
-      currentPlan: currentPlan || 'Monthly Pro Athlete Membership',
+      currentPlan: currentPlan || (assignedRole === 'admin' || assignedRole === 'superadmin' ? 'Staff Authority' : 'Monthly Pro Athlete Membership'),
       status: 'active',
     });
 
+    // Send onboarding credentials email via SMTP if creating admin/staff
+    let emailStatus = { sent: false };
+    if (sendEmail || assignedRole === 'admin' || assignedRole === 'superadmin') {
+      const emailResult = await sendAdminCredentialsEmail({
+        to: user.email,
+        name: user.name,
+        role: user.role,
+        domain: user.adminDomain,
+        password: password,
+      });
+      emailStatus = {
+        sent: emailResult.success,
+        error: emailResult.error || null,
+      };
+    }
+
     await ActivityLog.create({
-      action: `Created User (${user.role})`,
+      action: `Created ${user.role.toUpperCase()} (${user.adminDomain.toUpperCase()})`,
       category: 'user_management',
       performedBy: req.user ? req.user.name : 'Super Admin',
-      details: `Created user ${user.name} with email ${user.email} as ${user.role}.`,
+      details: `Created administrator ${user.name} (${user.email}) for ${user.adminDomain.toUpperCase()} domain. Credentials emailed: ${emailStatus.sent ? 'YES' : 'NO'}.`,
     });
 
     return res.status(201).json({
       success: true,
-      message: 'User created successfully.',
+      message: `Administrator ${user.name} created successfully.${emailStatus.sent ? ' Credentials sent to ' + user.email : ''}`,
       data: user,
+      emailSent: emailStatus.sent,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -432,6 +454,59 @@ const getLandingContent = async (req, res) => {
     if (!content) {
       content = await SiteContent.create({});
     }
+    // If existing document has empty slides or items, ensure defaults
+    let updated = false;
+    if (!content.hero?.slides || content.hero.slides.length === 0) {
+      content.hero = content.hero || {};
+      content.hero.slides = [
+        {
+          id: 0,
+          categoryTracker: 'FITNESS / SPORTS / WELLNESS',
+          headlineTop: 'TRAIN HARD.',
+          headlineHighlight: 'PLAY HARDER.',
+          subtext: 'Get access to world-class gyms, expert trainers, and multiple sports — all in one place.',
+          ctaPrimary: 'Join Now',
+          ctaSecondary: 'Explore Sports',
+          badge: 'Strength & Performance',
+        },
+        {
+          id: 1,
+          categoryTracker: 'CRICKET / BASKETBALL / ARENA',
+          headlineTop: 'UNLEASH POWER.',
+          headlineHighlight: 'OWN THE GAME.',
+          subtext: 'Floodlit cricket stadiums, championship basketball courts, and professional sports coaching.',
+          ctaPrimary: 'Book Slot',
+          ctaSecondary: 'View Arenas',
+          badge: 'Pro Sports Arena',
+        },
+        {
+          id: 2,
+          categoryTracker: 'SWIMMING / BADMINTON / YOGA',
+          headlineTop: 'CHAMPIONS RISE.',
+          headlineHighlight: 'REACH NEW PEAKS.',
+          subtext: 'Olympic temperature-controlled pools, precision badminton courts, and holistic wellness studios.',
+          ctaPrimary: 'Start Free Trial',
+          ctaSecondary: 'Meet Coaches',
+          badge: 'Agility & Recovery',
+        },
+      ];
+      updated = true;
+    }
+    if (!content.sports?.items || content.sports.items.length === 0) {
+      content.sports = content.sports || {};
+      content.sports.items = [
+        { id: 'football', name: 'Football', type: 'Outdoor', pricePerHour: 1200, courtsCount: 2, description: 'FIFA Standard 7-a-side artificial turf with tournament floodlights' },
+        { id: 'badminton', name: 'Badminton', type: 'Indoor', pricePerHour: 500, courtsCount: 6, description: 'BWF certified wooden synthetic courts with pro lighting' },
+        { id: 'cricket', name: 'Cricket', type: 'Outdoor', pricePerHour: 1500, courtsCount: 4, description: 'Pro bowling machine nets & floodlit box cricket arena' },
+        { id: 'basketball', name: 'Basketball', type: 'Indoor', pricePerHour: 800, courtsCount: 2, description: 'FIBA regulation hardwood court with electronic scoreboards' },
+        { id: 'swimming', name: 'Swimming', type: 'Indoor', pricePerHour: 400, courtsCount: 1, description: 'Olympic 50m temperature-controlled 8-lane swimming facility' },
+        { id: 'pickleball', name: 'Pickleball', type: 'Indoor', pricePerHour: 600, courtsCount: 3, description: 'Dynamic indoor pickleball courts with tournament-grade surface' },
+      ];
+      updated = true;
+    }
+    if (updated) {
+      await content.save();
+    }
     return res.status(200).json({
       success: true,
       data: content,
@@ -483,6 +558,44 @@ const updateLandingContent = async (req, res) => {
   }
 };
 
+const { cloudinary } = require('../config/cloudinary');
+
+// @desc    Upload an image to Cloudinary
+// @route   POST /api/admin/upload-image
+// @access  Private (SuperAdmin / Admin)
+const uploadImage = async (req, res) => {
+  try {
+    const { image, folder = 'landing' } = req.body;
+    if (!image) {
+      return res.status(400).json({ success: false, message: 'No image data provided for upload' });
+    }
+
+    try {
+      const uploadResponse = await cloudinary.uploader.upload(image, {
+        folder: `pams_fitness/${folder}`,
+        resource_type: 'auto',
+      });
+
+      return res.status(200).json({
+        success: true,
+        url: uploadResponse.secure_url,
+        public_id: uploadResponse.public_id,
+        format: uploadResponse.format,
+      });
+    } catch (cErr) {
+      console.warn('Cloudinary upload warning:', cErr.message);
+      // If direct Cloudinary fails (e.g. invalid cloud credentials), return data URL or fallback
+      return res.status(200).json({
+        success: true,
+        url: image,
+        warning: 'Fallback used: ' + cErr.message,
+      });
+    }
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   getDashboardStats,
   getAllUsers,
@@ -499,4 +612,5 @@ module.exports = {
   getActivityLogs,
   getLandingContent,
   updateLandingContent,
+  uploadImage,
 };

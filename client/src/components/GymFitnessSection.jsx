@@ -479,6 +479,42 @@ const classesCatalog = {
   ],
 };
 
+const defaultClassImageMap = {
+  'strength-powerlifting': hiitImg,
+  'strength-hypertrophy': gymStrengthImg,
+  'strength-kettlebell': hiitImg,
+  'strength-upper-body': gymStrengthImg,
+  'cardio-sprint': footballSlideImg,
+  'spin-indoor': zumbaDancePartyImg,
+  'cardio-boxing': hiitImg,
+  'aqua-cardio': swimmingImg,
+  'yoga-flow': yogaImg,
+  'vinyasa-power': yogaImg,
+  'yin-recovery': yogaImg,
+  'mindful-meditation': yogaImg,
+  'hiit-burn': hiitImg,
+  'tabata-inferno': hiitImg,
+  'metabolic-strength': gymStrengthImg,
+  'cross-hiit-circuit': basketballImg,
+  'functional-mobility': pickleballImg,
+  'trx-suspension': gymStrengthImg,
+  'battle-ropes': hiitImg,
+  'athletic-mechanics': basketballImg,
+  'zumba-dance': zumbaDancePartyImg,
+  'latin-cardio': zumbaLatinCardioImg,
+  'zumba-toning': zumbaToningImg,
+  'aqua-zumba': swimmingImg,
+};
+
+const categoryDefaultFallbackMap = {
+  strength: gymStrengthImg,
+  cardio: footballSlideImg,
+  yoga: yogaImg,
+  hiit: hiitImg,
+  functional: pickleballImg,
+  zumba: zumbaDancePartyImg,
+};
+
 const GymFitnessSection = ({ onBookClass }) => {
   const landingContent = useLandingContent();
   const gymData = landingContent?.gym || {};
@@ -488,7 +524,16 @@ const GymFitnessSection = ({ onBookClass }) => {
     setActiveCategory(catId);
   };
 
-  const currentClasses = classesCatalog[activeCategory] || classesCatalog.all;
+  const dynamicClasses = Array.isArray(gymData.classes) && gymData.classes.length > 0
+    ? gymData.classes
+    : null;
+
+  const currentClasses = dynamicClasses
+    ? (activeCategory === 'all'
+        ? dynamicClasses.slice(0, 8)
+        : dynamicClasses.filter((c) => (c.category || '').toLowerCase() === activeCategory.toLowerCase()))
+    : (classesCatalog[activeCategory] || classesCatalog.all);
+
   const currentCategoryObj = categories.find((c) => c.id === activeCategory) || categories[0];
 
   return (
@@ -528,63 +573,70 @@ const GymFitnessSection = ({ onBookClass }) => {
 
           {/* Right Cards Grid (2x2) with Animated Category Transition */}
           <div className="gym-classes-grid" key={`category-grid-${activeCategory}`}>
-            {currentClasses.map((item) => (
-              <div key={item.id} className="gym-class-card">
-                {/* Visual Background Image with Smooth Overlay */}
-                <img
-                  src={item.image}
-                  alt={item.title}
-                  className="gym-class-bg-img"
-                  loading="lazy"
-                />
-                <div className="gym-class-dark-scrim" />
+            {currentClasses.map((item, idx) => {
+              const bgImage = item.image || defaultClassImageMap[item.id] || categoryDefaultFallbackMap[item.category] || gymStrengthImg;
+              return (
+                <div key={item.id || idx} className="gym-class-card">
+                  {/* Visual Background Image with Smooth Overlay */}
+                  <img
+                    src={bgImage}
+                    alt={item.title}
+                    className="gym-class-bg-img"
+                    loading="lazy"
+                  />
+                  <div className="gym-class-dark-scrim" />
 
-                {/* Floating Circular Badge */}
-                <div className="gym-class-floating-badge">
-                  {item.badgeIcon}
-                </div>
-
-                {/* Card Content Body */}
-                <div className="gym-class-content">
-                  <div>
-                    <h3 className="gym-class-title">{item.title}</h3>
-                    <p className="gym-class-desc">{item.subtitle}</p>
+                  {/* Floating Circular Badge */}
+                  <div className="gym-class-floating-badge">
+                    {item.badgeIcon || (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF202B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+                      </svg>
+                    )}
                   </div>
 
-                  <div>
-                    {/* Meta Info Row */}
-                    <div className="gym-class-meta-row">
-                      <span className="gym-meta-item">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="12" r="10"></circle>
-                          <polyline points="12 6 12 12 16 14"></polyline>
-                        </svg>
-                        {item.duration}
-                      </span>
-
-                      <span className="gym-meta-item">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                          <circle cx="9" cy="7" r="4"></circle>
-                          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                        </svg>
-                        {item.level}
-                      </span>
+                  {/* Card Content Body */}
+                  <div className="gym-class-content">
+                    <div>
+                      <h3 className="gym-class-title">{item.title}</h3>
+                      <p className="gym-class-desc">{item.subtitle}</p>
                     </div>
 
-                    {/* Book Now Button */}
-                    <button
-                      type="button"
-                      className="btn-gym-book-now"
-                      onClick={() => onBookClass(item)}
-                    >
-                      Book Now
-                    </button>
+                    <div>
+                      {/* Meta Info Row */}
+                      <div className="gym-class-meta-row">
+                        <span className="gym-meta-item">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                          </svg>
+                          {item.duration || '45 mins'}
+                        </span>
+
+                        <span className="gym-meta-item">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                          </svg>
+                          {item.level || 'All Levels'}
+                        </span>
+                      </div>
+
+                      {/* Book Now Button */}
+                      <button
+                        type="button"
+                        className="btn-gym-book-now"
+                        onClick={() => onBookClass(item)}
+                      >
+                        Book Now
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

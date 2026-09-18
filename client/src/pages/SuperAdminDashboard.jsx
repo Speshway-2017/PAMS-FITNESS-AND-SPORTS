@@ -14,13 +14,53 @@ import {
 } from '../services/api';
 import AgentBentoGrid from '../components/AgentBentoGrid';
 import LandingPageCMSManager from '../components/LandingPageCMSManager';
+import ServicesMenuDropdown from '../components/ServicesMenuDropdown';
+import DisciplineServiceManager from '../components/DisciplineServiceManager';
 import './SuperAdminDashboard.css';
 
-const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout }) => {
-  const [activeTab, setActiveTab] = useState('overview'); // overview | users | bookings | trainers | plans | revenue | logs | landing
+const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServiceKey, initialSubModule }) => {
+  const [activeServiceMode, setActiveServiceMode] = useState('overview'); // 'overview' | 'fitness' | 'landing' | 'sports'
+  const [activeTab, setActiveTab] = useState('overview'); // overview | users | bookings | trainers | plans | revenue | logs | landing | discipline
+  const [activeDiscipline, setActiveDiscipline] = useState('gym'); // 'gym' | 'yoga' | 'zumba'
+  const [disciplineAccordion, setDisciplineAccordion] = useState('users');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [statusNotification, setStatusNotification] = useState(null);
+
+  useEffect(() => {
+    if (initialServiceKey) {
+      handleSelectService(initialServiceKey, initialSubModule);
+    }
+  }, [initialServiceKey, initialSubModule]);
+
+  const handleSelectService = (serviceKey, subModule) => {
+    if (serviceKey === 'fitness' || serviceKey.startsWith('discipline-')) {
+      setActiveServiceMode('fitness');
+      const disc = serviceKey.startsWith('discipline-') ? serviceKey.replace('discipline-', '') : 'gym';
+      setActiveDiscipline(disc);
+      if (subModule) {
+        setDisciplineAccordion(subModule);
+      }
+      setActiveTab('discipline');
+    } else if (serviceKey === 'landing' || serviceKey.startsWith('landing-')) {
+      setActiveServiceMode('landing');
+      if (serviceKey === 'landing-users') {
+        setActiveTab('users');
+        setUserRoleFilter('all');
+      } else if (serviceKey === 'landing-admin') {
+        setActiveTab('users');
+        setUserRoleFilter('admin');
+      } else {
+        setActiveTab('landing');
+      }
+    } else if (serviceKey === 'sports' || serviceKey.startsWith('sports-')) {
+      setActiveServiceMode('sports');
+      setActiveTab('bookings');
+    } else {
+      setActiveServiceMode('overview');
+      setActiveTab('overview');
+    }
+  };
 
   // Core Data States
   const [stats, setStats] = useState(null);
@@ -315,6 +355,10 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout }) => {
           </div>
 
           <nav className="admin-nav-list">
+            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748B', letterSpacing: '1px', textTransform: 'uppercase', padding: '12px 14px 4px' }}>
+              Operations & Analytics
+            </div>
+
             <button
               className={`admin-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
               onClick={() => setActiveTab('overview')}
@@ -368,16 +412,46 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout }) => {
               Trainer Roster
             </button>
 
+            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748B', letterSpacing: '1px', textTransform: 'uppercase', padding: '16px 14px 4px' }}>
+              Fitness Service Disciplines
+            </div>
+
             <button
-              className={`admin-nav-item ${activeTab === 'plans' ? 'active' : ''}`}
-              onClick={() => setActiveTab('plans')}
+              className={`admin-nav-item ${activeTab === 'discipline' && activeDiscipline === 'gym' ? 'active' : ''}`}
+              onClick={() => {
+                setActiveDiscipline('gym');
+                setActiveTab('discipline');
+              }}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-                <line x1="1" y1="10" x2="23" y2="10"></line>
-              </svg>
-              Membership Plans
+              <span style={{ fontSize: '1.1rem', marginRight: 4 }}>🏋️</span>
+              Gym Center (7 Modules)
             </button>
+
+            <button
+              className={`admin-nav-item ${activeTab === 'discipline' && activeDiscipline === 'yoga' ? 'active' : ''}`}
+              onClick={() => {
+                setActiveDiscipline('yoga');
+                setActiveTab('discipline');
+              }}
+            >
+              <span style={{ fontSize: '1.1rem', marginRight: 4 }}>🧘</span>
+              Yoga Sanctuary (7 Modules)
+            </button>
+
+            <button
+              className={`admin-nav-item ${activeTab === 'discipline' && activeDiscipline === 'zumba' ? 'active' : ''}`}
+              onClick={() => {
+                setActiveDiscipline('zumba');
+                setActiveTab('discipline');
+              }}
+            >
+              <span style={{ fontSize: '1.1rem', marginRight: 4 }}>💃</span>
+              Zumba Dance (7 Modules)
+            </button>
+
+            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748B', letterSpacing: '1px', textTransform: 'uppercase', padding: '16px 14px 4px' }}>
+              CMS & Platform Governance
+            </div>
 
             <button
               className={`admin-nav-item ${activeTab === 'landing' ? 'active' : ''}`}
@@ -388,7 +462,18 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout }) => {
                 <line x1="8" y1="21" x2="16" y2="21"></line>
                 <line x1="12" y1="17" x2="12" y2="21"></line>
               </svg>
-              Landing Page CMS
+              Landing Page CMS Studio
+            </button>
+
+            <button
+              className={`admin-nav-item ${activeTab === 'plans' ? 'active' : ''}`}
+              onClick={() => setActiveTab('plans')}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                <line x1="1" y1="10" x2="23" y2="10"></line>
+              </svg>
+              Membership Plans
             </button>
 
             <button
@@ -447,6 +532,7 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout }) => {
               <h1>
                 {activeTab === 'overview' && 'Executive Performance Center'}
                 {activeTab === 'landing' && 'Landing Page Content Studio & CMS'}
+                {activeTab === 'discipline' && `${activeDiscipline === 'gym' ? '🏋️ Gym & Fitness Center' : activeDiscipline === 'yoga' ? '🧘 Yoga & Mindfulness Sanctuary' : '💃 Zumba & Cardio Dance Studio'} Operations`}
                 {activeTab === 'users' && 'User & Access Authority'}
                 {activeTab === 'bookings' && 'Arena Bookings & Court Schedule'}
                 {activeTab === 'trainers' && 'Elite Coaches & Trainer Roster'}
@@ -506,6 +592,12 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout }) => {
                 Export CSV
               </button>
             )}
+
+            {/* SERVICES DROPDOWN (BESIDE LOGOUT BUTTON) */}
+            <ServicesMenuDropdown
+              onSelectService={handleSelectService}
+              currentService={activeServiceMode}
+            />
 
             <button className="btn-admin-logout" onClick={onLogout}>
               Log Out
@@ -1112,6 +1204,27 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout }) => {
                 </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ===================================================================
+            TAB: LANDING PAGE CMS STUDIO
+            =================================================================== */}
+        {activeTab === 'landing' && (
+          <div className="admin-content-container">
+            <LandingPageCMSManager />
+          </div>
+        )}
+
+        {/* ===================================================================
+            TAB: FITNESS DISCIPLINE SERVICE & ACCORDION MANAGER (GYM / YOGA / ZUMBA)
+            =================================================================== */}
+        {activeTab === 'discipline' && (
+          <div className="admin-content-container">
+            <DisciplineServiceManager
+              initialDiscipline={activeDiscipline}
+              initialAccordion={disciplineAccordion}
+            />
           </div>
         )}
       </div>

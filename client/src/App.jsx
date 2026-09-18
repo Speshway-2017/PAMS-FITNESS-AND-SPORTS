@@ -9,6 +9,9 @@ import MembershipSection from './components/MembershipSection';
 import TrainerProfilePage from './pages/TrainerProfilePage';
 import BookingPage from './pages/BookingPage';
 import AuthPage from './pages/AuthPage';
+import LandingDashboard from './pages/LandingDashboard';
+import FitnessDashboard from './pages/FitnessDashboard';
+import SportsDashboard from './pages/SportsDashboard';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
 import Footer from './components/Footer';
 import BookingModal from './components/BookingModal';
@@ -75,9 +78,22 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenSuperAdmin = () => {
-    setCurrentView('superadmin-dashboard');
+  const [adminInitialNav, setAdminInitialNav] = useState({ serviceKey: null, subModule: null });
+
+  const handleSwitchDashboard = (dashboardKey, subModule = null) => {
+    setAdminInitialNav({ serviceKey: dashboardKey, subModule });
+    if (dashboardKey === 'landing' || dashboardKey.startsWith('landing-')) {
+      setCurrentView('landing-dashboard');
+    } else if (dashboardKey === 'sports' || dashboardKey.startsWith('sports-')) {
+      setCurrentView('sports-dashboard');
+    } else {
+      setCurrentView('fitness-dashboard');
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenSuperAdmin = (serviceKey = 'fitness', subModule = null) => {
+    handleSwitchDashboard(serviceKey, subModule);
   };
 
   const handleBookItem = (item) => {
@@ -99,8 +115,8 @@ function App() {
   const handleAuthSuccess = (userData) => {
     setCurrentUser(userData);
 
-    if (userData.role === 'superadmin') {
-      setCurrentView('superadmin-dashboard');
+    if (userData.role === 'superadmin' || userData.role === 'admin') {
+      setCurrentView('fitness-dashboard');
     } else if (userData.pendingBooking) {
       // Return to Booking page with confirmation state
       setSelectedBookingService({
@@ -221,24 +237,60 @@ function App() {
   return (
     <div className="app-root">
       {/* Top Header Navigation (Hidden on Login/Signup Page & Super Admin Dashboard) */}
-      {currentView !== 'auth-page' && currentView !== 'superadmin-dashboard' && (
-        <Navbar
-          activeTab={activeTab}
-          setActiveTab={handleNavClick}
-          onOpenJoin={handleOpenJoin}
-          onOpenSuperAdmin={handleOpenSuperAdmin}
-          currentUser={currentUser}
-          onLogout={handleLogout}
-        />
-      )}
+      {/* Main Navigation Bar (Hidden on Auth Page & Dashboards) */}
+      {currentView !== 'auth-page' &&
+        currentView !== 'superadmin-dashboard' &&
+        currentView !== 'fitness-dashboard' &&
+        currentView !== 'landing-dashboard' &&
+        currentView !== 'sports-dashboard' && (
+          <Navbar
+            activeTab={activeTab}
+            setActiveTab={handleNavClick}
+            onOpenJoin={handleOpenJoin}
+            onOpenSuperAdmin={handleOpenSuperAdmin}
+            currentUser={currentUser}
+            onLogout={handleLogout}
+          />
+        )}
 
       {/* Main Page Content Router */}
-      {currentView === 'superadmin-dashboard' ? (
+      {currentView === 'fitness-dashboard' ? (
         <main>
-          <SuperAdminDashboard
+          <FitnessDashboard
             currentUser={currentUser}
             onBackToHome={handleBackToHome}
             onLogout={handleLogout}
+            onSwitchDashboard={handleSwitchDashboard}
+            initialDiscipline={adminInitialNav.subModule || 'gym'}
+          />
+        </main>
+      ) : currentView === 'landing-dashboard' ? (
+        <main>
+          <LandingDashboard
+            currentUser={currentUser}
+            onBackToHome={handleBackToHome}
+            onLogout={handleLogout}
+            onSwitchDashboard={handleSwitchDashboard}
+            initialTab={adminInitialNav.subModule || 'landing'}
+          />
+        </main>
+      ) : currentView === 'sports-dashboard' ? (
+        <main>
+          <SportsDashboard
+            currentUser={currentUser}
+            onBackToHome={handleBackToHome}
+            onLogout={handleLogout}
+            onSwitchDashboard={handleSwitchDashboard}
+            initialTab={adminInitialNav.subModule || 'bookings'}
+          />
+        </main>
+      ) : currentView === 'superadmin-dashboard' ? (
+        <main>
+          <FitnessDashboard
+            currentUser={currentUser}
+            onBackToHome={handleBackToHome}
+            onLogout={handleLogout}
+            onSwitchDashboard={handleSwitchDashboard}
           />
         </main>
       ) : currentView === 'auth-page' ? (
@@ -316,12 +368,16 @@ function App() {
         </main>
       )}
 
-      {/* Footer Section with About Anchor (Hidden on Login/Signup Page & Admin Dashboard) */}
-      {currentView !== 'auth-page' && currentView !== 'superadmin-dashboard' && (
-        <div id="about">
-          <Footer />
-        </div>
-      )}
+      {/* Footer Section with About Anchor (Hidden on Login/Signup Page & Admin Dashboards) */}
+      {currentView !== 'auth-page' &&
+        currentView !== 'superadmin-dashboard' &&
+        currentView !== 'fitness-dashboard' &&
+        currentView !== 'landing-dashboard' &&
+        currentView !== 'sports-dashboard' && (
+          <div id="about">
+            <Footer />
+          </div>
+        )}
 
 
       {/* Interactive Reservation / Join Modal */}

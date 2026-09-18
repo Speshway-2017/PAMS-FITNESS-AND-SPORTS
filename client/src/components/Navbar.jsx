@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLandingContent } from '../utils/landingContent';
+import ServicesMenuDropdown from './ServicesMenuDropdown';
 
 const Navbar = ({ onOpenJoin, onOpenSuperAdmin, activeTab, setActiveTab, currentUser, onLogout }) => {
   const landingContent = useLandingContent();
@@ -12,6 +13,25 @@ const Navbar = ({ onOpenJoin, onOpenSuperAdmin, activeTab, setActiveTab, current
 
   const isSuperAdmin = currentUser?.role === 'superadmin' || currentUser?.role === 'admin';
 
+  const handleSelectService = (serviceKey) => {
+    if (isSuperAdmin && onOpenSuperAdmin) {
+      onOpenSuperAdmin(serviceKey);
+    } else {
+      if (serviceKey === 'fitness' || serviceKey.startsWith('discipline-')) {
+        setActiveTab('gyms');
+        const el = document.getElementById('gyms');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      } else if (serviceKey === 'sports' || serviceKey.startsWith('sports')) {
+        setActiveTab('sports');
+        const el = document.getElementById('sports');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      } else if (serviceKey === 'landing' || serviceKey.startsWith('landing')) {
+        setActiveTab('home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  };
+
   const navLinks = [
     { id: 'home', label: 'Home' },
     { id: 'gyms', label: 'Gyms' },
@@ -23,37 +43,6 @@ const Navbar = ({ onOpenJoin, onOpenSuperAdmin, activeTab, setActiveTab, current
 
   return (
     <>
-      {announcement.enabled && (
-        <div style={{
-          background: 'linear-gradient(90deg, #D90429, #FF202B, #9B0014)',
-          color: '#fff',
-          padding: '7px 16px',
-          fontSize: '0.78rem',
-          fontWeight: 700,
-          textAlign: 'center',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '10px',
-          zIndex: 1000,
-          position: 'relative',
-          letterSpacing: '0.2px',
-        }}>
-          {announcement.badge && (
-            <span style={{
-              background: 'rgba(0, 0, 0, 0.3)',
-              padding: '2px 8px',
-              borderRadius: '999px',
-              fontSize: '0.7rem',
-              textTransform: 'uppercase',
-              letterSpacing: '0.6px',
-            }}>
-              {announcement.badge}
-            </span>
-          )}
-          <span>{announcement.text}</span>
-        </div>
-      )}
       <header className="navbar-header">
       <div className="navbar-container">
         {/* Brand Logo */}
@@ -130,6 +119,9 @@ const Navbar = ({ onOpenJoin, onOpenSuperAdmin, activeTab, setActiveTab, current
               ⚡ SUPER ADMIN HUB
             </button>
           )}
+
+          {/* Services Menu Dropdown */}
+          <ServicesMenuDropdown onSelectService={handleSelectService} />
 
           {/* Search Toggle */}
           <div className="search-wrapper">

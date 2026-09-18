@@ -4,9 +4,9 @@ const SiteContentSchema = new mongoose.Schema(
   {
     hero: {
       announcement: {
-        enabled: { type: Boolean, default: true },
-        text: { type: String, default: '🔥 PAMS Arena Championships 2026: Open Registration is Now Live!' },
-        badge: { type: String, default: 'Special Event' },
+        enabled: { type: Boolean, default: false },
+        text: { type: String, default: '' },
+        badge: { type: String, default: '' },
         link: { type: String, default: '#sports' },
       },
       slides: [
@@ -19,6 +19,7 @@ const SiteContentSchema = new mongoose.Schema(
           ctaPrimary: { type: String, default: 'Join Now' },
           ctaSecondary: { type: String, default: 'Explore Sports' },
           badge: { type: String, default: 'Strength & Performance' },
+          image: { type: String, default: '' },
         },
         {
           id: { type: Number, default: 1 },
@@ -29,6 +30,7 @@ const SiteContentSchema = new mongoose.Schema(
           ctaPrimary: { type: String, default: 'Book Slot' },
           ctaSecondary: { type: String, default: 'View Arenas' },
           badge: { type: String, default: 'Pro Sports Arena' },
+          image: { type: String, default: '' },
         },
         {
           id: { type: Number, default: 2 },
@@ -39,12 +41,14 @@ const SiteContentSchema = new mongoose.Schema(
           ctaPrimary: { type: String, default: 'Start Free Trial' },
           ctaSecondary: { type: String, default: 'Meet Coaches' },
           badge: { type: String, default: 'Agility & Recovery' },
+          image: { type: String, default: '' },
         },
       ],
     },
     sports: {
       sectionTitle: { type: String, default: 'SPORTS' },
       sectionSubtitle: { type: String, default: 'Play. Compete. Grow.' },
+      bannerImage: { type: String, default: '' },
       items: [
         {
           id: { type: String, default: 'football' },
@@ -53,6 +57,7 @@ const SiteContentSchema = new mongoose.Schema(
           pricePerHour: { type: Number, default: 1200 },
           courtsCount: { type: Number, default: 2 },
           description: { type: String, default: 'FIFA Standard 7-a-side artificial turf with tournament floodlights' },
+          image: { type: String, default: '' },
         },
         {
           id: { type: String, default: 'badminton' },
@@ -61,6 +66,7 @@ const SiteContentSchema = new mongoose.Schema(
           pricePerHour: { type: Number, default: 500 },
           courtsCount: { type: Number, default: 6 },
           description: { type: String, default: 'BWF certified wooden synthetic courts with pro lighting' },
+          image: { type: String, default: '' },
         },
         {
           id: { type: String, default: 'cricket' },
@@ -69,6 +75,7 @@ const SiteContentSchema = new mongoose.Schema(
           pricePerHour: { type: Number, default: 1500 },
           courtsCount: { type: Number, default: 4 },
           description: { type: String, default: 'Pro bowling machine nets & floodlit box cricket arena' },
+          image: { type: String, default: '' },
         },
         {
           id: { type: String, default: 'basketball' },
@@ -77,6 +84,7 @@ const SiteContentSchema = new mongoose.Schema(
           pricePerHour: { type: Number, default: 800 },
           courtsCount: { type: Number, default: 2 },
           description: { type: String, default: 'FIBA regulation hardwood court with electronic scoreboards' },
+          image: { type: String, default: '' },
         },
         {
           id: { type: String, default: 'swimming' },
@@ -85,6 +93,7 @@ const SiteContentSchema = new mongoose.Schema(
           pricePerHour: { type: Number, default: 400 },
           courtsCount: { type: Number, default: 1 },
           description: { type: String, default: 'Olympic 50m temperature-controlled 8-lane swimming facility' },
+          image: { type: String, default: '' },
         },
         {
           id: { type: String, default: 'pickleball' },
@@ -93,18 +102,39 @@ const SiteContentSchema = new mongoose.Schema(
           pricePerHour: { type: Number, default: 600 },
           courtsCount: { type: Number, default: 3 },
           description: { type: String, default: 'Dynamic indoor pickleball courts with tournament-grade surface' },
+          image: { type: String, default: '' },
         },
       ],
     },
     gym: {
       sectionTitle: { type: String, default: 'GYM & FITNESS' },
       sectionSubtitle: { type: String, default: 'Engineered For Peak Physical Performance' },
+      tagline: { type: String, default: 'STATE-OF-THE-ART EQUIPMENT & BIO-TRACKING' },
+      bannerImage: { type: String, default: '' },
       stats: [
         { label: { type: String, default: 'Floor Area' }, value: { type: String, default: '15,000+ sq.ft' } },
         { label: { type: String, default: 'Pro Equipment' }, value: { type: String, default: '120+ Machines' } },
         { label: { type: String, default: 'Certified Coaches' }, value: { type: String, default: '25+ Trainers' } },
         { label: { type: String, default: 'Active Athletes' }, value: { type: String, default: '2,500+ Members' } },
       ],
+      features: [
+        { title: { type: String, default: 'Hypertrophy & Strength Zone' }, desc: { type: String, default: 'Olympic powerlifting platforms, calibrated plates, and precision cable mechanics.' } },
+        { title: { type: String, default: 'High-Altitude Cardio Arena' }, desc: { type: String, default: 'Curved assault runners, smart stairmasters, and continuous heart-rate monitoring.' } },
+        { title: { type: String, default: 'Recovery & Cryo Lounge' }, desc: { type: String, default: 'Contrast therapy pools, infrared saunas, and pneumatic compression boots.' } },
+      ],
+      classes: { type: mongoose.Schema.Types.Mixed, default: {} },
+    },
+    trainers: {
+      sectionTitle: { type: String, default: 'MEET OUR TRAINERS' },
+      sectionSubtitle: { type: String, default: 'World-Class Coaches Dedicated to Your Peak Performance' },
+      bannerBgImage: { type: String, default: '' },
+      items: { type: Array, default: [] },
+    },
+    memberships: {
+      sectionTitle: { type: String, default: 'CHOOSE YOUR PLAN' },
+      sectionSubtitle: { type: String, default: 'Flexible plans for every fitness goal.' },
+      gym: { type: Array, default: [] },
+      sports: { type: Array, default: [] },
     },
     contact: {
       phone: { type: String, default: '+91 98765 43210' },
@@ -113,6 +143,7 @@ const SiteContentSchema = new mongoose.Schema(
       supportEmail: { type: String, default: 'support@pamsfitness.com' },
       address: { type: String, default: 'Plot 42, Silicon Valley Sports Arena, Hitech City Main Road, Hyderabad, Telangana 500081' },
       workingHours: { type: String, default: 'Monday – Sunday: 5:00 AM – 11:00 PM' },
+      tagline: { type: String, default: 'Elevate your body and mind with our state-of-the-art gyms, multi-sport arenas, and elite trainers.' },
       socialLinks: {
         instagram: { type: String, default: 'https://instagram.com/pams_fitness' },
         facebook: { type: String, default: 'https://facebook.com/pamsfitness' },

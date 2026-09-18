@@ -551,6 +551,62 @@ export const fetchAdminLogs = async (token) => {
   }
 };
 
+// -------------------------------------------------------------
+// LANDING PAGE CMS & CLOUDINARY UPLOAD APIs
+// -------------------------------------------------------------
+
+export const uploadLandingImage = async (base64Image, folder = 'landing', token) => {
+  const authToken = token || localStorage.getItem('pams_admin_token') || localStorage.getItem('token');
+  try {
+    const res = await fetch(`${API_BASE_URL}/admin/upload-image`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: authToken ? `Bearer ${authToken}` : '',
+      },
+      body: JSON.stringify({ image: base64Image, folder }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || 'Image upload failed.');
+    }
+    return data;
+  } catch (error) {
+    console.warn('Backend image upload error, using local fallback:', error.message);
+    // Return base64 as direct url fallback so image always works
+    return {
+      success: true,
+      url: base64Image,
+      warning: error.message,
+    };
+  }
+};
+
+export const fetchLandingContent = async () => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/admin/landing-content`);
+    if (!res.ok) throw new Error('Failed to load landing content');
+    return await res.json();
+  } catch (err) {
+    console.warn('Failed to fetch remote landing content:', err.message);
+    return null;
+  }
+};
+
+export const saveLandingContent = async (content, token) => {
+  const authToken = token || localStorage.getItem('pams_admin_token') || localStorage.getItem('token');
+  const res = await fetch(`${API_BASE_URL}/admin/landing-content`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: authToken ? `Bearer ${authToken}` : '',
+    },
+    body: JSON.stringify(content),
+  });
+  return await res.json();
+};
+
 export default {
   fetchHealthCheck,
   loginUser,
@@ -566,4 +622,7 @@ export default {
   createAdminTrainer,
   deleteAdminTrainer,
   fetchAdminLogs,
+  uploadLandingImage,
+  fetchLandingContent,
+  saveLandingContent,
 };

@@ -16,6 +16,7 @@ const {
   getActivityLogs,
   getLandingContent,
   updateLandingContent,
+  uploadImage,
 } = require('../controllers/adminController');
 const { protect, authorize, requireSuperAdmin } = require('../middlewares/authMiddleware');
 
@@ -26,6 +27,7 @@ router.put('/bookings/:id/status', protect, authorize('superadmin', 'admin'), up
 router.get('/trainers', protect, authorize('superadmin', 'admin'), getAllTrainers);
 router.get('/plans', protect, authorize('superadmin', 'admin'), getAllPlans);
 router.get('/landing-content', getLandingContent);
+router.post('/upload-image', protect, authorize('superadmin', 'admin'), uploadImage);
 
 // Super Admin Only Exclusive Access
 router.get('/users', protect, requireSuperAdmin, getAllUsers);

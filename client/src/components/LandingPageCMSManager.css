@@ -584,3 +584,352 @@
   display: block;
   margin-bottom: 4px;
 }
+
+/* CLOUDINARY IMAGE UPLOAD CONTROLS */
+.cms-image-upload-field {
+  background: rgba(13, 16, 23, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--admin-radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cms-image-upload-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.cms-img-field-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #E2E8F0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cms-img-upload-box {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.cms-img-preview-wrap {
+  position: relative;
+  width: 140px;
+  height: 90px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 32, 43, 0.3);
+  background: #000;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.cms-img-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cms-img-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: #FF202B;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.cms-img-placeholder {
+  width: 140px;
+  height: 90px;
+  border-radius: 8px;
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.02);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748B;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 8px;
+  flex-shrink: 0;
+}
+
+.cms-img-controls {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-cms-upload-cloud {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, rgba(255, 32, 43, 0.2), rgba(217, 4, 41, 0.3));
+  border: 1px solid rgba(255, 32, 43, 0.4);
+  color: #FF6B72;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: fit-content;
+}
+
+.btn-cms-upload-cloud:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(255, 32, 43, 0.35), rgba(217, 4, 41, 0.5));
+  color: #fff;
+  border-color: #FF202B;
+  box-shadow: 0 0 12px rgba(255, 32, 43, 0.3);
+}
+
+.btn-cms-clear-img {
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  font-size: 0.75rem;
+  text-decoration: underline;
+  cursor: pointer;
+  width: fit-content;
+  padding: 0;
+}
+
+.btn-cms-clear-img:hover {
+  color: #EF4444;
+}
+
+.cms-img-url-direct {
+  width: 100%;
+}
+
+.cms-img-url-input {
+  width: 100%;
+  font-size: 0.76rem !important;
+  padding: 6px 10px !important;
+  color: #CBD5E1 !important;
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 6px !important;
+}
+
+.cms-spinner-sm {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #FF202B;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+/* TRAINER CMS CARDS & CATEGORY BADGES */
+.cms-trainer-header-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, rgba(255, 32, 43, 0.12) 0%, rgba(20, 24, 33, 0.8) 100%);
+  border: 1px solid rgba(255, 32, 43, 0.25);
+  border-radius: var(--admin-radius-lg);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.cms-trainer-header-banner .banner-info h4 {
+  margin: 0 0 4px 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cms-trainer-header-banner .banner-info p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #94A3B8;
+}
+
+.btn-add-trainer-prominent {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #FF202B 0%, #D80015 100%);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.88rem;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(255, 32, 43, 0.35);
+  transition: all 0.25s ease;
+  white-space: nowrap;
+}
+
+.btn-add-trainer-prominent:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 22px rgba(255, 32, 43, 0.5);
+  background: linear-gradient(135deg, #FF3D46 0%, #FF202B 100%);
+}
+
+.cms-trainer-add-box {
+  background: linear-gradient(180deg, rgba(26, 31, 44, 0.95) 0%, rgba(18, 21, 30, 0.98) 100%);
+  border: 1px solid rgba(255, 32, 43, 0.35);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 20px rgba(255, 32, 43, 0.1);
+  border-radius: var(--admin-radius-lg);
+  padding: 24px;
+  margin-bottom: 28px;
+  animation: cmsFadeIn 0.3s ease-out;
+}
+
+@keyframes cmsFadeIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cms-trainer-manage-card {
+  background: linear-gradient(180deg, rgba(22, 26, 37, 0.85) 0%, rgba(16, 19, 28, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: var(--admin-radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+
+.cms-trainer-manage-card:hover {
+  border-color: rgba(255, 32, 43, 0.4);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 0 15px rgba(255, 32, 43, 0.08);
+}
+
+.cms-trainer-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  gap: 12px;
+}
+
+.badge-trainer-category {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.badge-trainer-category.gym {
+  background: rgba(255, 32, 43, 0.15);
+  color: #FF4D58;
+  border: 1px solid rgba(255, 32, 43, 0.35);
+}
+
+.badge-trainer-category.yoga {
+  background: rgba(139, 92, 246, 0.15);
+  color: #A78BFA;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+
+.badge-trainer-category.sports {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.cms-trainer-field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .cms-trainer-field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cms-trainer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cms-trainer-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.cms-trainer-field label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #94A3B8;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.cms-trainer-field input,
+.cms-trainer-field select,
+.cms-trainer-field textarea {
+  background: #0E121A !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
+  padding: 9px 12px !important;
+  color: #F1F5F9 !important;
+  font-size: 0.84rem !important;
+  font-family: inherit !important;
+  transition: all 0.2s ease !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.cms-trainer-field input:focus,
+.cms-trainer-field select:focus,
+.cms-trainer-field textarea:focus {
+  outline: none !important;
+  border-color: #FF202B !important;
+  background: #141924 !important;
+  box-shadow: 0 0 10px rgba(255, 32, 43, 0.25) !important;
+}
+
+.cms-trainer-field textarea {
+  resize: vertical;
+  min-height: 60px;
+  line-height: 1.4;
+}
+
+.cms-trainer-grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .cms-trainer-grid-container {
+    grid-template-columns: 1fr;
+  }
+}
+

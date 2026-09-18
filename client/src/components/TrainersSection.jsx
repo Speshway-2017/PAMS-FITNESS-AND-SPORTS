@@ -6,6 +6,8 @@ import coachShuttleImg from '../assets/coach_shuttle.jpg';
 import coachSwimmingImg from '../assets/coach_swimming.jpg';
 import coachBasketballImg from '../assets/coach_basketball.jpg';
 
+import { useLandingContent } from '../utils/landingContent';
+
 const trainerCategories = [
   { id: 'all', label: 'All' },
   { id: 'gym', label: 'Gym' },
@@ -99,19 +101,33 @@ export const trainersData = [
   },
 ];
 
+const defaultTrainerImageMap = {
+  'rohit-sharma': trainerRohitImg,
+  'sneha-verma': trainerSnehaImg,
+  'coach-shuttle': coachShuttleImg,
+  'coach-swimming': coachSwimmingImg,
+  'coach-basketball': coachBasketballImg,
+};
+
 const TrainersSection = ({ onSelectTrainer }) => {
+  const landingContent = useLandingContent();
+  const trainersMeta = landingContent?.trainers || {};
   const [selectedFilter, setSelectedFilter] = useState('all');
 
+  const allTrainers = (Array.isArray(trainersMeta.items) && trainersMeta.items.length > 0)
+    ? trainersMeta.items
+    : trainersData;
+
   const filteredTrainers = selectedFilter === 'all'
-    ? trainersData
-    : trainersData.filter((t) => t.category === selectedFilter);
+    ? allTrainers
+    : allTrainers.filter((t) => (t.category || '').toLowerCase() === selectedFilter.toLowerCase());
 
   return (
     <section className="trainers-section" id="trainers">
       {/* Dark Blurred Gym Atmosphere Background Layer */}
       <div className="trainers-bg-layer">
         <img
-          src={trainersBgImg}
+          src={trainersMeta.bannerBgImage || trainersBgImg}
           alt="Gym Background"
           className="trainers-bg-image"
         />
@@ -121,9 +137,9 @@ const TrainersSection = ({ onSelectTrainer }) => {
       <div className="trainers-container">
         {/* Section Header */}
         <div className="trainers-header">
-          <h2 className="trainers-title">MEET OUR TRAINERS</h2>
+          <h2 className="trainers-title">{trainersMeta.sectionTitle || 'MEET OUR TRAINERS'}</h2>
           <p className="trainers-subtitle">
-            Learn from the best. Achieve your goals.
+            {trainersMeta.sectionSubtitle || 'World-Class Coaches Dedicated to Your Peak Performance'}
           </p>
 
           {/* Category Filter Pills */}
@@ -143,16 +159,18 @@ const TrainersSection = ({ onSelectTrainer }) => {
 
         {/* Trainers Cards Grid */}
         <div className="trainers-grid" key={`trainers-${selectedFilter}`}>
-          {filteredTrainers.map((trainer) => (
-            <div key={trainer.id} className="trainer-card">
-              {/* Trainer Portrait Frame */}
-              <div className="trainer-img-wrap">
-                <img
-                  src={trainer.image}
-                  alt={trainer.name}
-                  className="trainer-img"
-                  loading="lazy"
-                />
+          {filteredTrainers.map((trainer, idx) => {
+            const trainerImg = trainer.image || defaultTrainerImageMap[trainer.id] || trainerRohitImg;
+            return (
+              <div key={trainer.id || idx} className="trainer-card">
+                {/* Trainer Portrait Frame */}
+                <div className="trainer-img-wrap">
+                  <img
+                    src={trainerImg}
+                    alt={trainer.name}
+                    className="trainer-img"
+                    loading="lazy"
+                  />
 
                 {/* Red Triangle / Ribbon Badge Accent */}
                 {trainer.badgeType === 'left-ribbon' && (
@@ -188,7 +206,8 @@ const TrainersSection = ({ onSelectTrainer }) => {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
