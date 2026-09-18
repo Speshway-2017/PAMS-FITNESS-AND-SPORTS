@@ -17,19 +17,68 @@ const imageMap = {
   pickleball: pickleballActionImg,
 };
 
-const defaultSportImages = [
-  footballSlideImg,
-  badmintonSmashImg,
-  cricketActionImg,
-  basketballActionImg,
-  swimmingActionImg,
-  pickleballActionImg,
+const defaultSportsList = [
+  {
+    id: 'football',
+    name: 'Football',
+    type: 'Outdoor',
+    pricePerHour: 1200,
+    courtsCount: 2,
+    image: footballSlideImg,
+    description: 'FIFA Standard 7-a-side artificial turf with tournament floodlights',
+  },
+  {
+    id: 'badminton',
+    name: 'Badminton',
+    type: 'Indoor',
+    pricePerHour: 500,
+    courtsCount: 6,
+    image: badmintonSmashImg,
+    description: 'BWF certified wooden synthetic courts with pro lighting',
+  },
+  {
+    id: 'cricket',
+    name: 'Cricket',
+    type: 'Outdoor',
+    pricePerHour: 1500,
+    courtsCount: 4,
+    image: cricketActionImg,
+    description: 'Pro bowling machine nets & floodlit box cricket arena',
+  },
+  {
+    id: 'basketball',
+    name: 'Basketball',
+    type: 'Indoor',
+    pricePerHour: 800,
+    courtsCount: 2,
+    image: basketballActionImg,
+    description: 'FIBA regulation hardwood court with electronic scoreboards',
+  },
+  {
+    id: 'swimming',
+    name: 'Swimming',
+    type: 'Indoor',
+    pricePerHour: 400,
+    courtsCount: 1,
+    image: swimmingActionImg,
+    description: 'Olympic 50m temperature-controlled 8-lane swimming facility',
+  },
+  {
+    id: 'pickleball',
+    name: 'Pickleball',
+    type: 'Indoor',
+    pricePerHour: 600,
+    courtsCount: 3,
+    image: pickleballActionImg,
+    description: 'Dynamic indoor pickleball courts with tournament-grade surface',
+  },
 ];
 
 const SportsSection = ({ onBookSport }) => {
   const landingContent = useLandingContent();
   const sportsData = landingContent?.sports || {};
-  const sportsItems = sportsData.items || [];
+  const rawItems = sportsData.items;
+  const sportsItems = (Array.isArray(rawItems) && rawItems.length > 0) ? rawItems : defaultSportsList;
 
   return (
     <section className="sports-showcase-section" id="sports">
@@ -51,7 +100,7 @@ const SportsSection = ({ onBookSport }) => {
           {/* Right Action Player Visual in Banner */}
           <div className="sports-banner-right">
             <img
-              src={bannerSoccerImg}
+              src={sportsData.bannerImage || bannerSoccerImg}
               alt="Soccer Player Action"
               className="sports-banner-hero-img"
             />
@@ -62,7 +111,7 @@ const SportsSection = ({ onBookSport }) => {
         {/* Sports Cards Grid */}
         <div className="sports-showcase-grid">
           {sportsItems.map((sport, idx) => {
-            const bgImage = imageMap[sport.id] || defaultSportImages[idx % defaultSportImages.length];
+            const bgImage = sport.image || imageMap[sport.id] || defaultSportsList[idx % defaultSportsList.length]?.image || footballSlideImg;
             return (
               <div key={sport.id || idx} className="sport-showcase-card">
                 {/* Background Action Photography */}

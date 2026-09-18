@@ -34,7 +34,7 @@ const Footer = () => {
               </div>
             </div>
             <p className="footer-tagline">
-              Elevate your body and mind with our state-of-the-art gyms, multi-sport arenas, and elite trainers.
+              {contact.tagline || 'Elevate your body and mind with our state-of-the-art gyms, multi-sport arenas, and elite trainers.'}
             </p>
           </div>
 

@@ -6,13 +6,50 @@ import { useLandingContent } from '../utils/landingContent';
 
 const defaultHeroImages = [heroAthleteImg, cricketHeroImg, basketballHeroImg];
 
+const defaultHeroSlides = [
+  {
+    id: 0,
+    categoryTracker: 'FITNESS / SPORTS / WELLNESS',
+    headlineTop: 'TRAIN HARD.',
+    headlineHighlight: 'PLAY HARDER.',
+    subtext: 'Get access to world-class gyms, expert trainers, and multiple sports — all in one place.',
+    ctaPrimary: 'Join Now',
+    ctaSecondary: 'Explore Sports',
+    badge: 'Strength & Performance',
+    image: heroAthleteImg,
+  },
+  {
+    id: 1,
+    categoryTracker: 'CRICKET / BASKETBALL / ARENA',
+    headlineTop: 'UNLEASH POWER.',
+    headlineHighlight: 'OWN THE GAME.',
+    subtext: 'Floodlit cricket stadiums, championship basketball courts, and professional sports coaching.',
+    ctaPrimary: 'Book Slot',
+    ctaSecondary: 'View Arenas',
+    badge: 'Pro Sports Arena',
+    image: cricketHeroImg,
+  },
+  {
+    id: 2,
+    categoryTracker: 'SWIMMING / BADMINTON / YOGA',
+    headlineTop: 'CHAMPIONS RISE.',
+    headlineHighlight: 'REACH NEW PEAKS.',
+    subtext: 'Olympic temperature-controlled pools, precision badminton courts, and holistic wellness studios.',
+    ctaPrimary: 'Start Free Trial',
+    ctaSecondary: 'Meet Coaches',
+    badge: 'Agility & Recovery',
+    image: basketballHeroImg,
+  },
+];
+
 const Hero = ({ onOpenJoin, onExploreSports }) => {
   const landingContent = useLandingContent();
-  const cmsSlides = landingContent?.hero?.slides || [];
+  const rawSlides = landingContent?.hero?.slides;
+  const slides = (Array.isArray(rawSlides) && rawSlides.length > 0) ? rawSlides : defaultHeroSlides;
 
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const slideCount = cmsSlides.length || 3;
+  const slideCount = slides.length;
 
   useEffect(() => {
     if (isPaused || slideCount <= 1) return;
@@ -30,15 +67,7 @@ const Hero = ({ onOpenJoin, onExploreSports }) => {
     setCurrentSlide((prev) => (prev + 1) % slideCount);
   };
 
-  const activeSlideData = cmsSlides[currentSlide] || {
-    categoryTracker: 'FITNESS / SPORTS / WELLNESS',
-    headlineTop: 'TRAIN HARD.',
-    headlineHighlight: 'PLAY HARDER.',
-    subtext: 'Get access to world-class gyms, expert trainers, and multiple sports — all in one place.',
-    ctaPrimary: 'Join Now',
-    ctaSecondary: 'Explore Sports',
-    badge: 'Strength & Performance',
-  };
+  const activeSlideData = slides[currentSlide] || defaultHeroSlides[0];
 
   const categoryArray = typeof activeSlideData.categoryTracker === 'string'
     ? activeSlideData.categoryTracker.split('/').map((s) => s.trim()).filter(Boolean)
@@ -88,19 +117,22 @@ const Hero = ({ onOpenJoin, onExploreSports }) => {
         {/* Right Athlete Visual Column Carousel */}
         <div className="hero-visual-wrapper">
           <div className="hero-image-frame">
-            {cmsSlides.map((slide, index) => (
-              <div
-                key={slide.id || index}
-                className={`hero-slide-item ${index === currentSlide ? 'active' : ''}`}
-              >
-                <img
-                  src={defaultHeroImages[index % defaultHeroImages.length]}
-                  alt={slide.badge || 'PAMS Fitness and Sports'}
-                  className="hero-athlete-img"
-                />
-                <div className="hero-slide-tag">{slide.badge || 'PAMS Arena'}</div>
-              </div>
-            ))}
+            {slides.map((slide, index) => {
+              const slideImage = slide.image || defaultHeroImages[index % defaultHeroImages.length] || heroAthleteImg;
+              return (
+                <div
+                  key={slide.id || index}
+                  className={`hero-slide-item ${index === currentSlide ? 'active' : ''}`}
+                >
+                  <img
+                    src={slideImage}
+                    alt={slide.badge || 'PAMS Fitness and Sports'}
+                    className="hero-athlete-img"
+                  />
+                  <div className="hero-slide-tag">{slide.badge || 'PAMS Arena'}</div>
+                </div>
+              );
+            })}
 
             {/* Overlays for Seamless Dark Theme Blend */}
             <div className="hero-overlay-gradient-left" />
@@ -131,7 +163,7 @@ const Hero = ({ onOpenJoin, onExploreSports }) => {
 
           {/* Slider Pagination Dots (3 Dots/Pills) */}
           <div className="hero-slider-pagination">
-            {cmsSlides.map((slide, index) => (
+            {slides.map((slide, index) => (
               <button
                 key={slide.id || index}
                 className={`pagination-dot ${currentSlide === index ? 'active' : ''}`}

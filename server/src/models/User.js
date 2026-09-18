@@ -35,6 +35,11 @@ const userSchema = new mongoose.Schema(
       enum: ['superadmin', 'admin', 'trainer', 'member'],
       default: 'member',
     },
+    adminDomain: {
+      type: String,
+      enum: ['fitness', 'sports', 'all'],
+      default: 'all',
+    },
     membershipStatus: {
       type: String,
       enum: ['active', 'inactive', 'expired', 'vip', 'none'],
