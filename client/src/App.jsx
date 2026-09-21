@@ -93,7 +93,9 @@ function App() {
   };
 
   const handleOpenSuperAdmin = (serviceKey = 'fitness', subModule = null) => {
-    handleSwitchDashboard(serviceKey, subModule);
+    setAdminInitialNav({ serviceKey, subModule });
+    setCurrentView('superadmin-dashboard');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBookItem = (item) => {
@@ -115,7 +117,9 @@ function App() {
   const handleAuthSuccess = (userData) => {
     setCurrentUser(userData);
 
-    if (userData.role === 'superadmin' || userData.role === 'admin') {
+    if (userData.role === 'superadmin') {
+      setCurrentView('superadmin-dashboard');
+    } else if (userData.role === 'admin') {
       setCurrentView('fitness-dashboard');
     } else if (userData.pendingBooking) {
       // Return to Booking page with confirmation state
@@ -286,11 +290,13 @@ function App() {
         </main>
       ) : currentView === 'superadmin-dashboard' ? (
         <main>
-          <FitnessDashboard
+          <SuperAdminDashboard
             currentUser={currentUser}
             onBackToHome={handleBackToHome}
             onLogout={handleLogout}
             onSwitchDashboard={handleSwitchDashboard}
+            initialServiceKey={adminInitialNav.serviceKey}
+            initialSubModule={adminInitialNav.subModule}
           />
         </main>
       ) : currentView === 'auth-page' ? (

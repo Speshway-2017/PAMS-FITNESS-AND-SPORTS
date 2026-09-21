@@ -27,20 +27,31 @@ const createTransporter = () => {
  * @param {string} params.to - Recipient email
  * @param {string} params.name - Administrator name
  * @param {string} params.role - Administrator role ('admin' or 'superadmin')
- * @param {string} params.domain - Administrator domain ('fitness' or 'sports')
- * @param {string} params.password - Plaintext password set by Super Admin
+ * @param {string} [params.domain] - Administrator domain
+ * @param {string} [params.assignedService] - Assigned service discipline (gym, yoga, zumba, all)
+ * @param {string} params.password - Auto-generated password
  * @param {string} [params.portalUrl] - Login portal link
  */
-const sendAdminCredentialsEmail = async ({ to, name, role, domain, password, portalUrl }) => {
+const sendAdminCredentialsEmail = async ({ to, name, role = 'admin', domain = 'fitness', assignedService = 'gym', password, portalUrl }) => {
   try {
     const transporter = createTransporter();
     const from = process.env.SMTP_FROM || `"PAMS FITNESS AND SPORTS" <${process.env.SMTP_USER}>`;
     const loginUrl = portalUrl || 'http://localhost:5173';
 
-    const domainTitle = domain === 'sports' ? '🏸 Sports Arenas Administrator' : '🏋️ Fitness Services Administrator';
-    const domainDesc = domain === 'sports'
-      ? 'Manage Court Bookings, Arenas, Turf Schedules, and Coach Roster.'
-      : 'Manage Gym, Yoga, Zumba, Member Attendance, and Discipline Operations.';
+    const serviceKey = (assignedService || domain || 'gym').toLowerCase();
+    let serviceTitle = '🏋️ Gym & Strength Arena Administrator';
+    let serviceDesc = 'Operational management for Gym, Strength & Conditioning, floor slots, and trainer rosters.';
+
+    if (serviceKey === 'yoga') {
+      serviceTitle = '🧘 Yoga & Mindfulness Administrator';
+      serviceDesc = 'Operational management for Yoga, Meditation sessions, studio bookings, and attendance.';
+    } else if (serviceKey === 'zumba' || serviceKey === 'dance') {
+      serviceTitle = '💃 Zumba & Dance Studio Administrator';
+      serviceDesc = 'Operational management for Zumba high-energy cardio classes, dance sessions, and playlists.';
+    } else if (serviceKey === 'all') {
+      serviceTitle = '⚡ General Arena Administrator (All Disciplines)';
+      serviceDesc = 'Full operational authority across Gym, Yoga, and Zumba disciplines.';
+    }
 
     const htmlContent = `
     <!DOCTYPE html>
@@ -57,9 +68,9 @@ const sendAdminCredentialsEmail = async ({ to, name, role, domain, password, por
         .header p { margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px; }
         .body { padding: 28px 24px; color: #E2E8F0; }
         .welcome-text { font-size: 15px; line-height: 1.5; margin-bottom: 20px; }
-        .role-badge { display: inline-block; background: rgba(255,46,59,0.15); border: 1px solid rgba(255,46,59,0.4); color: #FF5A65; padding: 6px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; margin-bottom: 18px; }
-        .cred-box { background: #171E2F; border: 1px solid #2B354D; border-radius: 10px; padding: 18px; margin: 20px 0; }
-        .cred-row { display: flex; justify-content: space-between; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 14px; }
+        .role-badge { display: inline-block; background: rgba(255,46,59,0.15); border: 1px solid rgba(255,46,59,0.4); color: #FF5A65; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+        .cred-box { background: #171E2F; border: 1px solid #2B354D; border-radius: 10px; padding: 20px; margin: 20px 0; }
+        .cred-row { display: flex; justify-content: space-between; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 14px; }
         .cred-row:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
         .cred-label { color: #94A3B8; font-weight: 600; }
         .cred-val { color: #FFFFFF; font-weight: 700; font-family: monospace; font-size: 14px; }
@@ -76,13 +87,13 @@ const sendAdminCredentialsEmail = async ({ to, name, role, domain, password, por
         </div>
         <div class="body">
           <p class="welcome-text">Hello <strong>${name}</strong>,</p>
-          <p class="welcome-text">You have been granted administrator access to the <strong>PAMS Portal</strong>. Below are your official access credentials.</p>
+          <p class="welcome-text">You have been granted administrator access to the <strong>PAMS Portal</strong> by the Super Admin. Below are your official system login credentials.</p>
           
           <div class="role-badge">
-            ${domainTitle}
+            ${serviceTitle}
           </div>
-          <p style="font-size: 13px; color: #94A3B8; margin-top: -10px; margin-bottom: 16px;">
-            ${domainDesc}
+          <p style="font-size: 13px; color: #94A3B8; margin-top: -4px; margin-bottom: 16px;">
+            ${serviceDesc}
           </p>
 
           <div class="cred-box">
@@ -91,19 +102,19 @@ const sendAdminCredentialsEmail = async ({ to, name, role, domain, password, por
               <span class="cred-val">${to}</span>
             </div>
             <div class="cred-row">
-              <span class="cred-label">Temporary Password:</span>
-              <span class="cred-val" style="color: #FF5A65; background: rgba(255,46,59,0.1); padding: 2px 8px; border-radius: 4px;">${password}</span>
+              <span class="cred-label">Auto-Generated Password:</span>
+              <span class="cred-val" style="color: #FF5A65; background: rgba(255,46,59,0.1); padding: 3px 10px; border-radius: 4px; letter-spacing: 1px;">${password}</span>
             </div>
             <div class="cred-row">
-              <span class="cred-label">Authority Type:</span>
-              <span class="cred-val">${domain.toUpperCase()} ADMIN</span>
+              <span class="cred-label">Assigned Discipline:</span>
+              <span class="cred-val">${serviceTitle}</span>
             </div>
           </div>
 
           <a href="${loginUrl}" class="btn-login" target="_blank">Login to PAMS Portal</a>
 
           <div class="notice">
-            🔒 <strong>Security Advice:</strong> Please log in and change your password immediately in your profile settings for security.
+            🔒 <strong>Security Advice:</strong> Please log in using this auto-generated password and update your password upon your first session.
           </div>
         </div>
         <div class="footer">
@@ -118,8 +129,8 @@ const sendAdminCredentialsEmail = async ({ to, name, role, domain, password, por
     const info = await transporter.sendMail({
       from,
       to,
-      subject: `🛡️ PAMS Portal - Administrator Credentials (${domain.toUpperCase()})`,
-      text: `Hello ${name},\n\nYou have been granted ${domainTitle} access to PAMS Fitness & Sports Arena.\n\nLogin Email: ${to}\nPassword: ${password}\nAuthority: ${domain.toUpperCase()} ADMIN\n\nLogin at: ${loginUrl}\n\nPlease change your password upon logging in.`,
+      subject: `🛡️ Your PAMS Administrator Credentials - ${serviceTitle}`,
+      text: `Hello ${name},\n\nYou have been assigned as ${serviceTitle} in PAMS Fitness & Sports Arena.\n\nLogin Email: ${to}\nAuto-Generated Password: ${password}\n\nLogin Portal: ${loginUrl}\n\nPlease change your password upon logging in.`,
       html: htmlContent,
     });
 

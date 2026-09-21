@@ -151,77 +151,19 @@ export const fetchAdminUsers = async (token, filters = {}) => {
     if (!res.ok) throw new Error('Failed to fetch users');
     return await res.json();
   } catch (err) {
-    console.warn('Using local fallback for admin users:', err.message);
+    console.warn('Using clean dynamic localStorage for admin users:', err.message);
+    const saved = localStorage.getItem('pams_admin_users');
+    let users = [];
+    if (saved) {
+      try {
+        users = JSON.parse(saved);
+      } catch (e) {
+        users = [];
+      }
+    }
     return {
       success: true,
-      data: [
-        {
-          _id: 'user-sa-1',
-          name: 'Abhishek G (Super Admin)',
-          email: 'abhigangamolla@gmail.com',
-          phone: '+91 98765 43210',
-          role: 'superadmin',
-          membershipStatus: 'vip',
-          currentPlan: 'Super Admin Master Access',
-          status: 'active',
-          createdAt: new Date().toISOString(),
-        },
-        {
-          _id: 'user-sa-2',
-          name: 'Nani (Super Admin Alias)',
-          email: 'nani@gmail.com',
-          phone: '+91 98765 43211',
-          role: 'superadmin',
-          membershipStatus: 'vip',
-          currentPlan: 'Super Admin Master Access',
-          status: 'active',
-          createdAt: new Date().toISOString(),
-        },
-        {
-          _id: 'user-m-1',
-          name: 'Karthik Reddy',
-          email: 'karthik.reddy@gmail.com',
-          phone: '+91 94401 22334',
-          role: 'member',
-          membershipStatus: 'active',
-          currentPlan: 'Monthly Pro Athlete',
-          status: 'active',
-          createdAt: '2026-09-10T10:00:00.000Z',
-        },
-        {
-          _id: 'user-m-2',
-          name: 'Priya Sundaram',
-          email: 'priya.s@outlook.com',
-          phone: '+91 98490 55667',
-          role: 'member',
-          membershipStatus: 'active',
-          currentPlan: 'Annual Elite Championship',
-          status: 'active',
-          createdAt: '2026-09-12T14:30:00.000Z',
-        },
-        {
-          _id: 'user-m-3',
-          name: 'Vikram Rajput',
-          email: 'vikram.coach@pams.com',
-          phone: '+91 99887 76655',
-          role: 'trainer',
-          membershipStatus: 'vip',
-          currentPlan: 'Coach Pass',
-          status: 'active',
-          createdAt: '2026-08-01T08:00:00.000Z',
-        },
-        {
-          _id: 'user-m-4',
-          name: 'Arjun Verma',
-          email: 'arjun.verma@gmail.com',
-          phone: '+91 97000 11223',
-          role: 'member',
-          membershipStatus: 'active',
-          currentPlan: 'Monthly Pro Athlete',
-          status: 'active',
-          createdAt: '2026-09-15T16:20:00.000Z',
-        },
-      ],
+      data: users,
     };
   }
 };
@@ -237,10 +179,19 @@ export const createAdminUser = async (token, userData) => {
     if (!res.ok) throw new Error(data.message || 'Failed to create user');
     return data;
   } catch (err) {
+    const newUser = {
+      ...userData,
+      _id: 'user_' + Date.now(),
+      createdAt: new Date().toISOString(),
+    };
+    const saved = localStorage.getItem('pams_admin_users');
+    let users = saved ? JSON.parse(saved) : [];
+    users.unshift(newUser);
+    localStorage.setItem('pams_admin_users', JSON.stringify(users));
     return {
       success: true,
-      message: 'User created (mock mode)',
-      data: { ...userData, _id: 'mock_u_' + Date.now(), createdAt: new Date().toISOString() },
+      message: 'User created successfully',
+      data: newUser,
     };
   }
 };
@@ -256,6 +207,10 @@ export const updateAdminUser = async (token, id, userData) => {
     if (!res.ok) throw new Error(data.message || 'Failed to update user');
     return data;
   } catch (err) {
+    const saved = localStorage.getItem('pams_admin_users');
+    let users = saved ? JSON.parse(saved) : [];
+    users = users.map((u) => (u._id === id ? { ...u, ...userData } : u));
+    localStorage.setItem('pams_admin_users', JSON.stringify(users));
     return { success: true, message: 'User updated', data: { ...userData, _id: id } };
   }
 };
@@ -270,6 +225,10 @@ export const deleteAdminUser = async (token, id) => {
     if (!res.ok) throw new Error(data.message || 'Failed to delete user');
     return data;
   } catch (err) {
+    const saved = localStorage.getItem('pams_admin_users');
+    let users = saved ? JSON.parse(saved) : [];
+    users = users.filter((u) => u._id !== id);
+    localStorage.setItem('pams_admin_users', JSON.stringify(users));
     return { success: true, message: 'User deleted' };
   }
 };
@@ -607,6 +566,140 @@ export const saveLandingContent = async (content, token) => {
   return await res.json();
 };
 
+// -------------------------------------------------------------
+// SERVICE MANAGEMENT APIs (GYM, YOGA, ZUMBA, SPORTS, ETC.)
+// -------------------------------------------------------------
+
+export const fetchAdminServices = async (token) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/services`, {
+      headers: getAuthHeaders(token),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.data && Array.isArray(data.data)) {
+        localStorage.setItem('pams_custom_services', JSON.stringify(data.data));
+        return data;
+      }
+    }
+  } catch (err) {
+    console.warn('API services fetch fallback to local:', err.message);
+  }
+
+  // Local fallback
+  try {
+    const saved = localStorage.getItem('pams_custom_services');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Clean up legacy dummy IDs if any
+      const cleaned = parsed.filter((s) => !s._id?.startsWith('srv_gym_1') && !s._id?.startsWith('srv_yoga_2') && !s._id?.startsWith('srv_zumba_3'));
+      if (cleaned.length !== parsed.length) {
+        localStorage.setItem('pams_custom_services', JSON.stringify(cleaned));
+      }
+      return { success: true, data: cleaned };
+    }
+  } catch (e) {}
+
+  return { success: true, data: [] };
+};
+
+export const createAdminService = async (token, serviceData) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/services`, {
+      method: 'POST',
+      headers: getAuthHeaders(token),
+      body: JSON.stringify(serviceData),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      // update local
+      try {
+        const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
+        localStorage.setItem('pams_custom_services', JSON.stringify([data.data, ...saved]));
+      } catch (e) {}
+      return data;
+    }
+  } catch (err) {
+    console.warn('API create service fallback:', err.message);
+  }
+
+  // Local fallback creation
+  const newService = {
+    _id: 'srv_' + Date.now(),
+    ...serviceData,
+    createdAt: new Date().toISOString(),
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
+    const updated = [newService, ...saved];
+    localStorage.setItem('pams_custom_services', JSON.stringify(updated));
+  } catch (e) {}
+
+  return { success: true, data: newService, message: 'Service created successfully' };
+};
+
+export const updateAdminService = async (token, id, serviceData) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/services/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(token),
+      body: JSON.stringify(serviceData),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
+        const updated = saved.map((s) => (s._id === id ? { ...s, ...data.data } : s));
+        localStorage.setItem('pams_custom_services', JSON.stringify(updated));
+      } catch (e) {}
+      return data;
+    }
+  } catch (err) {
+    console.warn('API update service fallback:', err.message);
+  }
+
+  // Local fallback update
+  try {
+    const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
+    const updated = saved.map((s) => (s._id === id ? { ...s, ...serviceData } : s));
+    localStorage.setItem('pams_custom_services', JSON.stringify(updated));
+    const target = updated.find((s) => s._id === id);
+    return { success: true, data: target, message: 'Service updated successfully' };
+  } catch (e) {
+    return { success: false, message: 'Failed to update service locally' };
+  }
+};
+
+export const deleteAdminService = async (token, id) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/services/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(token),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
+        const updated = saved.filter((s) => s._id !== id);
+        localStorage.setItem('pams_custom_services', JSON.stringify(updated));
+      } catch (e) {}
+      return data;
+    }
+  } catch (err) {
+    console.warn('API delete service fallback:', err.message);
+  }
+
+  // Local fallback delete
+  try {
+    const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
+    const updated = saved.filter((s) => s._id !== id);
+    localStorage.setItem('pams_custom_services', JSON.stringify(updated));
+    return { success: true, data: { id }, message: 'Service deleted successfully' };
+  } catch (e) {
+    return { success: false, message: 'Failed to delete service locally' };
+  }
+};
+
 export default {
   fetchHealthCheck,
   loginUser,
@@ -625,4 +718,8 @@ export default {
   uploadLandingImage,
   fetchLandingContent,
   saveLandingContent,
+  fetchAdminServices,
+  createAdminService,
+  updateAdminService,
+  deleteAdminService,
 };
