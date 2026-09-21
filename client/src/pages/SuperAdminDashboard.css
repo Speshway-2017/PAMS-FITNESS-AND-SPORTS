@@ -667,17 +667,41 @@
   transition: background 0.15s ease;
 }
 
-.admin-data-table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.025);
+.table-actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.admin-data-table code {
-  background: rgba(255, 255, 255, 0.06);
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.76rem;
-  color: #E2E8F0;
+.admin-data-table-wrapper.simple-compact {
+  background: rgba(13, 17, 28, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
 }
+
+.admin-data-table-wrapper.simple-compact .admin-data-table th {
+  padding: 12px 18px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.72rem;
+  letter-spacing: 0.8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.admin-data-table-wrapper.simple-compact .admin-data-table td {
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.admin-data-table-wrapper.simple-compact .admin-data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-data-table-wrapper.simple-compact .admin-data-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
 
 /* BADGES - REFINED & SUBTLE */
 .badge-role {
@@ -1023,4 +1047,127 @@
   color: #93C5FD;
   line-height: 1.4;
 }
+
+/* ==========================================================================
+   PREMIUM MODAL SECTIONS & VECTOR ICON SELECTOR
+   ========================================================================== */
+.modal-section-group {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--admin-radius-md);
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+
+.modal-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.modal-section-title h4 {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #94A3B8;
+}
+
+.section-pill-number {
+  background: rgba(255, 46, 59, 0.15);
+  color: var(--admin-red);
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+/* PREMIUM VECTOR ICON SELECTOR GRID (3 DISCIPLINES: GYM, YOGA, ZUMBA) */
+.icon-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 4px;
+}
+
+@media (max-width: 520px) {
+  .icon-selector-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.icon-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--admin-radius-sm);
+  padding: 10px 6px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+  color: #94A3B8;
+}
+
+.icon-choice-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.icon-choice-card.selected {
+  background: rgba(255, 46, 59, 0.14);
+  border-color: var(--admin-red);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(255, 46, 59, 0.3);
+}
+
+.icon-choice-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: capitalize;
+}
+
+.currency-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.currency-prefix {
+  position: absolute;
+  left: 12px;
+  color: #64748B;
+  font-weight: 700;
+  font-size: 0.88rem;
+  pointer-events: none;
+}
+
+.currency-input-wrap .form-control-admin {
+  padding-left: 28px;
+}
+
+.service-card-icon-wrap {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: rgba(255, 46, 59, 0.12);
+  border: 1px solid rgba(255, 46, 59, 0.3);
+  color: #FF2E3B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 

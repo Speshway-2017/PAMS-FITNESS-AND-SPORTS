@@ -1,105 +1,154 @@
 import React, { useState, useEffect } from 'react';
 import {
-  fetchAdminStats,
   fetchAdminUsers,
   createAdminUser,
   updateAdminUser,
   deleteAdminUser,
-  fetchAdminBookings,
-  updateAdminBookingStatus,
-  fetchAdminTrainers,
-  createAdminTrainer,
-  deleteAdminTrainer,
-  fetchAdminLogs,
+  fetchAdminServices,
+  createAdminService,
+  updateAdminService,
+  deleteAdminService,
 } from '../services/api';
-import AgentBentoGrid from '../components/AgentBentoGrid';
-import LandingPageCMSManager from '../components/LandingPageCMSManager';
 import ServicesMenuDropdown from '../components/ServicesMenuDropdown';
 import DisciplineServiceManager from '../components/DisciplineServiceManager';
 import './SuperAdminDashboard.css';
 
-const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServiceKey, initialSubModule }) => {
-  const [activeServiceMode, setActiveServiceMode] = useState('overview'); // 'overview' | 'fitness' | 'landing' | 'sports'
-  const [activeTab, setActiveTab] = useState('overview'); // overview | users | bookings | trainers | plans | revenue | logs | landing | discipline
-  const [activeDiscipline, setActiveDiscipline] = useState('gym'); // 'gym' | 'yoga' | 'zumba'
-  const [disciplineAccordion, setDisciplineAccordion] = useState('users');
+// ============================================================================
+// ONLY 3 DISCIPLINES: GYM, YOGA, ZUMBA
+// ============================================================================
+export const VECTOR_ICONS = [
+  { id: 'dumbbell', label: 'Gym & Strength', category: 'fitness' },
+  { id: 'lotus', label: 'Yoga & Mindfulness', category: 'yoga' },
+  { id: 'activity', label: 'Zumba & Dance', category: 'dance' },
+];
+
+export const ServiceIcon = ({ name = 'dumbbell', size = 20, color = 'currentColor', className = '' }) => {
+  let key = name;
+  if (key === '🏋️' || key === 'gym') key = 'dumbbell';
+  else if (key === '🧘' || key === 'yoga') key = 'lotus';
+  else if (key === '💃' || key === 'zumba' || key === 'dance') key = 'activity';
+
+  switch (key) {
+    case 'dumbbell':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12" />
+        </svg>
+      );
+    case 'lotus':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M12 3c-2.5 4-5 7-5 10a5 5 0 0 0 10 0c0-3-2.5-6-5-10z" />
+          <path d="M7 13c-2.5-1-4.5-1-6 1 2 4 5.5 5 8 5" />
+          <path d="M17 13c2.5-1 4.5-1 6 1-2 4-5.5 5-8 5" />
+        </svg>
+      );
+    case 'activity':
+    default:
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+      );
+  }
+};
+
+const SuperAdminDashboard = ({
+  currentUser,
+  onBackToHome,
+  onLogout,
+  onSwitchDashboard,
+  initialServiceKey,
+}) => {
+  // Navigation State: 'services' | 'admin'
+  const [activeTab, setActiveTab] = useState('services');
   const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [loading, setLoading] = useState(false);
   const [statusNotification, setStatusNotification] = useState(null);
 
-  useEffect(() => {
-    if (initialServiceKey) {
-      handleSelectService(initialServiceKey, initialSubModule);
-    }
-  }, [initialServiceKey, initialSubModule]);
+  // -------------------------------------------------------------
+  // SERVICES STATE & MODALS
+  // -------------------------------------------------------------
+  const [services, setServices] = useState([]);
+  const [openedService, setOpenedService] = useState(null); // Active service workspace view
+  const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
+  const [editingServiceId, setEditingServiceId] = useState(null);
+  const [serviceForm, setServiceForm] = useState({
+    name: '',
+    icon: 'dumbbell',
+    category: 'fitness',
+    tagline: '',
+    timings: '06:00 AM - 10:00 PM',
+    capacity: 40,
+    status: 'active',
+  });
 
-  const handleSelectService = (serviceKey, subModule) => {
-    if (serviceKey === 'fitness' || serviceKey.startsWith('discipline-')) {
-      setActiveServiceMode('fitness');
-      const disc = serviceKey.startsWith('discipline-') ? serviceKey.replace('discipline-', '') : 'gym';
-      setActiveDiscipline(disc);
-      if (subModule) {
-        setDisciplineAccordion(subModule);
-      }
-      setActiveTab('discipline');
-    } else if (serviceKey === 'landing' || serviceKey.startsWith('landing-')) {
-      setActiveServiceMode('landing');
-      if (serviceKey === 'landing-users') {
-        setActiveTab('users');
-        setUserRoleFilter('all');
-      } else if (serviceKey === 'landing-admin') {
-        setActiveTab('users');
-        setUserRoleFilter('admin');
-      } else {
-        setActiveTab('landing');
-      }
-    } else if (serviceKey === 'sports' || serviceKey.startsWith('sports-')) {
-      setActiveServiceMode('sports');
-      setActiveTab('bookings');
-    } else {
-      setActiveServiceMode('overview');
-      setActiveTab('overview');
+  // -------------------------------------------------------------
+  // ADMIN & USER STATE & MODALS
+  // -------------------------------------------------------------
+  const generateRandomPassword = () => {
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const smalls = 'abcdefghijkmnopqrstuvwxyz';
+    const nums = '23456789';
+    let rand = '';
+    for (let i = 0; i < 4; i++) {
+      rand += letters.charAt(Math.floor(Math.random() * letters.length));
+      rand += nums.charAt(Math.floor(Math.random() * nums.length));
     }
+    return `Pams@${rand}`;
   };
 
-  // Core Data States
-  const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
   const [userRoleFilter, setUserRoleFilter] = useState('all');
-  const [bookings, setBookings] = useState([]);
-  const [bookingStatusFilter, setBookingStatusFilter] = useState('all');
-  const [trainers, setTrainers] = useState([]);
-  const [logs, setLogs] = useState([]);
-
-  // Modals State
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
   const [newUserForm, setNewUserForm] = useState({
     name: '',
     email: '',
     phone: '',
-    password: '',
-    role: 'member',
-    membershipStatus: 'active',
-    currentPlan: 'Monthly Pro Athlete Membership',
+    password: generateRandomPassword(),
+    role: 'admin',
+    assignedService: 'gym',
+    status: 'active',
   });
 
-  const [isAddTrainerModalOpen, setIsAddTrainerModalOpen] = useState(false);
-  const [newTrainerForm, setNewTrainerForm] = useState({
-    name: '',
-    specialty: 'Badminton Coach',
-    experience: '5+ Years',
-    hourlyRate: 1500,
-    activeClients: 20,
-    rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60',
-    bio: 'Professional certified coach at PAMS Fitness & Sports Arena.',
-  });
+  const handleOpenAddAdmin = () => {
+    setNewUserForm({
+      name: '',
+      email: '',
+      phone: '',
+      password: generateRandomPassword(),
+      role: 'admin',
+      assignedService: 'gym',
+      status: 'active',
+    });
+    setIsAddUserModalOpen(true);
+  };
+
+  const getServiceDisplayName = (key) => {
+    if (key === 'gym' || key === 'fitness') return 'Gym & Strength';
+    if (key === 'yoga') return 'Yoga & Mindfulness';
+    if (key === 'zumba' || key === 'dance') return 'Zumba & Dance';
+    if (key === 'all') return 'All Disciplines';
+    return key || 'Gym & Strength';
+  };
 
   const token = localStorage.getItem('pams_auth_token') || 'token';
 
-  // Load Initial Dashboard Data
   useEffect(() => {
-    loadAllAdminData();
+    if (initialServiceKey) {
+      if (initialServiceKey === 'admin' || initialServiceKey === 'users') {
+        setActiveTab('admin');
+        setOpenedService(null);
+      } else {
+        setActiveTab('services');
+      }
+    }
+  }, [initialServiceKey]);
+
+  // Load Initial Data
+  useEffect(() => {
+    loadAllData();
   }, []);
 
   const showToast = (message, type = 'success') => {
@@ -107,22 +156,25 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServi
     setTimeout(() => setStatusNotification(null), 3500);
   };
 
-  const loadAllAdminData = async () => {
+  const loadAllData = async () => {
     setLoading(true);
+    // Purge any legacy dummy admin users cache
+    if (!localStorage.getItem('pams_admin_users_cleaned_v2')) {
+      localStorage.removeItem('pams_admin_users');
+      localStorage.setItem('pams_admin_users_cleaned_v2', 'true');
+    }
     try {
-      const [statsRes, usersRes, bookingsRes, trainersRes, logsRes] = await Promise.all([
-        fetchAdminStats(token),
+      const [servicesRes, usersRes] = await Promise.all([
+        fetchAdminServices(token),
         fetchAdminUsers(token),
-        fetchAdminBookings(token),
-        fetchAdminTrainers(token),
-        fetchAdminLogs(token),
       ]);
 
-      if (statsRes?.data) setStats(statsRes.data);
-      if (usersRes?.data) setUsers(usersRes.data);
-      if (bookingsRes?.data) setBookings(bookingsRes.data);
-      if (trainersRes?.data) setTrainers(trainersRes.data);
-      if (logsRes?.data) setLogs(logsRes.data);
+      if (servicesRes?.data) {
+        setServices(servicesRes.data);
+      }
+      if (usersRes?.data) {
+        setUsers(usersRes.data);
+      }
     } catch (err) {
       console.error('Error loading dashboard data:', err);
     } finally {
@@ -130,52 +182,169 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServi
     }
   };
 
-  // User Actions
+  const handleSelectService = (serviceKey) => {
+    if (serviceKey === 'fitness' || serviceKey === 'services') {
+      setActiveTab('services');
+      setOpenedService(null);
+      return;
+    }
+    if (onSwitchDashboard) {
+      onSwitchDashboard(serviceKey);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // SERVICE MANAGEMENT ACTIONS
+  // -------------------------------------------------------------
+  const handleOpenAddService = () => {
+    setEditingServiceId(null);
+    setServiceForm({
+      name: '',
+      icon: 'dumbbell',
+      category: 'fitness',
+      tagline: '',
+      timings: '06:00 AM - 10:00 PM',
+      capacity: 40,
+      status: 'active',
+    });
+    setIsServiceModalOpen(true);
+  };
+
+  const handleOpenEditService = (service, e) => {
+    if (e) e.stopPropagation();
+    setEditingServiceId(service._id);
+    setServiceForm({
+      name: service.name || '',
+      icon: service.icon || 'dumbbell',
+      category: service.category || 'fitness',
+      tagline: service.tagline || '',
+      timings: service.timings || '06:00 AM - 10:00 PM',
+      capacity: service.capacity || 40,
+      status: service.status || 'active',
+    });
+    setIsServiceModalOpen(true);
+  };
+
+  const handleSaveService = async (e) => {
+    e.preventDefault();
+    if (!serviceForm.name.trim()) {
+      showToast('Please provide a service name', 'error');
+      return;
+    }
+
+    try {
+      if (editingServiceId) {
+        const res = await updateAdminService(token, editingServiceId, serviceForm);
+        if (res.success) {
+          showToast(`Service "${serviceForm.name}" updated successfully!`);
+          setIsServiceModalOpen(false);
+          loadAllData();
+          if (openedService && openedService._id === editingServiceId) {
+            setOpenedService({ ...openedService, ...serviceForm });
+          }
+        }
+      } else {
+        const res = await createAdminService(token, serviceForm);
+        if (res.success) {
+          showToast(`New service "${serviceForm.name}" created successfully!`);
+          setIsServiceModalOpen(false);
+          loadAllData();
+        }
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to save service', 'error');
+    }
+  };
+
+  const handleToggleServiceStatus = async (service, e) => {
+    if (e) e.stopPropagation();
+    const newStatus = service.status === 'active' ? 'inactive' : 'active';
+    try {
+      await updateAdminService(token, service._id, { status: newStatus });
+      showToast(`Service "${service.name}" set to ${newStatus.toUpperCase()}`);
+      setServices((prev) =>
+        prev.map((s) => (s._id === service._id ? { ...s, status: newStatus } : s))
+      );
+      if (openedService && openedService._id === service._id) {
+        setOpenedService({ ...openedService, status: newStatus });
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to update status', 'error');
+    }
+  };
+
+  const handleDeleteService = async (service, e) => {
+    if (e) e.stopPropagation();
+    if (window.confirm(`Are you sure you want to delete "${service.name}"?`)) {
+      try {
+        await deleteAdminService(token, service._id);
+        showToast(`Service "${service.name}" removed.`);
+        setServices((prev) => prev.filter((s) => s._id !== service._id));
+        if (openedService && openedService._id === service._id) {
+          setOpenedService(null);
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to delete service', 'error');
+      }
+    }
+  };
+
+  // -------------------------------------------------------------
+  // ADMIN & SERVICE ASSIGNMENT ACTIONS
+  // -------------------------------------------------------------
   const handleCreateUser = async (e) => {
     e.preventDefault();
+    if (!newUserForm.name.trim() || !newUserForm.email.trim()) {
+      showToast('Please provide administrator name and email address', 'error');
+      return;
+    }
+
+    const currentPwd = newUserForm.password || generateRandomPassword();
+
     try {
-      const res = await createAdminUser(token, newUserForm);
+      const res = await createAdminUser(token, {
+        ...newUserForm,
+        password: currentPwd,
+        role: 'admin',
+      });
       if (res.success) {
-        showToast(`User ${newUserForm.name} created successfully!`);
+        showToast(`Administrator ${newUserForm.name} created! Credentials sent to ${newUserForm.email}`);
         setIsAddUserModalOpen(false);
         setNewUserForm({
           name: '',
           email: '',
           phone: '',
-          password: '',
-          role: 'member',
-          membershipStatus: 'active',
-          currentPlan: 'Monthly Pro Athlete Membership',
+          password: generateRandomPassword(),
+          role: 'admin',
+          assignedService: 'gym',
+          status: 'active',
         });
-        loadAllAdminData();
+        loadAllData();
       }
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message || 'Failed to create administrator', 'error');
     }
   };
 
-  const handleToggleUserRole = async (user) => {
-    const nextRoleMap = {
-      member: 'trainer',
-      trainer: 'admin',
-      admin: 'superadmin',
-      superadmin: 'member',
+  const handleCycleService = async (user) => {
+    const cycleMap = {
+      gym: 'yoga',
+      fitness: 'yoga',
+      yoga: 'zumba',
+      zumba: 'all',
+      dance: 'all',
+      all: 'gym',
     };
-    const nextRole = nextRoleMap[user.role] || 'member';
-
-    if (user.email === 'abhigangamolla@gmail.com') {
-      showToast('Master Super Admin role cannot be altered.', 'error');
-      return;
-    }
+    const nextSrv = cycleMap[user.assignedService || 'gym'] || 'gym';
 
     try {
-      await updateAdminUser(token, user._id, { role: nextRole });
-      showToast(`Updated ${user.name} role to ${nextRole.toUpperCase()}`);
+      await updateAdminUser(token, user._id, { assignedService: nextSrv });
+      showToast(`Assigned ${user.name} to ${getServiceDisplayName(nextSrv)}`);
       setUsers((prev) =>
-        prev.map((u) => (u._id === user._id ? { ...u, role: nextRole } : u))
+        prev.map((u) => (u._id === user._id ? { ...u, assignedService: nextSrv } : u))
       );
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message || 'Failed to update assigned service', 'error');
     }
   };
 
@@ -192,100 +361,31 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServi
         prev.map((u) => (u._id === user._id ? { ...u, status: newStatus } : u))
       );
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message || 'Failed to update status', 'error');
     }
   };
 
   const handleDeleteUser = async (user) => {
-    if (user.email === 'abhigangamolla@gmail.com' || user.email === 'nani@gmail.com') {
-      showToast('Super Admin accounts cannot be deleted.', 'error');
-      return;
-    }
-    if (window.confirm(`Are you sure you want to permanently delete ${user.name}?`)) {
+    if (window.confirm(`Are you sure you want to delete ${user.name}?`)) {
       try {
         await deleteAdminUser(token, user._id);
         showToast(`User ${user.name} removed successfully.`);
         setUsers((prev) => prev.filter((u) => u._id !== user._id));
       } catch (err) {
-        showToast(err.message, 'error');
+        showToast(err.message || 'Failed to delete user', 'error');
       }
     }
   };
 
-  // Booking Actions
-  const handleUpdateBookingStatus = async (booking, newStatus) => {
-    try {
-      await updateAdminBookingStatus(token, booking._id, { status: newStatus });
-      showToast(`Booking ${booking.bookingId} marked as ${newStatus.toUpperCase()}`);
-      setBookings((prev) =>
-        prev.map((b) => (b._id === booking._id ? { ...b, status: newStatus } : b))
-      );
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  };
-
-  // Trainer Actions
-  const handleCreateTrainer = async (e) => {
-    e.preventDefault();
-    try {
-      const res = await createAdminTrainer(token, newTrainerForm);
-      if (res.success) {
-        showToast(`Coach ${newTrainerForm.name} added to PAMS staff!`);
-        setIsAddTrainerModalOpen(false);
-        setNewTrainerForm({
-          name: '',
-          specialty: 'Badminton Coach',
-          experience: '5+ Years',
-          hourlyRate: 1500,
-          activeClients: 20,
-          rating: 4.9,
-          image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60',
-          bio: 'Professional certified coach at PAMS Fitness & Sports Arena.',
-        });
-        loadAllAdminData();
-      }
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  };
-
-  const handleDeleteTrainer = async (trainer) => {
-    if (window.confirm(`Remove ${trainer.name} from trainer roster?`)) {
-      try {
-        await deleteAdminTrainer(token, trainer._id);
-        showToast(`Trainer ${trainer.name} removed.`);
-        setTrainers((prev) => prev.filter((t) => t._id !== trainer._id));
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    }
-  };
-
-  // Export Bookings CSV
-  const exportBookingsCSV = () => {
-    const headers = ['Booking ID', 'Customer', 'Email', 'Activity', 'Court', 'Date', 'Time Slot', 'Amount', 'Status'];
-    const rows = bookings.map((b) => [
-      b.bookingId,
-      b.customerName,
-      b.customerEmail,
-      b.activity,
-      b.facilityCourt,
-      b.date,
-      b.timeSlot,
-      b.amount,
-      b.status,
-    ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `PAMS_Bookings_Report_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast('Exported Bookings Report to CSV!');
-  };
+  // Filtered Services (Only Gym, Yoga, Zumba)
+  const filteredServices = services.filter((s) => {
+    const matchCategory = categoryFilter === 'all' || s.category === categoryFilter;
+    const matchSearch =
+      !searchQuery ||
+      s.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.tagline?.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchCategory && matchSearch;
+  });
 
   // Filtered Users
   const filteredUsers = users.filter((u) => {
@@ -298,16 +398,9 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServi
     return matchRole && matchSearch;
   });
 
-  // Filtered Bookings
-  const filteredBookings = bookings.filter((b) => {
-    const matchStatus = bookingStatusFilter === 'all' || b.status === bookingStatusFilter;
-    const matchSearch =
-      !searchQuery ||
-      b.bookingId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      b.customerName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      b.activity?.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchStatus && matchSearch;
-  });
+  // Quick Metrics
+  const totalActiveServices = services.filter((s) => s.status === 'active').length;
+  const totalCapacity = services.reduce((acc, s) => acc + (s.capacity || 0), 0);
 
   return (
     <div className="superadmin-root">
@@ -337,180 +430,72 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServi
       )}
 
       {/* ===================================================================
-          SIDEBAR NAVIGATION
+          SIDEBAR NAVIGATION (SERVICE MANAGEMENT & ADMIN MANAGEMENT ONLY)
           =================================================================== */}
       <aside className="admin-sidebar">
         <div>
           <div className="admin-sidebar-brand" onClick={onBackToHome}>
             <div className="brand-icon-box">
-              <svg width="24" height="24" viewBox="0 0 40 40" fill="none">
-                <path d="M8 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H14" stroke="#FF202B" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M12 20L25 32" stroke="#FF202B" strokeWidth="4.5" strokeLinecap="round" />
+              <svg width="22" height="22" viewBox="0 0 40 40" fill="none">
+                <path d="M8 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H14" stroke="#FF2E3B" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M12 20L25 32" stroke="#FF2E3B" strokeWidth="4.5" strokeLinecap="round" />
               </svg>
             </div>
             <div className="brand-info-titles">
               <span className="brand-super-title">PAMS ARENA</span>
-              <span className="brand-super-badge">⚡ SUPER ADMIN HUB</span>
+              <span className="brand-super-badge">SUPER ADMIN HUB</span>
             </div>
           </div>
 
-          <nav className="admin-nav-list">
-            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748B', letterSpacing: '1px', textTransform: 'uppercase', padding: '12px 14px 4px' }}>
-              Operations & Analytics
-            </div>
-
+          <nav className="admin-nav-list" style={{ marginTop: 18 }}>
+            {/* 1. SERVICE MANAGEMENT */}
             <button
-              className={`admin-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
-              onClick={() => setActiveTab('overview')}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="7" height="7"></rect>
-                <rect x="14" y="3" width="7" height="7"></rect>
-                <rect x="14" y="14" width="7" height="7"></rect>
-                <rect x="3" y="14" width="7" height="7"></rect>
-              </svg>
-              Overview & Analytics
-            </button>
-
-            <button
-              className={`admin-nav-item ${activeTab === 'users' ? 'active' : ''}`}
-              onClick={() => setActiveTab('users')}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-              </svg>
-              User & Role Manager
-            </button>
-
-            <button
-              className={`admin-nav-item ${activeTab === 'bookings' ? 'active' : ''}`}
-              onClick={() => setActiveTab('bookings')}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                <line x1="16" y1="2" x2="16" y2="6"></line>
-                <line x1="8" y1="2" x2="8" y2="6"></line>
-                <line x1="3" y1="10" x2="21" y2="10"></line>
-              </svg>
-              Arena Bookings & Slots
-            </button>
-
-            <button
-              className={`admin-nav-item ${activeTab === 'trainers' ? 'active' : ''}`}
-              onClick={() => setActiveTab('trainers')}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
-                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
-                <path d="M4 22h16"></path>
-                <path d="M10 14.66V17c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-2.34"></path>
-                <path d="M18 14.66V17c0 .55-.45 1-1 1h-2c-.55 0-1-.45-1-1v-2.34"></path>
-              </svg>
-              Trainer Roster
-            </button>
-
-            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748B', letterSpacing: '1px', textTransform: 'uppercase', padding: '16px 14px 4px' }}>
-              Fitness Service Disciplines
-            </div>
-
-            <button
-              className={`admin-nav-item ${activeTab === 'discipline' && activeDiscipline === 'gym' ? 'active' : ''}`}
+              className={`admin-nav-item ${activeTab === 'services' ? 'active' : ''}`}
               onClick={() => {
-                setActiveDiscipline('gym');
-                setActiveTab('discipline');
+                setActiveTab('services');
+                setOpenedService(null);
+                setSearchQuery('');
               }}
             >
-              <span style={{ fontSize: '1.1rem', marginRight: 4 }}>🏋️</span>
-              Gym Center (7 Modules)
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+              </svg>
+              Service Management
             </button>
 
+            {/* 2. ADMIN MANAGEMENT */}
             <button
-              className={`admin-nav-item ${activeTab === 'discipline' && activeDiscipline === 'yoga' ? 'active' : ''}`}
+              className={`admin-nav-item ${activeTab === 'admin' ? 'active' : ''}`}
               onClick={() => {
-                setActiveDiscipline('yoga');
-                setActiveTab('discipline');
+                setActiveTab('admin');
+                setOpenedService(null);
+                setSearchQuery('');
               }}
             >
-              <span style={{ fontSize: '1.1rem', marginRight: 4 }}>🧘</span>
-              Yoga Sanctuary (7 Modules)
-            </button>
-
-            <button
-              className={`admin-nav-item ${activeTab === 'discipline' && activeDiscipline === 'zumba' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveDiscipline('zumba');
-                setActiveTab('discipline');
-              }}
-            >
-              <span style={{ fontSize: '1.1rem', marginRight: 4 }}>💃</span>
-              Zumba Dance (7 Modules)
-            </button>
-
-            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748B', letterSpacing: '1px', textTransform: 'uppercase', padding: '16px 14px 4px' }}>
-              CMS & Platform Governance
-            </div>
-
-            <button
-              className={`admin-nav-item ${activeTab === 'landing' ? 'active' : ''}`}
-              onClick={() => setActiveTab('landing')}
-            >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                <line x1="8" y1="21" x2="16" y2="21"></line>
-                <line x1="12" y1="17" x2="12" y2="21"></line>
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
-              Landing Page CMS Studio
-            </button>
-
-            <button
-              className={`admin-nav-item ${activeTab === 'plans' ? 'active' : ''}`}
-              onClick={() => setActiveTab('plans')}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-                <line x1="1" y1="10" x2="23" y2="10"></line>
-              </svg>
-              Membership Plans
-            </button>
-
-            <button
-              className={`admin-nav-item ${activeTab === 'revenue' ? 'active' : ''}`}
-              onClick={() => setActiveTab('revenue')}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="1" x2="12" y2="23"></line>
-                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-              </svg>
-              Revenue & Finance
-            </button>
-
-            <button
-              className={`admin-nav-item ${activeTab === 'logs' ? 'active' : ''}`}
-              onClick={() => setActiveTab('logs')}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              </svg>
-              Security & Audit Logs
+              Admin Management
             </button>
           </nav>
         </div>
 
         <div className="admin-sidebar-footer">
           <button type="button" className="btn-sidebar-website" onClick={onBackToHome}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <line x1="10" y1="14" x2="21" y2="3"></line>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" y1="14" x2="21" y2="3" />
             </svg>
             Back to Website
           </button>
 
           <div className="admin-user-profile-pill">
-            <div className="admin-avatar">
+            <div className="admin-avatar" style={{ background: '#FF2E3B' }}>
               {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'A'}
             </div>
             <div className="admin-user-info">
@@ -530,73 +515,60 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServi
           <div className="admin-top-left">
             <div className="page-title-group">
               <h1>
-                {activeTab === 'overview' && 'Executive Performance Center'}
-                {activeTab === 'landing' && 'Landing Page Content Studio & CMS'}
-                {activeTab === 'discipline' && `${activeDiscipline === 'gym' ? '🏋️ Gym & Fitness Center' : activeDiscipline === 'yoga' ? '🧘 Yoga & Mindfulness Sanctuary' : '💃 Zumba & Cardio Dance Studio'} Operations`}
-                {activeTab === 'users' && 'User & Access Authority'}
-                {activeTab === 'bookings' && 'Arena Bookings & Court Schedule'}
-                {activeTab === 'trainers' && 'Elite Coaches & Trainer Roster'}
-                {activeTab === 'plans' && 'Membership Tiers & Pricing'}
-                {activeTab === 'revenue' && 'Financial Intelligence & Revenue'}
-                {activeTab === 'logs' && 'Security Audits & Activity Trails'}
+                {activeTab === 'services' && (openedService ? `${openedService.name} Operations Hub` : 'Service Management Studio')}
+                {activeTab === 'admin' && 'Administrator & User Authority Manager'}
               </h1>
-              <p>Real-time sports management system & access controls</p>
+              <p>
+                {activeTab === 'services' && (openedService ? `Live operational module suite for ${openedService.name}` : 'Configure, publish and manage Gym, Yoga, and Zumba disciplines')}
+                {activeTab === 'admin' && 'Manage system administrators, staff authority, and user permission tiers'}
+              </p>
             </div>
             <div className="admin-live-pulse-badge">
-              <span className="pulse-dot" /> LIVE ATLAS MONGODB SYNC
+              <span className="pulse-dot" /> LIVE SYNC
             </div>
           </div>
 
           <div className="admin-top-right">
-            <div className="admin-search-box">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input
-                type="text"
-                className="admin-search-input"
-                placeholder="Search users, bookings..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-
-            {activeTab === 'users' && (
-              <button className="btn-admin-cta" onClick={() => setIsAddUserModalOpen(true)}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <line x1="12" y1="5" x2="12" y2="19"></line>
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
+            {/* Search Box (when on list view) */}
+            {!openedService && (
+              <div className="admin-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-                Add User / Admin
+                <input
+                  type="text"
+                  className="admin-search-input"
+                  placeholder={activeTab === 'services' ? 'Search services...' : 'Search users or admins...'}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+            )}
+
+            {/* Primary Action Button */}
+            {activeTab === 'services' ? (
+              <button className="btn-admin-cta" onClick={handleOpenAddService}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                Add New Service
+              </button>
+            ) : (
+              <button className="btn-admin-cta" onClick={handleOpenAddAdmin}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                + Add Administrator
               </button>
             )}
 
-            {activeTab === 'trainers' && (
-              <button className="btn-admin-cta" onClick={() => setIsAddTrainerModalOpen(true)}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <line x1="12" y1="5" x2="12" y2="19"></line>
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>
-                Add Coach
-              </button>
-            )}
-
-            {activeTab === 'bookings' && (
-              <button className="btn-admin-cta" onClick={exportBookingsCSV}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="7 10 12 15 17 10"></polyline>
-                  <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-                Export CSV
-              </button>
-            )}
-
-            {/* SERVICES DROPDOWN (BESIDE LOGOUT BUTTON) */}
+            {/* SERVICES DROPDOWN */}
             <ServicesMenuDropdown
               onSelectService={handleSelectService}
-              currentService={activeServiceMode}
+              currentService="fitness"
             />
 
             <button className="btn-admin-logout" onClick={onLogout}>
@@ -606,637 +578,687 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServi
         </header>
 
         {/* ===================================================================
-            TAB 1: OVERVIEW & KPI ANALYTICS
+            VIEW 1: SERVICE MANAGEMENT STUDIO (GYM, YOGA, ZUMBA ONLY)
             =================================================================== */}
-        {activeTab === 'overview' && (
+        {activeTab === 'services' && (
           <div className="admin-content-container">
-            {/* KPI STATS */}
-            <div className="admin-kpi-grid">
-              <div className="kpi-stat-card" style={{ '--card-accent': '#FF202B' }}>
-                <div className="kpi-stat-header">
-                  <span className="kpi-title">Total Monthly Revenue</span>
-                  <div className="kpi-icon-wrap">₹</div>
-                </div>
-                <div className="kpi-number-row">
-                  <span className="kpi-value">₹{(stats?.kpis?.totalRevenue || 285400).toLocaleString('en-IN')}</span>
-                  <span className="kpi-growth-badge">{stats?.kpis?.monthlyGrowthPercent || '+18.4%'}</span>
-                </div>
-                <p className="kpi-subtext">Across arena bookings & subscriptions</p>
-              </div>
+            {/* -------------------------------------------------------------
+                SUB-VIEW: ACTIVE OPENED SERVICE DRILLDOWN WORKSPACE
+                ------------------------------------------------------------- */}
+            {openedService ? (
+              <div>
+                {/* Back Breadcrumb Header Bar */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginBottom: 20,
+                    background: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    borderRadius: 12,
+                    padding: '12px 18px',
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <button
+                      type="button"
+                      className="btn-admin-cancel"
+                      onClick={() => setOpenedService(null)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '7px 14px',
+                        fontSize: '0.82rem',
+                        fontWeight: 700,
+                      }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <line x1="19" y1="12" x2="5" y2="12" />
+                        <polyline points="12 19 5 12 12 5" />
+                      </svg>
+                      ← Back to Services List
+                    </button>
 
-              <div className="kpi-stat-card" style={{ '--card-accent': '#3B82F6' }}>
-                <div className="kpi-stat-header">
-                  <span className="kpi-title">Active Athlete Members</span>
-                  <div className="kpi-icon-wrap">👥</div>
-                </div>
-                <div className="kpi-number-row">
-                  <span className="kpi-value">{stats?.kpis?.activeMembers || 640}</span>
-                  <span className="kpi-growth-badge">+32 this week</span>
-                </div>
-                <p className="kpi-subtext">Total platform registered: {stats?.kpis?.totalUsers || 840}</p>
-              </div>
+                    <div style={{ height: 20, width: 1, background: 'rgba(255, 255, 255, 0.1)' }} />
 
-              <div className="kpi-stat-card" style={{ '--card-accent': '#10B981' }}>
-                <div className="kpi-stat-header">
-                  <span className="kpi-title">Court Slots Reserved</span>
-                  <div className="kpi-icon-wrap">🏸</div>
-                </div>
-                <div className="kpi-number-row">
-                  <span className="kpi-value">{stats?.kpis?.totalBookings || 1240}</span>
-                  <span className="kpi-growth-badge">88.5% Occupancy</span>
-                </div>
-                <p className="kpi-subtext">Pending confirmations: {stats?.kpis?.pendingBookings || 5}</p>
-              </div>
-
-              <div className="kpi-stat-card" style={{ '--card-accent': '#F59E0B' }}>
-                <div className="kpi-stat-header">
-                  <span className="kpi-title">Certified Coaches</span>
-                  <div className="kpi-icon-wrap">🏆</div>
-                </div>
-                <div className="kpi-number-row">
-                  <span className="kpi-value">{stats?.kpis?.trainersCount || 6}</span>
-                  <span className="kpi-growth-badge">★ 4.92 Rating</span>
-                </div>
-                <p className="kpi-subtext">100% active roster deployment</p>
-              </div>
-            </div>
-
-            {/* ARENA INTELLIGENCE & AGENT GRAPH BENTO GRID */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                <div>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fff', margin: 0, letterSpacing: '-0.3px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span>⚡ Arena AI Agent Telemetry & Neural Graph</span>
-                  </h3>
-                  <p style={{ fontSize: '0.78rem', color: '#94A3B8', margin: '3px 0 0 0' }}>
-                    Multi-agent task orchestration, real-time token compute, live activity stack, and subsystem inspector
-                  </p>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: 'rgba(16, 185, 129, 0.15)', color: '#34D399', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
-                    ● 5 Agents Synchronized
-                  </span>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: 'rgba(255, 32, 43, 0.15)', color: '#FF4D58', border: '1px solid rgba(255, 32, 43, 0.3)' }}>
-                    ⚡ 99.8% Neural Uptime
-                  </span>
-                </div>
-              </div>
-
-              <AgentBentoGrid />
-            </div>
-
-            {/* CHARTS ROW */}
-            <div className="admin-analytics-row">
-              {/* REVENUE BARS CHART */}
-              <div className="admin-card">
-                <div className="card-header-flex">
-                  <div>
-                    <h3 className="card-heading">Revenue Trajectory (2026)</h3>
-                    <p className="card-subheading">Gross monthly income breakdown in INR</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div className="service-card-icon-wrap" style={{ width: 34, height: 34 }}>
+                        <ServiceIcon name={openedService.icon || 'dumbbell'} size={18} color="#FF2E3B" />
+                      </div>
+                      <div>
+                        <strong style={{ color: '#fff', fontSize: '0.98rem' }}>{openedService.name}</strong>
+                        <span style={{ color: '#94A3B8', fontSize: '0.75rem', display: 'block' }}>
+                          {openedService.timings} • {openedService.capacity} Slots / Session
+                        </span>
+                      </div>
+                      <span className={`badge-status ${openedService.status}`} style={{ fontSize: '0.68rem', padding: '2px 8px' }}>
+                        {openedService.status?.toUpperCase()}
+                      </span>
+                    </div>
                   </div>
-                  <span style={{ fontSize: '0.8rem', color: '#10B981', fontWeight: 700 }}>● Trending Upwards</span>
+
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn-action-icon"
+                      onClick={(e) => handleOpenEditService(openedService, e)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', padding: '6px 12px' }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                      </svg>
+                      Edit Config
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn-action-icon delete"
+                      onClick={(e) => handleDeleteService(openedService, e)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', padding: '6px 12px' }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                      </svg>
+                      Delete
+                    </button>
+                  </div>
                 </div>
 
-                <div className="revenue-bars-container">
-                  {(stats?.monthlyRevenue || [
-                    { month: 'Apr', revenue: 210000 },
-                    { month: 'May', revenue: 245000 },
-                    { month: 'Jun', revenue: 290000 },
-                    { month: 'Jul', revenue: 330000 },
-                    { month: 'Aug', revenue: 368000 },
-                    { month: 'Sep', revenue: 391000 },
-                  ]).map((item, idx) => {
-                    const max = 400000;
-                    const heightPercent = Math.min(100, Math.round((item.revenue / max) * 100));
+                {/* 7-Module Interactive Operations Suite for This Discipline */}
+                <DisciplineServiceManager
+                  key={openedService._id}
+                  discipline={openedService.category === 'yoga' ? 'yoga' : openedService.category === 'dance' ? 'zumba' : 'gym'}
+                  showToast={showToast}
+                />
+              </div>
+            ) : (
+              /* -------------------------------------------------------------
+                 MAIN LIST VIEW OF CONFIGURED SERVICES
+                 ------------------------------------------------------------- */
+              <>
+                {/* KPI STATS BAR */}
+                <div className="admin-kpi-grid" style={{ marginBottom: 24 }}>
+                  <div className="kpi-stat-card" style={{ '--card-accent': '#FF2E3B' }}>
+                    <div className="kpi-stat-header">
+                      <span className="kpi-title">Total Configured Services</span>
+                      <div className="kpi-icon-wrap">
+                        <ServiceIcon name="dumbbell" size={16} color="#FF2E3B" />
+                      </div>
+                    </div>
+                    <div className="kpi-number-row">
+                      <span className="kpi-value">{services.length}</span>
+                      <span className="kpi-trend positive">{totalActiveServices} Active</span>
+                    </div>
+                    <p className="kpi-subtext">Live operations across Gym, Yoga & Zumba</p>
+                  </div>
+
+                  <div className="kpi-stat-card" style={{ '--card-accent': '#8B5CF6' }}>
+                    <div className="kpi-stat-header">
+                      <span className="kpi-title">Active Disciplines</span>
+                      <div className="kpi-icon-wrap">
+                        <ServiceIcon name="lotus" size={16} color="#8B5CF6" />
+                      </div>
+                    </div>
+                    <div className="kpi-number-row">
+                      <span className="kpi-value">{totalActiveServices} Disciplines</span>
+                    </div>
+                    <p className="kpi-subtext">Currently running & open for members</p>
+                  </div>
+
+                  <div className="kpi-stat-card" style={{ '--card-accent': '#10B981' }}>
+                    <div className="kpi-stat-header">
+                      <span className="kpi-title">Total Arena Capacity</span>
+                      <div className="kpi-icon-wrap">
+                        <ServiceIcon name="activity" size={16} color="#10B981" />
+                      </div>
+                    </div>
+                    <div className="kpi-number-row">
+                      <span className="kpi-value">{totalCapacity} Athletes</span>
+                    </div>
+                    <p className="kpi-subtext">Concurrent slots across active disciplines</p>
+                  </div>
+                </div>
+
+                {/* FILTER TOOLBAR: ONLY GYM, YOGA, ZUMBA */}
+                <div className="table-toolbar" style={{ marginBottom: 20 }}>
+                  <div className="filter-pills-group">
+                    {[
+                      { id: 'all', label: 'All Services' },
+                      { id: 'fitness', label: 'Gym & Strength' },
+                      { id: 'yoga', label: 'Yoga & Mindfulness' },
+                      { id: 'dance', label: 'Zumba & Dance' },
+                    ].map((c) => (
+                      <button
+                        key={c.id}
+                        className={`filter-pill-btn ${categoryFilter === c.id ? 'active' : ''}`}
+                        onClick={() => setCategoryFilter(c.id)}
+                      >
+                        {c.label} ({c.id === 'all' ? services.length : services.filter((s) => s.category === c.id).length})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* SERVICES CARDS GRID */}
+                {filteredServices.length === 0 ? (
+                  <div
+                    style={{
+                      background: 'rgba(20, 24, 33, 0.6)',
+                      border: '1px dashed rgba(255, 255, 255, 0.15)',
+                      borderRadius: 16,
+                      padding: '64px 20px',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 56,
+                        height: 56,
+                        borderRadius: '50%',
+                        background: 'rgba(255, 46, 59, 0.1)',
+                        border: '1px solid rgba(255, 46, 59, 0.3)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        margin: '0 auto 16px auto',
+                        color: '#FF2E3B',
+                      }}
+                    >
+                      <ServiceIcon name="dumbbell" size={26} color="#FF2E3B" />
+                    </div>
+                    <h3 style={{ color: '#fff', margin: '0 0 8px 0', fontSize: '1.15rem' }}>No Services Configured</h3>
+                    <p style={{ color: '#94A3B8', maxWidth: 440, margin: '0 auto 20px auto', fontSize: '0.85rem' }}>
+                      There are currently no services listed. Click below to add Gym, Yoga, or Zumba.
+                    </p>
+                    <button className="btn-admin-cta" onClick={handleOpenAddService}>
+                      Add New Service Now
+                    </button>
+                  </div>
+                ) : (
+                  <div className="trainers-admin-grid">
+                    {filteredServices.map((service) => (
+                      <div
+                        key={service._id}
+                        className="admin-card"
+                        onClick={() => setOpenedService(service)}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 14,
+                          position: 'relative',
+                          border: service.status === 'active' ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(239, 68, 68, 0.3)',
+                          cursor: 'pointer',
+                          transition: 'all 0.22s ease',
+                        }}
+                      >
+                        {/* Header Row */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                            <div className="service-card-icon-wrap">
+                              <ServiceIcon name={service.icon || 'dumbbell'} size={22} color="#FF2E3B" />
+                            </div>
+                            <div>
+                              <h2 style={{ color: '#fff', margin: 0, fontSize: '1.15rem' }}>{service.name}</h2>
+                              <span
+                                style={{
+                                  fontSize: '0.7rem',
+                                  fontWeight: 800,
+                                  textTransform: 'uppercase',
+                                  letterSpacing: '0.8px',
+                                  color: '#94A3B8',
+                                }}
+                              >
+                                {service.category === 'fitness' ? 'Gym & Strength' : service.category === 'yoga' ? 'Yoga & Mindfulness' : 'Zumba & Dance'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <span className={`badge-status ${service.status}`}>
+                            {service.status?.toUpperCase()}
+                          </span>
+                        </div>
+
+                        {/* Tagline */}
+                        {service.tagline && (
+                          <p style={{ margin: 0, fontSize: '0.84rem', color: '#CBD5E1', fontWeight: 600 }}>
+                            {service.tagline}
+                          </p>
+                        )}
+
+                        {/* Specs Row */}
+                        <div
+                          style={{
+                            background: 'rgba(255, 255, 255, 0.03)',
+                            borderRadius: 10,
+                            padding: '12px 14px',
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(2, 1fr)',
+                            gap: 12,
+                            fontSize: '0.8rem',
+                          }}
+                        >
+                          <div>
+                            <span style={{ color: '#64748B', display: 'block', fontSize: '0.68rem', fontWeight: 700 }}>TIMINGS</span>
+                            <strong style={{ color: '#F1F5F9' }}>{service.timings || '06:00 AM - 10:00 PM'}</strong>
+                          </div>
+                          <div>
+                            <span style={{ color: '#64748B', display: 'block', fontSize: '0.68rem', fontWeight: 700 }}>CAPACITY</span>
+                            <strong style={{ color: '#F1F5F9' }}>{service.capacity || 40} Slots / Session</strong>
+                          </div>
+                        </div>
+
+                        {/* Open Hub & Actions Footer */}
+                        <div
+                          style={{
+                            marginTop: 'auto',
+                            paddingTop: 12,
+                            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                            display: 'flex',
+                            gap: 8,
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <span style={{ fontSize: '0.78rem', color: '#FF2E3B', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            Manage Operations Hub →
+                          </span>
+
+                          <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              className="btn-action-icon"
+                              title={service.status === 'active' ? 'Deactivate Service' : 'Activate Service'}
+                              onClick={(e) => handleToggleServiceStatus(service, e)}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="btn-action-icon"
+                              title="Edit Service Configuration"
+                              onClick={(e) => handleOpenEditService(service, e)}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M12 20h9" />
+                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                              </svg>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="btn-action-icon delete"
+                              title="Delete Service"
+                              onClick={(e) => handleDeleteService(service, e)}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* ===================================================================
+            VIEW 2: ADMIN & USER AUTHORITY MANAGEMENT
+            =================================================================== */}
+        {activeTab === 'admin' && (
+          <div className="admin-content-container" style={{ maxWidth: 1100 }}>
+            {/* Header info row */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1rem', color: '#fff', fontWeight: 700 }}>
+                  Service Administrators ({filteredUsers.length})
+                </h3>
+                <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                  Manage administrators and their assigned service disciplines
+                </span>
+              </div>
+
+              {users.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-admin-cancel"
+                  style={{ fontSize: '0.76rem', padding: '5px 12px', color: '#F87171' }}
+                  onClick={() => {
+                    if (window.confirm('Clear all listed administrator accounts?')) {
+                      localStorage.removeItem('pams_admin_users');
+                      setUsers([]);
+                      showToast('All administrator accounts cleared.');
+                    }
+                  }}
+                >
+                  Clear All Data
+                </button>
+              )}
+            </div>
+
+            <div className="admin-data-table-wrapper simple-compact">
+              <table className="admin-data-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '24%' }}>Administrator Profile</th>
+                    <th style={{ width: '24%' }}>Email & Contact</th>
+                    <th style={{ width: '12%' }}>Role</th>
+                    <th style={{ width: '20%' }}>Assigned Service</th>
+                    <th style={{ width: '10%' }}>Status</th>
+                    <th style={{ width: '10%', textAlign: 'right' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" style={{ textAlign: 'center', padding: '48px 20px', color: '#94A3B8' }}>
+                        <div
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: '50%',
+                            background: 'rgba(255, 46, 59, 0.1)',
+                            border: '1px solid rgba(255, 46, 59, 0.25)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            margin: '0 auto 12px auto',
+                            color: '#FF2E3B',
+                          }}
+                        >
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                          </svg>
+                        </div>
+                        <h4 style={{ color: '#fff', margin: '0 0 6px 0', fontSize: '0.98rem' }}>No Administrators Configured</h4>
+                        <p style={{ color: '#64748B', margin: '0 auto 16px auto', fontSize: '0.8rem', maxWidth: 360 }}>
+                          There are currently no administrators listed. Click below to add an administrator and assign them to a service.
+                        </p>
+                        <button
+                          type="button"
+                          className="btn-admin-cta"
+                          onClick={handleOpenAddAdmin}
+                          style={{ fontSize: '0.78rem', height: 32, padding: '0 14px' }}
+                        >
+                          + Add Administrator
+                        </button>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredUsers.map((user) => (
+                      <tr key={user._id}>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <div
+                              style={{
+                                width: 32,
+                                height: 32,
+                                minWidth: 32,
+                                borderRadius: 8,
+                                background: '#FF2E3B',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontWeight: 700,
+                                fontSize: '0.82rem',
+                                color: '#fff',
+                              }}
+                            >
+                              {user.name?.charAt(0).toUpperCase() || 'A'}
+                            </div>
+                            <div>
+                              <strong style={{ display: 'block', color: '#fff', fontSize: '0.85rem' }}>{user.name}</strong>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div style={{ fontSize: '0.8rem', color: '#CBD5E1' }}>{user.email}</div>
+                          {user.phone && <div style={{ fontSize: '0.72rem', color: '#64748B' }}>{user.phone}</div>}
+                        </td>
+                        <td>
+                          <span className="badge-role admin">
+                            ADMIN
+                          </span>
+                        </td>
+                        <td>
+                          <div
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              background: 'rgba(255, 46, 59, 0.08)',
+                              padding: '4px 10px',
+                              borderRadius: 8,
+                              border: '1px solid rgba(255, 46, 59, 0.2)',
+                            }}
+                          >
+                            <ServiceIcon
+                              name={user.assignedService === 'yoga' ? 'lotus' : user.assignedService === 'zumba' || user.assignedService === 'dance' ? 'activity' : 'dumbbell'}
+                              size={14}
+                              color="#FF2E3B"
+                            />
+                            <strong style={{ fontSize: '0.78rem', color: '#F8FAFC' }}>
+                              {getServiceDisplayName(user.assignedService)}
+                            </strong>
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`badge-status ${user.status}`}>{user.status}</span>
+                        </td>
+                        <td>
+                          <div className="table-actions-cell" style={{ justifyContent: 'flex-end' }}>
+                            <button
+                              className="btn-action-icon"
+                              title="Reassign Service Discipline (Gym -> Yoga -> Zumba -> All)"
+                              onClick={() => handleCycleService(user)}
+                            >
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <polyline points="23 4 23 10 17 10" />
+                                <polyline points="1 20 1 14 7 14" />
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                              </svg>
+                            </button>
+                            <button
+                              className="btn-action-icon"
+                              title={user.status === 'active' ? 'Suspend Account' : 'Activate Account'}
+                              onClick={() => handleToggleUserStatus(user)}
+                            >
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                            </button>
+                            <button
+                              className="btn-action-icon delete"
+                              title="Delete Account"
+                              onClick={() => handleDeleteUser(user)}
+                            >
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                              </svg>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ===================================================================
+          MODAL: ADD / EDIT SERVICE (CLEAN: GYM, YOGA, ZUMBA ONLY)
+          =================================================================== */}
+      {isServiceModalOpen && (
+        <div className="admin-modal-overlay">
+          <div className="admin-modal-card" style={{ maxWidth: 640, maxHeight: '90vh', overflowY: 'auto' }}>
+            <div className="admin-modal-header">
+              <h2>{editingServiceId ? 'Edit Service Configuration' : 'Add New Service Discipline'}</h2>
+              <button className="btn-modal-close" onClick={() => setIsServiceModalOpen(false)}>✕</button>
+            </div>
+
+            <form onSubmit={handleSaveService} className="admin-form-stack">
+              {/* SECTION 1: SERVICE IDENTITY */}
+              <div className="modal-section-group">
+                <div className="modal-section-title">
+                  <span className="section-pill-number">01</span>
+                  <h4>Service Identification & Category</h4>
+                </div>
+
+                <div className="form-row-2">
+                  <div className="form-group-admin" style={{ flex: 1 }}>
+                    <label>Service Name *</label>
+                    <input
+                      type="text"
+                      required
+                      className="form-control-admin"
+                      placeholder="e.g. Gym & Strength Arena, Power Yoga"
+                      value={serviceForm.name}
+                      onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="form-group-admin" style={{ flex: 1 }}>
+                    <label>Discipline Category</label>
+                    <select
+                      className="form-control-admin"
+                      value={serviceForm.category}
+                      onChange={(e) => setServiceForm({ ...serviceForm, category: e.target.value })}
+                    >
+                      <option value="fitness">Gym & Strength</option>
+                      <option value="yoga">Yoga & Mindfulness</option>
+                      <option value="dance">Zumba & Dance</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="form-group-admin" style={{ marginTop: 10 }}>
+                  <label>Headline / Tagline</label>
+                  <input
+                    type="text"
+                    className="form-control-admin"
+                    placeholder="e.g. Hypertrophy, Powerlifting & Strength Conditioning"
+                    value={serviceForm.tagline}
+                    onChange={(e) => setServiceForm({ ...serviceForm, tagline: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* SECTION 2: VECTOR ICON SELECTOR (GYM, YOGA, ZUMBA ONLY) */}
+              <div className="modal-section-group">
+                <div className="modal-section-title">
+                  <span className="section-pill-number">02</span>
+                  <h4>Select Vector Icon Emblem</h4>
+                </div>
+
+                <div className="icon-selector-grid">
+                  {VECTOR_ICONS.map((ico) => {
+                    const isSelected = serviceForm.icon === ico.id;
                     return (
-                      <div key={idx} className="bar-column-item">
-                        <div className="bar-tooltip">₹{item.revenue.toLocaleString('en-IN')}</div>
-                        <div className="bar-pill" style={{ height: `${heightPercent}%` }}></div>
-                        <span className="bar-month-label">{item.month}</span>
+                      <div
+                        key={ico.id}
+                        className={`icon-choice-card ${isSelected ? 'selected' : ''}`}
+                        onClick={() => setServiceForm({ ...serviceForm, icon: ico.id })}
+                      >
+                        <ServiceIcon name={ico.id} size={24} color={isSelected ? '#FF2E3B' : '#94A3B8'} />
+                        <span className="icon-choice-label">{ico.label}</span>
                       </div>
                     );
                   })}
                 </div>
               </div>
 
-              {/* SPORTS OCCUPANCY BREAKDOWN */}
-              <div className="admin-card">
-                <div className="card-header-flex">
-                  <div>
-                    <h3 className="card-heading">Arena Court Utilization</h3>
-                    <p className="card-subheading">Activity share & bookings volume</p>
+              {/* SECTION 3: OPERATIONS & SCHEDULE (WITHOUT LEAD COACH) */}
+              <div className="modal-section-group">
+                <div className="modal-section-title">
+                  <span className="section-pill-number">03</span>
+                  <h4>Operations & Schedule</h4>
+                </div>
+
+                <div className="form-row-2">
+                  <div className="form-group-admin">
+                    <label>Operational Hours</label>
+                    <input
+                      type="text"
+                      className="form-control-admin"
+                      placeholder="06:00 AM - 10:00 PM"
+                      value={serviceForm.timings}
+                      onChange={(e) => setServiceForm({ ...serviceForm, timings: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="form-group-admin">
+                    <label>Capacity (Slots / Session)</label>
+                    <input
+                      type="number"
+                      className="form-control-admin"
+                      placeholder="40"
+                      value={serviceForm.capacity}
+                      onChange={(e) => setServiceForm({ ...serviceForm, capacity: Number(e.target.value) })}
+                    />
                   </div>
                 </div>
 
-                <div className="sports-progress-list">
-                  {(stats?.sportsDistribution || [
-                    { name: 'Badminton Arena (BWF)', percentage: 38, count: 412, color: '#FF202B' },
-                    { name: 'Gym & Hypertrophy', percentage: 28, count: 320, color: '#3B82F6' },
-                    { name: 'Football Turf (FIFA)', percentage: 18, count: 184, color: '#10B981' },
-                    { name: 'Olympic Pool Swimming', percentage: 10, count: 110, color: '#06B6D4' },
-                    { name: 'Cricket Nets & Box', percentage: 6, count: 68, color: '#F59E0B' },
-                  ]).map((sport, i) => (
-                    <div key={i} className="sport-progress-item">
-                      <div className="sport-progress-info">
-                        <span style={{ color: '#fff' }}>{sport.name}</span>
-                        <span style={{ color: sport.color, fontWeight: 700 }}>
-                          {sport.percentage}% ({sport.count} slots)
-                        </span>
-                      </div>
-                      <div className="sport-progress-track">
-                        <div
-                          className="sport-progress-fill"
-                          style={{ width: `${sport.percentage}%`, background: sport.color }}
-                        />
-                      </div>
-                    </div>
-                  ))}
+                <div className="form-group-admin" style={{ marginTop: 10 }}>
+                  <label>Operating Status</label>
+                  <select
+                    className="form-control-admin"
+                    value={serviceForm.status}
+                    onChange={(e) => setServiceForm({ ...serviceForm, status: e.target.value })}
+                  >
+                    <option value="active">Active (Live in Arena)</option>
+                    <option value="inactive">Inactive (Hidden)</option>
+                    <option value="maintenance">Under Maintenance</option>
+                  </select>
                 </div>
               </div>
-            </div>
 
-            {/* RECENT BOOKINGS MINI TABLE */}
-            <div className="admin-card">
-              <div className="card-header-flex">
-                <div>
-                  <h3 className="card-heading">Live Reservations Feed</h3>
-                  <p className="card-subheading">Latest member slot bookings & payments</p>
-                </div>
+              <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
+                <button type="submit" className="btn-admin-cta" style={{ flex: 1, padding: '12px 24px' }}>
+                  {editingServiceId ? 'Save & Update Service' : 'Create & Publish Service'}
+                </button>
                 <button
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: '#FF202B',
-                    fontSize: '0.85rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                  onClick={() => setActiveTab('bookings')}
+                  type="button"
+                  className="btn-admin-cancel"
+                  style={{ padding: '0 24px' }}
+                  onClick={() => setIsServiceModalOpen(false)}
                 >
-                  View All Bookings →
+                  Cancel
                 </button>
               </div>
-
-              <div className="admin-data-table-wrapper">
-                <table className="admin-data-table">
-                  <thead>
-                    <tr>
-                      <th>Booking Ref</th>
-                      <th>Customer Name</th>
-                      <th>Sport / Activity</th>
-                      <th>Court</th>
-                      <th>Date & Slot</th>
-                      <th>Amount</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bookings.slice(0, 5).map((b) => (
-                      <tr key={b._id || b.bookingId}>
-                        <td><strong>{b.bookingId}</strong></td>
-                        <td>{b.customerName}</td>
-                        <td>{b.activity}</td>
-                        <td>{b.facilityCourt}</td>
-                        <td>{b.date} | {b.timeSlot}</td>
-                        <td><strong style={{ color: '#10B981' }}>₹{b.amount}</strong></td>
-                        <td>
-                          <span className={`badge-status ${b.status}`}>{b.status}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            </form>
           </div>
-        )}
-
-        {/* ===================================================================
-            TAB: LANDING PAGE CMS STUDIO
-            =================================================================== */}
-        {activeTab === 'landing' && (
-          <div className="admin-content-container">
-            <LandingPageCMSManager
-              token={token}
-              onPreviewSite={onBackToHome}
-              showToast={showToast}
-            />
-          </div>
-        )}
-
-        {/* ===================================================================
-            TAB 2: USER & ROLE MANAGEMENT
-            =================================================================== */}
-        {activeTab === 'users' && (
-          <div className="admin-content-container">
-            <div className="table-toolbar">
-              <div className="filter-pills-group">
-                {['all', 'superadmin', 'admin', 'trainer', 'member'].map((role) => (
-                  <button
-                    key={role}
-                    className={`filter-pill-btn ${userRoleFilter === role ? 'active' : ''}`}
-                    onClick={() => setUserRoleFilter(role)}
-                  >
-                    {role === 'all' ? 'All Roles' : role.toUpperCase()} ({
-                      role === 'all' ? users.length : users.filter((u) => u.role === role).length
-                    })
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="admin-data-table-wrapper">
-              <table className="admin-data-table">
-                <thead>
-                  <tr>
-                    <th>User / Name</th>
-                    <th>Email Address</th>
-                    <th>Phone</th>
-                    <th>Role</th>
-                    <th>Membership Plan</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredUsers.map((user) => (
-                    <tr key={user._id}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <div
-                            style={{
-                              width: 32,
-                              height: 32,
-                              borderRadius: 8,
-                              background: user.role === 'superadmin' ? '#FF202B' : '#3B82F6',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontWeight: 700,
-                              fontSize: '0.85rem',
-                              color: '#fff',
-                            }}
-                          >
-                            {user.name.charAt(0).toUpperCase()}
-                          </div>
-                          <strong>{user.name}</strong>
-                        </div>
-                      </td>
-                      <td>{user.email}</td>
-                      <td>{user.phone || 'N/A'}</td>
-                      <td>
-                        <span className={`badge-role ${user.role}`}>
-                          {user.role === 'superadmin' ? '⚡ Super Admin' : user.role}
-                        </span>
-                      </td>
-                      <td>{user.currentPlan || 'Free Explorer'}</td>
-                      <td>
-                        <span className={`badge-status ${user.status}`}>{user.status}</span>
-                      </td>
-                      <td>
-                        <div className="table-actions-cell">
-                          <button
-                            className="btn-action-icon"
-                            title="Cycle Role (Member -> Trainer -> Admin -> SuperAdmin)"
-                            onClick={() => handleToggleUserRole(user)}
-                          >
-                            🔄
-                          </button>
-                          <button
-                            className="btn-action-icon"
-                            title={user.status === 'active' ? 'Suspend Account' : 'Activate Account'}
-                            onClick={() => handleToggleUserStatus(user)}
-                          >
-                            {user.status === 'active' ? '🔒' : '🔓'}
-                          </button>
-                          {user.email !== 'abhigangamolla@gmail.com' && (
-                            <button
-                              className="btn-action-icon delete"
-                              title="Delete Account"
-                              onClick={() => handleDeleteUser(user)}
-                            >
-                              🗑️
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* ===================================================================
-            TAB 3: ARENA BOOKINGS & SLOTS
-            =================================================================== */}
-        {activeTab === 'bookings' && (
-          <div className="admin-content-container">
-            <div className="table-toolbar">
-              <div className="filter-pills-group">
-                {['all', 'confirmed', 'pending', 'completed', 'cancelled'].map((status) => (
-                  <button
-                    key={status}
-                    className={`filter-pill-btn ${bookingStatusFilter === status ? 'active' : ''}`}
-                    onClick={() => setBookingStatusFilter(status)}
-                  >
-                    {status === 'all' ? 'All Statuses' : status.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="admin-data-table-wrapper">
-              <table className="admin-data-table">
-                <thead>
-                  <tr>
-                    <th>Ref ID</th>
-                    <th>Customer Name</th>
-                    <th>Contact</th>
-                    <th>Sport Activity</th>
-                    <th>Court / Zone</th>
-                    <th>Date & Time</th>
-                    <th>Payment</th>
-                    <th>Status</th>
-                    <th>Change Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredBookings.map((b) => (
-                    <tr key={b._id || b.bookingId}>
-                      <td><strong>{b.bookingId}</strong></td>
-                      <td>{b.customerName}</td>
-                      <td>
-                        <small>{b.customerEmail}</small><br />
-                        <small style={{ color: '#94A3B8' }}>{b.customerPhone}</small>
-                      </td>
-                      <td>{b.activity}</td>
-                      <td>{b.facilityCourt}</td>
-                      <td>
-                        <strong>{b.date}</strong><br />
-                        <small style={{ color: '#FF202B' }}>{b.timeSlot}</small>
-                      </td>
-                      <td>
-                        <strong style={{ color: '#10B981' }}>₹{b.amount}</strong><br />
-                        <small className={`badge-status ${b.paymentStatus}`}>{b.paymentStatus}</small>
-                      </td>
-                      <td>
-                        <span className={`badge-status ${b.status}`}>{b.status}</span>
-                      </td>
-                      <td>
-                        <select
-                          style={{
-                            background: '#1E2330',
-                            border: '1px solid rgba(255,255,255,0.15)',
-                            color: '#fff',
-                            borderRadius: 6,
-                            padding: '4px 8px',
-                            fontSize: '0.78rem',
-                          }}
-                          value={b.status}
-                          onChange={(e) => handleUpdateBookingStatus(b, e.target.value)}
-                        >
-                          <option value="confirmed">Confirmed</option>
-                          <option value="pending">Pending</option>
-                          <option value="completed">Completed</option>
-                          <option value="cancelled">Cancelled</option>
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* ===================================================================
-            TAB 4: TRAINER ROSTER
-            =================================================================== */}
-        {activeTab === 'trainers' && (
-          <div className="admin-content-container">
-            <div className="trainers-admin-grid">
-              {trainers.map((t) => (
-                <div key={t._id} className="admin-trainer-card">
-                  <div className="admin-trainer-top">
-                    <img src={t.image} alt={t.name} className="admin-trainer-avatar-img" />
-                    <div className="admin-trainer-info">
-                      <h3>{t.name}</h3>
-                      <p>{t.specialty}</p>
-                      <span style={{ fontSize: '0.78rem', color: '#F59E0B', fontWeight: 700 }}>
-                        ★ {t.rating} ({t.reviewsCount || 40}+ athlete reviews)
-                      </span>
-                    </div>
-                  </div>
-
-                  <p style={{ fontSize: '0.82rem', color: '#94A3B8', margin: 0 }}>{t.bio}</p>
-
-                  <div className="admin-trainer-stats-row">
-                    <div className="admin-trainer-stat-item">
-                      <span>Rate / Session</span>
-                      <span style={{ color: '#10B981' }}>₹{t.hourlyRate}</span>
-                    </div>
-                    <div className="admin-trainer-stat-item">
-                      <span>Active Athletes</span>
-                      <span>{t.activeClients || 20} Active</span>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-                    <button
-                      className="btn-action-icon delete"
-                      title="Remove Coach"
-                      onClick={() => handleDeleteTrainer(t)}
-                    >
-                      🗑️ Remove Coach
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ===================================================================
-            TAB 5: MEMBERSHIP PLANS & PRICING
-            =================================================================== */}
-        {activeTab === 'plans' && (
-          <div className="admin-content-container">
-            <div className="trainers-admin-grid">
-              <div className="admin-card">
-                <span className="badge-role member">Standard Tier</span>
-                <h2 style={{ color: '#fff', margin: '12px 0 6px 0' }}>Single Day All-Access Pass</h2>
-                <h1 style={{ color: '#FF202B', margin: '0 0 16px 0' }}>₹399 <small style={{ fontSize: '0.85rem', color: '#94A3B8' }}>/ day</small></h1>
-                <p style={{ fontSize: '0.85rem', color: '#CBD5E1' }}>Full access to cardio, gym zone & 1 booked sport slot.</p>
-                <div style={{ marginTop: 'auto', paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                  <strong style={{ color: '#10B981' }}>142 Active Daily Passes issued</strong>
-                </div>
-              </div>
-
-              <div className="admin-card" style={{ borderColor: 'rgba(255,32,43,0.5)', background: 'linear-gradient(180deg, rgba(255,32,43,0.08), rgba(18,21,29,0.8))' }}>
-                <span className="badge-role superadmin">Most Popular Pro Tier</span>
-                <h2 style={{ color: '#fff', margin: '12px 0 6px 0' }}>Monthly Pro Athlete Membership</h2>
-                <h1 style={{ color: '#FF202B', margin: '0 0 16px 0' }}>₹2,499 <small style={{ fontSize: '0.85rem', color: '#94A3B8' }}>/ month</small></h1>
-                <p style={{ fontSize: '0.85rem', color: '#CBD5E1' }}>Unlimited fitness zone, 4 free arena courts, coach discounts.</p>
-                <div style={{ marginTop: 'auto', paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                  <strong style={{ color: '#10B981' }}>384 Active Monthly Subscribers</strong>
-                </div>
-              </div>
-
-              <div className="admin-card">
-                <span className="badge-role admin">Championship VIP Tier</span>
-                <h2 style={{ color: '#fff', margin: '12px 0 6px 0' }}>Annual Elite Championship Pass</h2>
-                <h1 style={{ color: '#FF202B', margin: '0 0 16px 0' }}>₹22,999 <small style={{ fontSize: '0.85rem', color: '#94A3B8' }}>/ year</small></h1>
-                <p style={{ fontSize: '0.85rem', color: '#CBD5E1' }}>365 Days VIP access, personal training sessions, arena passes.</p>
-                <div style={{ marginTop: 'auto', paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                  <strong style={{ color: '#10B981' }}>98 VIP Members</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ===================================================================
-            TAB 6: REVENUE & TRANSACTIONS
-            =================================================================== */}
-        {activeTab === 'revenue' && (
-          <div className="admin-content-container">
-            <div className="admin-kpi-grid">
-              <div className="kpi-stat-card" style={{ '--card-accent': '#10B981' }}>
-                <span className="kpi-title">Gross Revenue (YTD)</span>
-                <div className="kpi-number-row">
-                  <span className="kpi-value">₹24,85,000</span>
-                </div>
-                <p className="kpi-subtext">All sports, courts & subscriptions</p>
-              </div>
-
-              <div className="kpi-stat-card" style={{ '--card-accent': '#3B82F6' }}>
-                <span className="kpi-title">Average Daily Bookings</span>
-                <div className="kpi-number-row">
-                  <span className="kpi-value">₹14,500 / day</span>
-                </div>
-                <p className="kpi-subtext">UPI, Cards, and On-site check-ins</p>
-              </div>
-
-              <div className="kpi-stat-card" style={{ '--card-accent': '#F59E0B' }}>
-                <span className="kpi-title">Payment Success Rate</span>
-                <div className="kpi-number-row">
-                  <span className="kpi-value">99.2%</span>
-                </div>
-                <p className="kpi-subtext">Integrated secure payment gateway</p>
-              </div>
-            </div>
-
-            <div className="admin-card">
-              <div className="card-header-flex">
-                <h3 className="card-heading">Transaction Journal</h3>
-                <button className="btn-admin-cta" onClick={exportBookingsCSV}>Export Financial Log</button>
-              </div>
-
-              <div className="admin-data-table-wrapper">
-                <table className="admin-data-table">
-                  <thead>
-                    <tr>
-                      <th>Txn ID</th>
-                      <th>Customer</th>
-                      <th>Service Booked</th>
-                      <th>Gateway Method</th>
-                      <th>Date</th>
-                      <th>Gross Amount</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bookings.map((b) => (
-                      <tr key={b._id || b.bookingId}>
-                        <td><code>TXN-{b.bookingId}</code></td>
-                        <td>{b.customerName}</td>
-                        <td>{b.activity}</td>
-                        <td>{b.paymentMethod || 'UPI (Instant)'}</td>
-                        <td>{b.date}</td>
-                        <td><strong style={{ color: '#10B981' }}>₹{b.amount}</strong></td>
-                        <td><span className="badge-status paid">PAID</span></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ===================================================================
-            TAB 7: SECURITY & AUDIT LOGS
-            =================================================================== */}
-        {activeTab === 'logs' && (
-          <div className="admin-content-container">
-            <div className="admin-card">
-              <div className="card-header-flex">
-                <div>
-                  <h3 className="card-heading">Administrative Audit Trail</h3>
-                  <p className="card-subheading">Immutable system activity logs and authority events</p>
-                </div>
-              </div>
-
-              <div className="admin-data-table-wrapper">
-                <table className="admin-data-table">
-                  <thead>
-                    <tr>
-                      <th>Event Action</th>
-                      <th>Category</th>
-                      <th>Performed By</th>
-                      <th>Details</th>
-                      <th>Timestamp</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {logs.map((log) => (
-                      <tr key={log._id}>
-                        <td><strong>{log.action}</strong></td>
-                        <td><span className="badge-role member">{log.category}</span></td>
-                        <td><span style={{ color: '#FF202B', fontWeight: 700 }}>{log.performedBy}</span></td>
-                        <td>{log.details}</td>
-                        <td>{new Date(log.createdAt || Date.now()).toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ===================================================================
-            TAB: LANDING PAGE CMS STUDIO
-            =================================================================== */}
-        {activeTab === 'landing' && (
-          <div className="admin-content-container">
-            <LandingPageCMSManager />
-          </div>
-        )}
-
-        {/* ===================================================================
-            TAB: FITNESS DISCIPLINE SERVICE & ACCORDION MANAGER (GYM / YOGA / ZUMBA)
-            =================================================================== */}
-        {activeTab === 'discipline' && (
-          <div className="admin-content-container">
-            <DisciplineServiceManager
-              initialDiscipline={activeDiscipline}
-              initialAccordion={disciplineAccordion}
-            />
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* ===================================================================
           MODAL: ADD NEW USER / ADMIN
           =================================================================== */}
       {isAddUserModalOpen && (
         <div className="admin-modal-overlay">
-          <div className="admin-modal-card">
+          <div className="admin-modal-card" style={{ maxWidth: 640 }}>
             <div className="admin-modal-header">
-              <h2>Create New User / Administrator</h2>
+              <h2>Add Administrator & Assign Service</h2>
               <button className="btn-modal-close" onClick={() => setIsAddUserModalOpen(false)}>✕</button>
             </div>
 
@@ -1259,16 +1281,16 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServi
                   type="email"
                   required
                   className="form-control-admin"
-                  placeholder="e.g. rahul@example.com"
+                  placeholder="rahul@pamsfitness.com"
                   value={newUserForm.email}
                   onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
                 />
               </div>
 
               <div className="form-group-admin">
-                <label>Phone Number</label>
+                <label>Phone Number (Optional)</label>
                 <input
-                  type="text"
+                  type="tel"
                   className="form-control-admin"
                   placeholder="+91 98765 43210"
                   value={newUserForm.phone}
@@ -1276,110 +1298,109 @@ const SuperAdminDashboard = ({ currentUser, onBackToHome, onLogout, initialServi
                 />
               </div>
 
+              {/* AUTO-GENERATED PASSWORD PREVIEW & SMTP DISPATCH NOTICE */}
               <div className="form-group-admin">
-                <label>Initial Password</label>
-                <input
-                  type="password"
-                  required
-                  className="form-control-admin"
-                  placeholder="Minimum 6 characters"
-                  value={newUserForm.password}
-                  onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
-                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <label style={{ margin: 0, fontSize: '0.82rem', color: '#F1F5F9', fontWeight: 600 }}>
+                    Auto-Generated System Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setNewUserForm({ ...newUserForm, password: generateRandomPassword() })}
+                    style={{
+                      background: 'rgba(255, 46, 59, 0.1)',
+                      border: '1px solid rgba(255, 46, 59, 0.3)',
+                      color: '#FF5A65',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      padding: '3px 10px',
+                      borderRadius: 6,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    🔄 Regenerate Key
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    background: 'rgba(15, 20, 32, 0.95)',
+                    border: '1px solid rgba(255, 46, 59, 0.35)',
+                    borderRadius: 8,
+                    padding: '10px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <code style={{ fontSize: '1rem', fontWeight: 800, color: '#FF5A65', letterSpacing: '1.2px' }}>
+                    {newUserForm.password}
+                  </code>
+                  <span
+                    style={{
+                      fontSize: '0.68rem',
+                      color: '#34D399',
+                      background: 'rgba(16, 185, 129, 0.12)',
+                      border: '1px solid rgba(16, 185, 129, 0.25)',
+                      padding: '3px 8px',
+                      borderRadius: 4,
+                      fontWeight: 700,
+                      letterSpacing: '0.5px',
+                    }}
+                  >
+                    ✓ AUTO-GENERATED
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.74rem', color: '#94A3B8', marginTop: 6, display: 'block', lineHeight: 1.4 }}>
+                  📧 This auto-generated password will be automatically emailed to <strong>{newUserForm.email || 'the user\'s email'}</strong> via SMTP on creation.
+                </span>
               </div>
 
+              {/* ASSIGN SERVICE DISCIPLINE (REPLACED ALL OLD ROLE & MEMBERSHIP OPTIONS) */}
               <div className="form-group-admin">
-                <label>System Authority Role</label>
+                <label>Assign Service Discipline *</label>
                 <select
                   className="form-control-admin"
-                  value={newUserForm.role}
-                  onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
+                  value={newUserForm.assignedService}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, assignedService: e.target.value })}
+                  style={{
+                    fontWeight: 600,
+                    background: 'rgba(255, 46, 59, 0.08)',
+                    borderColor: 'rgba(255, 46, 59, 0.35)',
+                    color: '#fff',
+                  }}
                 >
-                  <option value="member">Member</option>
-                  <option value="trainer">Trainer</option>
-                  <option value="admin">Administrator</option>
-                  <option value="superadmin">Super Admin</option>
+                  <option value="gym">🏋️ Gym & Strength Arena</option>
+                  <option value="yoga">🧘 Yoga & Mindfulness Studio</option>
+                  <option value="zumba">💃 Zumba & Dance Studio</option>
+                  <option value="all">⚡ All Services (General Admin)</option>
+                  {services
+                    .filter((s) => !['gym', 'yoga', 'zumba', 'fitness', 'dance'].includes(s.category))
+                    .map((s) => (
+                      <option key={s._id} value={s.name}>
+                        {s.name}
+                      </option>
+                    ))}
                 </select>
+                <span style={{ fontSize: '0.72rem', color: '#94A3B8', marginTop: 4, display: 'block' }}>
+                  The new administrator will receive operational access restricted to this assigned service.
+                </span>
               </div>
 
-              <div className="admin-modal-actions">
-                <button type="button" className="btn-admin-cancel" onClick={() => setIsAddUserModalOpen(false)}>
+              <div style={{ display: 'flex', gap: 12, marginTop: 14 }}>
+                <button type="submit" className="btn-admin-cta" style={{ flex: 1, padding: '12px 24px' }}>
+                  Create Admin & Dispatch Credentials
+                </button>
+                <button
+                  type="button"
+                  className="btn-admin-cancel"
+                  style={{ padding: '0 24px' }}
+                  onClick={() => setIsAddUserModalOpen(false)}
+                >
                   Cancel
-                </button>
-                <button type="submit" className="btn-admin-cta">
-                  Save & Create User
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ===================================================================
-          MODAL: ADD NEW TRAINER
-          =================================================================== */}
-      {isAddTrainerModalOpen && (
-        <div className="admin-modal-overlay">
-          <div className="admin-modal-card">
-            <div className="admin-modal-header">
-              <h2>Add Coach to PAMS Roster</h2>
-              <button className="btn-modal-close" onClick={() => setIsAddTrainerModalOpen(false)}>✕</button>
-            </div>
-
-            <form onSubmit={handleCreateTrainer} className="admin-form-stack">
-              <div className="form-group-admin">
-                <label>Coach Full Name</label>
-                <input
-                  type="text"
-                  required
-                  className="form-control-admin"
-                  placeholder="e.g. Saina Coach"
-                  value={newTrainerForm.name}
-                  onChange={(e) => setNewTrainerForm({ ...newTrainerForm, name: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group-admin">
-                <label>Specialty & Arena</label>
-                <input
-                  type="text"
-                  required
-                  className="form-control-admin"
-                  placeholder="e.g. Badminton Singles & Smash Coach"
-                  value={newTrainerForm.specialty}
-                  onChange={(e) => setNewTrainerForm({ ...newTrainerForm, specialty: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group-admin">
-                <label>Experience & Credentials</label>
-                <input
-                  type="text"
-                  required
-                  className="form-control-admin"
-                  placeholder="e.g. 8+ Years (NIS Certified)"
-                  value={newTrainerForm.experience}
-                  onChange={(e) => setNewTrainerForm({ ...newTrainerForm, experience: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group-admin">
-                <label>Hourly Rate (₹)</label>
-                <input
-                  type="number"
-                  required
-                  className="form-control-admin"
-                  value={newTrainerForm.hourlyRate}
-                  onChange={(e) => setNewTrainerForm({ ...newTrainerForm, hourlyRate: Number(e.target.value) })}
-                />
-              </div>
-
-              <div className="admin-modal-actions">
-                <button type="button" className="btn-admin-cancel" onClick={() => setIsAddTrainerModalOpen(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn-admin-cta">
-                  Save Coach
                 </button>
               </div>
             </form>

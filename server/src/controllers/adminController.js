@@ -119,15 +119,27 @@ const getAllUsers = async (req, res) => {
   }
 };
 
+const generateAutoPassword = () => {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const smalls = 'abcdefghijkmnopqrstuvwxyz';
+  const nums = '23456789';
+  let rand = '';
+  for (let i = 0; i < 4; i++) {
+    rand += letters.charAt(Math.floor(Math.random() * letters.length));
+    rand += nums.charAt(Math.floor(Math.random() * nums.length));
+  }
+  return `Pams@${rand}`;
+};
+
 // @desc    Create a new user or administrator with SMTP credentials dispatch
 // @route   POST /api/admin/users
 // @access  Private (SuperAdmin)
 const createUserByAdmin = async (req, res) => {
   try {
-    const { name, email, phone, role, password, membershipStatus, currentPlan, adminDomain, sendEmail = true } = req.body;
+    const { name, email, phone, role, password, membershipStatus, currentPlan, adminDomain, assignedService, sendEmail = true } = req.body;
 
-    if (!name || !email || !password) {
-      return res.status(400).json({ success: false, message: 'Name, email and password are required.' });
+    if (!name || !email) {
+      return res.status(400).json({ success: false, message: 'Administrator name and email are required.' });
     }
 
     const existing = await User.findOne({ email: email.toLowerCase().trim() });
@@ -137,20 +149,22 @@ const createUserByAdmin = async (req, res) => {
 
     const assignedRole = role || 'admin';
     const assignedDomain = adminDomain || (assignedRole === 'admin' ? 'fitness' : 'all');
+    const autoPassword = password && password.trim() ? password.trim() : generateAutoPassword();
 
     const user = await User.create({
       name,
       email: email.toLowerCase().trim(),
       phone: phone || '',
-      password,
+      password: autoPassword,
       role: assignedRole,
       adminDomain: assignedDomain,
+      assignedService: assignedService || 'gym',
       membershipStatus: membershipStatus || 'active',
-      currentPlan: currentPlan || (assignedRole === 'admin' || assignedRole === 'superadmin' ? 'Staff Authority' : 'Monthly Pro Athlete Membership'),
+      currentPlan: currentPlan || 'Staff Authority',
       status: 'active',
     });
 
-    // Send onboarding credentials email via SMTP if creating admin/staff
+    // Send onboarding credentials email via SMTP to the assigned administrator
     let emailStatus = { sent: false };
     if (sendEmail || assignedRole === 'admin' || assignedRole === 'superadmin') {
       const emailResult = await sendAdminCredentialsEmail({
@@ -158,7 +172,8 @@ const createUserByAdmin = async (req, res) => {
         name: user.name,
         role: user.role,
         domain: user.adminDomain,
-        password: password,
+        assignedService: user.assignedService,
+        password: autoPassword,
       });
       emailStatus = {
         sent: emailResult.success,
@@ -167,16 +182,19 @@ const createUserByAdmin = async (req, res) => {
     }
 
     await ActivityLog.create({
-      action: `Created ${user.role.toUpperCase()} (${user.adminDomain.toUpperCase()})`,
+      action: `Created ${user.role.toUpperCase()} (${(user.assignedService || user.adminDomain).toUpperCase()})`,
       category: 'user_management',
       performedBy: req.user ? req.user.name : 'Super Admin',
-      details: `Created administrator ${user.name} (${user.email}) for ${user.adminDomain.toUpperCase()} domain. Credentials emailed: ${emailStatus.sent ? 'YES' : 'NO'}.`,
+      details: `Created administrator ${user.name} (${user.email}) for ${user.assignedService || user.adminDomain} discipline. Credentials emailed: ${emailStatus.sent ? 'YES' : 'NO'}.`,
     });
 
     return res.status(201).json({
       success: true,
-      message: `Administrator ${user.name} created successfully.${emailStatus.sent ? ' Credentials sent to ' + user.email : ''}`,
-      data: user,
+      message: `Administrator ${user.name} created successfully!${emailStatus.sent ? ' Login credentials sent to ' + user.email : ' (Email pending)'}`,
+      data: {
+        ...user.toObject(),
+        generatedPassword: autoPassword,
+      },
       emailSent: emailStatus.sent,
     });
   } catch (error) {
@@ -190,7 +208,7 @@ const createUserByAdmin = async (req, res) => {
 const updateUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, role, status, membershipStatus, currentPlan, phone } = req.body;
+    const { name, role, status, membershipStatus, currentPlan, phone, assignedService } = req.body;
 
     const user = await User.findById(id);
     if (!user) {
@@ -211,6 +229,7 @@ const updateUser = async (req, res) => {
     if (membershipStatus) user.membershipStatus = membershipStatus;
     if (currentPlan) user.currentPlan = currentPlan;
     if (phone !== undefined) user.phone = phone;
+    if (assignedService) user.assignedService = assignedService;
 
     await user.save();
 

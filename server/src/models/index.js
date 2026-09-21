@@ -4,6 +4,7 @@ const Trainer = require('./Trainer');
 const Plan = require('./Plan');
 const ActivityLog = require('./ActivityLog');
 const SiteContent = require('./SiteContent');
+const Service = require('./Service');
 
 module.exports = {
   User,
@@ -12,4 +13,5 @@ module.exports = {
   Plan,
   ActivityLog,
   SiteContent,
+  Service,
 };

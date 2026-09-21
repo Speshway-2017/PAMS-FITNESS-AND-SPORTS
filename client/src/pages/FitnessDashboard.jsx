@@ -3,16 +3,6 @@ import DisciplineServiceManager from '../components/DisciplineServiceManager';
 import ServicesMenuDropdown from '../components/ServicesMenuDropdown';
 import './SuperAdminDashboard.css';
 
-const SUB_MODULES = [
-  { id: 'users', label: 'User Management', icon: '👥' },
-  { id: 'staff', label: 'Staff & Instructors', icon: '👔' },
-  { id: 'book', label: 'Book / Walk-in Slot', icon: '⚡' },
-  { id: 'bookings', label: 'Bookings Roster', icon: '📋' },
-  { id: 'memberships', label: 'Membership Plans', icon: '💎' },
-  { id: 'daypass', label: 'Day Pass Ticketing', icon: '🎟️' },
-  { id: 'attendance', label: 'Attendance Ledger', icon: '⏱️' },
-];
-
 export default function FitnessDashboard({
   currentUser,
   onBackToHome,
@@ -75,43 +65,17 @@ export default function FitnessDashboard({
             {disciplinesList.map((disc) => {
               const isSelected = activeDiscipline === disc.id;
               return (
-                <div key={disc.id} className="sidebar-accordion-group">
-                  <button
-                    type="button"
-                    className={`sidebar-accordion-header-btn ${isSelected ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveDiscipline(disc.id);
-                    }}
-                  >
-                    <div className="sidebar-accordion-left">
-                      <span style={{ fontSize: '1.1rem' }}>{disc.icon}</span>
-                      <div>
-                        <strong style={{ display: 'block', fontSize: '0.84rem' }}>{disc.name}</strong>
-                      </div>
-                    </div>
-                    <span className="sidebar-accordion-toggle-arrow">›</span>
-                  </button>
-
-                  {/* EXPANDABLE 7 SUB-MODULE ACCORDIONS */}
-                  {isSelected && (
-                    <div className="sidebar-accordion-sublinks">
-                      {SUB_MODULES.map((sub) => (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          className={`sidebar-sublink-btn ${disciplineAccordion === sub.id ? 'active' : ''}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDisciplineAccordion(sub.id);
-                          }}
-                        >
-                          <span className="sublink-icon">{sub.icon}</span>
-                          <span className="sublink-text">{sub.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <button
+                  key={disc.id}
+                  type="button"
+                  className={`admin-nav-item ${isSelected ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveDiscipline(disc.id);
+                  }}
+                >
+                  <span style={{ fontSize: '1.1rem', marginRight: 6 }}>{disc.icon}</span>
+                  {disc.name}
+                </button>
               );
             })}
           </nav>

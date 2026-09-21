@@ -331,20 +331,6 @@ export default function DisciplineServiceManager({
             <p>{config.tagline}</p>
           </div>
         </div>
-
-        {/* QUICK DISCIPLINE SWITCHER PILLS */}
-        <div className="discipline-switch-buttons">
-          {Object.values(DISCIPLINE_CONFIGS).map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              className={`discipline-switch-pill ${discipline === d.id ? 'active' : ''} ${d.id}`}
-              onClick={() => onSwitchDiscipline && onSwitchDiscipline(d.id)}
-            >
-              <span>{d.icon}</span> {d.shortName}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* 7 ACCORDION SUB-MODULES CONTROLS */}

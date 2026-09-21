@@ -40,6 +40,10 @@ const userSchema = new mongoose.Schema(
       enum: ['fitness', 'sports', 'all'],
       default: 'all',
     },
+    assignedService: {
+      type: String,
+      default: 'gym',
+    },
     membershipStatus: {
       type: String,
       enum: ['active', 'inactive', 'expired', 'vip', 'none'],
