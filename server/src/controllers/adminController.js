@@ -262,7 +262,7 @@ const deleteUser = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
-    if (user.email === 'abhigangamolla@gmail.com' || user.email === 'nani@gmail.com') {
+    if (user.email === 'abhigangamolla@gmail.com') {
       return res.status(400).json({
         success: false,
         message: 'Master Super Admin account cannot be deleted.',

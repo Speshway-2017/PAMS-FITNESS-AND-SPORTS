@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import DisciplineServiceManager from '../components/DisciplineServiceManager';
 import ServicesMenuDropdown from '../components/ServicesMenuDropdown';
+import { fetchAdminServices } from '../services/api';
 import './SuperAdminDashboard.css';
 
 export default function FitnessDashboard({
@@ -13,6 +14,36 @@ export default function FitnessDashboard({
 }) {
   const [activeDiscipline, setActiveDiscipline] = useState(initialDiscipline);
   const [disciplineAccordion, setDisciplineAccordion] = useState(initialAccordion);
+  const [configuredServices, setConfiguredServices] = useState([]);
+
+  useEffect(() => {
+    const loadServices = async () => {
+      const token = localStorage.getItem('pams_auth_token') || '';
+      try {
+        const res = await fetchAdminServices(token);
+        if (res?.data && res.data.length > 0) {
+          setConfiguredServices(res.data);
+          const hasActive = res.data.some(
+            (s) =>
+              s.category === activeDiscipline ||
+              (s.category === 'fitness' && activeDiscipline === 'gym')
+          );
+          if (!hasActive && res.data[0]) {
+            const firstCat =
+              res.data[0].category === 'fitness'
+                ? 'gym'
+                : res.data[0].category === 'dance'
+                ? 'zumba'
+                : res.data[0].category;
+            setActiveDiscipline(firstCat);
+          }
+        }
+      } catch (e) {
+        console.error('Error loading services in FitnessDashboard:', e);
+      }
+    };
+    loadServices();
+  }, []);
 
   const disciplineDetails = {
     gym: { title: 'Gym & Strength Operations', icon: '🏋️', subtitle: 'Hypertrophy, Powerlifting & Cardio Zone' },
@@ -28,12 +59,6 @@ export default function FitnessDashboard({
   };
 
   const currentInfo = disciplineDetails[activeDiscipline] || disciplineDetails.gym;
-
-  const disciplinesList = [
-    { id: 'gym', name: 'Gym & Strength', icon: '🏋️' },
-    { id: 'yoga', name: 'Yoga & Mindfulness', icon: '🧘' },
-    { id: 'zumba', name: 'Zumba & Dance Cardio', icon: '💃' },
-  ];
 
   return (
     <div className="superadmin-root">
@@ -62,22 +87,31 @@ export default function FitnessDashboard({
               Fitness Services
             </div>
 
-            {disciplinesList.map((disc) => {
-              const isSelected = activeDiscipline === disc.id;
-              return (
-                <button
-                  key={disc.id}
-                  type="button"
-                  className={`admin-nav-item ${isSelected ? 'active' : ''}`}
-                  onClick={() => {
-                    setActiveDiscipline(disc.id);
-                  }}
-                >
-                  <span style={{ fontSize: '1.1rem', marginRight: 6 }}>{disc.icon}</span>
-                  {disc.name}
-                </button>
-              );
-            })}
+            {configuredServices.length === 0 ? (
+              <div style={{ padding: '8px 12px', fontSize: '0.8rem', color: '#64748B', fontStyle: 'italic' }}>
+                No services added yet
+              </div>
+            ) : (
+              configuredServices.map((srv) => {
+                const srvDiscipline = srv.category === 'yoga' ? 'yoga' : srv.category === 'dance' ? 'zumba' : 'gym';
+                const isSelected = activeDiscipline === srvDiscipline;
+                const icon = srv.category === 'yoga' ? '🧘' : srv.category === 'dance' ? '💃' : '🏋️';
+
+                return (
+                  <button
+                    key={srv._id}
+                    type="button"
+                    className={`admin-nav-item ${isSelected ? 'active' : ''}`}
+                    onClick={() => {
+                      setActiveDiscipline(srvDiscipline);
+                    }}
+                  >
+                    <span style={{ fontSize: '1.1rem', marginRight: 6 }}>{icon}</span>
+                    {srv.name}
+                  </button>
+                );
+              })
+            )}
           </nav>
         </div>
 

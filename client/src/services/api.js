@@ -33,7 +33,7 @@ export const loginUser = async ({ emailOrPhone, password }) => {
     // Check if offline Super Admin match
     const cleanEmail = (emailOrPhone || '').toLowerCase().trim();
     if (
-      (cleanEmail === 'abhigangamolla@gmail.com' || cleanEmail === 'nani@gmail.com') &&
+      cleanEmail === 'abhigangamolla@gmail.com' &&
       password === 'Abhinani@4154'
     ) {
       return {
@@ -160,6 +160,21 @@ export const fetchAdminUsers = async (token, filters = {}) => {
       } catch (e) {
         users = [];
       }
+    }
+    if (!users || users.length === 0) {
+      users = [
+        {
+          _id: 'superadmin_master_1',
+          name: 'Abhishek G',
+          email: 'abhigangamolla@gmail.com',
+          phone: '+91 98765 43210',
+          role: 'superadmin',
+          assignedService: 'all',
+          status: 'active',
+          membershipStatus: 'vip',
+          currentPlan: 'Super Admin Lifetime Access',
+        },
+      ];
     }
     return {
       success: true,
