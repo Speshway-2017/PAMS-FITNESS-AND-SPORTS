@@ -63,7 +63,6 @@ const SuperAdminDashboard = ({
   // Navigation State: 'services' | 'admin'
   const [activeTab, setActiveTab] = useState('services');
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
   const [loading, setLoading] = useState(false);
   const [statusNotification, setStatusNotification] = useState(null);
 
@@ -72,6 +71,8 @@ const SuperAdminDashboard = ({
   // -------------------------------------------------------------
   const [services, setServices] = useState([]);
   const [openedService, setOpenedService] = useState(null); // Active service workspace view
+  const [activeServiceModule, setActiveServiceModule] = useState('users'); // 'users' | 'staff' | 'bookings' | 'attendance'
+  const [expandedServices, setExpandedServices] = useState({});
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
   const [editingServiceId, setEditingServiceId] = useState(null);
   const [serviceForm, setServiceForm] = useState({
@@ -101,7 +102,6 @@ const SuperAdminDashboard = ({
 
   const [users, setUsers] = useState([]);
   const [userRoleFilter, setUserRoleFilter] = useState('all');
-  const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
   const [newUserForm, setNewUserForm] = useState({
     name: '',
     email: '',
@@ -112,7 +112,18 @@ const SuperAdminDashboard = ({
     status: 'active',
   });
 
+  const [copiedPassword, setCopiedPassword] = useState(false);
+
+  const handleCopyPassword = () => {
+    if (newUserForm.password) {
+      navigator.clipboard.writeText(newUserForm.password);
+      setCopiedPassword(true);
+      setTimeout(() => setCopiedPassword(false), 2000);
+    }
+  };
+
   const handleOpenAddAdmin = () => {
+    setCopiedPassword(false);
     setNewUserForm({
       name: '',
       email: '',
@@ -122,7 +133,10 @@ const SuperAdminDashboard = ({
       assignedService: 'gym',
       status: 'active',
     });
-    setIsAddUserModalOpen(true);
+    setActiveTab('add-admin');
+    setOpenedService(null);
+    setSearchQuery('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const getServiceDisplayName = (key) => {
@@ -159,10 +173,7 @@ const SuperAdminDashboard = ({
   const loadAllData = async () => {
     setLoading(true);
     // Purge any legacy dummy admin users cache
-    if (!localStorage.getItem('pams_admin_users_cleaned_v2')) {
-      localStorage.removeItem('pams_admin_users');
-      localStorage.setItem('pams_admin_users_cleaned_v2', 'true');
-    }
+    localStorage.removeItem('pams_admin_users');
     try {
       const [servicesRes, usersRes] = await Promise.all([
         fetchAdminServices(token),
@@ -171,6 +182,15 @@ const SuperAdminDashboard = ({
 
       if (servicesRes?.data) {
         setServices(servicesRes.data);
+        setExpandedServices((prev) => {
+          const nextExpanded = { ...prev };
+          servicesRes.data.forEach((s) => {
+            if (nextExpanded[s._id] === undefined) {
+              nextExpanded[s._id] = true;
+            }
+          });
+          return nextExpanded;
+        });
       }
       if (usersRes?.data) {
         setUsers(usersRes.data);
@@ -180,6 +200,18 @@ const SuperAdminDashboard = ({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleOpenServiceHub = (service, module = 'users') => {
+    setActiveTab('services');
+    setOpenedService(service);
+    setActiveServiceModule(module);
+    setExpandedServices((prev) => ({
+      ...prev,
+      [service._id]: true,
+    }));
+    setSearchQuery('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectService = (serviceKey) => {
@@ -248,7 +280,11 @@ const SuperAdminDashboard = ({
         if (res.success) {
           showToast(`New service "${serviceForm.name}" created successfully!`);
           setIsServiceModalOpen(false);
-          loadAllData();
+          await loadAllData();
+          if (res.data?._id) {
+            setExpandedServices((prev) => ({ ...prev, [res.data._id]: true }));
+            handleOpenServiceHub(res.data, 'users');
+          }
         }
       }
     } catch (err) {
@@ -280,6 +316,11 @@ const SuperAdminDashboard = ({
         await deleteAdminService(token, service._id);
         showToast(`Service "${service.name}" removed.`);
         setServices((prev) => prev.filter((s) => s._id !== service._id));
+        setExpandedServices((prev) => {
+          const next = { ...prev };
+          delete next[service._id];
+          return next;
+        });
         if (openedService && openedService._id === service._id) {
           setOpenedService(null);
         }
@@ -309,7 +350,7 @@ const SuperAdminDashboard = ({
       });
       if (res.success) {
         showToast(`Administrator ${newUserForm.name} created! Credentials sent to ${newUserForm.email}`);
-        setIsAddUserModalOpen(false);
+        setActiveTab('admin');
         setNewUserForm({
           name: '',
           email: '',
@@ -377,14 +418,13 @@ const SuperAdminDashboard = ({
     }
   };
 
-  // Filtered Services (Only Gym, Yoga, Zumba)
+  // Filtered Services
   const filteredServices = services.filter((s) => {
-    const matchCategory = categoryFilter === 'all' || s.category === categoryFilter;
     const matchSearch =
       !searchQuery ||
       s.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.tagline?.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchCategory && matchSearch;
+    return matchSearch;
   });
 
   // Filtered Users
@@ -448,9 +488,9 @@ const SuperAdminDashboard = ({
           </div>
 
           <nav className="admin-nav-list" style={{ marginTop: 18 }}>
-            {/* 1. SERVICE MANAGEMENT */}
+            {/* 1. SERVICE MANAGEMENT OVERVIEW */}
             <button
-              className={`admin-nav-item ${activeTab === 'services' ? 'active' : ''}`}
+              className={`admin-nav-item ${activeTab === 'services' && !openedService ? 'active' : ''}`}
               onClick={() => {
                 setActiveTab('services');
                 setOpenedService(null);
@@ -464,9 +504,112 @@ const SuperAdminDashboard = ({
               Service Management
             </button>
 
+            {/* FITNESS SERVICES CATEGORY - ONLY SERVICES ADDED BY SUPER ADMIN */}
+            <div className="sidebar-services-category" style={{ margin: '6px 0 10px 0' }}>
+              <div className="sidebar-category-header">
+                <span>Fitness Services</span>
+                {services.length > 0 && <span className="sidebar-category-badge">{services.length}</span>}
+              </div>
+
+              {services.length === 0 ? (
+                <div className="sidebar-empty-hint">
+                  No services added yet
+                </div>
+              ) : (
+                services.map((srv) => {
+                  const isServiceActive = openedService?._id === srv._id;
+                  const isExpanded = expandedServices[srv._id] ?? true;
+
+                  return (
+                    <div key={srv._id} className="sidebar-accordion-group">
+                      <div
+                        className={`sidebar-accordion-header-btn ${isServiceActive ? 'active' : ''} ${isExpanded ? 'expanded' : ''}`}
+                        onClick={() => {
+                          setExpandedServices((prev) => ({
+                            ...prev,
+                            [srv._id]: !isExpanded,
+                          }));
+                          if (!isServiceActive) {
+                            handleOpenServiceHub(srv, 'users');
+                          }
+                        }}
+                      >
+                        <div className="sidebar-accordion-left">
+                          <ServiceIcon name={srv.icon || 'dumbbell'} size={15} color={isServiceActive ? '#FF2E3B' : '#94A3B8'} />
+                          <span style={{ fontSize: '0.84rem', fontWeight: 600 }}>{srv.name}</span>
+                        </div>
+                        <span
+                          className="sidebar-accordion-toggle-arrow"
+                          style={{
+                            transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
+                            transition: 'transform 0.2s ease',
+                          }}
+                        >
+                          ›
+                        </span>
+                      </div>
+
+                      {/* Accordance Sublinks: User Management, Staff, Bookings, Attendance */}
+                      {isExpanded && (
+                        <div className="sidebar-accordion-sublinks">
+                          <button
+                            type="button"
+                            className={`sidebar-sublink-btn ${isServiceActive && activeServiceModule === 'users' ? 'active' : ''}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenServiceHub(srv, 'users');
+                            }}
+                          >
+                            <span className="sublink-icon">👥</span>
+                            <span className="sublink-text">User Management</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`sidebar-sublink-btn ${isServiceActive && activeServiceModule === 'staff' ? 'active' : ''}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenServiceHub(srv, 'staff');
+                            }}
+                          >
+                            <span className="sublink-icon">🥋</span>
+                            <span className="sublink-text">Staff</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`sidebar-sublink-btn ${isServiceActive && activeServiceModule === 'bookings' ? 'active' : ''}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenServiceHub(srv, 'bookings');
+                            }}
+                          >
+                            <span className="sublink-icon">📅</span>
+                            <span className="sublink-text">Bookings</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`sidebar-sublink-btn ${isServiceActive && activeServiceModule === 'attendance' ? 'active' : ''}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenServiceHub(srv, 'attendance');
+                            }}
+                          >
+                            <span className="sublink-icon">⏱️</span>
+                            <span className="sublink-text">Attendance</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
             {/* 2. ADMIN MANAGEMENT */}
             <button
-              className={`admin-nav-item ${activeTab === 'admin' ? 'active' : ''}`}
+              className={`admin-nav-item ${activeTab === 'admin' || activeTab === 'add-admin' ? 'active' : ''}`}
               onClick={() => {
                 setActiveTab('admin');
                 setOpenedService(null);
@@ -517,10 +660,12 @@ const SuperAdminDashboard = ({
               <h1>
                 {activeTab === 'services' && (openedService ? `${openedService.name} Operations Hub` : 'Service Management Studio')}
                 {activeTab === 'admin' && 'Administrator & User Authority Manager'}
+                {activeTab === 'add-admin' && 'Add Administrator & Service Assignment'}
               </h1>
               <p>
                 {activeTab === 'services' && (openedService ? `Live operational module suite for ${openedService.name}` : 'Configure, publish and manage Gym, Yoga, and Zumba disciplines')}
                 {activeTab === 'admin' && 'Manage system administrators, staff authority, and user permission tiers'}
+                {activeTab === 'add-admin' && 'Configure new administrator credentials and assign operational discipline scope'}
               </p>
             </div>
             <div className="admin-live-pulse-badge">
@@ -530,7 +675,7 @@ const SuperAdminDashboard = ({
 
           <div className="admin-top-right">
             {/* Search Box (when on list view) */}
-            {!openedService && (
+            {!openedService && activeTab !== 'add-admin' && (
               <div className="admin-search-box">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="11" cy="11" r="8" />
@@ -547,7 +692,7 @@ const SuperAdminDashboard = ({
             )}
 
             {/* Primary Action Button */}
-            {activeTab === 'services' ? (
+            {activeTab === 'services' && (
               <button className="btn-admin-cta" onClick={handleOpenAddService}>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <line x1="12" y1="5" x2="12" y2="19" />
@@ -555,13 +700,24 @@ const SuperAdminDashboard = ({
                 </svg>
                 Add New Service
               </button>
-            ) : (
+            )}
+            {activeTab === 'admin' && (
               <button className="btn-admin-cta" onClick={handleOpenAddAdmin}>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <line x1="12" y1="5" x2="12" y2="19" />
                   <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
                 + Add Administrator
+              </button>
+            )}
+            {activeTab === 'add-admin' && (
+              <button
+                type="button"
+                className="btn-admin-cancel"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px' }}
+                onClick={() => setActiveTab('admin')}
+              >
+                ← Back to Administrators
               </button>
             )}
 
@@ -671,8 +827,9 @@ const SuperAdminDashboard = ({
 
                 {/* 7-Module Interactive Operations Suite for This Discipline */}
                 <DisciplineServiceManager
-                  key={openedService._id}
+                  key={`${openedService._id}-${activeServiceModule}`}
                   discipline={openedService.category === 'yoga' ? 'yoga' : openedService.category === 'dance' ? 'zumba' : 'gym'}
+                  initialAccordion={activeServiceModule || 'users'}
                   showToast={showToast}
                 />
               </div>
@@ -724,25 +881,7 @@ const SuperAdminDashboard = ({
                   </div>
                 </div>
 
-                {/* FILTER TOOLBAR: ONLY GYM, YOGA, ZUMBA */}
-                <div className="table-toolbar" style={{ marginBottom: 20 }}>
-                  <div className="filter-pills-group">
-                    {[
-                      { id: 'all', label: 'All Services' },
-                      { id: 'fitness', label: 'Gym & Strength' },
-                      { id: 'yoga', label: 'Yoga & Mindfulness' },
-                      { id: 'dance', label: 'Zumba & Dance' },
-                    ].map((c) => (
-                      <button
-                        key={c.id}
-                        className={`filter-pill-btn ${categoryFilter === c.id ? 'active' : ''}`}
-                        onClick={() => setCategoryFilter(c.id)}
-                      >
-                        {c.label} ({c.id === 'all' ? services.length : services.filter((s) => s.category === c.id).length})
-                      </button>
-                    ))}
-                  </div>
-                </div>
+
 
                 {/* SERVICES CARDS GRID */}
                 {filteredServices.length === 0 ? (
@@ -785,7 +924,7 @@ const SuperAdminDashboard = ({
                       <div
                         key={service._id}
                         className="admin-card"
-                        onClick={() => setOpenedService(service)}
+                        onClick={() => handleOpenServiceHub(service, 'users')}
                         style={{
                           display: 'flex',
                           flexDirection: 'column',
@@ -864,7 +1003,13 @@ const SuperAdminDashboard = ({
                             alignItems: 'center',
                           }}
                         >
-                          <span style={{ fontSize: '0.78rem', color: '#FF2E3B', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <span
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenServiceHub(service, 'users');
+                            }}
+                            style={{ fontSize: '0.78rem', color: '#FF2E3B', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}
+                          >
                             Manage Operations Hub →
                           </span>
 
@@ -931,22 +1076,33 @@ const SuperAdminDashboard = ({
                 </span>
               </div>
 
-              {users.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <button
                   type="button"
-                  className="btn-admin-cancel"
-                  style={{ fontSize: '0.76rem', padding: '5px 12px', color: '#F87171' }}
-                  onClick={() => {
-                    if (window.confirm('Clear all listed administrator accounts?')) {
-                      localStorage.removeItem('pams_admin_users');
-                      setUsers([]);
-                      showToast('All administrator accounts cleared.');
-                    }
-                  }}
+                  className="btn-admin-cta"
+                  style={{ fontSize: '0.78rem', height: 32, padding: '0 14px' }}
+                  onClick={handleOpenAddAdmin}
                 >
-                  Clear All Data
+                  + Add Administrator
                 </button>
-              )}
+
+                {users.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn-admin-cancel"
+                    style={{ fontSize: '0.76rem', padding: '5px 12px', color: '#F87171' }}
+                    onClick={() => {
+                      if (window.confirm('Clear all listed administrator accounts?')) {
+                        localStorage.removeItem('pams_admin_users');
+                        setUsers([]);
+                        showToast('All administrator accounts cleared.');
+                      }
+                    }}
+                  >
+                    Clear All Data
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="admin-data-table-wrapper simple-compact">
@@ -1032,8 +1188,34 @@ const SuperAdminDashboard = ({
                           {user.phone && <div style={{ fontSize: '0.72rem', color: '#64748B' }}>{user.phone}</div>}
                         </td>
                         <td>
-                          <span className="badge-role admin">
-                            ADMIN
+                          <span
+                            className={`badge-role ${user.role === 'superadmin' ? 'superadmin' : 'admin'}`}
+                            style={
+                              user.role === 'superadmin'
+                                ? {
+                                    background: 'rgba(239, 68, 68, 0.15)',
+                                    color: '#FF2E3B',
+                                    border: '1px solid rgba(255, 46, 59, 0.4)',
+                                    fontWeight: 800,
+                                    letterSpacing: '0.5px',
+                                    padding: '3px 8px',
+                                    borderRadius: 6,
+                                    fontSize: '0.72rem',
+                                    display: 'inline-block',
+                                  }
+                                : {
+                                    background: 'rgba(234, 179, 8, 0.12)',
+                                    color: '#EAB308',
+                                    border: '1px solid rgba(234, 179, 8, 0.3)',
+                                    fontWeight: 700,
+                                    padding: '3px 8px',
+                                    borderRadius: 6,
+                                    fontSize: '0.72rem',
+                                    display: 'inline-block',
+                                  }
+                            }
+                          >
+                            {user.role === 'superadmin' ? 'SUPER ADMIN' : 'ADMIN'}
                           </span>
                         </td>
                         <td>
@@ -1104,17 +1286,268 @@ const SuperAdminDashboard = ({
             </div>
           </div>
         )}
+
+        {/* ===================================================================
+            VIEW 3: DEDICATED ADD ADMINISTRATOR PAGE (NATIVE PAGE VIEW)
+            =================================================================== */}
+        {activeTab === 'add-admin' && (
+          <div className="admin-content-container" style={{ maxWidth: 820, margin: '0 auto', paddingBottom: 60 }}>
+            {/* Breadcrumb Navigation Strip */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 20,
+              }}
+            >
+              <button
+                type="button"
+                className="btn-admin-cancel"
+                onClick={() => setActiveTab('admin')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: '0.82rem',
+                  padding: '8px 16px',
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+                Back to Administrators
+              </button>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span className="admin-modal-badge">
+                  <span className="admin-modal-badge-dot" />
+                  ACCESS CONTROL PROVISIONING
+                </span>
+              </div>
+            </div>
+
+            {/* Dedicated Page Card */}
+            <div className="admin-page-card">
+              <div style={{ marginBottom: 26, paddingBottom: 18, borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#fff', margin: '0 0 6px 0', letterSpacing: '-0.01em' }}>
+                  Add Administrator & Assign Service
+                </h2>
+                <p style={{ fontSize: '0.84rem', color: '#94A3B8', margin: 0, lineHeight: 1.5 }}>
+                  Configure administrator credentials, automated security dispatch, and assign operational discipline scope.
+                </p>
+              </div>
+
+              <form onSubmit={handleCreateUser} className="admin-form-stack">
+                {/* Full Name */}
+                <div className="form-group-admin">
+                  <label>Full Name *</label>
+                  <div className="admin-input-wrap">
+                    <span className="admin-input-icon">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                      </svg>
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      autoComplete="off"
+                      className="form-control-admin"
+                      placeholder="e.g. Vikram Sharma"
+                      value={newUserForm.name}
+                      onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Email Address */}
+                <div className="form-group-admin">
+                  <label>Email Address *</label>
+                  <div className="admin-input-wrap">
+                    <span className="admin-input-icon">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect width="20" height="16" x="2" y="4" rx="2" />
+                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                      </svg>
+                    </span>
+                    <input
+                      type="email"
+                      required
+                      autoComplete="off"
+                      className="form-control-admin"
+                      placeholder="admin@pamsfitness.com"
+                      value={newUserForm.email}
+                      onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Phone Number */}
+                <div className="form-group-admin">
+                  <label>Phone Number (Optional)</label>
+                  <div className="admin-input-wrap">
+                    <span className="admin-input-icon">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                      </svg>
+                    </span>
+                    <input
+                      type="tel"
+                      autoComplete="off"
+                      className="form-control-admin"
+                      placeholder="+91 98765 43210"
+                      value={newUserForm.phone}
+                      onChange={(e) => setNewUserForm({ ...newUserForm, phone: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Auto-Generated System Password Card */}
+                <div className="form-group-admin">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+                    <label style={{ margin: 0 }}>Auto-Generated System Password</label>
+                    <button
+                      type="button"
+                      className="btn-admin-regenerate"
+                      onClick={() => setNewUserForm({ ...newUserForm, password: generateRandomPassword() })}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                      </svg>
+                      Regenerate Key
+                    </button>
+                  </div>
+
+                  <div className="admin-password-vault">
+                    <div className="admin-password-code">
+                      {newUserForm.password}
+                    </div>
+                    <div className="admin-password-actions">
+                      <button
+                        type="button"
+                        className={`btn-admin-copy ${copiedPassword ? 'copied' : ''}`}
+                        onClick={handleCopyPassword}
+                        title="Copy Key"
+                      >
+                        {copiedPassword ? '✓ Copied' : '📋 Copy'}
+                      </button>
+                      <span
+                        style={{
+                          fontSize: '0.66rem',
+                          color: '#34D399',
+                          background: 'rgba(16, 185, 129, 0.12)',
+                          border: '1px solid rgba(16, 185, 129, 0.25)',
+                          padding: '4px 8px',
+                          borderRadius: 6,
+                          fontWeight: 800,
+                          letterSpacing: '0.4px',
+                        }}
+                      >
+                        ✓ AUTO-GENERATED
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="admin-password-notice">
+                    <span>📬</span>
+                    <span>
+                      This system key will be dispatched automatically to{' '}
+                      <strong>{newUserForm.email || 'the user\'s email'}</strong> via secure SMTP.
+                    </span>
+                  </div>
+                </div>
+
+                {/* Assign Service Discipline */}
+                <div className="form-group-admin">
+                  <label>Assign Service Discipline *</label>
+                  <div className="admin-input-wrap">
+                    <span className="admin-input-icon">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                      </svg>
+                    </span>
+                    <select
+                      className="form-control-admin"
+                      value={newUserForm.assignedService}
+                      onChange={(e) => setNewUserForm({ ...newUserForm, assignedService: e.target.value })}
+                      style={{
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                      }}
+                    >
+                      <option value="gym">🏋️ Gym & Strength Arena</option>
+                      <option value="yoga">🧘 Yoga & Mindfulness Studio</option>
+                      <option value="zumba">💃 Zumba & Dance Studio</option>
+                      <option value="all">⚡ All Disciplines (Master Access)</option>
+                      {services
+                        .filter((s) => !['gym', 'yoga', 'zumba', 'fitness', 'dance'].includes(s.category))
+                        .map((s) => (
+                          <option key={s._id} value={s.name}>
+                            🏅 {s.name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <span style={{ fontSize: '0.74rem', color: '#64748B', marginTop: 2, display: 'block' }}>
+                    The new administrator will receive operational access restricted to this assigned service.
+                  </span>
+                </div>
+
+                {/* Footer Actions */}
+                <div className="admin-modal-actions" style={{ marginTop: 20 }}>
+                  <button
+                    type="submit"
+                    className="btn-admin-primary-cta"
+                    style={{ flex: 1, padding: '13px 28px' }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="10" cy="7" r="4" />
+                      <line x1="19" x2="19" y1="8" y2="14" />
+                      <line x1="22" x2="16" y1="11" y2="11" />
+                    </svg>
+                    Create Admin & Dispatch Credentials
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-admin-cancel"
+                    onClick={() => setActiveTab('admin')}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ===================================================================
           MODAL: ADD / EDIT SERVICE (CLEAN: GYM, YOGA, ZUMBA ONLY)
           =================================================================== */}
       {isServiceModalOpen && (
-        <div className="admin-modal-overlay">
-          <div className="admin-modal-card" style={{ maxWidth: 640, maxHeight: '90vh', overflowY: 'auto' }}>
+        <div className="admin-modal-overlay" onClick={() => setIsServiceModalOpen(false)}>
+          <div className="admin-modal-card" style={{ maxWidth: 640, maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="admin-modal-header">
-              <h2>{editingServiceId ? 'Edit Service Configuration' : 'Add New Service Discipline'}</h2>
-              <button className="btn-modal-close" onClick={() => setIsServiceModalOpen(false)}>✕</button>
+              <div className="admin-modal-header-info">
+                <span className="admin-modal-badge">
+                  <span className="admin-modal-badge-dot" />
+                  SERVICE ARCHITECTURE
+                </span>
+                <h2>{editingServiceId ? 'Edit Service Configuration' : 'Add New Service Discipline'}</h2>
+                <p className="admin-modal-subtitle">
+                  Configure operational capacity, vector branding, and schedule parameters
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-modal-close"
+                onClick={() => setIsServiceModalOpen(false)}
+                title="Close"
+              >
+                ✕
+              </button>
             </div>
 
             <form onSubmit={handleSaveService} className="admin-form-stack">
@@ -1233,172 +1666,14 @@ const SuperAdminDashboard = ({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-                <button type="submit" className="btn-admin-cta" style={{ flex: 1, padding: '12px 24px' }}>
+              <div className="admin-modal-actions">
+                <button type="submit" className="btn-admin-primary-cta" style={{ flex: 1 }}>
                   {editingServiceId ? 'Save & Update Service' : 'Create & Publish Service'}
                 </button>
                 <button
                   type="button"
                   className="btn-admin-cancel"
-                  style={{ padding: '0 24px' }}
                   onClick={() => setIsServiceModalOpen(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ===================================================================
-          MODAL: ADD NEW USER / ADMIN
-          =================================================================== */}
-      {isAddUserModalOpen && (
-        <div className="admin-modal-overlay">
-          <div className="admin-modal-card" style={{ maxWidth: 640 }}>
-            <div className="admin-modal-header">
-              <h2>Add Administrator & Assign Service</h2>
-              <button className="btn-modal-close" onClick={() => setIsAddUserModalOpen(false)}>✕</button>
-            </div>
-
-            <form onSubmit={handleCreateUser} className="admin-form-stack">
-              <div className="form-group-admin">
-                <label>Full Name</label>
-                <input
-                  type="text"
-                  required
-                  className="form-control-admin"
-                  placeholder="e.g. Rahul Verma"
-                  value={newUserForm.name}
-                  onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group-admin">
-                <label>Email Address</label>
-                <input
-                  type="email"
-                  required
-                  className="form-control-admin"
-                  placeholder="rahul@pamsfitness.com"
-                  value={newUserForm.email}
-                  onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group-admin">
-                <label>Phone Number (Optional)</label>
-                <input
-                  type="tel"
-                  className="form-control-admin"
-                  placeholder="+91 98765 43210"
-                  value={newUserForm.phone}
-                  onChange={(e) => setNewUserForm({ ...newUserForm, phone: e.target.value })}
-                />
-              </div>
-
-              {/* AUTO-GENERATED PASSWORD PREVIEW & SMTP DISPATCH NOTICE */}
-              <div className="form-group-admin">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <label style={{ margin: 0, fontSize: '0.82rem', color: '#F1F5F9', fontWeight: 600 }}>
-                    Auto-Generated System Password
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setNewUserForm({ ...newUserForm, password: generateRandomPassword() })}
-                    style={{
-                      background: 'rgba(255, 46, 59, 0.1)',
-                      border: '1px solid rgba(255, 46, 59, 0.3)',
-                      color: '#FF5A65',
-                      fontSize: '0.74rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      padding: '3px 10px',
-                      borderRadius: 6,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                    }}
-                  >
-                    🔄 Regenerate Key
-                  </button>
-                </div>
-
-                <div
-                  style={{
-                    background: 'rgba(15, 20, 32, 0.95)',
-                    border: '1px solid rgba(255, 46, 59, 0.35)',
-                    borderRadius: 8,
-                    padding: '10px 14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <code style={{ fontSize: '1rem', fontWeight: 800, color: '#FF5A65', letterSpacing: '1.2px' }}>
-                    {newUserForm.password}
-                  </code>
-                  <span
-                    style={{
-                      fontSize: '0.68rem',
-                      color: '#34D399',
-                      background: 'rgba(16, 185, 129, 0.12)',
-                      border: '1px solid rgba(16, 185, 129, 0.25)',
-                      padding: '3px 8px',
-                      borderRadius: 4,
-                      fontWeight: 700,
-                      letterSpacing: '0.5px',
-                    }}
-                  >
-                    ✓ AUTO-GENERATED
-                  </span>
-                </div>
-                <span style={{ fontSize: '0.74rem', color: '#94A3B8', marginTop: 6, display: 'block', lineHeight: 1.4 }}>
-                  📧 This auto-generated password will be automatically emailed to <strong>{newUserForm.email || 'the user\'s email'}</strong> via SMTP on creation.
-                </span>
-              </div>
-
-              {/* ASSIGN SERVICE DISCIPLINE (REPLACED ALL OLD ROLE & MEMBERSHIP OPTIONS) */}
-              <div className="form-group-admin">
-                <label>Assign Service Discipline *</label>
-                <select
-                  className="form-control-admin"
-                  value={newUserForm.assignedService}
-                  onChange={(e) => setNewUserForm({ ...newUserForm, assignedService: e.target.value })}
-                  style={{
-                    fontWeight: 600,
-                    background: 'rgba(255, 46, 59, 0.08)',
-                    borderColor: 'rgba(255, 46, 59, 0.35)',
-                    color: '#fff',
-                  }}
-                >
-                  <option value="gym">🏋️ Gym & Strength Arena</option>
-                  <option value="yoga">🧘 Yoga & Mindfulness Studio</option>
-                  <option value="zumba">💃 Zumba & Dance Studio</option>
-                  <option value="all">⚡ All Services (General Admin)</option>
-                  {services
-                    .filter((s) => !['gym', 'yoga', 'zumba', 'fitness', 'dance'].includes(s.category))
-                    .map((s) => (
-                      <option key={s._id} value={s.name}>
-                        {s.name}
-                      </option>
-                    ))}
-                </select>
-                <span style={{ fontSize: '0.72rem', color: '#94A3B8', marginTop: 4, display: 'block' }}>
-                  The new administrator will receive operational access restricted to this assigned service.
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', gap: 12, marginTop: 14 }}>
-                <button type="submit" className="btn-admin-cta" style={{ flex: 1, padding: '12px 24px' }}>
-                  Create Admin & Dispatch Credentials
-                </button>
-                <button
-                  type="button"
-                  className="btn-admin-cancel"
-                  style={{ padding: '0 24px' }}
-                  onClick={() => setIsAddUserModalOpen(false)}
                 >
                   Cancel
                 </button>

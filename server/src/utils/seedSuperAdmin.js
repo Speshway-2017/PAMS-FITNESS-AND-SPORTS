@@ -15,16 +15,6 @@ const SUPER_ADMIN_CREDENTIALS = [
     currentPlan: 'Super Admin Lifetime Access',
     status: 'active',
   },
-  {
-    name: 'Nani (Super Admin Alias)',
-    email: 'nani@gmail.com',
-    password: 'Abhinani@4154',
-    phone: '+91 98765 43211',
-    role: 'superadmin',
-    membershipStatus: 'vip',
-    currentPlan: 'Super Admin Lifetime Access',
-    status: 'active',
-  },
 ];
 
 const INITIAL_TRAINERS = [
