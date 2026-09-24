@@ -263,8 +263,6 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
               </div>
             )}
 
-
-
             {/* Form */}
             <form onSubmit={handleSubmit} className="auth-main-form">
               {authMode === 'signup' && (

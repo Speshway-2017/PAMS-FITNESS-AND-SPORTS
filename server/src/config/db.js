@@ -4,9 +4,13 @@ const dns = require('dns');
 // Fix for Node.js querySrv ECONNREFUSED on Windows/certain ISPs
 try {
   dns.setServers(['8.8.8.8', '1.1.1.1', '8.8.4.4']);
+  if (dns.setDefaultResultOrder) {
+    dns.setDefaultResultOrder('ipv4first');
+  }
 } catch (e) {
   // Ignore if not permitted
 }
+
 
 const connectDB = async () => {
   try {

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLandingContent } from '../utils/landingContent';
 import ServicesMenuDropdown from './ServicesMenuDropdown';
 
-const Navbar = ({ onOpenJoin, onOpenSuperAdmin, activeTab, setActiveTab, currentUser, onLogout }) => {
+const Navbar = ({ onOpenJoin, onOpenSuperAdmin, onOpenDashboard, activeTab, setActiveTab, currentUser, onLogout }) => {
   const landingContent = useLandingContent();
   const announcement = landingContent?.announcement || {};
 
@@ -11,7 +11,13 @@ const Navbar = ({ onOpenJoin, onOpenSuperAdmin, activeTab, setActiveTab, current
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
-  const isSuperAdmin = currentUser?.role === 'superadmin' || currentUser?.role === 'admin';
+  const userRole = (currentUser?.role || '').toLowerCase();
+  const isSuperAdmin = userRole === 'superadmin' || userRole === 'super_admin';
+  const isAdmin = userRole === 'admin';
+  const isReceptionist = userRole === 'receptionist';
+  const isTrainer = userRole === 'trainer';
+  const isCustomer = userRole === 'customer' || userRole === 'member';
+
 
   const handleSelectService = (serviceKey) => {
     if (isSuperAdmin && onOpenSuperAdmin) {
@@ -120,8 +126,10 @@ const Navbar = ({ onOpenJoin, onOpenSuperAdmin, activeTab, setActiveTab, current
             </button>
           )}
 
-          {/* Services Menu Dropdown */}
-          <ServicesMenuDropdown onSelectService={handleSelectService} />
+          {/* Services Menu Dropdown (Only visible for Super Admin) */}
+          {isSuperAdmin && (
+            <ServicesMenuDropdown onSelectService={handleSelectService} />
+          )}
 
           {/* Search Toggle */}
           <div className="search-wrapper">
@@ -184,9 +192,57 @@ const Navbar = ({ onOpenJoin, onOpenSuperAdmin, activeTab, setActiveTab, current
                         if (onOpenSuperAdmin) onOpenSuperAdmin();
                       }}
                     >
-                      ⚡ Open Admin Dashboard
+                      ⚡ Super Admin Dashboard
                     </button>
                   )}
+                  {(isSuperAdmin || isAdmin) && (
+                    <button
+                      type="button"
+                      className="dropdown-item-btn"
+                      style={{ fontWeight: 600 }}
+                      onClick={() => {
+                        setUserDropdownOpen(false);
+                        if (onOpenDashboard) onOpenDashboard('gym-admin');
+                      }}
+                    >
+                      🏢 Gym Admin Terminal
+                    </button>
+                  )}
+                  {(isSuperAdmin || isAdmin || isReceptionist) && (
+                    <button
+                      type="button"
+                      className="dropdown-item-btn"
+                      onClick={() => {
+                        setUserDropdownOpen(false);
+                        if (onOpenDashboard) onOpenDashboard('receptionist-dashboard');
+                      }}
+                    >
+                      🛎️ Reception Desk & Turnstile
+                    </button>
+                  )}
+                  {(isSuperAdmin || isAdmin || isTrainer) && (
+                    <button
+                      type="button"
+                      className="dropdown-item-btn"
+                      onClick={() => {
+                        setUserDropdownOpen(false);
+                        if (onOpenDashboard) onOpenDashboard('trainer-dashboard');
+                      }}
+                    >
+                      💪 Trainer & Coach Hub
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="dropdown-item-btn"
+                    onClick={() => {
+                      setUserDropdownOpen(false);
+                      if (onOpenDashboard) onOpenDashboard('customer-dashboard');
+                    }}
+                  >
+                    🏃 My Athlete Portal
+                  </button>
+                  <div className="dropdown-divider" />
                   <button
                     type="button"
                     className="dropdown-item-btn"
@@ -201,6 +257,7 @@ const Navbar = ({ onOpenJoin, onOpenSuperAdmin, activeTab, setActiveTab, current
               )}
             </div>
           ) : (
+
             <>
               <button
                 className="icon-btn"
