@@ -12,7 +12,45 @@ const generateToken = (id) => {
   );
 };
 
-// @desc    Auth User & Super Admin Login
+// Formats user object for frontend consumption
+const formatUserPayload = (user) => {
+  return {
+    _id: user._id,
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    phone: user.phone || '',
+    role: user.role || 'customer',
+    avatar: user.avatar || '',
+    membershipPlan: user.membershipPlan || 'No Active Plan',
+    currentPlan: user.currentPlan || user.membershipPlan || 'Free Explorer',
+    membershipStatus: user.membershipStatus || 'none',
+    membershipStartDate: user.membershipStartDate || '',
+    membershipExpiry: user.membershipExpiry || '',
+    amountPaid: user.amountPaid || 0,
+    paymentMethod: user.paymentMethod || '',
+    assignedTrainer: user.assignedTrainer ? String(user.assignedTrainer) : null,
+    assignedTrainerName: user.assignedTrainerName || '',
+    shift: user.shift || '06:00 AM - 02:00 PM',
+    specialization: user.specialization || 'Master Coach & Conditioning',
+    assignedRoom: user.assignedRoom || 'Main Strength & Conditioning Arena',
+    workingDays: user.workingDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    dob: user.dob || '1998-05-14',
+    gender: user.gender || 'Male',
+    height: user.height || '178 cm',
+    weight: user.weight || '76 kg',
+    bodyFat: user.bodyFat || '14.2%',
+    bloodGroup: user.bloodGroup || 'O+',
+    status: user.status || 'active',
+    workoutPlan: user.workoutPlan,
+    dietPlan: user.dietPlan,
+    trainerNotes: user.trainerNotes || [],
+    chatMessages: user.chatMessages || [],
+    progress: user.progress,
+  };
+};
+
+// @desc    Auth User, Staff & Super Admin Login
 // @route   POST /api/auth/login
 // @access  Public
 const login = async (req, res) => {
@@ -23,18 +61,20 @@ const login = async (req, res) => {
     if (!searchIdentifier || !password) {
       return res.status(400).json({
         success: false,
+        status: 'error',
         message: 'Please provide email/phone and password.',
       });
     }
 
-    // Find user by email or phone, explicitly selecting password field
+    // Find user by email or phone
     const user = await User.findOne({
       $or: [{ email: searchIdentifier }, { phone: searchIdentifier }],
-    }).select('+password');
+    });
 
     if (!user) {
       return res.status(401).json({
         success: false,
+        status: 'error',
         message: 'Invalid credentials. User not found.',
       });
     }
@@ -42,6 +82,7 @@ const login = async (req, res) => {
     if (user.status === 'suspended') {
       return res.status(403).json({
         success: false,
+        status: 'error',
         message: 'This account has been suspended by the Super Admin.',
       });
     }
@@ -50,6 +91,7 @@ const login = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
+        status: 'error',
         message: 'Invalid email or password.',
       });
     }
@@ -59,7 +101,7 @@ const login = async (req, res) => {
     await user.save({ validateBeforeSave: false });
 
     // Log super admin login
-    if (user.role === 'superadmin') {
+    if (user.role === 'superadmin' || user.role === 'SUPER_ADMIN') {
       try {
         await ActivityLog.create({
           action: 'Super Admin Login',
@@ -74,34 +116,31 @@ const login = async (req, res) => {
     }
 
     const token = generateToken(user._id);
+    const formattedUser = formatUserPayload(user);
 
     return res.status(200).json({
       success: true,
+      status: 'success',
       message: 'Login successful',
       token,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        membershipStatus: user.membershipStatus,
-        currentPlan: user.currentPlan,
-        status: user.status,
-        avatar: user.avatar,
+      user: formattedUser,
+      data: {
+        user: formattedUser,
+        token,
       },
     });
   } catch (error) {
     console.error('Login error:', error);
     return res.status(500).json({
       success: false,
+      status: 'error',
       message: error.message || 'Server error during authentication.',
     });
   }
 };
 
 // @desc    Register new user
-// @route   POST /api/auth/signup
+// @route   POST /api/auth/signup, /api/auth/register
 // @access  Public
 const signup = async (req, res) => {
   try {
@@ -110,6 +149,7 @@ const signup = async (req, res) => {
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
+        status: 'error',
         message: 'Please provide full name, email, and password.',
       });
     }
@@ -120,43 +160,43 @@ const signup = async (req, res) => {
     if (existingUser) {
       return res.status(400).json({
         success: false,
+        status: 'error',
         message: 'An account with this email already exists.',
       });
     }
 
     const user = await User.create({
-      name,
+      name: name.trim(),
       email: normalizedEmail,
-      phone: phone || '',
-      password,
-      role: 'member',
+      phone: (phone || '').trim(),
+      password: password.trim(),
+      role: 'customer',
       membershipStatus: 'none',
       currentPlan: 'Free Explorer',
+      membershipPlan: 'No Active Plan',
       status: 'active',
+      activities: ['GYM'],
     });
 
     const token = generateToken(user._id);
+    const formattedUser = formatUserPayload(user);
 
     return res.status(201).json({
       success: true,
+      status: 'success',
       message: 'Registration successful',
       token,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        membershipStatus: user.membershipStatus,
-        currentPlan: user.currentPlan,
-        status: user.status,
-        avatar: user.avatar,
+      user: formattedUser,
+      data: {
+        user: formattedUser,
+        token,
       },
     });
   } catch (error) {
     console.error('Signup error:', error);
     return res.status(500).json({
       success: false,
+      status: 'error',
       message: error.message || 'Server error during user registration.',
     });
   }
@@ -167,22 +207,83 @@ const signup = async (req, res) => {
 // @access  Private
 const getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id || req.user.id);
     if (!user) {
       return res.status(404).json({
         success: false,
+        status: 'error',
         message: 'User profile not found.',
       });
     }
 
+    const formattedUser = formatUserPayload(user);
+
     return res.status(200).json({
       success: true,
-      user,
+      status: 'success',
+      user: formattedUser,
+      data: {
+        user: formattedUser,
+      },
     });
   } catch (error) {
     return res.status(500).json({
       success: false,
+      status: 'error',
       message: error.message,
+    });
+  }
+};
+
+// @desc    Change user password
+// @route   POST /api/auth/change-password
+// @access  Private
+const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!newPassword || newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'New password must be at least 6 characters long',
+      });
+    }
+
+    const userId = req.user._id || req.user.id;
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        status: 'error',
+        message: 'User not found in database',
+      });
+    }
+
+    if (currentPassword) {
+      const isMatch = await user.matchPassword(currentPassword);
+      if (!isMatch) {
+        return res.status(400).json({
+          success: false,
+          status: 'error',
+          message: 'Current password is incorrect. Please verify and try again.',
+        });
+      }
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      status: 'success',
+      message: 'Password updated and saved successfully in MongoDB Atlas!',
+    });
+  } catch (error) {
+    console.error('Change password error:', error);
+    return res.status(500).json({
+      success: false,
+      status: 'error',
+      message: error.message || 'Failed to update password',
     });
   }
 };
@@ -191,4 +292,5 @@ module.exports = {
   login,
   signup,
   getMe,
+  changePassword,
 };

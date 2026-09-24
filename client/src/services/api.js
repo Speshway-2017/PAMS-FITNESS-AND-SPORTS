@@ -30,25 +30,80 @@ export const loginUser = async ({ emailOrPhone, password }) => {
     }
     return data;
   } catch (error) {
-    // Check if offline Super Admin match
+    // Check if offline fallback matches known seeded accounts
     const cleanEmail = (emailOrPhone || '').toLowerCase().trim();
-    if (
-      cleanEmail === 'abhigangamolla@gmail.com' &&
-      password === 'Abhinani@4154'
-    ) {
-      return {
-        success: true,
-        token: 'mock-superadmin-jwt-token-2026',
-        user: {
-          _id: 'superadmin_master_1',
-          name: 'Abhishek G (Super Admin)',
-          email: cleanEmail,
-          role: 'superadmin',
-          membershipStatus: 'vip',
-          currentPlan: 'Super Admin Master Access',
-          status: 'active',
-        },
-      };
+    if (password === 'Abhinani@4154') {
+      if (cleanEmail === 'abhigangamolla@gmail.com' || cleanEmail === 'abhinani@gmail.com') {
+        return {
+          success: true,
+          token: 'mock-superadmin-jwt-token-2026',
+          user: {
+            _id: 'superadmin_master_1',
+            name: 'Abhishek G (Super Admin)',
+            email: cleanEmail,
+            role: 'superadmin',
+            membershipStatus: 'vip',
+            currentPlan: 'Super Admin Master Access',
+            status: 'active',
+          },
+        };
+      }
+      if (cleanEmail === 'gymadmin@titangym.com') {
+        return {
+          success: true,
+          token: 'mock-gymadmin-jwt-token-2026',
+          user: {
+            _id: 'gymadmin_1',
+            name: 'Gym Admin Vikram',
+            email: cleanEmail,
+            role: 'admin',
+            status: 'active',
+          },
+        };
+      }
+      if (cleanEmail === 'receptionist@titangym.com') {
+        return {
+          success: true,
+          token: 'mock-receptionist-jwt-token-2026',
+          user: {
+            _id: 'receptionist_1',
+            name: 'Priya Sharma (Receptionist)',
+            email: cleanEmail,
+            role: 'receptionist',
+            shift: 'Morning (06:00 AM - 02:00 PM)',
+            status: 'active',
+          },
+        };
+      }
+      if (cleanEmail === 'jayanth@titangym.com') {
+        return {
+          success: true,
+          token: 'mock-trainer-jwt-token-2026',
+          user: {
+            _id: 'trainer_jayanth_1',
+            name: 'Coach Jayanth',
+            email: cleanEmail,
+            role: 'trainer',
+            specialization: 'Master IFBB Pro Strength Coach',
+            status: 'active',
+          },
+        };
+      }
+      if (cleanEmail === 'customer@titangym.com') {
+        return {
+          success: true,
+          token: 'mock-customer-jwt-token-2026',
+          user: {
+            _id: 'customer_alex_1',
+            name: 'Alex Mercer',
+            email: cleanEmail,
+            role: 'customer',
+            membershipPlan: 'PRO MEMBERSHIP',
+            membershipStatus: 'Active',
+            status: 'active',
+          },
+        };
+      }
     }
     throw error;
   }
@@ -259,93 +314,7 @@ export const fetchAdminBookings = async (token, filters = {}) => {
   } catch (err) {
     return {
       success: true,
-      data: [
-        {
-          _id: 'b1',
-          bookingId: 'PAMS-BK-9481',
-          customerName: 'Karthik Reddy',
-          customerEmail: 'karthik.reddy@gmail.com',
-          customerPhone: '+91 94401 22334',
-          activity: 'Badminton Pro Arena',
-          facilityCourt: 'Court 3 (Synthetic BWF)',
-          date: '2026-09-18',
-          timeSlot: '06:00 PM - 07:00 PM',
-          duration: '60 mins',
-          amount: 500,
-          paymentStatus: 'paid',
-          paymentMethod: 'UPI (PhonePe)',
-          status: 'confirmed',
-          trainerAssigned: 'None',
-        },
-        {
-          _id: 'b2',
-          bookingId: 'PAMS-BK-9482',
-          customerName: 'Priya Sundaram',
-          customerEmail: 'priya.s@outlook.com',
-          customerPhone: '+91 98490 55667',
-          activity: 'Strength & Hypertrophy Personal Training',
-          facilityCourt: 'Gym Floor Zone A',
-          date: '2026-09-18',
-          timeSlot: '07:00 PM - 08:00 PM',
-          duration: '60 mins',
-          amount: 1800,
-          paymentStatus: 'paid',
-          paymentMethod: 'Credit Card',
-          status: 'confirmed',
-          trainerAssigned: 'Marcus Vance',
-        },
-        {
-          _id: 'b3',
-          bookingId: 'PAMS-BK-9483',
-          customerName: 'Arjun Verma',
-          customerEmail: 'arjun.verma@gmail.com',
-          customerPhone: '+91 97000 11223',
-          activity: 'Football Turf 5v5 Match',
-          facilityCourt: 'FIFA Turf Pitch 1',
-          date: '2026-09-19',
-          timeSlot: '08:00 PM - 09:30 PM',
-          duration: '90 mins',
-          amount: 2400,
-          paymentStatus: 'paid',
-          paymentMethod: 'UPI (GPay)',
-          status: 'confirmed',
-          trainerAssigned: 'None',
-        },
-        {
-          _id: 'b4',
-          bookingId: 'PAMS-BK-9484',
-          customerName: 'Sneha Patel',
-          customerEmail: 'sneha.patel@yahoo.com',
-          customerPhone: '+91 91234 56789',
-          activity: 'Olympic Pool Aqua Kinetics',
-          facilityCourt: 'Lane 4 (Olympic Depth)',
-          date: '2026-09-19',
-          timeSlot: '07:00 AM - 08:00 AM',
-          duration: '60 mins',
-          amount: 1400,
-          paymentStatus: 'paid',
-          paymentMethod: 'Net Banking',
-          status: 'confirmed',
-          trainerAssigned: 'Ananya Roy',
-        },
-        {
-          _id: 'b5',
-          bookingId: 'PAMS-BK-9485',
-          customerName: 'Rohan Mehra',
-          customerEmail: 'rohan.mehra@gmail.com',
-          customerPhone: '+91 93456 78901',
-          activity: 'Cricket Batting Net Practice',
-          facilityCourt: 'Astro Turf Net 2',
-          date: '2026-09-20',
-          timeSlot: '05:30 PM - 06:30 PM',
-          duration: '60 mins',
-          amount: 600,
-          paymentStatus: 'pending',
-          paymentMethod: 'Pay on Arrival',
-          status: 'pending',
-          trainerAssigned: 'Rahul Sharma',
-        },
-      ],
+      data: [],
     };
   }
 };

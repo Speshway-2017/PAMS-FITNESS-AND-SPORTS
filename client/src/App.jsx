@@ -13,12 +13,17 @@ import LandingDashboard from './pages/LandingDashboard';
 import FitnessDashboard from './pages/FitnessDashboard';
 import SportsDashboard from './pages/SportsDashboard';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
+import GymAdminDashboard from './modules/fitness/gym/dashboards/admin/AdminDashboard';
+import ReceptionistDashboard from './modules/fitness/gym/dashboards/receptionist/ReceptionistDashboard';
+import TrainerDashboard from './modules/fitness/gym/dashboards/trainer/TrainerDashboard';
+import CustomerDashboard from './modules/fitness/gym/dashboards/customer/CustomerDashboard';
 import Footer from './components/Footer';
 import BookingModal from './components/BookingModal';
 import './App.css';
 
 function App() {
-  const [currentView, setCurrentView] = useState('home'); // 'home' | 'trainer-profile' | 'booking-page' | 'auth-page' | 'superadmin-dashboard'
+  const [currentView, setCurrentView] = useState('home'); // 'home' | 'trainer-profile' | 'booking-page' | 'auth-page' | 'superadmin-dashboard' | 'gym-admin' | 'receptionist-dashboard' | 'trainer-dashboard' | 'customer-dashboard'
+
   const [activeTab, setActiveTab] = useState('home');
   const [selectedSport, setSelectedSport] = useState('gym');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -82,10 +87,19 @@ function App() {
 
   const handleSwitchDashboard = (dashboardKey, subModule = null) => {
     setAdminInitialNav({ serviceKey: dashboardKey, subModule });
-    if (dashboardKey === 'landing' || dashboardKey.startsWith('landing-')) {
+    const key = (dashboardKey || '').toLowerCase();
+    if (key === 'landing' || key.startsWith('landing-')) {
       setCurrentView('landing-dashboard');
-    } else if (dashboardKey === 'sports' || dashboardKey.startsWith('sports-')) {
+    } else if (key === 'sports' || key.startsWith('sports-')) {
       setCurrentView('sports-dashboard');
+    } else if (key === 'gym-admin' || key === 'gym-terminal' || key === 'admin') {
+      setCurrentView('gym-admin');
+    } else if (key === 'receptionist' || key === 'reception' || key === 'receptionist-dashboard') {
+      setCurrentView('receptionist-dashboard');
+    } else if (key === 'trainer' || key === 'coach' || key === 'trainer-dashboard') {
+      setCurrentView('trainer-dashboard');
+    } else if (key === 'customer' || key === 'athlete' || key === 'member' || key === 'customer-dashboard') {
+      setCurrentView('customer-dashboard');
     } else {
       setCurrentView('fitness-dashboard');
     }
@@ -117,10 +131,15 @@ function App() {
   const handleAuthSuccess = (userData) => {
     setCurrentUser(userData);
 
-    if (userData.role === 'superadmin') {
+    const role = (userData.role || '').toLowerCase();
+    if (role === 'superadmin' || role === 'super_admin') {
       setCurrentView('superadmin-dashboard');
-    } else if (userData.role === 'admin') {
-      setCurrentView('fitness-dashboard');
+    } else if (role === 'admin') {
+      setCurrentView('gym-admin');
+    } else if (role === 'receptionist') {
+      setCurrentView('receptionist-dashboard');
+    } else if (role === 'trainer') {
+      setCurrentView('trainer-dashboard');
     } else if (userData.pendingBooking) {
       // Return to Booking page with confirmation state
       setSelectedBookingService({
@@ -129,6 +148,8 @@ function App() {
       });
       setIsBookingPreConfirmed(true);
       setCurrentView('booking-page');
+    } else if (role === 'customer' || role === 'member') {
+      setCurrentView('customer-dashboard');
     } else {
       // Return to home page
       setCurrentView('home');
@@ -136,6 +157,7 @@ function App() {
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
 
   const handleLogout = () => {
     setCurrentUser(null);
@@ -246,19 +268,55 @@ function App() {
         currentView !== 'superadmin-dashboard' &&
         currentView !== 'fitness-dashboard' &&
         currentView !== 'landing-dashboard' &&
-        currentView !== 'sports-dashboard' && (
+        currentView !== 'sports-dashboard' &&
+        currentView !== 'gym-admin' &&
+        currentView !== 'receptionist-dashboard' &&
+        currentView !== 'trainer-dashboard' &&
+        currentView !== 'customer-dashboard' && (
           <Navbar
             activeTab={activeTab}
             setActiveTab={handleNavClick}
             onOpenJoin={handleOpenJoin}
             onOpenSuperAdmin={handleOpenSuperAdmin}
+            onOpenDashboard={(view) => {
+              setCurrentView(view);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             currentUser={currentUser}
             onLogout={handleLogout}
           />
         )}
 
       {/* Main Page Content Router */}
-      {currentView === 'fitness-dashboard' ? (
+      {currentView === 'gym-admin' ? (
+        <main>
+          <GymAdminDashboard
+            user={currentUser}
+            onLogout={handleLogout}
+          />
+        </main>
+      ) : currentView === 'receptionist-dashboard' ? (
+        <main>
+          <ReceptionistDashboard
+            user={currentUser}
+            onLogout={handleLogout}
+          />
+        </main>
+      ) : currentView === 'trainer-dashboard' ? (
+        <main>
+          <TrainerDashboard
+            user={currentUser}
+            onLogout={handleLogout}
+          />
+        </main>
+      ) : currentView === 'customer-dashboard' ? (
+        <main>
+          <CustomerDashboard
+            user={currentUser}
+            onLogout={handleLogout}
+          />
+        </main>
+      ) : currentView === 'fitness-dashboard' ? (
         <main>
           <FitnessDashboard
             currentUser={currentUser}
@@ -268,6 +326,7 @@ function App() {
             initialDiscipline={adminInitialNav.subModule || 'gym'}
           />
         </main>
+
       ) : currentView === 'landing-dashboard' ? (
         <main>
           <LandingDashboard
@@ -379,11 +438,16 @@ function App() {
         currentView !== 'superadmin-dashboard' &&
         currentView !== 'fitness-dashboard' &&
         currentView !== 'landing-dashboard' &&
-        currentView !== 'sports-dashboard' && (
+        currentView !== 'sports-dashboard' &&
+        currentView !== 'gym-admin' &&
+        currentView !== 'receptionist-dashboard' &&
+        currentView !== 'trainer-dashboard' &&
+        currentView !== 'customer-dashboard' && (
           <div id="about">
             <Footer />
           </div>
         )}
+
 
 
       {/* Interactive Reservation / Join Modal */}

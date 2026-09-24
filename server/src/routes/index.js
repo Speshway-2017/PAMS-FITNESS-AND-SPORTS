@@ -1,8 +1,19 @@
 const express = require('express');
 const router = express.Router();
+
 const authRoutes = require('./authRoutes');
 const adminRoutes = require('./adminRoutes');
 const serviceRoutes = require('./serviceRoutes');
+
+// Gym & Sports Feature Modules
+const { gymRoutes } = require('../modules/fitness/gym');
+const userRoutes = require('../modules/users/userRoutes');
+const paymentRoutes = require('../modules/payments/paymentRoutes');
+const enquiryRoutes = require('../modules/enquiries/enquiryRoutes');
+const ticketRoutes = require('../modules/tickets/ticketRoutes');
+const feedbackRoutes = require('../modules/feedbacks/feedbackRoutes');
+const uploadRoutes = require('../modules/upload/uploadRoutes');
+const cmsRoutes = require('../modules/cms/cmsRoutes');
 
 // Health check route
 router.get('/health', (req, res) => {
@@ -17,5 +28,15 @@ router.get('/health', (req, res) => {
 router.use('/auth', authRoutes);
 router.use('/admin', adminRoutes);
 router.use('/services', serviceRoutes);
+
+// Mounted Gym & Platform Feature Sub-routers
+router.use('/cms', cmsRoutes);
+router.use('/users', userRoutes);
+router.use('/payments', paymentRoutes);
+router.use('/enquiries', enquiryRoutes);
+router.use('/tickets', ticketRoutes);
+router.use('/feedbacks', feedbackRoutes);
+router.use('/', uploadRoutes);
+router.use('/', gymRoutes); // Attendance, trainers, shifts, memberships
 
 module.exports = router;

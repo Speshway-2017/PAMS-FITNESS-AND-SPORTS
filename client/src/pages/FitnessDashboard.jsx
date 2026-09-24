@@ -168,6 +168,98 @@ export default function FitnessDashboard({
           </div>
         </header>
 
+        {/* QUICK ACCESS TO GYM FUNCTIONALITY SUITES */}
+        <div style={{
+          display: 'flex',
+          gap: '10px',
+          padding: '12px 24px',
+          background: 'rgba(18, 22, 26, 0.6)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+        }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            🏋️ GYM SUITES:
+          </span>
+          <button
+            type="button"
+            onClick={() => onSwitchDashboard && onSwitchDashboard('gym-admin')}
+            style={{
+              background: 'linear-gradient(135deg, #FF2E4C, #FF526B)',
+              color: '#fff',
+              border: 'none',
+              padding: '6px 14px',
+              borderRadius: '8px',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              boxShadow: '0 2px 10px rgba(255, 46, 76, 0.3)',
+            }}
+          >
+            <span>🏢</span> Full Gym Management Terminal
+          </button>
+          <button
+            type="button"
+            onClick={() => onSwitchDashboard && onSwitchDashboard('receptionist')}
+            style={{
+              background: 'rgba(255, 255, 255, 0.06)',
+              color: '#E2E8F0',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              padding: '6px 14px',
+              borderRadius: '8px',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <span>🛎️</span> Reception Desk & Turnstile
+          </button>
+          <button
+            type="button"
+            onClick={() => onSwitchDashboard && onSwitchDashboard('trainer')}
+            style={{
+              background: 'rgba(255, 255, 255, 0.06)',
+              color: '#E2E8F0',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              padding: '6px 14px',
+              borderRadius: '8px',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <span>💪</span> Trainer & Coaching Hub
+          </button>
+          <button
+            type="button"
+            onClick={() => onSwitchDashboard && onSwitchDashboard('customer')}
+            style={{
+              background: 'rgba(255, 255, 255, 0.06)',
+              color: '#E2E8F0',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              padding: '6px 14px',
+              borderRadius: '8px',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <span>🏃</span> Athlete Portal
+          </button>
+        </div>
+
         {/* WORKSPACE CONTENT: 7-ACCORDION DISCIPLINE SUITE */}
         <div className="admin-content-container">
           <DisciplineServiceManager

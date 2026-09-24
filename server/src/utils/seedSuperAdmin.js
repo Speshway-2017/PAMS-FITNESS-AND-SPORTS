@@ -273,32 +273,7 @@ const seedSuperAdmin = async () => {
       console.log(`[SEED] Inserted ${INITIAL_PLANS.length} Membership Plans.`);
     }
 
-    // 4. Seed Bookings if empty
-    const bookingCount = await Booking.countDocuments();
-    if (bookingCount === 0) {
-      await Booking.insertMany(INITIAL_BOOKINGS);
-      console.log(`[SEED] Inserted ${INITIAL_BOOKINGS.length} sample active bookings.`);
-    }
-
-    // 5. Seed Activity Logs if empty
-    const logCount = await ActivityLog.countDocuments();
-    if (logCount === 0) {
-      await ActivityLog.create([
-        {
-          action: 'Super Admin Initialized',
-          category: 'auth',
-          performedBy: 'System Auto-Seed',
-          details: 'Super Admin account (abhigangamolla@gmail.com) seeded with full administrative authority.',
-        },
-        {
-          action: 'Sports Arena & Court Rates Configured',
-          category: 'system',
-          performedBy: 'Abhishek G (Super Admin)',
-          details: 'Standard pricing for BWF Synthetic Badminton, FIFA Turf, and Gym Floor synced.',
-        },
-      ]);
-      console.log('[SEED] Inserted initial activity log records.');
-    }
+    // 4. Sample Bookings & Activity Logs intentionally left clean for production use
 
     console.log('--- Seeding Completed Successfully ---');
     return true;
