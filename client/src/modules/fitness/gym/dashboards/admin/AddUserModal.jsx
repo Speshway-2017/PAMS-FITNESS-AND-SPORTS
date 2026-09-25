@@ -16,10 +16,23 @@ import {
 import api from "@/lib/api";
 import "@/components/auth/AuthModal.css";
 
-export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
-  const [isRightPanelActive, setIsRightPanelActive] = useState(false);
+export default function AddUserModal({
+  isOpen,
+  onClose,
+  onUserCreated,
+  initialRole = "trainer",
+}) {
+  const [isRightPanelActive, setIsRightPanelActive] = useState(
+    initialRole === "receptionist",
+  );
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  // Keep active panel in sync when initialRole changes or modal opens
+  React.useEffect(() => {
+    setIsRightPanelActive(initialRole === "receptionist");
+    setErrorMsg("");
+  }, [initialRole, isOpen]);
 
   // Trainer Form State
   const [trainerData, setTrainerData] = useState({
@@ -38,7 +51,7 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
     phone: "",
     password: "",
     terminal: "Gate Terminal A1",
-    shift: "Morning (06:00 - 14:00)",
+    shift: "08:00 AM - 04:00 PM",
   });
 
   if (!isOpen) return null;
@@ -71,7 +84,16 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
             res.data.data,
             "trainer",
             res.data.temporaryPassword || res.data.message,
+            res.data.emailSent,
           );
+        setTrainerData({
+          name: "",
+          email: "",
+          phone: "",
+          password: "",
+          spec: "Hypertrophy & Powerlifting",
+          shift: "06:00 AM - 02:00 PM",
+        });
         onClose();
       } else {
         setErrorMsg(res.data?.message || "Failed to create trainer.");
@@ -102,6 +124,7 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
         password: receptionistData.password.trim() || undefined,
         role: "receptionist",
         assignedRoom: receptionistData.terminal,
+        terminal: receptionistData.terminal,
         shift: receptionistData.shift,
       });
 
@@ -113,7 +136,16 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
             res.data.data,
             "receptionist",
             res.data.temporaryPassword || res.data.message,
+            res.data.emailSent,
           );
+        setReceptionistData({
+          name: "",
+          email: "",
+          phone: "",
+          password: "",
+          terminal: "Gate Terminal A1",
+          shift: "08:00 AM - 04:00 PM",
+        });
         onClose();
       } else {
         setErrorMsg(res.data?.message || "Failed to create receptionist.");
@@ -370,6 +402,11 @@ export default function AddUserModal({ isOpen, onClose, onUserCreated }) {
                   className="auth-input-icon text-amber-400"
                   size={15}
                 />
+              </div>
+
+              <div className="text-[11px] text-amber-300/90 flex items-center justify-center gap-1.5 mb-2.5 py-1.5 px-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                <Mail size={12} className="text-amber-400 shrink-0" />
+                <span>Account login credentials will be emailed to staff</span>
               </div>
 
               <button

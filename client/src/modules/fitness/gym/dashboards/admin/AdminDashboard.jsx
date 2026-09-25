@@ -427,7 +427,22 @@ export default function AdminDashboard({ user, onLogout }) {
   // Modal States
   const [showAddModal, setShowAddModal] = useState(false);
   const [showAddUserModal, setShowAddUserModal] = useState(false);
+  const [addUserInitialRole, setAddUserInitialRole] = useState("trainer");
   const [modalType, setModalType] = useState(""); // 'user' | 'customer' | 'trainer' | 'plan' | 'enquiry'
+
+  const handleResendCredentials = async (staffMember) => {
+    try {
+      showToast(`Dispatching credentials email to ${staffMember.email}...`);
+      const res = await api.post(`/api/users/${staffMember.id || staffMember._id}/resend-credentials`);
+      if (res.data?.status === "success") {
+        showToast(`✓ Login credentials sent to ${staffMember.email}!`);
+      } else {
+        showToast(res.data?.message || "Failed to dispatch credentials.");
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || "Error sending credentials email.");
+    }
+  };
 
   // State Databases for Customer, Trainer & Receptionist Management Modules (Pure Live MongoDB Data)
   const [customersList, setCustomersList] = useState([]);
@@ -1402,16 +1417,25 @@ export default function AdminDashboard({ user, onLogout }) {
           }
         } catch {}
       }
+
+      // Real-time toast alert when a new onboarding payment arrives from Reception Desk
+      if (e?.type === "titan_payment_sync" && e?.detail?.customer) {
+        showToast(`💳 Payment Recorded: ${e.detail.customer} (₹${Number(e.detail.amount || 0).toLocaleString()})`);
+      }
     };
 
     window.addEventListener("titan_attendance_sync", handleSync);
     window.addEventListener("titan_duty_status_changed", handleSync);
     window.addEventListener("titan_enquiry_sync", handleSync);
+    window.addEventListener("titan_payment_sync", handleSync);
+    window.addEventListener("titan_customer_sync", handleSync);
     window.addEventListener("storage", handleSync);
     return () => {
       window.removeEventListener("titan_attendance_sync", handleSync);
       window.removeEventListener("titan_duty_status_changed", handleSync);
       window.removeEventListener("titan_enquiry_sync", handleSync);
+      window.removeEventListener("titan_payment_sync", handleSync);
+      window.removeEventListener("titan_customer_sync", handleSync);
       window.removeEventListener("storage", handleSync);
     };
   }, [activeTab]);
@@ -3143,7 +3167,6 @@ export default function AdminDashboard({ user, onLogout }) {
     { id: "customer-mgmt", label: "Customer Management", icon: UserCheck },
     { id: "trainer-mgmt", label: "Trainer Management", icon: Dumbbell },
     { id: "receptionist-mgmt", label: "Receptionist Mgmt", icon: UserCog },
-    { id: "membership-mgmt", label: "Membership Mgmt", icon: ShieldCheck },
     { id: "payment-billing", label: "Payment & Billing", icon: CreditCard },
     {
       id: "attendance-monitoring",
@@ -3577,7 +3600,6 @@ export default function AdminDashboard({ user, onLogout }) {
               { label: "Customer Management", tab: "customer-mgmt" },
               { label: "Trainer Management", tab: "trainer-mgmt" },
               { label: "Receptionist Management", tab: "receptionist-mgmt" },
-              { label: "Membership Management", tab: "membership-mgmt" },
               { label: "Payment & Billing", tab: "payment-billing" },
               { label: "Attendance Monitoring", tab: "attendance-monitoring" },
               { label: "Statistics & Reports", tab: "reports-analytics" },
@@ -4339,15 +4361,6 @@ export default function AdminDashboard({ user, onLogout }) {
                     membership, payment logs, and assigned coaches.
                   </p>
                 </div>
-                <button
-                  onClick={() => {
-                    setModalType("customer");
-                    setShowAddModal(true);
-                  }}
-                  className="px-4 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-semibold text-xs flex items-center gap-2 shadow-md cursor-pointer transition-all"
-                >
-                  <UserPlus size={15} /> + Register New Customer
-                </button>
               </div>
 
               <div className="rounded-3xl bg-[#12161A] border border-white/10 overflow-hidden shadow-xl">
@@ -4372,8 +4385,7 @@ export default function AdminDashboard({ user, onLogout }) {
                             colSpan="8"
                             className="p-8 text-center text-slate-400"
                           >
-                            No registered customers found in database. Click
-                            "Register New Customer" to add.
+                            No registered customers found in database.
                           </td>
                         </tr>
                       ) : (
@@ -5563,6 +5575,13 @@ export default function AdminDashboard({ user, onLogout }) {
                         {/* Trainer Action Buttons: Edit & Delete */}
                         <div className="flex items-center gap-1.5 bg-[#090C0E] p-1 rounded-xl border border-white/5 shadow-inner">
                           <button
+                            onClick={() => handleResendCredentials(t)}
+                            title={`Email Login Credentials to ${t.email}`}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-purple-400 hover:bg-purple-400/10 transition-all cursor-pointer"
+                          >
+                            <Mail size={14} className="text-purple-400" />
+                          </button>
+                          <button
                             onClick={() => handleOpenEditStaff(t, "trainer")}
                             title={`Edit Coach ${t.name}`}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
@@ -6005,7 +6024,10 @@ export default function AdminDashboard({ user, onLogout }) {
                   </p>
                 </div>
                 <button
-                  onClick={() => setShowAddUserModal(true)}
+                  onClick={() => {
+                    setAddUserInitialRole("receptionist");
+                    setShowAddUserModal(true);
+                  }}
                   className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-black font-semibold text-xs flex items-center gap-2 shadow-md cursor-pointer transition-all"
                 >
                   <Plus size={15} /> + Add Front Desk Staff
@@ -6019,7 +6041,10 @@ export default function AdminDashboard({ user, onLogout }) {
                     database.
                   </p>
                   <button
-                    onClick={() => setShowAddUserModal(true)}
+                    onClick={() => {
+                      setAddUserInitialRole("receptionist");
+                      setShowAddUserModal(true);
+                    }}
                     className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-black font-bold text-xs shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
                   >
                     <Plus size={15} /> Register First Receptionist
@@ -6053,6 +6078,13 @@ export default function AdminDashboard({ user, onLogout }) {
                             {r.status}
                           </span>
                           <div className="flex items-center gap-1 bg-[#090C0E] p-1 rounded-xl border border-white/5 shadow-inner">
+                            <button
+                              onClick={() => handleResendCredentials(r)}
+                              title={`Email Login Credentials to ${r.email}`}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-amber-400/10 transition-all cursor-pointer"
+                            >
+                              <Mail size={14} className="text-amber-400" />
+                            </button>
                             <button
                               onClick={() =>
                                 handleOpenEditStaff(r, "receptionist")
@@ -9213,10 +9245,14 @@ export default function AdminDashboard({ user, onLogout }) {
       {/* DOUBLE SLIDING 3D MODAL TO ADD TRAINER & RECEPTIONIST */}
       <AddUserModal
         isOpen={showAddUserModal}
+        initialRole={addUserInitialRole}
         onClose={() => setShowAddUserModal(false)}
-        onUserCreated={(newUser, role) => {
+        onUserCreated={(newUser, role, tempPassOrMsg, emailSent) => {
           fetchUsers();
-          showToast(`Successfully added ${role}: ${newUser.name} to database!`);
+          const emailNotice = emailSent !== false
+            ? `Credentials emailed to ${newUser.email}!`
+            : `Account created.`;
+          showToast(`✓ Registered ${role}: ${newUser.name}. ${emailNotice}`);
         }}
       />
 

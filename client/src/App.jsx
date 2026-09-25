@@ -19,9 +19,11 @@ import TrainerDashboard from './modules/fitness/gym/dashboards/trainer/TrainerDa
 import CustomerDashboard from './modules/fitness/gym/dashboards/customer/CustomerDashboard';
 import Footer from './components/Footer';
 import BookingModal from './components/BookingModal';
+import { useAuth } from './context/AuthContext';
 import './App.css';
 
 function App() {
+  const { logout: authLogout, setUser: setAuthUser } = useAuth();
   const [currentView, setCurrentView] = useState('home'); // 'home' | 'trainer-profile' | 'booking-page' | 'auth-page' | 'superadmin-dashboard' | 'gym-admin' | 'receptionist-dashboard' | 'trainer-dashboard' | 'customer-dashboard'
 
   const [activeTab, setActiveTab] = useState('home');
@@ -34,7 +36,7 @@ function App() {
   // Auth & Booking Flow State
   const [currentUser, setCurrentUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('pams_current_user');
+      const saved = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
       return saved ? JSON.parse(saved) : null;
     } catch (e) {
       return null;
@@ -130,6 +132,15 @@ function App() {
   // Called when user successfully logs in or signs up
   const handleAuthSuccess = (userData) => {
     setCurrentUser(userData);
+    if (setAuthUser) setAuthUser(userData);
+    if (userData) {
+      try {
+        localStorage.setItem('pams_current_user', JSON.stringify(userData));
+        localStorage.setItem('titan_user', JSON.stringify(userData));
+      } catch (e) {
+        console.warn('Storage sync warning:', e);
+      }
+    }
 
     const role = (userData.role || '').toLowerCase();
     if (role === 'superadmin' || role === 'super_admin') {
@@ -165,6 +176,12 @@ function App() {
     setIsBookingPreConfirmed(false);
     localStorage.removeItem('pams_auth_token');
     localStorage.removeItem('pams_current_user');
+    localStorage.removeItem('titan_token');
+    localStorage.removeItem('titan_user');
+    localStorage.removeItem('titan_cart');
+    sessionStorage.removeItem('titan_token');
+    sessionStorage.removeItem('titan_user');
+    if (authLogout) authLogout();
     setCurrentView('home');
     setActiveTab('home');
   };

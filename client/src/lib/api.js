@@ -14,7 +14,7 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     try {
-      const token = localStorage.getItem("titan_token") || localStorage.getItem("pams_auth_token");
+      const token = localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token");
       if (token && token !== "null" && token !== "undefined") {
         config.headers.Authorization = `Bearer ${token}`;
       }

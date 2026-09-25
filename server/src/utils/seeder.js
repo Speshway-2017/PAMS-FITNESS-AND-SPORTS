@@ -77,34 +77,6 @@ const autoSeedAdmin = async () => {
       console.log('🏢 Gym Admin user (gymadmin@titangym.com) verified.');
     }
 
-    // 4. Seed Master Coach Jayanth
-    const trainerEmail = 'jayanth@titangym.com';
-    let existingTrainer = await User.findOne({ email: trainerEmail });
-    if (!existingTrainer) {
-      const coach = new User({
-        name: 'Coach Jayanth',
-        email: trainerEmail,
-        password: 'Abhinani@4154',
-        phone: '+91 9876543211',
-        role: 'trainer',
-        activities: [ACTIVITIES.GYM],
-        branchId: 'main_branch',
-        shift: '06:00 AM - 02:00 PM',
-        specialization: 'Master IFBB Pro Strength Coach',
-        assignedRoom: 'Main Olympic Arena',
-        workingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-        experience: '8+ Years Elite Coaching',
-        bio: 'Certified strength, biomechanics and performance specialist.',
-        rating: '5.0',
-      });
-      await coach.save();
-      console.log('💪 Master Coach Jayanth seeded in database!');
-    } else {
-      existingTrainer.role = 'trainer';
-      existingTrainer.password = 'Abhinani@4154';
-      await existingTrainer.save();
-    }
-
     // 5. Seed Front Desk Receptionist
     const receptionEmail = 'receptionist@titangym.com';
     let existingReceptionist = await User.findOne({ email: receptionEmail });

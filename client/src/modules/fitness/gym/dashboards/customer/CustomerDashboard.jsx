@@ -75,8 +75,9 @@ import AnimatedList from "@/components/ui/AnimatedList";
 import confetti from "canvas-confetti";
 import { DEFAULT_WORKOUT_SPLITS } from "@/modules/fitness/gym/dashboards/trainer/TrainerDashboard";
 
-export default function CustomerDashboard({ onLogout }) {
-  const { user, logout, checkAuth } = useAuth();
+export default function CustomerDashboard({ user: propUser, onLogout }) {
+  const { user: authUser, logout, checkAuth, setUser: setAuthUser } = useAuth();
+  const user = propUser || authUser || {};
   const { totalItemsCount } = useCart();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -192,28 +193,30 @@ export default function CustomerDashboard({ onLogout }) {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const fileInputRef = useRef(null);
 
+  const activeUser = propUser || authUser || {};
+
   const [firstName, setFirstName] = useState(
-    user?.name ? user.name.trim().split(" ")[0] : "Abhi",
+    activeUser?.name ? activeUser.name.trim().split(" ")[0] : "",
   );
   const [lastName, setLastName] = useState(
-    user?.name ? user.name.trim().split(" ").slice(1).join(" ") : "Gangamolla",
+    activeUser?.name ? activeUser.name.trim().split(" ").slice(1).join(" ") : "",
   );
-  const fullName = `${firstName} ${lastName}`.trim() || user?.name || "Athlete";
-  const [gender, setGender] = useState(user?.gender || "Male");
-  const [dob, setDob] = useState(user?.dob || "1998-05-14");
-  const [email, setEmail] = useState(user?.email || "customer@titangym.com");
+  const fullName = `${firstName} ${lastName}`.trim() || activeUser?.name || "Athlete";
+  const [gender, setGender] = useState(activeUser?.gender || "Male");
+  const [dob, setDob] = useState(activeUser?.dob || "1998-05-14");
+  const [email, setEmail] = useState(activeUser?.email || "");
   const [phone, setPhone] = useState(
-    user?.phone && user.phone !== "N/A" ? user.phone : "+91 98765 43210",
+    activeUser?.phone && activeUser.phone !== "N/A" ? activeUser.phone : "",
   );
   const [address, setAddress] = useState(
-    user?.address && typeof user.address === "object"
+    activeUser?.address && typeof activeUser.address === "object"
       ? {
           street:
-            user.address.street ||
+            activeUser.address.street ||
             "Flat 402, Titan Heights, Road No. 36, Jubilee Hills",
-          city: user.address.city || "Hyderabad",
-          state: user.address.state || "Telangana",
-          pincode: user.address.pincode || "500033",
+          city: activeUser.address.city || "Hyderabad",
+          state: activeUser.address.state || "Telangana",
+          pincode: activeUser.address.pincode || "500033",
         }
       : {
           street: "Flat 402, Titan Heights, Road No. 36, Jubilee Hills",
@@ -223,46 +226,47 @@ export default function CustomerDashboard({ onLogout }) {
         },
   );
   const [profilePic, setProfilePic] = useState(
-    user?.avatar ||
-      user?.profilePic ||
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
+    activeUser?.avatar ||
+      activeUser?.profilePic ||
+      "",
   );
 
   // Physical Telemetry Stats
-  const [height, setHeight] = useState(user?.height || "178 cm");
-  const [weight, setWeight] = useState(user?.weight || "76 kg");
-  const [bodyFat, setBodyFat] = useState(user?.bodyFat || "14.2%");
-  const [bloodGroup, setBloodGroup] = useState(user?.bloodGroup || "O+");
+  const [height, setHeight] = useState(activeUser?.height || "178 cm");
+  const [weight, setWeight] = useState(activeUser?.weight || "76 kg");
+  const [bodyFat, setBodyFat] = useState(activeUser?.bodyFat || "14.2%");
+  const [bloodGroup, setBloodGroup] = useState(activeUser?.bloodGroup || "O+");
   const [fitnessGoal, setFitnessGoal] = useState(
-    user?.fitnessGoal || "Hypertrophy & Strength Progression",
+    activeUser?.fitnessGoal || "Hypertrophy & Strength Progression",
   );
 
-  // Sync state whenever user object loads or updates
+  // Sync state whenever active user object loads or updates
   useEffect(() => {
-    if (user) {
-      if (user.name) {
-        const parts = user.name.trim().split(" ");
+    const active = propUser || authUser;
+    if (active) {
+      if (active.name) {
+        const parts = active.name.trim().split(" ");
         setFirstName(parts[0] || "");
         setLastName(parts.slice(1).join(" ") || "");
       }
-      if (user.email) setEmail(user.email);
-      if (user.phone && user.phone !== "N/A") setPhone(user.phone);
-      if (user.avatar || user.profilePic) setProfilePic(user.avatar || user.profilePic);
-      if (user.gender) setGender(user.gender);
-      if (user.dob) setDob(user.dob);
-      if (user.height) setHeight(user.height);
-      if (user.weight) setWeight(user.weight);
-      if (user.bodyFat) setBodyFat(user.bodyFat);
-      if (user.bloodGroup) setBloodGroup(user.bloodGroup);
-      if (user.fitnessGoal) setFitnessGoal(user.fitnessGoal);
-      if (user.address && typeof user.address === "object") {
+      if (active.email) setEmail(active.email);
+      if (active.phone && active.phone !== "N/A") setPhone(active.phone);
+      if (active.avatar || active.profilePic) setProfilePic(active.avatar || active.profilePic);
+      if (active.gender) setGender(active.gender);
+      if (active.dob) setDob(active.dob);
+      if (active.height) setHeight(active.height);
+      if (active.weight) setWeight(active.weight);
+      if (active.bodyFat) setBodyFat(active.bodyFat);
+      if (active.bloodGroup) setBloodGroup(active.bloodGroup);
+      if (active.fitnessGoal) setFitnessGoal(active.fitnessGoal);
+      if (active.address && typeof active.address === "object") {
         setAddress((prev) => ({
           ...prev,
-          ...user.address,
+          ...active.address,
         }));
       }
     }
-  }, [user]);
+  }, [propUser, authUser]);
 
   // Convert vertical mouse wheel into smooth horizontal scroll on tables
   const handleHorizontalWheelScroll = (e) => {
@@ -694,12 +698,14 @@ export default function CustomerDashboard({ onLogout }) {
       // Sync with local storage
       try {
         const storedUser = JSON.parse(
-          localStorage.getItem("titan_user") || "{}",
+          localStorage.getItem("pams_current_user") ||
+            localStorage.getItem("titan_user") ||
+            "{}",
         );
-        localStorage.setItem(
-          "titan_user",
-          JSON.stringify({ ...storedUser, avatar: finalUrl }),
-        );
+        const updated = { ...storedUser, avatar: finalUrl };
+        localStorage.setItem("pams_current_user", JSON.stringify(updated));
+        localStorage.setItem("titan_user", JSON.stringify(updated));
+        if (setAuthUser) setAuthUser((prev) => ({ ...(prev || {}), avatar: finalUrl }));
       } catch (err) {
         console.warn(err);
       }
@@ -744,26 +750,28 @@ export default function CustomerDashboard({ onLogout }) {
       // Sync with localStorage
       try {
         const storedUser = JSON.parse(
-          localStorage.getItem("titan_user") || "{}",
+          localStorage.getItem("pams_current_user") ||
+            localStorage.getItem("titan_user") ||
+            "{}",
         );
-        localStorage.setItem(
-          "titan_user",
-          JSON.stringify({
-            ...storedUser,
-            name: combinedName,
-            email: email.trim(),
-            phone: phone.trim(),
-            avatar: profilePic,
-            dob,
-            gender,
-            address,
-            height,
-            weight,
-            bodyFat,
-            bloodGroup,
-            fitnessGoal,
-          }),
-        );
+        const updated = {
+          ...storedUser,
+          name: combinedName,
+          email: email.trim(),
+          phone: phone.trim(),
+          avatar: profilePic,
+          dob,
+          gender,
+          address,
+          height,
+          weight,
+          bodyFat,
+          bloodGroup,
+          fitnessGoal,
+        };
+        localStorage.setItem("pams_current_user", JSON.stringify(updated));
+        localStorage.setItem("titan_user", JSON.stringify(updated));
+        if (setAuthUser) setAuthUser((prev) => ({ ...(prev || {}), ...updated }));
       } catch (err) {
         console.warn(err);
       }
@@ -1417,20 +1425,22 @@ export default function CustomerDashboard({ onLogout }) {
 
       try {
         const storedUser = JSON.parse(
-          localStorage.getItem("titan_user") || "{}",
+          localStorage.getItem("pams_current_user") ||
+            localStorage.getItem("titan_user") ||
+            "{}",
         );
-        localStorage.setItem(
-          "titan_user",
-          JSON.stringify({
-            ...storedUser,
-            membershipPlan: planName,
-            membershipStatus: "Active",
-            membershipStartDate: startDateStr,
-            membershipExpiry: expiryDateStr,
-            amountPaid: priceNum,
-            paymentMethod: paymentMode,
-          }),
-        );
+        const updated = {
+          ...storedUser,
+          membershipPlan: planName,
+          membershipStatus: "Active",
+          membershipStartDate: startDateStr,
+          membershipExpiry: expiryDateStr,
+          amountPaid: priceNum,
+          paymentMethod: paymentMode,
+        };
+        localStorage.setItem("pams_current_user", JSON.stringify(updated));
+        localStorage.setItem("titan_user", JSON.stringify(updated));
+        if (setAuthUser) setAuthUser((prev) => ({ ...(prev || {}), ...updated }));
       } catch (e) {
         console.warn(e);
       }
@@ -6720,7 +6730,7 @@ export default function CustomerDashboard({ onLogout }) {
                       <div className="flex items-center gap-3">
                         <img
                           src="https://images.unsplash.com/photo-1567013127542-490d757e51fc?auto=format&fit=crop&w=400&q=80"
-                          alt="Coach Jayanth"
+                          alt="Assigned Coach"
                           className="w-12 h-12 rounded-xl object-cover"
                         />
                         <div>
@@ -6728,7 +6738,7 @@ export default function CustomerDashboard({ onLogout }) {
                             Rate{" "}
                             {user?.assignedTrainerName ||
                               myAssignedTrainer?.name ||
-                              "Coach Jayanth"}
+                              "Assigned Coach"}
                           </h4>
                           <span className="text-xs text-[#FF1E27] font-medium">
                             Assigned Master Coach

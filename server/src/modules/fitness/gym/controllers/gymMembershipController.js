@@ -1,4 +1,5 @@
 const User = require('../../../../models/User');
+const Payment = require('../../../../models/Payment');
 
 // PUT /api/users/:id/membership - Update/Purchase/Renew customer membership
 const updateMembership = async (req, res) => {
@@ -35,6 +36,30 @@ const updateMembership = async (req, res) => {
 
     if (!updated) {
       return res.status(404).json({ status: 'error', message: 'User not found' });
+    }
+
+    // Record payment/renewal ledger entry
+    if (Number(amount) > 0 || (plan && plan !== 'No Active Plan')) {
+      try {
+        const invId = `INV-REN-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+        const newPayment = new Payment({
+          invoiceId: invId,
+          userId: updated._id,
+          customerName: updated.name,
+          customerEmail: updated.email,
+          customerPhone: updated.phone || '',
+          type: 'Renewal',
+          planOrItem: plan,
+          amount: Number(amount) || updated.amountPaid || 0,
+          paymentMethod: paymentMethod || updated.paymentMethod || 'Cash',
+          paymentStatus: 'Paid',
+          date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        });
+        await newPayment.save();
+        console.log(`💳 Renewal Payment recorded: ${invId} for ${updated.name}`);
+      } catch (payErr) {
+        console.warn('Failed to record renewal payment:', payErr.message);
+      }
     }
 
     res.status(200).json({

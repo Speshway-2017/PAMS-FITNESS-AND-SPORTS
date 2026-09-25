@@ -9,6 +9,7 @@ router.get('/', authenticateToken, authorizeRoles(ROLES.SUPER_ADMIN, ROLES.ADMIN
 router.post('/', authenticateToken, authorizeRoles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RECEPTIONIST), userController.createUser);
 router.get('/:id', authenticateToken, userController.getUserById);
 router.put('/:id', authenticateToken, userController.updateUser);
+router.post('/:id/resend-credentials', authenticateToken, authorizeRoles(ROLES.SUPER_ADMIN, ROLES.ADMIN), userController.resendCredentials);
 router.delete('/:id', authenticateToken, authorizeRoles(ROLES.SUPER_ADMIN, ROLES.ADMIN), userController.deleteUser);
 
 module.exports = router;
