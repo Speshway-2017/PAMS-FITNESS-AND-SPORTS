@@ -1847,6 +1847,13 @@ export default function ReceptionistDashboard({ user, onLogout }) {
         ]);
         fetchData();
         setShowRegModal(false);
+
+        try {
+          window.dispatchEvent(new CustomEvent("titan_payment_sync", { detail: { customer: regForm.name, amount: regForm.amount } }));
+          window.dispatchEvent(new CustomEvent("titan_customer_sync", { detail: { customer: regForm.name } }));
+          localStorage.setItem("titan_payment_sync_timestamp", String(Date.now()));
+        } catch (e) {}
+
         setRegForm({
           name: "",
           email: "",
@@ -1917,6 +1924,12 @@ export default function ReceptionistDashboard({ user, onLogout }) {
         ]);
         fetchData();
         setShowRenewModal(false);
+
+        try {
+          window.dispatchEvent(new CustomEvent("titan_payment_sync", { detail: { customer: selectedCustomer.name, amount: renewForm.amount } }));
+          window.dispatchEvent(new CustomEvent("titan_customer_sync", { detail: { customer: selectedCustomer.name } }));
+          localStorage.setItem("titan_payment_sync_timestamp", String(Date.now()));
+        } catch (e) {}
       } else {
         showToast(res.data?.message || "Error renewing membership");
       }

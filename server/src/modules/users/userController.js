@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const User = require('../../models/User');
 const Attendance = require('../../models/Attendance');
+const Payment = require('../../models/Payment');
 const { sendWelcomeCredentialsEmail, sendStaffCredentialsEmail } = require('../../utils/mailer');
 const { ROLES, normalizeRole } = require('../../constants/roles');
 
@@ -201,9 +202,9 @@ const createUser = async (req, res) => {
 
     const isStaff = requestedRole === ROLES.TRAINER || requestedRole === ROLES.RECEPTIONIST || requestedRole === ROLES.ADMIN || requestedRole === ROLES.SUPER_ADMIN;
 
-    // Generate secure temporary password if not provided or if standard placeholder was passed
+    // Generate secure temporary password if not provided
     let assignedPassword;
-    if (password && password.trim() && !password.includes('@123')) {
+    if (password && typeof password === 'string' && password.trim().length >= 6) {
       assignedPassword = password.trim();
     } else {
       const randomCode = Math.floor(1000 + Math.random() * 9000);
@@ -220,6 +221,10 @@ const createUser = async (req, res) => {
       }
     }
 
+    const assignedRoom = req.body.assignedRoom || req.body.room || req.body.terminal || (requestedRole === ROLES.RECEPTIONIST ? 'Gate Terminal A1' : 'Main Strength & Conditioning Arena');
+    const shift = req.body.shift || (requestedRole === ROLES.RECEPTIONIST ? '08:00 AM - 04:00 PM' : '06:00 AM - 02:00 PM');
+    const specialization = req.body.spec || req.body.specialization || (requestedRole === ROLES.RECEPTIONIST ? 'Front Desk Operations' : 'Master Coach & Conditioning');
+
     const newUser = new User({
       name: name.trim(),
       email: lowerEmail,
@@ -235,12 +240,41 @@ const createUser = async (req, res) => {
       membershipExpiry,
       amountPaid,
       paymentMethod: paymentMethod || '',
+      shift,
+      assignedRoom,
+      specialization,
     });
 
     await newUser.save();
 
+    // Persist Payment transaction record if onboarded with paid membership
+    if (amountPaid > 0 || (membershipPlan && membershipPlan !== 'No Active Plan')) {
+      try {
+        const invId = `INV-MEM-${String(newUser._id).slice(-6).toUpperCase()}`;
+        const newPayment = new Payment({
+          invoiceId: invId,
+          userId: newUser._id,
+          customerName: newUser.name,
+          customerEmail: newUser.email,
+          customerPhone: newUser.phone || '',
+          type: 'Membership',
+          planOrItem: newUser.membershipPlan,
+          amount: newUser.amountPaid || amountPaid,
+          paymentMethod: newUser.paymentMethod || paymentMethod || 'Cash',
+          paymentStatus: 'Paid',
+          date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        });
+        await newPayment.save();
+        console.log(`💳 Onboarding Payment recorded: ${invId} for ${newUser.name}`);
+      } catch (payErr) {
+        console.warn('Failed to record onboarding payment:', payErr.message);
+      }
+    }
+
     // Dispatch credentials email
     let emailStatus = { success: false };
+    const portalUrl = req.get('origin') || process.env.PORTAL_URL || process.env.FRONTEND_URL || 'https://gym.speshway.site/';
+
     try {
       if (isStaff) {
         emailStatus = await sendStaffCredentialsEmail({
@@ -249,8 +283,9 @@ const createUser = async (req, res) => {
           email: newUser.email,
           password: assignedPassword,
           role: newUser.role,
-          shift: req.body.shift,
-          assignedRoom: req.body.room || req.body.assignedRoom,
+          shift: newUser.shift,
+          assignedRoom: newUser.assignedRoom,
+          portalUrl,
         });
       } else {
         emailStatus = await sendWelcomeCredentialsEmail({
@@ -263,6 +298,7 @@ const createUser = async (req, res) => {
           membershipExpiry: newUser.membershipExpiry,
           amountPaid: newUser.amountPaid,
           paymentMethod: newUser.paymentMethod,
+          portalUrl,
         });
       }
     } catch (mailErr) {
@@ -404,10 +440,82 @@ const deleteUser = async (req, res) => {
   }
 };
 
+// POST /api/users/:id/resend-credentials - Resend temporary login credentials email
+const resendCredentials = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ status: 'error', message: 'User not found' });
+    }
+
+    const randomCode = Math.floor(1000 + Math.random() * 9000);
+    const normalizedRole = normalizeRole(user.role);
+    let newTempPassword;
+    if (normalizedRole === ROLES.TRAINER) {
+      newTempPassword = `PamsCoach@${randomCode}`;
+    } else if (normalizedRole === ROLES.RECEPTIONIST) {
+      newTempPassword = `PamsDesk@${randomCode}`;
+    } else if (normalizedRole === ROLES.ADMIN) {
+      newTempPassword = `PamsAdmin@${randomCode}`;
+    } else if (normalizedRole === ROLES.SUPER_ADMIN) {
+      newTempPassword = `PamsSuper@${randomCode}`;
+    } else {
+      newTempPassword = `PamsPass@${randomCode}`;
+    }
+
+    user.password = newTempPassword;
+    await user.save();
+
+    const isStaff = normalizedRole === ROLES.TRAINER || normalizedRole === ROLES.RECEPTIONIST || normalizedRole === ROLES.ADMIN || normalizedRole === ROLES.SUPER_ADMIN;
+    const portalUrl = req.get('origin') || process.env.PORTAL_URL || process.env.FRONTEND_URL || 'https://gym.speshway.site/';
+
+    let emailStatus = { success: false };
+    if (isStaff) {
+      emailStatus = await sendStaffCredentialsEmail({
+        to: user.email,
+        name: user.name,
+        email: user.email,
+        password: newTempPassword,
+        role: user.role,
+        shift: user.shift,
+        assignedRoom: user.assignedRoom,
+        portalUrl,
+      });
+    } else {
+      emailStatus = await sendWelcomeCredentialsEmail({
+        to: user.email,
+        name: user.name,
+        email: user.email,
+        password: newTempPassword,
+        plan: user.membershipPlan,
+        duration: user.membershipDuration,
+        membershipExpiry: user.membershipExpiry,
+        amountPaid: user.amountPaid,
+        paymentMethod: user.paymentMethod,
+        portalUrl,
+      });
+    }
+
+    return res.status(200).json({
+      status: 'success',
+      message: emailStatus.success
+        ? `Credentials email sent successfully to ${user.email}!`
+        : `Generated new password for ${user.email}, but email sending failed.`,
+      emailSent: emailStatus.success,
+      temporaryPassword: newTempPassword,
+    });
+  } catch (error) {
+    console.error('Resend credentials error:', error);
+    return res.status(500).json({ status: 'error', message: error.message });
+  }
+};
+
 module.exports = {
   getAllUsers,
   getUserById,
   createUser,
   updateUser,
   deleteUser,
+  resendCredentials,
 };

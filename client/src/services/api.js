@@ -75,20 +75,6 @@ export const loginUser = async ({ emailOrPhone, password }) => {
           },
         };
       }
-      if (cleanEmail === 'jayanth@titangym.com') {
-        return {
-          success: true,
-          token: 'mock-trainer-jwt-token-2026',
-          user: {
-            _id: 'trainer_jayanth_1',
-            name: 'Coach Jayanth',
-            email: cleanEmail,
-            role: 'trainer',
-            specialization: 'Master IFBB Pro Strength Coach',
-            status: 'active',
-          },
-        };
-      }
       if (cleanEmail === 'customer@titangym.com') {
         return {
           success: true,

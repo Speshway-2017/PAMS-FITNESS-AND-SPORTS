@@ -115,16 +115,6 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
           createdAt: new Date().toISOString(),
         },
         {
-          _id: "tr-1",
-          name: "Coach Jayanth",
-          email: "jayanth@titangym.com",
-          phone: "+91 9876543212",
-          role: "TRAINER",
-          branchId: "main_branch",
-          specialization: "IFBB Pro Strength Coach",
-          createdAt: new Date().toISOString(),
-        },
-        {
           _id: "rec-1",
           name: "Priya Sharma",
           email: "receptionist@titangym.com",

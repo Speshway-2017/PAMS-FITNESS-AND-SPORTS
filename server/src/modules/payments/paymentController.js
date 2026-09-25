@@ -208,10 +208,17 @@ const getAllPayments = async (req, res) => {
     const recordedPayments = await Payment.find().sort({ createdAt: -1 }).lean().exec();
 
     const payingUsers = await User.find({
-      role: 'customer',
       $or: [
-        { membershipPlan: { $exists: true, $ne: 'No Active Plan' } },
-        { amountPaid: { $exists: true, $gt: 0 } },
+        { role: { $in: ['customer', 'CUSTOMER', 'member', 'MEMBER', 'athlete', 'ATHLETE'] } },
+        { role: { $nin: ['superadmin', 'SUPER_ADMIN', 'admin', 'ADMIN', 'receptionist', 'RECEPTIONIST', 'trainer', 'TRAINER'] } },
+      ],
+      $and: [
+        {
+          $or: [
+            { membershipPlan: { $exists: true, $nin: ['No Active Plan', '', null] } },
+            { amountPaid: { $exists: true, $gt: 0 } },
+          ],
+        },
       ],
     }).select('-password').lean().exec();
 
@@ -232,8 +239,9 @@ const getAllPayments = async (req, res) => {
         type: 'Membership',
         plan: u.membershipPlan || 'PRO MEMBERSHIP',
         amount: cleanAmount,
-        method: u.paymentMethod || 'Card (Online)',
+        method: u.paymentMethod || 'Cash',
         date: formattedDate,
+        createdAt: u.createdAt || u.membershipStartDate,
         status: u.membershipStatus === 'Active' ? 'Paid' : (u.membershipStatus || 'Paid'),
       };
     });
@@ -249,13 +257,20 @@ const getAllPayments = async (req, res) => {
       amount: p.amount,
       method: p.paymentMethod,
       date: p.date || new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      createdAt: p.createdAt,
       status: p.paymentStatus,
     }))];
 
     userPayments.forEach((up) => {
-      if (!combined.some((c) => c.id === up.id || c.customerEmail === up.customerEmail)) {
+      if (!combined.some((c) => c.invoiceId === up.invoiceId || c.id === up.id || (c.customerEmail === up.customerEmail && c.plan === up.plan))) {
         combined.push(up);
       }
+    });
+
+    combined.sort((a, b) => {
+      const timeA = a.createdAt ? new Date(a.createdAt).getTime() : (a.date ? new Date(a.date).getTime() : 0);
+      const timeB = b.createdAt ? new Date(b.createdAt).getTime() : (b.date ? new Date(b.date).getTime() : 0);
+      return timeB - timeA;
     });
 
     res.status(200).json({

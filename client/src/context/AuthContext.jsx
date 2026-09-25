@@ -10,21 +10,34 @@ import api from "../lib/api";
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => {
+  const [user, setUser] = useState(() => {
     try {
-      return localStorage.getItem("titan_token") || null;
+      const saved = localStorage.getItem("pams_current_user") || localStorage.getItem("titan_user");
+      return saved ? JSON.parse(saved) : null;
     } catch (e) {
       return null;
     }
   });
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [token, setToken] = useState(() => {
+    try {
+      return localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token") || null;
+    } catch (e) {
+      return null;
+    }
+  });
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    try {
+      const t = localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token");
+      return !!(t && t !== "null" && t !== "undefined");
+    } catch (e) {
+      return false;
+    }
+  });
   const [loading, setLoading] = useState(true);
 
   // Validate the current session token with the backend
-  // Validate the current session token with the backend
   const checkAuth = useCallback(async () => {
-    const storedToken = localStorage.getItem("titan_token") || localStorage.getItem("pams_auth_token");
+    const storedToken = localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token");
 
     if (!storedToken || storedToken === "null" || storedToken === "undefined") {
       setUser(null);
@@ -46,10 +59,10 @@ export const AuthProvider = ({ children }) => {
         setUser(verifiedUser);
         setToken(storedToken);
         setIsAuthenticated(true);
-        localStorage.setItem("titan_user", JSON.stringify(verifiedUser));
         localStorage.setItem("pams_current_user", JSON.stringify(verifiedUser));
-        localStorage.setItem("titan_token", storedToken);
+        localStorage.setItem("titan_user", JSON.stringify(verifiedUser));
         localStorage.setItem("pams_auth_token", storedToken);
+        localStorage.setItem("titan_token", storedToken);
         setLoading(false);
         return true;
       } else {
@@ -60,10 +73,13 @@ export const AuthProvider = ({ children }) => {
         "Session verification failed, resetting auth state:",
         error.response?.data?.message || error.message,
       );
-      localStorage.removeItem("titan_token");
-      localStorage.removeItem("titan_user");
       localStorage.removeItem("pams_auth_token");
       localStorage.removeItem("pams_current_user");
+      localStorage.removeItem("titan_token");
+      localStorage.removeItem("titan_user");
+      localStorage.removeItem("titan_cart");
+      sessionStorage.removeItem("titan_token");
+      sessionStorage.removeItem("titan_user");
       setUser(null);
       setToken(null);
       setIsAuthenticated(false);
@@ -134,11 +150,7 @@ export const AuthProvider = ({ children }) => {
         } else if (cleanEmail === 'receptionist@titangym.com') {
           fallbackRole = 'receptionist';
           fallbackName = 'Priya Sharma (Receptionist)';
-        } else if (cleanEmail === 'jayanth@titangym.com') {
-          fallbackRole = 'trainer';
-          fallbackName = 'Coach Jayanth';
         }
-
         const fallbackUser = {
           _id: 'offline_' + fallbackRole,
           name: fallbackName,
@@ -229,7 +241,9 @@ export const AuthProvider = ({ children }) => {
         user,
         setUser,
         token,
+        setToken,
         isAuthenticated,
+        setIsAuthenticated,
         loading,
         login,
         signup,

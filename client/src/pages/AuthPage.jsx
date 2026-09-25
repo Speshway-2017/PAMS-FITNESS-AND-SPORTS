@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { loginUser, signupUser } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import heroAthleteImg from '../assets/hero_athlete.jpg';
 import badmintonSmashImg from '../assets/badminton_smash_exact.jpg';
 import footballImg from '../assets/football_slide_exact.jpg';
@@ -37,6 +38,7 @@ const motivationSlides = [
 ];
 
 const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess }) => {
+  const { setUser: setAuthUser, setToken: setAuthToken, setIsAuthenticated } = useAuth();
   const [authMode, setAuthMode] = useState(initialMode); // 'login' | 'signup'
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -81,14 +83,24 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
         res = await signupUser({ name: fullName, email: emailOrPhone, password });
       }
 
-      if (res.token) {
-        localStorage.setItem('pams_auth_token', res.token);
-      }
-      if (res.user) {
-        localStorage.setItem('pams_current_user', JSON.stringify(res.user));
-      }
+      const receivedToken = res.token || res.data?.token;
+      const receivedUser = res.user || res.data?.user;
 
-      const userData = res.user || {
+      if (receivedToken) {
+        localStorage.setItem('pams_auth_token', receivedToken);
+        localStorage.setItem('titan_token', receivedToken);
+        sessionStorage.setItem('titan_token', receivedToken);
+        if (setAuthToken) setAuthToken(receivedToken);
+      }
+      if (receivedUser) {
+        localStorage.setItem('pams_current_user', JSON.stringify(receivedUser));
+        localStorage.setItem('titan_user', JSON.stringify(receivedUser));
+        sessionStorage.setItem('titan_user', JSON.stringify(receivedUser));
+        if (setAuthUser) setAuthUser(receivedUser);
+      }
+      if (setIsAuthenticated) setIsAuthenticated(true);
+
+      const userData = receivedUser || {
         name: fullName || emailOrPhone.split('@')[0] || 'Member',
         emailOrPhone,
         role: emailOrPhone.toLowerCase() === 'abhigangamolla@gmail.com' ? 'superadmin' : 'member',

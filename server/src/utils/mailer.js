@@ -379,7 +379,7 @@ const sendStaffCredentialsEmail = async ({
     const fromSender =
       process.env.SMTP_FROM ||
       process.env.EMAIL_FROM ||
-      `"TITAN PULSE 3D FITNESS" <${process.env.SMTP_USER || process.env.EMAIL_USER}>`;
+      `"PAMS FITNESS AND SPORTS" <${process.env.SMTP_USER || process.env.EMAIL_USER}>`;
 
     const html = `
 <!DOCTYPE html>
@@ -387,7 +387,7 @@ const sendStaffCredentialsEmail = async ({
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Staff Account Credentials - Titan Pulse Fitness</title>
+  <title>Staff Account Credentials - PAMS Fitness & Sports</title>
   <style>
     body {
       margin: 0;
@@ -516,7 +516,7 @@ const sendStaffCredentialsEmail = async ({
     <table class="main-table" cellpadding="0" cellspacing="0">
       <tr>
         <td class="hero-banner">
-          <h1 class="hero-title">⚡ TITAN PULSE FITNESS</h1>
+          <h1 class="hero-title">⚡ PAMS FITNESS & SPORTS</h1>
           <p class="hero-subtitle">STAFF ONBOARDING & PORTAL CREDENTIALS</p>
         </td>
       </tr>
@@ -557,7 +557,7 @@ const sendStaffCredentialsEmail = async ({
               </tr>` : ''}
               ${assignedRoom ? `
               <tr>
-                <td style="padding: 6px 0; color: #64748B; font-size: 12px; font-weight: 600;">ASSIGNED ARENA</td>
+                <td style="padding: 6px 0; color: #64748B; font-size: 12px; font-weight: 600;">ASSIGNED GATE / ARENA</td>
                 <td style="padding: 6px 0; text-align: right; color: #CBD5E1; font-size: 13px; font-weight: 600;">${assignedRoom}</td>
               </tr>` : ''}
             </table>
@@ -574,9 +574,9 @@ const sendStaffCredentialsEmail = async ({
       </tr>
       <tr>
         <td class="footer">
-          &copy; ${new Date().getFullYear()} <strong>TITAN PULSE FITNESS HUB</strong>. All rights reserved.<br>
+          &copy; ${new Date().getFullYear()} <strong>PAMS FITNESS & SPORTS HUB</strong>. All rights reserved.<br>
           Administration HQ &bull; Staff Faculty Management<br>
-          If you believe this account was created in error, please contact the Gym Management immediately.
+          If you believe this account was created in error, please contact Management immediately.
         </td>
       </tr>
     </table>
@@ -588,8 +588,8 @@ const sendStaffCredentialsEmail = async ({
     const info = await transporter.sendMail({
       from: fromSender,
       to: recipientEmail,
-      subject: `⚡ Welcome to Titan Pulse Staff Faculty - Your Account Credentials (${roleTitle})`,
-      text: `Welcome to the Team, ${staffName}!\n\nYou have been registered as a ${roleTitle} by the Gym Administration.\n\nPortal: ${portalUrl}\nEmail: ${email}\nTemporary Password: ${password}\n\nPlease sign in and change your password in your profile settings immediately.`,
+      subject: `⚡ Welcome to PAMS Fitness & Sports - Your Account Credentials (${roleTitle})`,
+      text: `Welcome to the Team, ${staffName}!\n\nYou have been registered as a ${roleTitle} at PAMS Fitness & Sports by the Administration.\n\nPortal: ${portalUrl}\nEmail: ${email}\nTemporary Password: ${password}\n\nPlease sign in and change your password in your profile settings immediately.`,
       html
     });
 
