@@ -198,7 +198,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
   const handleLogout = () => {
     if (onLogout) onLogout();
     else logout();
-    navigate("/", { replace: true });
+    navigate("/login", { replace: true });
   };
 
   // Metrics computations
@@ -238,20 +238,20 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
   }, [usersList, roleFilter, searchQuery]);
 
   return (
-    <div className="min-h-screen bg-[#07090C] text-neutral-200 flex flex-col selection:bg-[#FF2E4C] selection:text-white font-sans">
+    <div className="min-h-screen bg-[#0a0c10] text-neutral-200 flex flex-col selection:bg-[#ff202b] selection:text-white font-sans">
       {/* 1. TOP MASTER BAR */}
-      <header className="sticky top-0 z-40 bg-[#0C1015]/90 backdrop-blur-2xl border-b border-white/[0.08] px-4 sm:px-8 py-3.5 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-[#12151b]/95 backdrop-blur-2xl border-b border-white/[0.08] px-4 sm:px-8 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link to="/" className="flex items-center gap-3 select-none group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#FF2E4C] via-[#FF526B] to-[#00F0FF] p-[1.5px] shadow-[0_0_20px_rgba(255,46,76,0.35)]">
-              <div className="w-full h-full bg-[#07090C] rounded-[10px] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ff202b] to-[#b30d14] p-[1.5px] shadow-[0_0_18px_rgba(255,32,43,0.35)] group-hover:scale-105 transition-transform">
+              <div className="w-full h-full bg-[#0a0c10] rounded-[10px] flex items-center justify-center">
                 <span className="font-heading font-black text-xl text-white">P</span>
               </div>
             </div>
             <div className="flex flex-col leading-none">
               <div className="flex items-center gap-2">
                 <span className="font-heading font-black tracking-wider text-xl text-white">PAMS</span>
-                <span className="px-2 py-0.5 rounded-full bg-[#FF2E4C]/20 border border-[#FF2E4C]/40 text-[#FF2E4C] text-[9px] font-mono font-black uppercase tracking-wider">
+                <span className="px-2 py-0.5 rounded-full bg-[#ff202b]/15 border border-[#ff202b]/30 text-[#ff4d58] text-[9px] font-mono font-bold uppercase tracking-wider">
                   SUPER ADMIN HQ
                 </span>
               </div>
@@ -265,13 +265,13 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
         {/* Action Controls */}
         <div className="flex items-center gap-3">
           {/* Quick Jump Dropdown / Buttons */}
-          <div className="hidden lg:flex items-center gap-2 bg-[#07090C] p-1 rounded-full border border-white/[0.08]">
+          <div className="hidden lg:flex items-center gap-1.5 bg-[#0a0c10] p-1 rounded-full border border-white/[0.08]">
             <button
               onClick={() => navigate("/admin")}
               className="px-3 py-1.5 rounded-full text-xs font-semibold text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-all flex items-center gap-1.5 cursor-pointer"
               title="Launch Standard Admin Operations"
             >
-              <LayoutDashboard size={13} className="text-[#FF2E4C]" />
+              <LayoutDashboard size={13} className="text-[#ff4d58]" />
               <span>Admin Portal</span>
             </button>
             <button
@@ -295,8 +295,8 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
           <div className="h-6 w-[1px] bg-white/10 hidden sm:block" />
 
           {/* User Profile Pill */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#07090C] border border-white/10">
-            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-[#FF2E4C] to-purple-600 flex items-center justify-center text-white text-xs font-black">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#12151b] border border-white/10">
+            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#ff202b] to-[#b30d14] flex items-center justify-center text-white text-xs font-black shadow-sm">
               <Crown size={12} />
             </div>
             <span className="text-xs font-bold text-white max-w-[120px] truncate">
@@ -338,8 +338,8 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
               onClick={() => setActiveTab("overview")}
               className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === "overview"
-                  ? "bg-[#FF2E4C] text-white shadow-[0_0_20px_rgba(255,46,76,0.4)]"
-                  : "bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08]"
+                  ? "bg-[#ff202b] text-white shadow-[0_4px_14px_rgba(255,32,43,0.35)]"
+                  : "bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]"
               }`}
             >
               <Activity size={14} />
@@ -350,8 +350,8 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
               onClick={() => setActiveTab("admins")}
               className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === "admins"
-                  ? "bg-[#FF2E4C] text-white shadow-[0_0_20px_rgba(255,46,76,0.4)]"
-                  : "bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08]"
+                  ? "bg-[#ff202b] text-white shadow-[0_4px_14px_rgba(255,32,43,0.35)]"
+                  : "bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]"
               }`}
             >
               <Shield size={14} />
@@ -362,8 +362,8 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
               onClick={() => setActiveTab("facilities")}
               className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === "facilities"
-                  ? "bg-[#FF2E4C] text-white shadow-[0_0_20px_rgba(255,46,76,0.4)]"
-                  : "bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08]"
+                  ? "bg-[#ff202b] text-white shadow-[0_4px_14px_rgba(255,32,43,0.35)]"
+                  : "bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]"
               }`}
             >
               <Building2 size={14} />
@@ -374,8 +374,8 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
               onClick={() => setActiveTab("security")}
               className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === "security"
-                  ? "bg-[#FF2E4C] text-white shadow-[0_0_20px_rgba(255,46,76,0.4)]"
-                  : "bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08]"
+                  ? "bg-[#ff202b] text-white shadow-[0_4px_14px_rgba(255,32,43,0.35)]"
+                  : "bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]"
               }`}
             >
               <Lock size={14} />
@@ -386,7 +386,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
           {/* Create Staff Quick Button */}
           <button
             onClick={() => setShowCreateModal(true)}
-            className="px-4 py-2 rounded-full bg-gradient-to-r from-[#FF2E4C] to-[#E0002A] text-white text-xs font-bold uppercase tracking-wider hover:scale-[1.02] transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,46,76,0.35)] cursor-pointer self-start sm:self-auto shrink-0"
+            className="px-4 py-2 rounded-full bg-[#ff202b] hover:bg-[#e0121d] text-white text-xs font-bold uppercase tracking-wider hover:scale-[1.02] transition-all flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(255,32,43,0.35)] cursor-pointer self-start sm:self-auto shrink-0"
           >
             <Plus size={14} />
             <span>Create Staff / Admin</span>
@@ -399,12 +399,12 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
             {/* Top Metric Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {/* Card 1 */}
-              <div className="p-6 rounded-3xl bg-[#0C1015] border border-white/[0.08] shadow-[0_15px_35px_rgba(0,0,0,0.5)] flex flex-col justify-between hover:border-white/20 transition-all">
+              <div className="p-6 rounded-2xl bg-[#14171E] border border-white/10 hover:border-white/20 transition-all flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs uppercase font-bold tracking-wider text-neutral-400 font-mono">
                     Total Platform Revenue
                   </span>
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
                     <DollarSign size={20} />
                   </div>
                 </div>
@@ -418,12 +418,12 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
               </div>
 
               {/* Card 2 */}
-              <div className="p-6 rounded-3xl bg-[#0C1015] border border-white/[0.08] shadow-[0_15px_35px_rgba(0,0,0,0.5)] flex flex-col justify-between hover:border-white/20 transition-all">
+              <div className="p-6 rounded-2xl bg-[#14171E] border border-white/10 hover:border-white/20 transition-all flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs uppercase font-bold tracking-wider text-neutral-400 font-mono">
                     Total Registered Users
                   </span>
-                  <div className="w-10 h-10 rounded-2xl bg-[#00F0FF]/10 border border-[#00F0FF]/20 text-[#00F0FF] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-[#00F0FF]/10 border border-[#00F0FF]/20 text-[#00F0FF] flex items-center justify-center">
                     <Users size={20} />
                   </div>
                 </div>
@@ -436,12 +436,12 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
               </div>
 
               {/* Card 3 */}
-              <div className="p-6 rounded-3xl bg-[#0C1015] border border-white/[0.08] shadow-[0_15px_35px_rgba(0,0,0,0.5)] flex flex-col justify-between hover:border-white/20 transition-all">
+              <div className="p-6 rounded-2xl bg-[#14171E] border border-white/10 hover:border-white/20 transition-all flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs uppercase font-bold tracking-wider text-neutral-400 font-mono">
                     Active Membership Passes
                   </span>
-                  <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
                     <Crown size={20} />
                   </div>
                 </div>
@@ -455,12 +455,12 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
               </div>
 
               {/* Card 4 */}
-              <div className="p-6 rounded-3xl bg-[#0C1015] border border-white/[0.08] shadow-[0_15px_35px_rgba(0,0,0,0.5)] flex flex-col justify-between hover:border-white/20 transition-all">
+              <div className="p-6 rounded-2xl bg-[#14171E] border border-white/10 hover:border-white/20 transition-all flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs uppercase font-bold tracking-wider text-neutral-400 font-mono">
                     Multi-Arena Operations
                   </span>
-                  <div className="w-10 h-10 rounded-2xl bg-[#FF2E4C]/10 border border-[#FF2E4C]/20 text-[#FF2E4C] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 text-[#ff4d58] flex items-center justify-center">
                     <Building2 size={20} />
                   </div>
                 </div>
@@ -472,10 +472,10 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
             </div>
 
             {/* Platform Role Hierarchy Matrix */}
-            <div className="rounded-3xl bg-[#0C1015] border border-white/[0.08] p-6 sm:p-8">
+            <div className="rounded-2xl bg-[#14171E] border border-white/10 p-6 sm:p-7">
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h3 className="font-heading font-black text-xl text-white uppercase">
+                  <h3 className="font-heading font-black text-xl text-white uppercase tracking-tight">
                     PLATFORM ROLE & PRIVILEGE MATRIX
                   </h3>
                   <p className="text-xs text-neutral-400 mt-0.5">
@@ -487,24 +487,24 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 {/* SUPER_ADMIN */}
-                <div className="p-4 rounded-2xl bg-[#141820] border border-[#FF2E4C]/40 relative overflow-hidden">
-                  <div className="w-8 h-8 rounded-xl bg-[#FF2E4C]/20 text-[#FF2E4C] flex items-center justify-center mb-3">
+                <div className="p-4 rounded-xl bg-[#0a0c10] border border-[#ff202b]/40 relative overflow-hidden">
+                  <div className="w-8 h-8 rounded-lg bg-[#ff202b]/15 text-[#ff4d58] flex items-center justify-center mb-3">
                     <Crown size={16} />
                   </div>
                   <h4 className="font-heading font-black text-base text-white">SUPER_ADMIN</h4>
                   <p className="text-[11px] text-neutral-400 mt-1">
                     Master root access. Manage platform admins, financial ledgers, facility creation, and global settings.
                   </p>
-                  <div className="mt-3 text-[10px] font-mono text-[#FF2E4C] font-bold">
+                  <div className="mt-3 text-[10px] font-mono text-[#ff4d58] font-bold">
                     Count: {metrics.superAdmins} Active
                   </div>
                 </div>
 
                 {/* ADMIN */}
-                <div className="p-4 rounded-2xl bg-[#141820] border border-white/10">
-                  <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center mb-3">
+                <div className="p-4 rounded-xl bg-[#0a0c10] border border-white/10">
+                  <div className="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center mb-3">
                     <Shield size={16} />
                   </div>
                   <h4 className="font-heading font-black text-base text-white">ADMIN</h4>
@@ -517,8 +517,8 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                 </div>
 
                 {/* RECEPTIONIST */}
-                <div className="p-4 rounded-2xl bg-[#141820] border border-white/10">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center mb-3">
+                <div className="p-4 rounded-xl bg-[#0a0c10] border border-white/10">
+                  <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center mb-3">
                     <UserCog size={16} />
                   </div>
                   <h4 className="font-heading font-black text-base text-white">RECEPTIONIST</h4>
@@ -531,8 +531,8 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                 </div>
 
                 {/* TRAINER */}
-                <div className="p-4 rounded-2xl bg-[#141820] border border-white/10">
-                  <div className="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center mb-3">
+                <div className="p-4 rounded-xl bg-[#0a0c10] border border-white/10">
+                  <div className="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center mb-3">
                     <Dumbbell size={16} />
                   </div>
                   <h4 className="font-heading font-black text-base text-white">TRAINER</h4>
@@ -545,8 +545,8 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                 </div>
 
                 {/* CUSTOMER */}
-                <div className="p-4 rounded-2xl bg-[#141820] border border-white/10">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-3">
+                <div className="p-4 rounded-xl bg-[#0a0c10] border border-white/10">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-3">
                     <UserCheck size={16} />
                   </div>
                   <h4 className="font-heading font-black text-base text-white">CUSTOMER</h4>
@@ -566,7 +566,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
         {activeTab === "admins" && (
           <div className="space-y-6 animate-in fade-in duration-300">
             {/* Filter & Search Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#0C1015] p-4 rounded-2xl border border-white/[0.08]">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#14171E] p-4 rounded-2xl border border-white/10">
               {/* Search */}
               <div className="relative w-full sm:w-80">
                 <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
@@ -575,7 +575,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                   placeholder="Search by name, email, phone..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#07090C] border border-white/10 text-white text-xs focus:outline-none focus:border-[#FF2E4C]"
+                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#0a0c10] border border-white/10 text-white text-xs focus:outline-none focus:border-[#ff202b] focus:ring-1 focus:ring-[#ff202b]/30"
                 />
               </div>
 
@@ -587,8 +587,8 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                     onClick={() => setRoleFilter(role)}
                     className={`px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wider uppercase transition-all cursor-pointer ${
                       roleFilter === role
-                        ? "bg-white text-black font-extrabold"
-                        : "bg-white/[0.04] text-neutral-400 hover:text-white"
+                        ? "bg-[#ff202b] text-white shadow-sm font-bold"
+                        : "bg-white/[0.04] text-neutral-400 hover:text-white border border-white/5"
                     }`}
                   >
                     {role}
@@ -598,7 +598,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
             </div>
 
             {/* Users Registry Table */}
-            <div className="rounded-3xl bg-[#0C1015] border border-white/[0.08] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
+            <div className="rounded-2xl bg-[#14171E] border border-white/10 overflow-hidden shadow-md">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -630,7 +630,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                                 <div
                                   className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-xs uppercase ${
                                     role === "SUPER_ADMIN"
-                                      ? "bg-[#FF2E4C]/20 border border-[#FF2E4C]/40 text-[#FF2E4C]"
+                                      ? "bg-[#ff202b]/15 border border-[#ff202b]/30 text-[#ff4d58]"
                                       : role === "ADMIN"
                                         ? "bg-cyan-500/20 border border-cyan-500/40 text-cyan-400"
                                         : role === "TRAINER"
@@ -664,7 +664,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                               <span
                                 className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider ${
                                   role === "SUPER_ADMIN"
-                                    ? "bg-[#FF2E4C]/20 text-[#FF2E4C] border border-[#FF2E4C]/40"
+                                    ? "bg-[#ff202b]/15 text-[#ff4d58] border border-[#ff202b]/30"
                                     : role === "ADMIN"
                                       ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40"
                                       : role === "TRAINER"
@@ -729,7 +729,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
               {FACILITIES.map((fac) => (
                 <div
                   key={fac.id}
-                  className="rounded-3xl bg-[#0C1015] border border-white/[0.08] p-6 flex flex-col justify-between shadow-[0_15px_40px_rgba(0,0,0,0.5)]"
+                  className="rounded-2xl bg-[#14171E] border border-white/10 p-6 flex flex-col justify-between hover:border-white/20 transition-all shadow-md"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-4">
@@ -745,15 +745,15 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                     <h4 className="font-heading font-black text-xl text-white">{fac.name}</h4>
 
                     <div className="grid grid-cols-3 gap-2 my-5 pt-4 border-t border-white/[0.06] text-center">
-                      <div className="p-2 rounded-xl bg-[#07090C] border border-white/[0.04]">
+                      <div className="p-2.5 rounded-xl bg-[#0a0c10] border border-white/[0.06]">
                         <div className="text-[10px] text-neutral-400 font-mono">MEMBERS</div>
                         <div className="text-sm font-bold text-white mt-0.5">{fac.members}</div>
                       </div>
-                      <div className="p-2 rounded-xl bg-[#07090C] border border-white/[0.04]">
+                      <div className="p-2.5 rounded-xl bg-[#0a0c10] border border-white/[0.06]">
                         <div className="text-[10px] text-neutral-400 font-mono">CAPACITY</div>
                         <div className="text-sm font-bold text-amber-400 mt-0.5">{fac.capacity}</div>
                       </div>
-                      <div className="p-2 rounded-xl bg-[#07090C] border border-white/[0.04]">
+                      <div className="p-2.5 rounded-xl bg-[#0a0c10] border border-white/[0.06]">
                         <div className="text-[10px] text-neutral-400 font-mono">REVENUE</div>
                         <div className="text-xs font-bold text-emerald-400 mt-0.5">{fac.revenue}</div>
                       </div>
@@ -762,7 +762,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
 
                   <button
                     onClick={() => navigate("/admin")}
-                    className="w-full py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] text-neutral-200 text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-white/[0.04] hover:bg-[#ff202b]/15 hover:border-[#ff202b]/40 border border-white/10 text-neutral-200 hover:text-white text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>Manage Facility Floor</span>
                     <ChevronRight size={14} />
@@ -778,38 +778,38 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
           <div className="space-y-6 animate-in fade-in duration-300">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Server Status Card */}
-              <div className="p-6 rounded-3xl bg-[#0C1015] border border-white/[0.08]">
+              <div className="p-6 rounded-2xl bg-[#14171E] border border-white/10">
                 <div className="flex items-center justify-between mb-4">
                   <h4 className="font-heading font-black text-lg text-white uppercase">SYSTEM HEALTH TELEMETRY</h4>
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
                 </div>
                 <div className="space-y-3 font-mono text-xs">
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#07090C] border border-white/[0.04]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0a0c10] border border-white/[0.06]">
                     <span className="text-neutral-400">Database Connection</span>
                     <span className="text-emerald-400 font-bold">MongoDB Atlas (Connected)</span>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#07090C] border border-white/[0.04]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0a0c10] border border-white/[0.06]">
                     <span className="text-neutral-400">JWT Token Expiry</span>
                     <span className="text-white font-bold">7 Days Rolling Session</span>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#07090C] border border-white/[0.04]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0a0c10] border border-white/[0.06]">
                     <span className="text-neutral-400">RBAC Enforcement</span>
                     <span className="text-cyan-400 font-bold">Strict 5-Tier Hierarchy</span>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#07090C] border border-white/[0.04]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0a0c10] border border-white/[0.06]">
                     <span className="text-neutral-400">Active Super Admin User</span>
-                    <span className="text-[#FF2E4C] font-bold">abhinani@gmail.com</span>
+                    <span className="text-[#ff4d58] font-bold">abhinani@gmail.com</span>
                   </div>
                 </div>
               </div>
 
               {/* Audit Feed */}
-              <div className="p-6 rounded-3xl bg-[#0C1015] border border-white/[0.08]">
+              <div className="p-6 rounded-2xl bg-[#14171E] border border-white/10">
                 <h4 className="font-heading font-black text-lg text-white uppercase mb-4">
                   RECENT SECURITY EVENTS
                 </h4>
                 <div className="space-y-3 text-xs">
-                  <div className="p-3 rounded-xl bg-[#07090C] border border-white/[0.04] flex items-start gap-3">
+                  <div className="p-3 rounded-xl bg-[#0a0c10] border border-white/[0.06] flex items-start gap-3">
                     <div className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                       <Check size={13} />
                     </div>
@@ -818,7 +818,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                       <div className="text-neutral-400 text-[11px]">User abhinani@gmail.com authenticated with full root permissions.</div>
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#07090C] border border-white/[0.04] flex items-start gap-3">
+                  <div className="p-3 rounded-xl bg-[#0a0c10] border border-white/[0.06] flex items-start gap-3">
                     <div className="w-6 h-6 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0 mt-0.5">
                       <Zap size={13} />
                     </div>
@@ -837,7 +837,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
       {/* ================= MODAL 1: CREATE STAFF / ADMIN ================= */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in duration-200">
-          <div className="relative w-full max-w-lg rounded-3xl bg-[#0C1015] border border-white/[0.1] shadow-[0_25px_80px_rgba(0,0,0,0.9)] p-6 sm:p-8">
+          <div className="relative w-full max-w-lg rounded-2xl bg-[#14171E] border border-white/10 shadow-2xl p-6 sm:p-8">
             <button
               onClick={() => setShowCreateModal(false)}
               className="absolute top-5 right-5 p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.1] text-neutral-400 hover:text-white transition-colors cursor-pointer"
@@ -863,7 +863,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                   placeholder="e.g. Vikram Verma"
                   value={newStaff.name}
                   onChange={(e) => setNewStaff({ ...newStaff, name: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#07090C] border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF2E4C]"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#0a0c10] border border-white/10 text-white text-sm focus:outline-none focus:border-[#ff202b] focus:ring-1 focus:ring-[#ff202b]/30"
                 />
               </div>
 
@@ -877,7 +877,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                   placeholder="vikram@pamsfitness.com"
                   value={newStaff.email}
                   onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#07090C] border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF2E4C]"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#0a0c10] border border-white/10 text-white text-sm focus:outline-none focus:border-[#ff202b] focus:ring-1 focus:ring-[#ff202b]/30"
                 />
               </div>
 
@@ -891,7 +891,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                   placeholder="Strong password"
                   value={newStaff.password}
                   onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#07090C] border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF2E4C]"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#0a0c10] border border-white/10 text-white text-sm focus:outline-none focus:border-[#ff202b] focus:ring-1 focus:ring-[#ff202b]/30"
                 />
               </div>
 
@@ -903,7 +903,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                   <select
                     value={newStaff.role}
                     onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#07090C] border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF2E4C]"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#0a0c10] border border-white/10 text-white text-sm focus:outline-none focus:border-[#ff202b] focus:ring-1 focus:ring-[#ff202b]/30"
                   >
                     <option value="ADMIN">ADMIN</option>
                     <option value="RECEPTIONIST">RECEPTIONIST</option>
@@ -921,14 +921,14 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                     placeholder="+91 98765 43210"
                     value={newStaff.phone}
                     onChange={(e) => setNewStaff({ ...newStaff, phone: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#07090C] border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF2E4C]"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#0a0c10] border border-white/10 text-white text-sm focus:outline-none focus:border-[#ff202b] focus:ring-1 focus:ring-[#ff202b]/30"
                   />
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-[#FF2E4C] to-[#E0002A] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(255,46,76,0.35)] cursor-pointer"
+                className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-[#ff202b] to-[#b30d14] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-[0_4px_14px_rgba(255,32,43,0.35)] hover:brightness-110 cursor-pointer"
               >
                 Create Staff Account
               </button>
@@ -940,7 +940,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
       {/* ================= MODAL 2: EDIT ROLE & PERMISSIONS ================= */}
       {showEditModal && selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md rounded-3xl bg-[#0C1015] border border-white/[0.1] shadow-[0_25px_80px_rgba(0,0,0,0.9)] p-6 sm:p-8">
+          <div className="relative w-full max-w-md rounded-2xl bg-[#14171E] border border-white/10 shadow-2xl p-6 sm:p-8">
             <button
               onClick={() => setShowEditModal(false)}
               className="absolute top-5 right-5 p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.1] text-neutral-400 hover:text-white transition-colors cursor-pointer"
@@ -960,15 +960,15 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                 <button
                   key={roleOption}
                   onClick={() => handleUpdateRole(selectedUser._id, roleOption)}
-                  className={`w-full p-3 rounded-2xl border text-left font-bold text-xs uppercase flex items-center justify-between transition-all cursor-pointer ${
+                  className={`w-full p-3 rounded-xl border text-left font-bold text-xs uppercase flex items-center justify-between transition-all cursor-pointer ${
                     (selectedUser.role || "").toUpperCase() === roleOption
-                      ? "bg-[#FF2E4C]/20 border-[#FF2E4C] text-white"
-                      : "bg-[#07090C] border-white/10 text-neutral-300 hover:text-white hover:border-white/20"
+                      ? "bg-[#ff202b]/20 border-[#ff202b] text-white"
+                      : "bg-[#0a0c10] border-white/10 text-neutral-300 hover:text-white hover:border-white/20"
                   }`}
                 >
                   <span>{roleOption}</span>
                   {(selectedUser.role || "").toUpperCase() === roleOption && (
-                    <CheckCircle2 size={16} className="text-[#FF2E4C]" />
+                    <CheckCircle2 size={16} className="text-[#ff4d58]" />
                   )}
                 </button>
               ))}

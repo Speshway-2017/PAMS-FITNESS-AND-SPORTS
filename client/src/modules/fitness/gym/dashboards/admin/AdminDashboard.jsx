@@ -3363,7 +3363,7 @@ export default function AdminDashboard({ user, onLogout }) {
             onClick={() => {
               if (onLogout) onLogout();
               else logout();
-              navigate("/", { replace: true });
+              navigate("/login", { replace: true });
             }}
             className={`w-full flex items-center ${sidebarOpen ? "justify-start gap-2.5 px-3 py-2" : "justify-center py-2"} text-xs text-[#8E8E98] hover:text-[#FF1E27] transition-colors cursor-pointer font-medium rounded-xl hover:bg-white/5`}
             title="Log Out"

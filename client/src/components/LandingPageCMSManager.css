@@ -28,7 +28,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #FF202B, #3B82F6, #10B981);
+  background: linear-gradient(90deg, #FF2E3B, #3B82F6, #10B981);
 }
 
 .cms-header-text {
@@ -43,9 +43,9 @@
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 1px;
-  color: #FF4D58;
-  background: rgba(255, 32, 43, 0.12);
-  border: 1px solid rgba(255, 32, 43, 0.3);
+  color: #FF5A65;
+  background: rgba(255, 46, 59, 0.12);
+  border: 1px solid rgba(255, 46, 59, 0.3);
   padding: 4px 10px;
   border-radius: 999px;
   margin-bottom: 8px;
@@ -119,9 +119,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg, #FF202B, #D90429);
-  border: 1px solid rgba(255, 32, 43, 0.4);
-  color: #fff;
+  background: linear-gradient(135deg, #FF2E3B, #E01B28);
+  border: 1px solid rgba(255, 46, 59, 0.4);
+  color: #FFFFFF; font-weight: 700;
   padding: 11px 22px;
   border-radius: var(--admin-radius-md);
   font-size: 0.88rem;
@@ -133,7 +133,7 @@
 
 .btn-cms-publish:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 24px rgba(255, 32, 43, 0.5);
+  box-shadow: 0 6px 24px rgba(255, 46, 59, 0.4);
 }
 
 .btn-cms-publish.success {
@@ -188,10 +188,10 @@
 }
 
 .cms-tab-btn.active {
-  background: rgba(255, 32, 43, 0.15);
-  border-color: rgba(255, 32, 43, 0.35);
+  background: rgba(183, 243, 74, 0.15);
+  border-color: rgba(183, 243, 74, 0.35);
   color: #fff;
-  box-shadow: 0 2px 10px rgba(255, 32, 43, 0.15);
+  box-shadow: 0 2px 10px rgba(183, 243, 74, 0.15);
 }
 
 /* CMS CARD SECTION */
@@ -250,8 +250,8 @@
 }
 
 .cms-slide-select-btn.active {
-  background: #FF202B;
-  border-color: #FF202B;
+  background: var(--admin-red);
+  border-color: var(--admin-red);
   color: #fff;
   font-weight: 700;
   box-shadow: 0 0 12px var(--admin-red-glow);
@@ -362,7 +362,7 @@
   outline: none;
   border-color: var(--admin-red);
   background: rgba(255, 255, 255, 0.07);
-  box-shadow: 0 0 12px rgba(255, 32, 43, 0.2);
+  box-shadow: 0 0 12px rgba(183, 243, 74, 0.2);
 }
 
 .btn-cms-add {
@@ -412,7 +412,7 @@
   font-size: 0.78rem;
   font-weight: 800;
   color: var(--admin-red);
-  background: rgba(255, 32, 43, 0.1);
+  background: rgba(183, 243, 74, 0.1);
   padding: 4px 8px;
   border-radius: 6px;
 }
@@ -521,8 +521,8 @@
 }
 
 .cms-plan-card.popular {
-  border-color: rgba(255, 32, 43, 0.4);
-  background: radial-gradient(circle at top right, rgba(255, 32, 43, 0.08) 0%, rgba(255, 255, 255, 0.02) 60%);
+  border-color: rgba(183, 243, 74, 0.4);
+  background: radial-gradient(circle at top right, rgba(183, 243, 74, 0.08) 0%, rgba(255, 255, 255, 0.02) 60%);
 }
 
 .cms-plan-title-row {
@@ -622,7 +622,7 @@
   height: 90px;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid rgba(255, 32, 43, 0.3);
+  border: 1px solid rgba(183, 243, 74, 0.3);
   background: #000;
   flex-shrink: 0;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
@@ -639,7 +639,7 @@
   position: absolute;
   top: 4px;
   right: 4px;
-  background: #FF202B;
+  background: var(--admin-red);
   color: #fff;
   font-size: 0.62rem;
   font-weight: 800;
@@ -678,8 +678,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg, rgba(255, 32, 43, 0.2), rgba(217, 4, 41, 0.3));
-  border: 1px solid rgba(255, 32, 43, 0.4);
+  background: linear-gradient(135deg, rgba(255, 46, 59, 0.2), rgba(217, 4, 41, 0.3));
+  border: 1px solid rgba(255, 46, 59, 0.4);
   color: #FF6B72;
   padding: 8px 14px;
   border-radius: 8px;
@@ -691,10 +691,10 @@
 }
 
 .btn-cms-upload-cloud:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(255, 32, 43, 0.35), rgba(217, 4, 41, 0.5));
+  background: linear-gradient(135deg, rgba(255, 46, 59, 0.35), rgba(217, 4, 41, 0.5));
   color: #fff;
-  border-color: #FF202B;
-  box-shadow: 0 0 12px rgba(255, 32, 43, 0.3);
+  border-color: var(--admin-red);
+  box-shadow: 0 0 12px var(--admin-red-glow);
 }
 
 .btn-cms-clear-img {
@@ -730,7 +730,7 @@
   width: 12px;
   height: 12px;
   border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #FF202B;
+  border-top-color: var(--admin-red);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   display: inline-block;
@@ -741,8 +741,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(135deg, rgba(255, 32, 43, 0.12) 0%, rgba(20, 24, 33, 0.8) 100%);
-  border: 1px solid rgba(255, 32, 43, 0.25);
+  background: linear-gradient(135deg, rgba(255, 46, 59, 0.12) 0%, rgba(20, 24, 33, 0.8) 100%);
+  border: 1px solid rgba(255, 46, 59, 0.25);
   border-radius: var(--admin-radius-lg);
   padding: 16px 20px;
   margin-bottom: 24px;
@@ -770,29 +770,29 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg, #FF202B 0%, #D80015 100%);
-  color: #fff;
+  background: linear-gradient(135deg, #FF2E3B 0%, #D90429 100%);
+  color: #FFFFFF; font-weight: 700;
   font-weight: 800;
   font-size: 0.88rem;
   padding: 10px 20px;
   border-radius: 10px;
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(255, 32, 43, 0.35);
+  box-shadow: 0 4px 16px rgba(255, 46, 59, 0.35);
   transition: all 0.25s ease;
   white-space: nowrap;
 }
 
 .btn-add-trainer-prominent:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 22px rgba(255, 32, 43, 0.5);
-  background: linear-gradient(135deg, #FF3D46 0%, #FF202B 100%);
+  box-shadow: 0 6px 22px rgba(255, 46, 59, 0.5);
+  background: linear-gradient(135deg, #D90429 0%, #FF2E3B 100%);
 }
 
 .cms-trainer-add-box {
   background: linear-gradient(180deg, rgba(26, 31, 44, 0.95) 0%, rgba(18, 21, 30, 0.98) 100%);
-  border: 1px solid rgba(255, 32, 43, 0.35);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 20px rgba(255, 32, 43, 0.1);
+  border: 1px solid rgba(255, 46, 59, 0.35);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 20px rgba(255, 46, 59, 0.1);
   border-radius: var(--admin-radius-lg);
   padding: 24px;
   margin-bottom: 28px;
@@ -818,8 +818,8 @@
 }
 
 .cms-trainer-manage-card:hover {
-  border-color: rgba(255, 32, 43, 0.4);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 0 15px rgba(255, 32, 43, 0.08);
+  border-color: rgba(183, 243, 74, 0.4);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 0 15px rgba(183, 243, 74, 0.08);
 }
 
 .cms-trainer-card-header {
@@ -844,9 +844,9 @@
 }
 
 .badge-trainer-category.gym {
-  background: rgba(255, 32, 43, 0.15);
-  color: #FF4D58;
-  border: 1px solid rgba(255, 32, 43, 0.35);
+  background: rgba(255, 46, 59, 0.15);
+  color: #FF5A65;
+  border: 1px solid rgba(255, 46, 59, 0.35);
 }
 
 .badge-trainer-category.yoga {
@@ -910,9 +910,9 @@
 .cms-trainer-field select:focus,
 .cms-trainer-field textarea:focus {
   outline: none !important;
-  border-color: #FF202B !important;
+  border-color: var(--admin-red) !important;
   background: #141924 !important;
-  box-shadow: 0 0 10px rgba(255, 32, 43, 0.25) !important;
+  box-shadow: 0 0 10px var(--admin-red-glow) !important;
 }
 
 .cms-trainer-field textarea {

@@ -23,8 +23,8 @@ export default {
         pureWhite: "#FFFFFF",
       },
       fontFamily: {
-        sans: ["Plus Jakarta Sans", "Outfit", "sans-serif"],
-        heading: ["Outfit", "sans-serif"],
+        sans: ["Inter", "Plus Jakarta Sans", "Outfit", "sans-serif"],
+        heading: ["Outfit", "Inter", "sans-serif"],
         serifItalic: ["Playfair Display", "serif"],
         mono: ["Space Mono", "monospace"],
       },
