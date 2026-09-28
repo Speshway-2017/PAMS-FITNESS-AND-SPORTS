@@ -24,7 +24,12 @@ import './App.css';
 
 function App() {
   const { logout: authLogout, setUser: setAuthUser } = useAuth();
-  const [currentView, setCurrentView] = useState('home'); // 'home' | 'trainer-profile' | 'booking-page' | 'auth-page' | 'superadmin-dashboard' | 'gym-admin' | 'receptionist-dashboard' | 'trainer-dashboard' | 'customer-dashboard'
+  const [currentView, setCurrentView] = useState(() => {
+    if (typeof window !== 'undefined' && (window.location.pathname === '/login' || window.location.pathname === '/auth')) {
+      return 'auth-page';
+    }
+    return 'home';
+  }); // 'home' | 'trainer-profile' | 'booking-page' | 'auth-page' | 'superadmin-dashboard' | 'gym-admin' | 'receptionist-dashboard' | 'trainer-dashboard' | 'customer-dashboard'
 
   const [activeTab, setActiveTab] = useState('home');
   const [selectedSport, setSelectedSport] = useState('gym');
@@ -42,7 +47,12 @@ function App() {
       return null;
     }
   });
-  const [authInitialMode, setAuthInitialMode] = useState('signup'); // 'login' | 'signup'
+  const [authInitialMode, setAuthInitialMode] = useState(() => {
+    if (typeof window !== 'undefined' && window.location.pathname === '/signup') {
+      return 'signup';
+    }
+    return 'login';
+  }); // 'login' | 'signup'
   const [pendingBooking, setPendingBooking] = useState(null);
   const [isBookingPreConfirmed, setIsBookingPreConfirmed] = useState(false);
 
@@ -182,8 +192,9 @@ function App() {
     sessionStorage.removeItem('titan_token');
     sessionStorage.removeItem('titan_user');
     if (authLogout) authLogout();
-    setCurrentView('home');
-    setActiveTab('home');
+    setAuthInitialMode('login');
+    setCurrentView('auth-page');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
 
@@ -378,6 +389,7 @@ function App() {
       ) : currentView === 'auth-page' ? (
         <main>
           <AuthPage
+            key={authInitialMode}
             initialMode={authInitialMode}
             pendingBooking={pendingBooking}
             onBack={() => {

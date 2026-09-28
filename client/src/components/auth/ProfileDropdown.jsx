@@ -69,7 +69,7 @@ export default function ProfileDropdown({ onLogout }) {
     } else {
       logout();
     }
-    navigate("/", { replace: true });
+    navigate("/login", { replace: true });
   };
 
   const rawRole = String(user.role || "CUSTOMER").toUpperCase().trim();

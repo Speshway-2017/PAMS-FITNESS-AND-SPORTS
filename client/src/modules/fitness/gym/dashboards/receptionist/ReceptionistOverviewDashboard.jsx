@@ -75,27 +75,27 @@ export default function ReceptionistOverviewDashboard({
     (c) =>
       c.plan?.toLowerCase().includes("pro") ||
       c.plan?.toLowerCase().includes("all-access")
-  ).length || Math.round(customersCount * 0.55);
+  ).length;
 
   const eliteCount = customers.filter(
     (c) => c.plan?.toLowerCase().includes("elite") || c.plan?.toLowerCase().includes("vip")
-  ).length || Math.round(customersCount * 0.3);
+  ).length;
 
   const ptCount = customers.filter(
     (c) => c.plan?.toLowerCase().includes("pt") || c.plan?.toLowerCase().includes("coach")
-  ).length || Math.max(0, customersCount - proCount - eliteCount);
+  ).length;
 
   return (
     <div className="space-y-6 font-['Outfit',sans-serif] animate-fadeIn text-white">
       {/* 1. Header Overview & Live Shift Banner */}
-      <div className="p-6 sm:p-7 rounded-2xl bg-[#121318] border border-white/[0.06] shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div className="p-6 sm:p-7 rounded-2xl bg-[#181B1F] border border-white/10 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_#10B981]" />
             <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
               Front Desk Concierge Mission Control
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FF2E4C]/15 text-[#FF2E4C] border border-[#FF2E4C]/30 font-mono">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ff202b]/15 text-[#ff4d58] border border-[#ff202b]/30 font-mono">
               GATE ALPHA-1 ONLINE
             </span>
           </div>
@@ -104,7 +104,7 @@ export default function ReceptionistOverviewDashboard({
           </p>
         </div>
 
-        <div className="flex items-center gap-4 bg-[#0c0e12] border border-white/[0.06] px-4 py-2.5 rounded-xl self-start lg:self-center">
+        <div className="flex items-center gap-4 bg-[#111315] border border-white/10 px-4 py-2.5 rounded-xl self-start lg:self-center">
           <div className="text-right">
             <div className="font-mono text-sm sm:text-base font-bold text-white">
               {currentTime}
@@ -121,7 +121,7 @@ export default function ReceptionistOverviewDashboard({
         {/* Active Inside */}
         <button
           onClick={() => onNavigateTab("checkin")}
-          className="p-4 rounded-xl bg-[#121318] border border-white/[0.06] hover:border-emerald-500/40 transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-28"
+          className="p-4 rounded-xl bg-[#181B1F] border border-white/10 hover:border-emerald-500/40 transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-28"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-400">
@@ -142,7 +142,7 @@ export default function ReceptionistOverviewDashboard({
         {/* Total Members */}
         <button
           onClick={() => onNavigateTab("customers")}
-          className="p-4 rounded-xl bg-[#121318] border border-white/[0.06] hover:border-white/20 transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-28"
+          className="p-4 rounded-xl bg-[#181B1F] border border-white/10 hover:border-white/20 transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-28"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-400">
@@ -163,7 +163,7 @@ export default function ReceptionistOverviewDashboard({
         {/* Pending Renewals */}
         <button
           onClick={() => onNavigateTab("renewals")}
-          className="p-4 rounded-xl bg-[#121318] border border-white/[0.06] hover:border-amber-500/40 transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-28"
+          className="p-4 rounded-xl bg-[#181B1F] border border-white/10 hover:border-amber-500/40 transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-28"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-400">
@@ -184,18 +184,18 @@ export default function ReceptionistOverviewDashboard({
         {/* Payment & Billing */}
         <button
           onClick={() => onNavigateTab("billing")}
-          className="p-4 rounded-xl bg-[#121318] border border-white/[0.06] hover:border-white/20 transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-28"
+          className="p-4 rounded-xl bg-[#181B1F] border border-white/10 hover:border-white/20 transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-28"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-400">
               Settlements
             </span>
-            <div className="w-8 h-8 rounded-lg bg-[#FF2E4C]/10 border border-[#FF2E4C]/20 flex items-center justify-center text-[#FF2E4C]">
+            <div className="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-[#ff4d58]">
               <CreditCard size={16} />
             </div>
           </div>
           <div>
-            <h3 className="text-2xl font-bold text-[#FF2E4C] tracking-tight font-outfit">
+            <h3 className="text-2xl font-bold text-[#ff4d58] tracking-tight font-outfit">
               {invoicesCount}
             </h3>
             <span className="text-[11px] text-slate-500">Invoices cleared</span>
@@ -205,13 +205,13 @@ export default function ReceptionistOverviewDashboard({
         {/* Support Helpdesk */}
         <button
           onClick={() => onNavigateTab("tickets")}
-          className="p-4 rounded-xl bg-[#121318] border border-white/[0.06] hover:border-cyan-500/40 transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-28 col-span-2 sm:col-span-1"
+          className="p-4 rounded-xl bg-[#181B1F] border border-white/10 hover:border-cyan-500/40 transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-28 col-span-2 sm:col-span-1"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
               <span>Support Desk</span>
               {ticketsCount > 0 && (
-                <span className="w-2 h-2 rounded-full bg-[#FF2E4C] animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-[#ff4d58] animate-pulse" />
               )}
             </span>
             <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
@@ -231,8 +231,8 @@ export default function ReceptionistOverviewDashboard({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Columns: Live Turnstile Gate Activity Stream */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="p-5 sm:p-6 rounded-2xl bg-[#121318] border border-white/[0.06] shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+          <div className="p-5 sm:p-6 rounded-2xl bg-[#181B1F] border border-white/10 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
                   <CalendarCheck size={16} />
@@ -311,7 +311,7 @@ export default function ReceptionistOverviewDashboard({
           </div>
 
           {/* Membership Tier Distribution Progress */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-[#121318] border border-white/[0.06] shadow-sm space-y-4">
+          <div className="p-5 sm:p-6 rounded-2xl bg-[#181B1F] border border-white/10 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-white tracking-tight">
@@ -323,7 +323,7 @@ export default function ReceptionistOverviewDashboard({
               </div>
               <button
                 onClick={() => onNavigateTab("memberships")}
-                className="text-xs text-[#FF2E4C] hover:underline font-semibold cursor-pointer"
+                className="text-xs text-[#ff4d58] hover:underline font-semibold cursor-pointer"
               >
                 View Plans →
               </button>
@@ -352,7 +352,7 @@ export default function ReceptionistOverviewDashboard({
                 </div>
                 <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[#FF2E4C] rounded-full"
+                    className="h-full bg-[#ff202b] rounded-full"
                     style={{
                       width: `${Math.min(100, Math.max(8, (eliteCount / (customersCount || 1)) * 100))}%`,
                     }}
@@ -381,7 +381,7 @@ export default function ReceptionistOverviewDashboard({
         {/* Right 1 Column: Quick Actions & Coaches On Duty */}
         <div className="space-y-6">
           {/* Quick Front Desk Actions */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-[#121318] border border-white/[0.06] shadow-sm space-y-3.5">
+          <div className="p-5 sm:p-6 rounded-2xl bg-[#181B1F] border border-white/10 shadow-sm space-y-3.5">
             <h3 className="text-sm font-bold text-white tracking-tight">
               Front Desk Fast Actions
             </h3>
@@ -392,10 +392,10 @@ export default function ReceptionistOverviewDashboard({
                   if (onNewCustomer) onNewCustomer();
                   else onNavigateTab("customers");
                 }}
-                className="w-full p-3 rounded-xl bg-[#161720] hover:bg-[#1c1d28] border border-white/[0.06] hover:border-white/15 text-left transition-all flex items-center justify-between group cursor-pointer"
+                className="w-full p-3 rounded-xl bg-[#14161A] hover:bg-[#1c1d28] border border-white/10 hover:border-white/15 text-left transition-all flex items-center justify-between group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#FF2E4C]/10 border border-[#FF2E4C]/20 flex items-center justify-center text-[#FF2E4C]">
+                  <div className="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-[#ff4d58]">
                     <UserPlus size={16} />
                   </div>
                   <div>
@@ -413,7 +413,7 @@ export default function ReceptionistOverviewDashboard({
 
               <button
                 onClick={() => onNavigateTab("manual-login")}
-                className="w-full p-3 rounded-xl bg-[#161720] hover:bg-[#1c1d28] border border-white/[0.06] hover:border-white/15 text-left transition-all flex items-center justify-between group cursor-pointer"
+                className="w-full p-3 rounded-xl bg-[#14161A] hover:bg-[#1c1d28] border border-white/10 hover:border-white/15 text-left transition-all flex items-center justify-between group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
@@ -437,7 +437,7 @@ export default function ReceptionistOverviewDashboard({
                   if (onNewEnquiry) onNewEnquiry();
                   else onNavigateTab("dashboard");
                 }}
-                className="w-full p-3 rounded-xl bg-[#161720] hover:bg-[#1c1d28] border border-white/[0.06] hover:border-white/15 text-left transition-all flex items-center justify-between group cursor-pointer"
+                className="w-full p-3 rounded-xl bg-[#14161A] hover:bg-[#1c1d28] border border-white/10 hover:border-white/15 text-left transition-all flex items-center justify-between group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
@@ -458,7 +458,7 @@ export default function ReceptionistOverviewDashboard({
 
               <button
                 onClick={() => onNavigateTab("tickets")}
-                className="w-full p-3 rounded-xl bg-[#161720] hover:bg-[#1c1d28] border border-white/[0.06] hover:border-white/15 text-left transition-all flex items-center justify-between group cursor-pointer"
+                className="w-full p-3 rounded-xl bg-[#14161A] hover:bg-[#1c1d28] border border-white/10 hover:border-white/15 text-left transition-all flex items-center justify-between group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
@@ -480,7 +480,7 @@ export default function ReceptionistOverviewDashboard({
           </div>
 
           {/* Coaches On Floor */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-[#121318] border border-white/[0.06] shadow-sm space-y-3.5">
+          <div className="p-5 sm:p-6 rounded-2xl bg-[#181B1F] border border-white/10 shadow-sm space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Dumbbell size={16} className="text-amber-400" />
@@ -505,7 +505,7 @@ export default function ReceptionistOverviewDashboard({
                 activeTrainers.map((tr) => (
                   <div
                     key={tr.id}
-                    className="p-3 rounded-xl bg-[#161720] border border-white/[0.04] flex items-center justify-between gap-2"
+                    className="p-3 rounded-xl bg-[#14161A] border border-white/[0.04] flex items-center justify-between gap-2"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 font-bold text-xs flex items-center justify-center shrink-0">
