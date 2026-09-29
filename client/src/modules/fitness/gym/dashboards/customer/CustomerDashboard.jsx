@@ -75,7 +75,14 @@ import AnimatedList from "@/components/ui/AnimatedList";
 import confetti from "canvas-confetti";
 import { DEFAULT_WORKOUT_SPLITS } from "@/modules/fitness/gym/dashboards/trainer/TrainerDashboard";
 
-export default function CustomerDashboard({ user: propUser, onLogout }) {
+export default function CustomerDashboard({
+  user: propUser,
+  onLogout,
+  onBackToHome,
+  onOpenBookingMembership,
+  initialTab: propInitialTab,
+  initialSubTab: propInitialSubTab,
+}) {
   const { user: authUser, logout, checkAuth, setUser: setAuthUser } = useAuth();
   const user = propUser || authUser || {};
   const { totalItemsCount } = useCart();
@@ -88,9 +95,9 @@ export default function CustomerDashboard({ user: propUser, onLogout }) {
   const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  // Active Main Tab & Subtab from URL
-  const tabFromUrl = searchParams.get("tab") || "personal";
-  const subFromUrl = searchParams.get("sub") || "";
+  // Active Main Tab & Subtab from URL or props
+  const tabFromUrl = propInitialTab || searchParams.get("tab") || "personal";
+  const subFromUrl = propInitialSubTab || searchParams.get("sub") || "";
 
   const [activeTab, setActiveTab] = useState(tabFromUrl);
   const [activeSubTab, setActiveSubTab] = useState(subFromUrl);
@@ -102,6 +109,7 @@ export default function CustomerDashboard({ user: propUser, onLogout }) {
   const [receiptModalData, setReceiptModalData] = useState(null);
   const [renewModalOpen, setRenewModalOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [paywallDuration, setPaywallDuration] = useState("monthly"); // "monthly" | "quarterly" | "half-yearly" | "yearly"
 
   // Close profile dropdown on click outside
   useEffect(() => {
@@ -113,6 +121,24 @@ export default function CustomerDashboard({ user: propUser, onLogout }) {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  // Sync state with props when changed
+  useEffect(() => {
+    if (propInitialTab) {
+      setActiveTab(propInitialTab);
+      if (propInitialSubTab) {
+        setActiveSubTab(propInitialSubTab);
+      } else {
+        if (propInitialTab === "personal") setActiveSubTab("profile");
+        else if (propInitialTab === "attendance") setActiveSubTab("logs");
+        else if (propInitialTab === "membership") setActiveSubTab("current");
+        else if (propInitialTab === "trainers") setActiveSubTab("assigned");
+        else if (propInitialTab === "payments") setActiveSubTab("history");
+        else if (propInitialTab === "workout-diet") setActiveSubTab("workout");
+        else if (propInitialTab === "feedback") setActiveSubTab("submit");
+      }
+    }
+  }, [propInitialTab, propInitialSubTab]);
 
   // Sync state with URL params
   useEffect(() => {
@@ -675,7 +701,7 @@ export default function CustomerDashboard({ user: propUser, onLogout }) {
             image: compressedBase64,
             folder: "titan_avatars",
           },
-          { timeout: 60000 },
+          { timeout: 25000 },
         );
 
         if (res.data?.status === "success" && res.data?.url) {
@@ -923,13 +949,26 @@ export default function CustomerDashboard({ user: propUser, onLogout }) {
   const membershipExpiry = localExpiryDate;
   const amountPaid = localAmountPaid || user?.amountPaid || 0;
 
+  const userRole = (user?.role || "").toLowerCase();
+  const isStaff =
+    userRole === "superadmin" ||
+    userRole === "super_admin" ||
+    userRole === "admin" ||
+    userRole === "receptionist" ||
+    userRole === "trainer";
+
   const hasActiveMembership =
-    Boolean(membershipPlan) &&
-    membershipPlan !== "No Active Plan" &&
-    membershipPlan.trim() !== "" &&
-    membershipStatus.toLowerCase() !== "expired" &&
-    membershipStatus.toLowerCase() !== "inactive" &&
-    membershipStatus.toLowerCase() !== "no membership";
+    isStaff ||
+    user?.hasActiveMembership === true ||
+    (user?.membership?.status && user.membership.status.toLowerCase() === "active") ||
+    (user?.membershipStatus && user.membershipStatus.toLowerCase() === "active") ||
+    (Boolean(membershipPlan) &&
+      membershipPlan !== "No Active Plan" &&
+      membershipPlan !== "No Membership" &&
+      membershipPlan.trim() !== "" &&
+      membershipStatus.toLowerCase() !== "expired" &&
+      membershipStatus.toLowerCase() !== "inactive" &&
+      membershipStatus.toLowerCase() !== "no membership");
 
   const activePlanName = hasActiveMembership
     ? membershipPlan
@@ -2861,8 +2900,396 @@ export default function CustomerDashboard({ user: propUser, onLogout }) {
     },
   ];
 
-  const currentSection =
-    mainNavSections.find((s) => s.id === activeTab) || mainNavSections[0];
+  // GATED ACCESS: If customer does NOT have an active membership, render the dedicated Membership Required Paywall
+  if (!hasActiveMembership && !isStaff) {
+    return (
+      <div className="min-h-screen bg-[#0B0B0E] text-slate-100 flex flex-col font-['Outfit',sans-serif] selection:bg-[#FF1E27] selection:text-white antialiased">
+        {/* Top Header Bar */}
+        <header className="border-b border-white/[0.08] bg-[#101014]/90 backdrop-blur-xl px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-lg">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF1E27] to-[#E50914] flex items-center justify-center text-white shadow-[0_0_15px_rgba(255,30,39,0.4)]">
+              <Dumbbell size={20} />
+            </div>
+            <div>
+              <div className="font-black text-lg text-white tracking-wide">PAMS FITNESS</div>
+              <div className="text-[10px] text-[#FF4D58] font-bold tracking-widest uppercase">MEMBER PORTAL</div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (onBackToHome) onBackToHome();
+                else navigate("/");
+              }}
+              className="px-3.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-300 hover:text-white transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              ← Back to Home
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (onLogout) onLogout();
+                else logout();
+              }}
+              className="px-3.5 py-1.5 rounded-lg bg-[#FF1E27]/15 hover:bg-[#FF1E27]/25 border border-[#FF1E27]/40 text-xs font-bold text-[#FF4D58] hover:text-white transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              <LogOut size={13} />
+              <span>Logout</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Main Locked Content */}
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 flex flex-col items-center">
+          {/* Lock Hero Tag */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-[#FF4D58] text-xs font-black tracking-wider uppercase mb-5 animate-pulse">
+            <Lock size={14} />
+            <span>Membership Required to Unlock Dashboard</span>
+          </div>
+
+          {/* Hero Title */}
+          <h1 className="text-3xl sm:text-5xl font-black text-center text-white tracking-tight max-w-3xl leading-tight">
+            Unlock Your Personal <span className="bg-gradient-to-r from-[#FF1E27] to-[#FF6B6B] bg-clip-text text-transparent">Gym & Athlete Dashboard</span>
+          </h1>
+
+          {/* Subtitle */}
+          <p className="text-slate-400 text-center max-w-2xl mt-4 text-sm sm:text-base leading-relaxed">
+            The Gym Dashboard provides real-time RFID biometric gate passcodes, customized workout splits, nutritionist meal protocols, coach telemetry, and progress tracking. <span className="text-white font-medium">Purchase any membership plan below to immediately activate your access.</span>
+          </p>
+
+          {/* Feature Highlights Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 w-full max-w-4xl my-8">
+            <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.06] flex flex-col items-center text-center">
+              <div className="w-10 h-10 rounded-lg bg-red-500/10 text-[#FF4D58] flex items-center justify-center mb-2 font-bold text-lg">🏋️</div>
+              <div className="text-xs font-bold text-white">Custom Workout Splits</div>
+              <div className="text-[11px] text-slate-400 mt-1">Push-Pull-Legs & Cardio</div>
+            </div>
+            <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.06] flex flex-col items-center text-center">
+              <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-2 font-bold text-lg">🥗</div>
+              <div className="text-xs font-bold text-white">Diet & Nutrition</div>
+              <div className="text-[11px] text-slate-400 mt-1">Macros, Calories & Water</div>
+            </div>
+            <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.06] flex flex-col items-center text-center">
+              <div className="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center mb-2 font-bold text-lg">⚡</div>
+              <div className="text-xs font-bold text-white">RFID Smart Turnstile</div>
+              <div className="text-[11px] text-slate-400 mt-1">Instant 24/7 Gate Entry</div>
+            </div>
+            <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.06] flex flex-col items-center text-center">
+              <div className="w-10 h-10 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center mb-2 font-bold text-lg">💬</div>
+              <div className="text-xs font-bold text-white">Coach Messaging</div>
+              <div className="text-[11px] text-slate-400 mt-1">Direct Trainer Guidance</div>
+            </div>
+          </div>
+
+          {/* Duration Selector Toggle Bar: 1 Month | 3 Months | 6 Months | 12 Months */}
+          <div className="w-full max-w-2xl mx-auto mb-8">
+            <div className="text-center mb-3">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Select Membership Duration</span>
+            </div>
+            <div className="p-1.5 rounded-2xl bg-[#141419] border border-white/[0.08] shadow-inner grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPaywallDuration("monthly")}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col items-center justify-center ${
+                  paywallDuration === "monthly"
+                    ? "bg-white/10 text-white border border-white/20 shadow-md"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.03]"
+                }`}
+              >
+                <span>1 Month</span>
+                <span className="text-[10px] text-slate-500 font-normal">Monthly Pass</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaywallDuration("quarterly")}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col items-center justify-center ${
+                  paywallDuration === "quarterly"
+                    ? "bg-white/10 text-white border border-white/20 shadow-md"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.03]"
+                }`}
+              >
+                <span>3 Months</span>
+                <span className="text-[10px] text-emerald-400 font-bold">Save 15%</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaywallDuration("half-yearly")}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col items-center justify-center ${
+                  paywallDuration === "half-yearly"
+                    ? "bg-gradient-to-r from-[#FF1E27]/25 to-[#FF1E27]/15 text-white border border-[#FF1E27]/50 shadow-md"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.03]"
+                }`}
+              >
+                <span>6 Months</span>
+                <span className="text-[10px] text-[#FF4D58] font-black">Save 25% 🔥</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaywallDuration("yearly")}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col items-center justify-center ${
+                  paywallDuration === "yearly"
+                    ? "bg-gradient-to-r from-[#FF1E27] to-[#E50914] text-white font-black shadow-lg"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.03]"
+                }`}
+              >
+                <span>12 Months</span>
+                <span className={`text-[10px] font-bold ${paywallDuration === "yearly" ? "text-white/90" : "text-amber-400"}`}>Save 35% ⭐</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Membership Plans Selection Cards */}
+          <div className="w-full mt-2">
+            {(() => {
+              const pricingMatrix = {
+                Basic: {
+                  monthly: { total: 1499, perMonth: 1499, label: "/ month", durationText: "1 Month Pass", savings: null },
+                  quarterly: { total: 3999, perMonth: 1333, label: "/ 3 months", durationText: "3 Months Pass", savings: "Save 15%" },
+                  "half-yearly": { total: 7499, perMonth: 1249, label: "/ 6 months", durationText: "6 Months Pass", savings: "Save 25%" },
+                  yearly: { total: 13999, perMonth: 1166, label: "/ 12 months", durationText: "12 Months Annual Pass", savings: "Save 35%" },
+                },
+                Standard: {
+                  monthly: { total: 2499, perMonth: 2499, label: "/ month", durationText: "1 Month Pass", savings: null },
+                  quarterly: { total: 6499, perMonth: 2166, label: "/ 3 months", durationText: "3 Months Pass", savings: "Save 15%" },
+                  "half-yearly": { total: 12499, perMonth: 2083, label: "/ 6 months", durationText: "6 Months Pass", savings: "Save 25%" },
+                  yearly: { total: 22999, perMonth: 1916, label: "/ 12 months", durationText: "12 Months Annual Pass", savings: "Save 35%" },
+                },
+                Premium: {
+                  monthly: { total: 3999, perMonth: 3999, label: "/ month", durationText: "1 Month Pass", savings: null },
+                  quarterly: { total: 10499, perMonth: 3499, label: "/ 3 months", durationText: "3 Months Pass", savings: "Save 15%" },
+                  "half-yearly": { total: 19999, perMonth: 3333, label: "/ 6 months", durationText: "6 Months Pass", savings: "Save 25%" },
+                  yearly: { total: 36999, perMonth: 3083, label: "/ 12 months", durationText: "12 Months Annual Pass", savings: "Save 35%" },
+                },
+              };
+
+              const basicPrice = pricingMatrix.Basic[paywallDuration] || pricingMatrix.Basic.monthly;
+              const standardPrice = pricingMatrix.Standard[paywallDuration] || pricingMatrix.Standard.monthly;
+              const premiumPrice = pricingMatrix.Premium[paywallDuration] || pricingMatrix.Premium.monthly;
+
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Plan 1: Basic Plan */}
+                  <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-6 flex flex-col justify-between hover:border-white/20 transition-all">
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Basic Tier</span>
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-slate-300 border border-white/10">
+                          {basicPrice.durationText}
+                        </span>
+                      </div>
+                      <h3 className="text-xl font-bold text-white mb-2">Basic Fitness Plan</h3>
+                      <div className="flex items-baseline gap-1 my-3">
+                        <span className="text-3xl font-black text-white">₹{basicPrice.total.toLocaleString("en-IN")}</span>
+                        <span className="text-xs text-slate-400">{basicPrice.label}</span>
+                      </div>
+                      {basicPrice.savings && (
+                        <div className="text-[11px] font-bold text-emerald-400 mb-3">
+                          Effective ₹{basicPrice.perMonth.toLocaleString("en-IN")}/mo • {basicPrice.savings}
+                        </div>
+                      )}
+                      <p className="text-xs text-slate-400 leading-relaxed mb-5">Ideal for individuals looking for complete gym floor and cardio zone access.</p>
+                      <ul className="space-y-2.5 text-xs text-slate-300">
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                          <span>Full Gym & Cardio Floor Access</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                          <span>Digital RFID Gate Pass & Dashboard</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                          <span>Locker Room & Shower Access</span>
+                        </li>
+                      </ul>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onOpenBookingMembership) {
+                          onOpenBookingMembership("gym", "Basic", paywallDuration);
+                        } else {
+                          handleBuyPlan({
+                            id: "basic",
+                            name: `Basic Fitness Plan (${basicPrice.durationText})`,
+                            rawPrice: basicPrice.total,
+                            tierKey: "Basic",
+                            period: basicPrice.durationText,
+                          });
+                        }
+                      }}
+                      className="w-full mt-6 py-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <span>Enroll in Basic ({basicPrice.durationText})</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+
+                  {/* Plan 2: Standard Plan (Featured) */}
+                  <div className="rounded-2xl bg-gradient-to-b from-[#1E1214] to-[#141419] border-2 border-[#FF1E27] p-6 flex flex-col justify-between shadow-[0_0_30px_rgba(255,30,39,0.2)] relative">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3.5 py-0.5 rounded-full bg-[#FF1E27] text-white text-[10px] font-black tracking-wider uppercase shadow-md">
+                      ⭐ Most Popular Choice
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between mb-3 mt-1">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#FF4D58]">Standard Tier</span>
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FF1E27]/20 text-[#FF4D58] border border-[#FF1E27]/40">
+                          {standardPrice.durationText}
+                        </span>
+                      </div>
+                      <h3 className="text-xl font-bold text-white mb-2">Standard Pro Plan</h3>
+                      <div className="flex items-baseline gap-1 my-3">
+                        <span className="text-3xl font-black text-white">₹{standardPrice.total.toLocaleString("en-IN")}</span>
+                        <span className="text-xs text-slate-400">{standardPrice.label}</span>
+                      </div>
+                      {standardPrice.savings && (
+                        <div className="text-[11px] font-bold text-[#FF4D58] mb-3">
+                          Effective ₹{standardPrice.perMonth.toLocaleString("en-IN")}/mo • {standardPrice.savings}
+                        </div>
+                      )}
+                      <p className="text-xs text-slate-400 leading-relaxed mb-5">Comprehensive athlete package with custom workout splits & diet guidance.</p>
+                      <ul className="space-y-2.5 text-xs text-slate-200">
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-[#FF1E27] shrink-0" />
+                          <span>Everything in Basic Plan</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-[#FF1E27] shrink-0" />
+                          <span>Personalized Workout Splits (Push-Pull-Legs)</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-[#FF1E27] shrink-0" />
+                          <span>Custom Diet & Nutrition Protocols</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-[#FF1E27] shrink-0" />
+                          <span>Group Fitness, Yoga & Zumba Classes</span>
+                        </li>
+                      </ul>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onOpenBookingMembership) {
+                          onOpenBookingMembership("gym", "Standard", paywallDuration);
+                        } else {
+                          handleBuyPlan({
+                            id: "standard",
+                            name: `Standard Pro Plan (${standardPrice.durationText})`,
+                            rawPrice: standardPrice.total,
+                            tierKey: "Standard",
+                            period: standardPrice.durationText,
+                          });
+                        }
+                      }}
+                      className="w-full mt-6 py-3.5 rounded-xl bg-gradient-to-r from-[#FF1E27] to-[#E50914] hover:brightness-110 text-white text-xs font-black tracking-wide shadow-[0_4px_20px_rgba(255,30,39,0.4)] transition-all cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <span>Enroll & Unlock Dashboard ({standardPrice.durationText})</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+
+                  {/* Plan 3: Premium Pro Plan */}
+                  <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-6 flex flex-col justify-between hover:border-white/20 transition-all">
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-xs font-bold uppercase tracking-wider text-amber-400">Elite Tier</span>
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                          {premiumPrice.durationText}
+                        </span>
+                      </div>
+                      <h3 className="text-xl font-bold text-white mb-2">Premium VIP Plan</h3>
+                      <div className="flex items-baseline gap-1 my-3">
+                        <span className="text-3xl font-black text-white">₹{premiumPrice.total.toLocaleString("en-IN")}</span>
+                        <span className="text-xs text-slate-400">{premiumPrice.label}</span>
+                      </div>
+                      {premiumPrice.savings && (
+                        <div className="text-[11px] font-bold text-amber-400 mb-3">
+                          Effective ₹{premiumPrice.perMonth.toLocaleString("en-IN")}/mo • {premiumPrice.savings}
+                        </div>
+                      )}
+                      <p className="text-xs text-slate-400 leading-relaxed mb-5">Full operational elite access with 1-on-1 personal trainer coaching & telemetry.</p>
+                      <ul className="space-y-2.5 text-xs text-slate-300">
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-amber-400 shrink-0" />
+                          <span>Everything in Standard Plan</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-amber-400 shrink-0" />
+                          <span>1-on-1 Master Trainer Consultation</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-amber-400 shrink-0" />
+                          <span>Body Composition & Bio-Telemetry Tracking</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 size={14} className="text-amber-400 shrink-0" />
+                          <span>Sauna, Steam & Recovery Zone</span>
+                        </li>
+                      </ul>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onOpenBookingMembership) {
+                          onOpenBookingMembership("gym", "Premium", paywallDuration);
+                        } else {
+                          handleBuyPlan({
+                            id: "premium",
+                            name: `Premium VIP Plan (${premiumPrice.durationText})`,
+                            rawPrice: premiumPrice.total,
+                            tierKey: "Premium",
+                            period: premiumPrice.durationText,
+                          });
+                        }
+                      }}
+                      className="w-full mt-6 py-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <span>Enroll in Premium ({premiumPrice.durationText})</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </main>
+
+        {/* Payment Modal if triggered directly */}
+        {paymentModalData && (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+            <div className="bg-[#141419] border border-white/15 rounded-2xl max-w-md w-full p-6 text-white shadow-2xl">
+              <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
+                <h3 className="font-bold text-base">Checkout: {paymentModalData.planName}</h3>
+                <button onClick={() => setPaymentModalData(null)} className="text-slate-400 hover:text-white">✕</button>
+              </div>
+              <div className="mb-4">
+                <div className="text-2xl font-black text-[#FF1E27]">₹{Number(paymentModalData.priceNum).toLocaleString("en-IN")}</div>
+                <div className="text-xs text-slate-400 mt-1">Instant activation for {paymentModalData.period || "Annual / Monthly"} Term</div>
+              </div>
+              <button
+                type="button"
+                disabled={payProcessing}
+                onClick={() => completeMembershipActivation(paymentModalData.planName, paymentModalData.priceNum, "Card")}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#FF1E27] to-[#E50914] text-white font-bold text-sm shadow-lg transition-all"
+              >
+                {payProcessing ? "Processing Payment..." : `Pay ₹${Number(paymentModalData.priceNum).toLocaleString("en-IN")} & Unlock Dashboard`}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Floating AnimatedList Toast Notifications */}
+        <ToastNotificationStack
+          notifications={toastsList}
+          onDismiss={dismissToast}
+          position="top-right"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="bg-[#0B0B0E] min-h-screen text-slate-200 flex font-['Outfit',sans-serif] tracking-normal selection:bg-[#FF1E27] selection:text-white antialiased customer-portal-wrapper no-scrollbar">

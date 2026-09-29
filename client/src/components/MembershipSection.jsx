@@ -15,8 +15,9 @@ const MembershipSection = ({ onSelectPlan }) => {
     : (DEFAULT_LANDING_CONTENT.memberships[activeCategory] || []);
 
   const getDurationSuffix = () => {
-    if (duration === 'quarterly') return '/ quarter';
-    if (duration === 'yearly') return '/ year';
+    if (duration === 'quarterly') return '/ 3 months';
+    if (duration === 'halfYearly' || duration === 'half-yearly') return '/ 6 months';
+    if (duration === 'yearly') return '/ 12 months';
     return '/ month';
   };
 
@@ -48,28 +49,35 @@ const MembershipSection = ({ onSelectPlan }) => {
             </button>
           </div>
 
-          {/* Duration Toggle: Monthly | Quarterly | Yearly */}
+          {/* Duration Toggle: Monthly | 3 Months | 6 Months | 12 Months */}
           <div className="pricing-duration-toggle-bar">
             <button
               type="button"
               className={`duration-toggle-pill ${duration === 'monthly' ? 'active' : ''}`}
               onClick={() => setDuration('monthly')}
             >
-              Monthly
+              1 Month
             </button>
             <button
               type="button"
               className={`duration-toggle-pill ${duration === 'quarterly' ? 'active' : ''}`}
               onClick={() => setDuration('quarterly')}
             >
-              Quarterly <span className="discount-tag">Save 15%</span>
+              3 Months <span className="discount-tag">Save 15%</span>
+            </button>
+            <button
+              type="button"
+              className={`duration-toggle-pill ${duration === 'halfYearly' ? 'active' : ''}`}
+              onClick={() => setDuration('halfYearly')}
+            >
+              6 Months <span className="discount-tag">Save 25%</span>
             </button>
             <button
               type="button"
               className={`duration-toggle-pill ${duration === 'yearly' ? 'active' : ''}`}
               onClick={() => setDuration('yearly')}
             >
-              Yearly <span className="discount-tag">Save 30%</span>
+              12 Months <span className="discount-tag">Save 35%</span>
             </button>
           </div>
         </div>

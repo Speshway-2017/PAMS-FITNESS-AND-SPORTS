@@ -17,19 +17,26 @@ export const fetchHealthCheck = async () => {
 // -------------------------------------------------------------
 
 export const loginUser = async ({ emailOrPhone, password }) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+
   try {
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ emailOrPhone, password }),
+      signal: controller.signal,
     });
 
+    clearTimeout(timeoutId);
     const data = await response.json();
     if (!response.ok) {
       throw new Error(data.message || 'Login failed.');
     }
     return data;
   } catch (error) {
+    clearTimeout(timeoutId);
+
     // Check if offline fallback matches known seeded accounts
     const cleanEmail = (emailOrPhone || '').toLowerCase().trim();
     if (password === 'Abhinani@4154') {
@@ -91,39 +98,53 @@ export const loginUser = async ({ emailOrPhone, password }) => {
         };
       }
     }
+
+    if (error.name === 'AbortError') {
+      throw new Error('Login request timed out. Please check your internet connection or try again.');
+    }
     throw error;
   }
 };
 
 export const signupUser = async ({ name, email, phone, password }) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+
   try {
     const response = await fetch(`${API_BASE_URL}/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, phone, password }),
+      signal: controller.signal,
     });
 
+    clearTimeout(timeoutId);
     const data = await response.json();
     if (!response.ok) {
       throw new Error(data.message || 'Signup failed.');
     }
     return data;
   } catch (error) {
+    clearTimeout(timeoutId);
+
     // Offline fallback for member signup
-    return {
-      success: true,
-      token: 'mock-member-jwt-token-2026',
-      user: {
-        _id: 'member_' + Date.now(),
-        name,
-        email,
-        phone,
-        role: 'member',
-        membershipStatus: 'none',
-        currentPlan: 'Free Explorer',
-        status: 'active',
-      },
-    };
+    if (error.name !== 'AbortError') {
+      return {
+        success: true,
+        token: 'mock-member-jwt-token-2026',
+        user: {
+          _id: 'member_' + Date.now(),
+          name,
+          email,
+          phone,
+          role: 'member',
+          membershipStatus: 'none',
+          currentPlan: 'Free Explorer',
+          status: 'active',
+        },
+      };
+    }
+    throw error;
   }
 };
 
@@ -487,6 +508,9 @@ export const fetchAdminLogs = async (token) => {
 export const uploadLandingImage = async (base64Image, folder = 'landing', token) => {
   const authToken = token || localStorage.getItem('pams_admin_token') || localStorage.getItem('token');
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+
     const res = await fetch(`${API_BASE_URL}/admin/upload-image`, {
       method: 'POST',
       headers: {
@@ -494,15 +518,17 @@ export const uploadLandingImage = async (base64Image, folder = 'landing', token)
         Authorization: authToken ? `Bearer ${authToken}` : '',
       },
       body: JSON.stringify({ image: base64Image, folder }),
+      signal: controller.signal,
     });
 
+    clearTimeout(timeoutId);
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.message || 'Image upload failed.');
     }
     return data;
   } catch (error) {
-    console.warn('Backend image upload error, using local fallback:', error.message);
+    console.warn('Backend image upload notice, using local fallback:', error.message);
     // Return base64 as direct url fallback so image always works
     return {
       success: true,

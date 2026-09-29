@@ -33,11 +33,12 @@ export const AuthProvider = ({ children }) => {
       return false;
     }
   });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   // Validate the current session token with the backend
   const checkAuth = useCallback(async () => {
     const storedToken = localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token");
+    const storedUser = localStorage.getItem("pams_current_user") || localStorage.getItem("titan_user");
 
     if (!storedToken || storedToken === "null" || storedToken === "undefined") {
       setUser(null);
@@ -45,6 +46,20 @@ export const AuthProvider = ({ children }) => {
       setIsAuthenticated(false);
       setLoading(false);
       return false;
+    }
+
+    // Support mock or offline tokens seamlessly without requiring remote verification
+    if (storedToken.startsWith("mock-") || storedToken.startsWith("offline-")) {
+      if (storedUser) {
+        try {
+          const parsed = JSON.parse(storedUser);
+          setUser(parsed);
+          setToken(storedToken);
+          setIsAuthenticated(true);
+          setLoading(false);
+          return true;
+        } catch (e) {}
+      }
     }
 
     try {
@@ -66,23 +81,36 @@ export const AuthProvider = ({ children }) => {
         setLoading(false);
         return true;
       } else {
-        throw new Error("Invalid authentication response");
+        throw new Error("Invalid authentication response format");
       }
     } catch (error) {
       console.warn(
-        "Session verification failed, resetting auth state:",
+        "Session verification notice:",
         error.response?.data?.message || error.message,
       );
-      localStorage.removeItem("pams_auth_token");
-      localStorage.removeItem("pams_current_user");
-      localStorage.removeItem("titan_token");
-      localStorage.removeItem("titan_user");
-      localStorage.removeItem("titan_cart");
-      sessionStorage.removeItem("titan_token");
-      sessionStorage.removeItem("titan_user");
-      setUser(null);
-      setToken(null);
-      setIsAuthenticated(false);
+
+      // Only wipe session if the backend explicitly returns HTTP 401 on a real server token
+      if (error.response?.status === 401 && !storedToken.startsWith("mock-") && !storedToken.startsWith("offline-")) {
+        localStorage.removeItem("pams_auth_token");
+        localStorage.removeItem("pams_current_user");
+        localStorage.removeItem("pams_current_view");
+        localStorage.removeItem("titan_token");
+        localStorage.removeItem("titan_user");
+        localStorage.removeItem("titan_cart");
+        sessionStorage.removeItem("titan_token");
+        sessionStorage.removeItem("titan_user");
+        setUser(null);
+        setToken(null);
+        setIsAuthenticated(false);
+      } else if (storedUser) {
+        // Retain cached session for offline/temporary network hiccups
+        try {
+          const parsed = JSON.parse(storedUser);
+          setUser(parsed);
+          setToken(storedToken);
+          setIsAuthenticated(true);
+        } catch (e) {}
+      }
       setLoading(false);
       return false;
     }

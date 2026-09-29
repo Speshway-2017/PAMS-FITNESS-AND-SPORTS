@@ -96,23 +96,20 @@ const login = async (req, res) => {
       });
     }
 
-    // Update last login
-    user.lastLogin = new Date();
-    await user.save({ validateBeforeSave: false });
+    // Atomic non-blocking update for last login
+    User.updateOne({ _id: user._id }, { $set: { lastLogin: new Date() } }).catch((err) => {
+      console.warn('Last login update notice:', err.message);
+    });
 
-    // Log super admin login
+    // Log super admin login in background
     if (user.role === 'superadmin' || user.role === 'SUPER_ADMIN') {
-      try {
-        await ActivityLog.create({
-          action: 'Super Admin Login',
-          category: 'auth',
-          performedBy: `${user.name} (${user.email})`,
-          details: 'Super Admin logged into the management portal.',
-          ipAddress: req.ip || '127.0.0.1',
-        });
-      } catch (err) {
-        // Continue even if logging fails
-      }
+      ActivityLog.create({
+        action: 'Super Admin Login',
+        category: 'auth',
+        performedBy: `${user.name} (${user.email})`,
+        details: 'Super Admin logged into the management portal.',
+        ipAddress: req.ip || '127.0.0.1',
+      }).catch(() => {});
     }
 
     const token = generateToken(user._id);
