@@ -23,22 +23,9 @@ import { useAuth } from './context/AuthContext';
 import './App.css';
 
 function App() {
-  const { logout: authLogout, setUser: setAuthUser } = useAuth();
-  const [currentView, setCurrentView] = useState(() => {
-    if (typeof window !== 'undefined' && (window.location.pathname === '/login' || window.location.pathname === '/auth')) {
-      return 'auth-page';
-    }
-    return 'home';
-  }); // 'home' | 'trainer-profile' | 'booking-page' | 'auth-page' | 'superadmin-dashboard' | 'gym-admin' | 'receptionist-dashboard' | 'trainer-dashboard' | 'customer-dashboard'
+  const { user: authUser, logout: authLogout, setUser: setAuthUser } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('home');
-  const [selectedSport, setSelectedSport] = useState('gym');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalProgramData, setModalProgramData] = useState(null);
-  const [selectedTrainer, setSelectedTrainer] = useState(null);
-  const [selectedBookingService, setSelectedBookingService] = useState(null);
-
-  // Auth & Booking Flow State
+  // Auth & Booking Flow State - initialize user from local storage
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
@@ -47,6 +34,60 @@ function App() {
       return null;
     }
   });
+
+  // Determine initial view based on saved session, URL, and saved view
+  const [currentView, setCurrentView] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
+      const parsedUser = savedUser ? JSON.parse(savedUser) : null;
+      const savedView = localStorage.getItem('pams_current_view');
+
+      // If user is not logged in and explicitly navigated to login/auth URL
+      if (typeof window !== 'undefined' && (window.location.pathname === '/login' || window.location.pathname === '/auth')) {
+        if (!parsedUser) return 'auth-page';
+      }
+
+      // If a view was previously active and saved
+      if (savedView && savedView !== 'auth-page') {
+        const isProtectedDashboard =
+          savedView === 'superadmin-dashboard' ||
+          savedView === 'gym-admin' ||
+          savedView === 'receptionist-dashboard' ||
+          savedView === 'trainer-dashboard' ||
+          savedView === 'customer-dashboard' ||
+          savedView === 'fitness-dashboard' ||
+          savedView === 'sports-dashboard' ||
+          savedView === 'landing-dashboard';
+
+        // If it's a protected dashboard and user is logged in, or if it's a public view, restore it
+        if (!isProtectedDashboard || parsedUser) {
+          return savedView;
+        }
+      }
+
+      // If user is logged in, default to their respective dashboard (Staff -> Staff Dashboard, Customers -> Home Landing Page)
+      if (parsedUser && parsedUser.role) {
+        const role = (parsedUser.role || '').toLowerCase();
+        if (role === 'superadmin' || role === 'super_admin') return 'superadmin-dashboard';
+        if (role === 'admin') return 'gym-admin';
+        if (role === 'receptionist') return 'receptionist-dashboard';
+        if (role === 'trainer') return 'trainer-dashboard';
+        if (role === 'customer' || role === 'member' || role === 'athlete' || role === 'user') return 'home';
+      }
+    } catch (e) {
+      console.warn('Error determining initial view state:', e);
+    }
+
+    return 'home';
+  });
+
+  const [activeTab, setActiveTab] = useState('home');
+  const [selectedSport, setSelectedSport] = useState('gym');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalProgramData, setModalProgramData] = useState(null);
+  const [selectedTrainer, setSelectedTrainer] = useState(null);
+  const [selectedBookingService, setSelectedBookingService] = useState(null);
+
   const [authInitialMode, setAuthInitialMode] = useState(() => {
     if (typeof window !== 'undefined' && window.location.pathname === '/signup') {
       return 'signup';
@@ -55,6 +96,20 @@ function App() {
   }); // 'login' | 'signup'
   const [pendingBooking, setPendingBooking] = useState(null);
   const [isBookingPreConfirmed, setIsBookingPreConfirmed] = useState(false);
+
+  // Sync currentUser with AuthContext whenever authUser changes
+  useEffect(() => {
+    if (authUser) {
+      setCurrentUser(authUser);
+    }
+  }, [authUser]);
+
+  // Persist current view to localStorage so reloading keeps user on current screen
+  useEffect(() => {
+    if (currentView && currentView !== 'auth-page') {
+      localStorage.setItem('pams_current_view', currentView);
+    }
+  }, [currentView]);
 
   // Active section tracking on scroll (only on home view)
   useEffect(() => {
@@ -87,8 +142,17 @@ function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [currentView]);
 
-  // Join Now on landing page -> Go to Login / Signup Auth page
+  // Join Now on landing page -> Go to Login / Signup Auth page (or scroll to plans if already logged in)
   const handleOpenJoin = () => {
+    if (currentUser) {
+      const membershipSection = document.getElementById('membership');
+      if (membershipSection) {
+        membershipSection.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        setCurrentView('customer-dashboard');
+      }
+      return;
+    }
     setAuthInitialMode('signup');
     setPendingBooking(null);
     setCurrentView('auth-page');
@@ -96,31 +160,56 @@ function App() {
   };
 
   const [adminInitialNav, setAdminInitialNav] = useState({ serviceKey: null, subModule: null });
+  const [customerInitialNav, setCustomerInitialNav] = useState({ tab: null, sub: null });
+
+  const handleOpenDashboard = (dashboardKey, initialTab = null, initialSub = null) => {
+    const key = (dashboardKey || '').toLowerCase();
+    if (key === 'customer-dashboard' || key === 'customer' || key === 'athlete' || key === 'member') {
+      setCustomerInitialNav({ tab: initialTab, sub: initialSub });
+      if (initialTab) {
+        const url = new URL(window.location);
+        url.searchParams.set('tab', initialTab);
+        if (initialSub) {
+          url.searchParams.set('sub', initialSub);
+        } else {
+          url.searchParams.delete('sub');
+        }
+        window.history.pushState({}, '', url);
+      }
+      setCurrentView('customer-dashboard');
+      localStorage.setItem('pams_current_view', 'customer-dashboard');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    handleSwitchDashboard(dashboardKey, initialTab);
+  };
 
   const handleSwitchDashboard = (dashboardKey, subModule = null) => {
     setAdminInitialNav({ serviceKey: dashboardKey, subModule });
     const key = (dashboardKey || '').toLowerCase();
+    let target = 'fitness-dashboard';
     if (key === 'landing' || key.startsWith('landing-')) {
-      setCurrentView('landing-dashboard');
+      target = 'landing-dashboard';
     } else if (key === 'sports' || key.startsWith('sports-')) {
-      setCurrentView('sports-dashboard');
+      target = 'sports-dashboard';
     } else if (key === 'gym-admin' || key === 'gym-terminal' || key === 'admin') {
-      setCurrentView('gym-admin');
+      target = 'gym-admin';
     } else if (key === 'receptionist' || key === 'reception' || key === 'receptionist-dashboard') {
-      setCurrentView('receptionist-dashboard');
+      target = 'receptionist-dashboard';
     } else if (key === 'trainer' || key === 'coach' || key === 'trainer-dashboard') {
-      setCurrentView('trainer-dashboard');
+      target = 'trainer-dashboard';
     } else if (key === 'customer' || key === 'athlete' || key === 'member' || key === 'customer-dashboard') {
-      setCurrentView('customer-dashboard');
-    } else {
-      setCurrentView('fitness-dashboard');
+      target = 'customer-dashboard';
     }
+    setCurrentView(target);
+    localStorage.setItem('pams_current_view', target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenSuperAdmin = (serviceKey = 'fitness', subModule = null) => {
     setAdminInitialNav({ serviceKey, subModule });
     setCurrentView('superadmin-dashboard');
+    localStorage.setItem('pams_current_view', 'superadmin-dashboard');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -128,7 +217,57 @@ function App() {
     setSelectedBookingService(item);
     setIsBookingPreConfirmed(false);
     setCurrentView('booking-page');
+    localStorage.setItem('pams_current_view', 'booking-page');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenBookingMembership = (category = 'gym', tier = 'Standard', cycle = 'monthly') => {
+    setSelectedBookingService({
+      bookingType: 'membership',
+      category: category,
+      title: `${category === 'gym' ? 'Gym' : 'Sports'} ${tier} Membership Plan`,
+      membershipTier: tier,
+      membershipCycle: cycle,
+      activity: category === 'gym' ? 'Gym & Fitness' : 'Badminton Championship Pass',
+    });
+    setIsBookingPreConfirmed(false);
+    setCurrentView('booking-page');
+    localStorage.setItem('pams_current_view', 'booking-page');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleMembershipPurchased = (bookingData) => {
+    if (currentUser) {
+      const planTier = bookingData?.membershipTier || 'Standard';
+      const cycle = bookingData?.membershipCycle || 'monthly';
+      const daysValid = cycle === 'yearly' ? 365 : cycle === 'half-yearly' ? 180 : cycle === 'quarterly' ? 90 : 30;
+      const expDate = new Date(Date.now() + daysValid * 24 * 60 * 60 * 1000);
+      const expDateStr = expDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+      const updatedUser = {
+        ...currentUser,
+        hasActiveMembership: true,
+        membershipStatus: 'Active',
+        membershipPlan: `${planTier} Plan (${cycle === 'yearly' ? '12 Months' : cycle === 'half-yearly' ? '6 Months' : cycle === 'quarterly' ? '3 Months' : 'Monthly'})`,
+        membershipStartDate: new Date().toISOString().split('T')[0],
+        membershipExpiry: expDate.toISOString().split('T')[0],
+        amountPaid: bookingData?.amount || 1499,
+        paymentMethod: 'Online / Card',
+        membership: {
+          status: 'Active',
+          plan: planTier,
+          tier: planTier,
+          cycle: cycle,
+          amount: bookingData?.amount || 1499,
+          passId: bookingData?.bookingId || 'PAMS-' + Math.floor(100000 + Math.random() * 900000),
+          validTill: expDateStr,
+        },
+      };
+      setCurrentUser(updatedUser);
+      if (setAuthUser) setAuthUser(updatedUser);
+      localStorage.setItem('pams_current_user', JSON.stringify(updatedUser));
+      localStorage.setItem('titan_user', JSON.stringify(updatedUser));
+    }
   };
 
   // Called from BookingPage when user books a slot for one day (or membership)
@@ -152,33 +291,36 @@ function App() {
       }
     }
 
-    const role = (userData.role || '').toLowerCase();
+    const role = (userData?.role || '').toLowerCase();
+    let targetView = 'home';
     if (role === 'superadmin' || role === 'super_admin') {
-      setCurrentView('superadmin-dashboard');
+      targetView = 'superadmin-dashboard';
     } else if (role === 'admin') {
-      setCurrentView('gym-admin');
+      targetView = 'gym-admin';
     } else if (role === 'receptionist') {
-      setCurrentView('receptionist-dashboard');
+      targetView = 'receptionist-dashboard';
     } else if (role === 'trainer') {
-      setCurrentView('trainer-dashboard');
-    } else if (userData.pendingBooking) {
-      // Return to Booking page with confirmation state
+      targetView = 'trainer-dashboard';
+    } else if (userData?.pendingBooking) {
       setSelectedBookingService({
         ...userData.pendingBooking,
         title: userData.pendingBooking.activity,
       });
       setIsBookingPreConfirmed(true);
-      setCurrentView('booking-page');
-    } else if (role === 'customer' || role === 'member') {
-      setCurrentView('customer-dashboard');
+      targetView = 'booking-page';
+    } else if (role === 'customer' || role === 'member' || role === 'athlete' || role === 'user') {
+      // Customer / Member logs in -> open the Cult.fit style Landing Page first
+      targetView = 'home';
+      setActiveTab('home');
     } else {
-      // Return to home page
-      setCurrentView('home');
+      targetView = 'home';
       setActiveTab('home');
     }
+
+    setCurrentView(targetView);
+    localStorage.setItem('pams_current_view', targetView);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
 
   const handleLogout = () => {
     setCurrentUser(null);
@@ -186,6 +328,7 @@ function App() {
     setIsBookingPreConfirmed(false);
     localStorage.removeItem('pams_auth_token');
     localStorage.removeItem('pams_current_user');
+    localStorage.removeItem('pams_current_view');
     localStorage.removeItem('titan_token');
     localStorage.removeItem('titan_user');
     localStorage.removeItem('titan_cart');
@@ -197,16 +340,17 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-
   const handleTrainerProfile = (trainer) => {
     setSelectedTrainer(trainer);
     setCurrentView('trainer-profile');
+    localStorage.setItem('pams_current_view', 'trainer-profile');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBackToTrainers = () => {
     setCurrentView('home');
     setActiveTab('trainers');
+    localStorage.setItem('pams_current_view', 'home');
     setTimeout(() => {
       const trainersSection = document.getElementById('trainers');
       if (trainersSection) {
@@ -219,6 +363,7 @@ function App() {
     setCurrentView('home');
     setActiveTab('home');
     setPendingBooking(null);
+    localStorage.setItem('pams_current_view', 'home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -306,10 +451,8 @@ function App() {
             setActiveTab={handleNavClick}
             onOpenJoin={handleOpenJoin}
             onOpenSuperAdmin={handleOpenSuperAdmin}
-            onOpenDashboard={(view) => {
-              setCurrentView(view);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onOpenDashboard={handleOpenDashboard}
+            onBookMembership={() => handleOpenBookingMembership('gym', 'Standard')}
             currentUser={currentUser}
             onLogout={handleLogout}
           />
@@ -342,6 +485,10 @@ function App() {
           <CustomerDashboard
             user={currentUser}
             onLogout={handleLogout}
+            onBackToHome={handleBackToHome}
+            onOpenBookingMembership={(category, tier) => handleOpenBookingMembership(category || 'gym', tier || 'Standard')}
+            initialTab={customerInitialNav.tab}
+            initialSubTab={customerInitialNav.sub}
           />
         </main>
       ) : currentView === 'fitness-dashboard' ? (
@@ -408,6 +555,8 @@ function App() {
             initialService={selectedBookingService}
             onBackToHome={handleBackToHome}
             onProceedToAuth={handleProceedToAuth}
+            onBookingSuccess={handleMembershipPurchased}
+            onOpenGymDashboard={() => handleOpenDashboard('customer-dashboard')}
             authenticatedUser={currentUser}
             isPreConfirmed={isBookingPreConfirmed}
           />

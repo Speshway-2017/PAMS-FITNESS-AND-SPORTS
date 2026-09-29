@@ -33,13 +33,17 @@ api.interceptors.response.use(
     const status = error.response ? error.response.status : null;
 
     if (status === 401) {
-      // Clear token and user storage upon session expiration or invalid credentials
+      // Clear token and user storage upon real session expiration
       try {
-        localStorage.removeItem("titan_token");
-        localStorage.removeItem("titan_user");
-        localStorage.removeItem("pams_auth_token");
-        localStorage.removeItem("pams_current_user");
-        window.dispatchEvent(new Event("auth:unauthorized"));
+        const token = localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token");
+        if (token && !token.startsWith("mock-") && !token.startsWith("offline-")) {
+          localStorage.removeItem("titan_token");
+          localStorage.removeItem("titan_user");
+          localStorage.removeItem("pams_auth_token");
+          localStorage.removeItem("pams_current_user");
+          localStorage.removeItem("pams_current_view");
+          window.dispatchEvent(new Event("auth:unauthorized"));
+        }
       } catch (e) {
         console.error("Error handling 401 interceptor:", e);
       }

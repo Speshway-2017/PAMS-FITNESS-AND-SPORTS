@@ -590,20 +590,29 @@ const uploadImage = async (req, res) => {
     }
 
     try {
-      const uploadResponse = await cloudinary.uploader.upload(image, {
+      const uploader = cloudinary.uploader || (cloudinary.v2 && cloudinary.v2.uploader);
+      if (!uploader || typeof uploader.upload !== 'function') {
+        throw new Error('Cloudinary uploader not available');
+      }
+
+      const uploadResponse = await uploader.upload(image, {
         folder: `pams_fitness/${folder}`,
         resource_type: 'auto',
+        timeout: 25000,
+        transformation: [
+          { width: 1400, height: 1400, crop: 'limit', quality: 'auto:good' },
+        ],
       });
 
       return res.status(200).json({
         success: true,
-        url: uploadResponse.secure_url,
+        url: uploadResponse.secure_url || uploadResponse.url,
         public_id: uploadResponse.public_id,
         format: uploadResponse.format,
       });
     } catch (cErr) {
       console.warn('Cloudinary upload warning:', cErr.message);
-      // If direct Cloudinary fails (e.g. invalid cloud credentials), return data URL or fallback
+      // If direct Cloudinary fails (e.g. invalid cloud credentials or timeout), return data URL or fallback
       return res.status(200).json({
         success: true,
         url: image,

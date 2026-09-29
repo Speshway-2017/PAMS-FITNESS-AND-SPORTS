@@ -269,6 +269,11 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+userSchema.index({ email: 1 });
+userSchema.index({ phone: 1 });
+userSchema.index({ role: 1 });
+
+
 // Encrypt password before saving using bcryptjs
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) {

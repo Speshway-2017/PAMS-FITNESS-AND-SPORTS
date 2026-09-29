@@ -89,6 +89,9 @@ const getAllUsers = async (req, res) => {
 // GET /api/users/:id - Fetch individual user profile & coaching telemetry
 const getUserById = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ status: 'error', message: 'User not found (Invalid ID format)' });
+    }
     const userDoc = await User.findById(req.params.id).select('-password').lean().exec();
     if (!userDoc) {
       return res.status(404).json({ status: 'error', message: 'User not found' });
@@ -398,6 +401,10 @@ const updateUser = async (req, res) => {
       updateFields.role = targetRole;
     }
 
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ status: 'error', message: 'User not found (Invalid ID format)' });
+    }
+
     const updated = await User.findByIdAndUpdate(
       id,
       { $set: updateFields },
@@ -423,6 +430,10 @@ const updateUser = async (req, res) => {
 const deleteUser = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ status: 'error', message: 'User not found (Invalid ID format)' });
+    }
 
     // Prevent admin from deleting own account
     if (req.user && req.user._id && req.user._id.toString() === id) {

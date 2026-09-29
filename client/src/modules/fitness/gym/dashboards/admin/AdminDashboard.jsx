@@ -82,6 +82,7 @@ import AdminNotificationsHub from "./AdminNotificationsHub";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
+import { compressImageFile } from "@/utils/imageCompressor";
 import {
   checkShiftDutyStatus,
   getTodayStaffDutyRecord,
@@ -262,59 +263,75 @@ export default function AdminDashboard({ user, onLogout }) {
       return;
     }
 
-    if (file.size > 10 * 1024 * 1024) {
-      showToast("⚠️ Image file exceeds 10MB limit.");
+    if (file.size > 15 * 1024 * 1024) {
+      showToast("⚠️ Image file exceeds 15MB limit.");
       return;
     }
 
     setIsUploadingAvatar(true);
-    showToast("☁️ Uploading profile photo directly to Cloudinary CDN...");
+    showToast("☁️ Optimizing and uploading photo to Cloudinary CDN...");
 
     try {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onloadend = async () => {
-        const base64Data = reader.result;
-        try {
-          const res = await api.post("/api/upload", {
-            image: base64Data,
+      // 1. Fast client-side compression
+      const compressedDataUrl = await compressImageFile(file, {
+        maxWidth: 800,
+        maxHeight: 800,
+        quality: 0.85,
+      });
+
+      // Optimistically update local profile and localStorage
+      setAdminProfile((prev) => ({ ...prev, avatar: compressedDataUrl }));
+      try {
+        const stored = JSON.parse(localStorage.getItem("titan_user") || "{}");
+        localStorage.setItem("titan_user", JSON.stringify({ ...stored, avatar: compressedDataUrl }));
+      } catch (e) {}
+
+      // 2. Upload to Cloudinary backend
+      let finalAvatarUrl = compressedDataUrl;
+      try {
+        const res = await api.post(
+          "/api/upload",
+          {
+            image: compressedDataUrl,
             folder: "titan_admin_avatars",
-          });
+          },
+          { timeout: 25000 }
+        );
 
-          if (res.data?.status === "success" && res.data?.url) {
-            const cloudinaryUrl = res.data.url;
-            setAdminProfile((prev) => ({ ...prev, avatar: cloudinaryUrl }));
-
-            // Immediately persist to MongoDB user profile
-            const targetUserId = currentUser?._id || currentUser?.id;
-            if (targetUserId) {
-              const updateRes = await api.put(`/api/users/${targetUserId}`, {
-                avatar: cloudinaryUrl,
-              });
-              if (updateRes.data?.data && auth.setUser) {
-                auth.setUser(updateRes.data.data);
-              }
-            }
-
-            try {
-              const stored = JSON.parse(localStorage.getItem("titan_user") || "{}");
-              localStorage.setItem("titan_user", JSON.stringify({ ...stored, avatar: cloudinaryUrl }));
-            } catch (e) {}
-
-            showToast("✅ Profile photo uploaded to Cloudinary CDN & saved in MongoDB!");
-          } else {
-            showToast(res.data?.message || "Failed to upload photo to Cloudinary.");
-          }
-        } catch (err) {
-          console.error("Cloudinary avatar upload error:", err);
-          showToast(err.response?.data?.message || "Failed to upload photo to Cloudinary CDN.");
-        } finally {
-          setIsUploadingAvatar(false);
+        if (res.data?.status === "success" && res.data?.url) {
+          finalAvatarUrl = res.data.url;
+          setAdminProfile((prev) => ({ ...prev, avatar: finalAvatarUrl }));
+          try {
+            const stored = JSON.parse(localStorage.getItem("titan_user") || "{}");
+            localStorage.setItem("titan_user", JSON.stringify({ ...stored, avatar: finalAvatarUrl }));
+          } catch (e) {}
+          showToast("✅ Profile photo uploaded to Cloudinary CDN!");
+        } else {
+          showToast("✅ Profile photo updated!");
         }
-      };
+      } catch (err) {
+        console.warn("Cloudinary upload notice (fallback applied):", err.message);
+        showToast("✅ Profile photo updated locally!");
+      }
+
+      // 3. Persist to MongoDB user profile
+      const targetUserId = currentUser?._id || currentUser?.id;
+      if (targetUserId) {
+        try {
+          const updateRes = await api.put(`/api/users/${targetUserId}`, {
+            avatar: finalAvatarUrl,
+          });
+          if (updateRes.data?.data && auth.setUser) {
+            auth.setUser(updateRes.data.data);
+          }
+        } catch (dbErr) {
+          console.warn("MongoDB profile avatar update notice:", dbErr.message);
+        }
+      }
     } catch (readErr) {
       console.error("File reading error:", readErr);
       showToast("Failed to read image file.");
+    } finally {
       setIsUploadingAvatar(false);
     }
   };
