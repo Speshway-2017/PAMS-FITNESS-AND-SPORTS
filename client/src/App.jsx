@@ -1,12 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import PamsFeatureBento from './components/PamsFeatureBento';
+import PamsGroupClassesSection from './components/PamsGroupClassesSection';
+import PamsTrainersLineupSection from './components/PamsTrainersLineupSection';
+import PamsPassPricingSection from './components/PamsPassPricingSection';
+import FitnessSection from './components/FitnessSection';
 import SportsSection from './components/SportsSection';
-import SportsStrip from './components/SportsStrip';
-import GymFitnessSection from './components/GymFitnessSection';
+import PamsEliteSection from './components/PamsEliteSection';
+import ProgramsSection from './components/ProgramsSection';
 import TrainersSection, { trainersData } from './components/TrainersSection';
+import PamsTransformSection from './components/PamsTransformSection';
 import MembershipSection from './components/MembershipSection';
+import FAQSection from './components/FAQSection';
+import TestimonialsSection from './components/TestimonialsSection';
+import FinalCTASection from './components/FinalCTASection';
+import Footer from './components/Footer';
+import BookingModal from './components/BookingModal';
+
 import TrainerProfilePage from './pages/TrainerProfilePage';
+import ClassDetailPage, { ALL_GROUP_CLASSES } from './pages/ClassDetailPage';
+import PackDetailPage, { ALL_PACKS } from './pages/PackDetailPage';
+import PamsProPage from './pages/PamsProPage';
+import PamsTransformPage from './pages/PamsTransformPage';
+import TransformBookingPage from './pages/TransformBookingPage';
 import BookingPage from './pages/BookingPage';
 import AuthPage from './pages/AuthPage';
 import LandingDashboard from './pages/LandingDashboard';
@@ -17,10 +34,9 @@ import GymAdminDashboard from './modules/fitness/gym/dashboards/admin/AdminDashb
 import ReceptionistDashboard from './modules/fitness/gym/dashboards/receptionist/ReceptionistDashboard';
 import TrainerDashboard from './modules/fitness/gym/dashboards/trainer/TrainerDashboard';
 import CustomerDashboard from './modules/fitness/gym/dashboards/customer/CustomerDashboard';
-import Footer from './components/Footer';
-import BookingModal from './components/BookingModal';
 import { useAuth } from './context/AuthContext';
 import './App.css';
+import './PamsLanding.css';
 
 function App() {
   const { user: authUser, logout: authLogout, setUser: setAuthUser } = useAuth();
@@ -82,10 +98,33 @@ function App() {
   });
 
   const [activeTab, setActiveTab] = useState('home');
-  const [selectedSport, setSelectedSport] = useState('gym');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalProgramData, setModalProgramData] = useState(null);
   const [selectedTrainer, setSelectedTrainer] = useState(null);
+  const [selectedGroupClass, setSelectedGroupClass] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_selected_group_class');
+      return saved ? JSON.parse(saved) : ALL_GROUP_CLASSES[0];
+    } catch (e) {
+      return ALL_GROUP_CLASSES[0];
+    }
+  });
+  const [selectedPack, setSelectedPack] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_selected_pack');
+      return saved ? JSON.parse(saved) : ALL_PACKS[0];
+    } catch (e) {
+      return ALL_PACKS[0];
+    }
+  });
+  const [selectedTransformPlan, setSelectedTransformPlan] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_selected_transform_plan');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
   const [selectedBookingService, setSelectedBookingService] = useState(null);
 
   const [authInitialMode, setAuthInitialMode] = useState(() => {
@@ -111,30 +150,60 @@ function App() {
     }
   }, [currentView]);
 
+  // Centralized View Navigation Helper with Browser History Sync
+  const navigateToView = (targetView, extraState = {}, updateHistory = true) => {
+    setCurrentView(targetView);
+    localStorage.setItem('pams_current_view', targetView);
+    if (updateHistory && typeof window !== 'undefined') {
+      const hash = targetView === 'home' ? '' : `#${targetView}`;
+      const newUrl = window.location.pathname + hash;
+      window.history.pushState({ view: targetView, ...extraState }, '', newUrl);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Browser Back/Forward PopState Event Listener
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const initialHash = window.location.hash ? window.location.hash.replace('#', '') : null;
+      const initialEffectiveView = initialHash || currentView || 'home';
+      window.history.replaceState({ view: initialEffectiveView }, '', window.location.hash || window.location.pathname);
+    }
+
+    const handlePopState = (event) => {
+      const stateView = event.state?.view;
+      const hashView = window.location.hash ? window.location.hash.replace('#', '') : null;
+      const targetView = stateView || hashView || 'home';
+
+      setCurrentView(targetView);
+      localStorage.setItem('pams_current_view', targetView);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   // Active section tracking on scroll (only on home view)
   useEffect(() => {
     if (currentView !== 'home') return;
 
     const handleScroll = () => {
-      const scrollPosition = window.scrollY + 140;
-      const sportsEl = document.getElementById('sports');
-      const gymsEl = document.getElementById('gyms');
-      const trainersEl = document.getElementById('trainers');
-      const membershipEl = document.getElementById('membership');
-      const aboutEl = document.getElementById('about');
+      const scrollPosition = window.scrollY + 180;
+      const sectionIds = [
+        'faqs',
+        'pass-pricing',
+        'trainers',
+        'group-classes',
+        'home',
+      ];
 
-      if (aboutEl && scrollPosition >= aboutEl.offsetTop) {
-        setActiveTab('about');
-      } else if (membershipEl && scrollPosition >= membershipEl.offsetTop) {
-        setActiveTab('membership');
-      } else if (trainersEl && scrollPosition >= trainersEl.offsetTop) {
-        setActiveTab('trainers');
-      } else if (gymsEl && scrollPosition >= gymsEl.offsetTop) {
-        setActiveTab('gyms');
-      } else if (sportsEl && scrollPosition >= sportsEl.offsetTop) {
-        setActiveTab('sports');
-      } else {
-        setActiveTab('home');
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el && scrollPosition >= el.offsetTop) {
+          setActiveTab(id);
+          break;
+        }
       }
     };
 
@@ -149,14 +218,13 @@ function App() {
       if (membershipSection) {
         membershipSection.scrollIntoView({ behavior: 'smooth' });
       } else {
-        setCurrentView('customer-dashboard');
+        navigateToView('customer-dashboard');
       }
       return;
     }
     setAuthInitialMode('signup');
     setPendingBooking(null);
-    setCurrentView('auth-page');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToView('auth-page');
   };
 
   const [adminInitialNav, setAdminInitialNav] = useState({ serviceKey: null, subModule: null });
@@ -166,19 +234,7 @@ function App() {
     const key = (dashboardKey || '').toLowerCase();
     if (key === 'customer-dashboard' || key === 'customer' || key === 'athlete' || key === 'member') {
       setCustomerInitialNav({ tab: initialTab, sub: initialSub });
-      if (initialTab) {
-        const url = new URL(window.location);
-        url.searchParams.set('tab', initialTab);
-        if (initialSub) {
-          url.searchParams.set('sub', initialSub);
-        } else {
-          url.searchParams.delete('sub');
-        }
-        window.history.pushState({}, '', url);
-      }
-      setCurrentView('customer-dashboard');
-      localStorage.setItem('pams_current_view', 'customer-dashboard');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      navigateToView('customer-dashboard');
       return;
     }
     handleSwitchDashboard(dashboardKey, initialTab);
@@ -201,46 +257,38 @@ function App() {
     } else if (key === 'customer' || key === 'athlete' || key === 'member' || key === 'customer-dashboard') {
       target = 'customer-dashboard';
     }
-    setCurrentView(target);
-    localStorage.setItem('pams_current_view', target);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToView(target);
   };
 
   const handleOpenSuperAdmin = (serviceKey = 'fitness', subModule = null) => {
     setAdminInitialNav({ serviceKey, subModule });
-    setCurrentView('superadmin-dashboard');
-    localStorage.setItem('pams_current_view', 'superadmin-dashboard');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToView('superadmin-dashboard');
   };
 
   const handleBookItem = (item) => {
     setSelectedBookingService(item);
     setIsBookingPreConfirmed(false);
-    setCurrentView('booking-page');
-    localStorage.setItem('pams_current_view', 'booking-page');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToView('booking-page');
   };
 
   const handleOpenBookingMembership = (category = 'gym', tier = 'Standard', cycle = 'monthly') => {
     setSelectedBookingService({
       bookingType: 'membership',
       category: category,
-      title: `${category === 'gym' ? 'Gym' : 'Sports'} ${tier} Membership Plan`,
+      title: `PAMS ${tier} Membership Plan`,
       membershipTier: tier,
       membershipCycle: cycle,
-      activity: category === 'gym' ? 'Gym & Fitness' : 'Badminton Championship Pass',
+      activity: `PAMS Membership: ${tier}`,
     });
     setIsBookingPreConfirmed(false);
-    setCurrentView('booking-page');
-    localStorage.setItem('pams_current_view', 'booking-page');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToView('booking-page');
   };
 
   const handleMembershipPurchased = (bookingData) => {
     if (currentUser) {
-      const planTier = bookingData?.membershipTier || 'Standard';
+      const planTier = bookingData?.membershipTier || 'Pro';
       const cycle = bookingData?.membershipCycle || 'monthly';
-      const daysValid = cycle === 'yearly' ? 365 : cycle === 'half-yearly' ? 180 : cycle === 'quarterly' ? 90 : 30;
+      const daysValid = cycle === 'yearly' ? 365 : cycle === 'half-yearly' || cycle === 'halfYearly' ? 180 : cycle === 'quarterly' ? 90 : 30;
       const expDate = new Date(Date.now() + daysValid * 24 * 60 * 60 * 1000);
       const expDateStr = expDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -248,17 +296,17 @@ function App() {
         ...currentUser,
         hasActiveMembership: true,
         membershipStatus: 'Active',
-        membershipPlan: `${planTier} Plan (${cycle === 'yearly' ? '12 Months' : cycle === 'half-yearly' ? '6 Months' : cycle === 'quarterly' ? '3 Months' : 'Monthly'})`,
+        membershipPlan: `PAMS ${planTier} Plan (${cycle === 'yearly' ? '12 Months' : cycle === 'halfYearly' ? '6 Months' : cycle === 'quarterly' ? '3 Months' : 'Monthly'})`,
         membershipStartDate: new Date().toISOString().split('T')[0],
         membershipExpiry: expDate.toISOString().split('T')[0],
-        amountPaid: bookingData?.amount || 1499,
+        amountPaid: bookingData?.amount || 2499,
         paymentMethod: 'Online / Card',
         membership: {
           status: 'Active',
           plan: planTier,
           tier: planTier,
           cycle: cycle,
-          amount: bookingData?.amount || 1499,
+          amount: bookingData?.amount || 2499,
           passId: bookingData?.bookingId || 'PAMS-' + Math.floor(100000 + Math.random() * 900000),
           validTill: expDateStr,
         },
@@ -270,7 +318,7 @@ function App() {
     }
   };
 
-  // Called from BookingPage when user books a slot for one day (or membership)
+  // Called from BookingPage when user proceeds to login/signup
   const handleProceedToAuth = (bookingDetails) => {
     setPendingBooking(bookingDetails);
     setAuthInitialMode('login');
@@ -292,7 +340,6 @@ function App() {
     }
 
     const role = (userData?.role || '').toLowerCase();
-    let targetView = 'home';
     if (role === 'superadmin' || role === 'super_admin') {
       targetView = 'superadmin-dashboard';
     } else if (role === 'admin') {
@@ -301,17 +348,22 @@ function App() {
       targetView = 'receptionist-dashboard';
     } else if (role === 'trainer') {
       targetView = 'trainer-dashboard';
-    } else if (userData?.pendingBooking) {
+    } else if (pendingBooking && (pendingBooking.bookingType === 'transform' || pendingBooking.bookingType === 'pack')) {
+      handleMembershipPurchased({
+        membershipTier: pendingBooking.tier || (pendingBooking.bookingType === 'transform' ? 'TRANSFORM' : 'ELITE'),
+        membershipCycle: pendingBooking.months === 12 ? 'yearly' : pendingBooking.months === 6 ? 'halfYearly' : 'quarterly',
+        amount: pendingBooking.price || 8490,
+      });
+      targetView = 'customer-dashboard';
+      setPendingBooking(null);
+    } else if (userData?.pendingBooking || pendingBooking) {
+      const activePending = userData?.pendingBooking || pendingBooking;
       setSelectedBookingService({
-        ...userData.pendingBooking,
-        title: userData.pendingBooking.activity,
+        ...activePending,
+        title: activePending.activity || activePending.title,
       });
       setIsBookingPreConfirmed(true);
       targetView = 'booking-page';
-    } else if (role === 'customer' || role === 'member' || role === 'athlete' || role === 'user') {
-      // Customer / Member logs in -> open the Cult.fit style Landing Page first
-      targetView = 'home';
-      setActiveTab('home');
     } else {
       targetView = 'home';
       setActiveTab('home');
@@ -336,21 +388,125 @@ function App() {
     sessionStorage.removeItem('titan_user');
     if (authLogout) authLogout();
     setAuthInitialMode('login');
-    setCurrentView('auth-page');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToView('auth-page');
   };
 
   const handleTrainerProfile = (trainer) => {
     setSelectedTrainer(trainer);
-    setCurrentView('trainer-profile');
-    localStorage.setItem('pams_current_view', 'trainer-profile');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToView('trainer-profile');
+  };
+
+  const handleOpenClassDetail = (classItemOrId) => {
+    let cls = null;
+    if (typeof classItemOrId === 'string') {
+      const cleanId = classItemOrId.replace('group-', '');
+      cls = ALL_GROUP_CLASSES.find((c) => c.id === cleanId) || ALL_GROUP_CLASSES[0];
+    } else if (classItemOrId && classItemOrId.id) {
+      const cleanId = classItemOrId.id.replace('group-', '');
+      cls = ALL_GROUP_CLASSES.find((c) => c.id === cleanId) || classItemOrId;
+    } else {
+      cls = ALL_GROUP_CLASSES[0];
+    }
+    setSelectedGroupClass(cls);
+    try {
+      localStorage.setItem('pams_selected_group_class', JSON.stringify(cls));
+    } catch (e) {}
+    navigateToView('class-detail');
+  };
+
+  const handleOpenPackDetail = (packItemOrMonths) => {
+    let pack = null;
+    if (typeof packItemOrMonths === 'string') {
+      pack = ALL_PACKS.find((p) => p.id === packItemOrMonths) || ALL_PACKS[0];
+    } else if (packItemOrMonths && packItemOrMonths.id) {
+      pack = ALL_PACKS.find((p) => p.id === packItemOrMonths.id) || 
+             ALL_PACKS.find((p) => (p.tier || '').toUpperCase() === (packItemOrMonths.tier || '').toUpperCase() && p.months === packItemOrMonths.months) || 
+             ALL_PACKS[0];
+    } else if (packItemOrMonths && packItemOrMonths.months) {
+      const tier = (packItemOrMonths.tier || 'ELITE').toUpperCase();
+      pack = ALL_PACKS.find((p) => (p.tier || '').toUpperCase() === tier && p.months === packItemOrMonths.months) || ALL_PACKS[0];
+    } else {
+      pack = ALL_PACKS[0];
+    }
+    setSelectedPack(pack);
+    try {
+      localStorage.setItem('pams_selected_pack', JSON.stringify(pack));
+    } catch (e) {}
+    navigateToView('pack-detail');
+  };
+
+  const handleOpenPassPricing = () => {
+    if (currentView !== 'home') {
+      navigateToView('home');
+      setTimeout(() => {
+        const pricingSection = document.getElementById('pass-pricing');
+        if (pricingSection) {
+          pricingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+    } else {
+      const pricingSection = document.getElementById('pass-pricing');
+      if (pricingSection) {
+        pricingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
+
+  const handleOpenProPricing = () => {
+    navigateToView('pams-pro');
+  };
+
+  const handleOpenProPage = () => {
+    navigateToView('pams-pro');
+  };
+
+  const handleOpenTransformPage = () => {
+    navigateToView('pams-transform');
+  };
+
+  const handleOpenTransformBooking = (plan) => {
+    setSelectedTransformPlan(plan);
+    try {
+      localStorage.setItem('pams_selected_transform_plan', JSON.stringify(plan));
+    } catch (e) {}
+    navigateToView('transform-booking');
+  };
+
+  const handleBackFromPackDetail = () => {
+    if (selectedPack && (selectedPack.tier || '').toUpperCase() === 'PRO') {
+      navigateToView('pams-pro');
+      setTimeout(() => {
+        const pricingSection = document.getElementById('pro-pricing');
+        if (pricingSection) {
+          pricingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+    } else {
+      navigateToView('home');
+      setActiveTab('pass-pricing');
+      setTimeout(() => {
+        const pricingSection = document.getElementById('pass-pricing');
+        if (pricingSection) {
+          pricingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+    }
+  };
+
+  const handleBackFromClassDetail = () => {
+    navigateToView('home');
+    setActiveTab('group-classes');
+    setTimeout(() => {
+      const groupSection = document.getElementById('group-classes');
+      if (groupSection) {
+        groupSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 100);
   };
 
   const handleBackToTrainers = () => {
-    setCurrentView('home');
+    navigateToView('home');
     setActiveTab('trainers');
-    localStorage.setItem('pams_current_view', 'home');
     setTimeout(() => {
       const trainersSection = document.getElementById('trainers');
       if (trainersSection) {
@@ -360,83 +516,54 @@ function App() {
   };
 
   const handleBackToHome = () => {
-    setCurrentView('home');
-    setActiveTab('home');
     setPendingBooking(null);
-    localStorage.setItem('pams_current_view', 'home');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setActiveTab('home');
+    navigateToView('home');
   };
 
-  const handleNavClick = (tabId) => {
-    setActiveTab(tabId);
+  const handleNavClick = (sectionId) => {
+    setActiveTab(sectionId);
+
+    if (sectionId === 'pams-pro' || sectionId === 'pro') {
+      handleOpenProPage();
+      return;
+    }
+    if (sectionId === 'pams-transform' || sectionId === 'transform') {
+      handleOpenTransformPage();
+      return;
+    }
 
     if (currentView !== 'home') {
-      setCurrentView('home');
+      navigateToView('home');
       setTimeout(() => {
-        performScroll(tabId);
+        performScroll(sectionId);
       }, 100);
     } else {
-      performScroll(tabId);
+      performScroll(sectionId);
     }
   };
 
-  const performScroll = (tabId) => {
-    if (tabId === 'home') {
+  const performScroll = (sectionId) => {
+    if (sectionId === 'home') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (tabId === 'gyms') {
-      const gymSection = document.getElementById('gyms');
-      if (gymSection) {
-        gymSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    } else if (tabId === 'sports') {
-      const sportsSection = document.getElementById('sports');
-      if (sportsSection) {
-        sportsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    } else if (tabId === 'trainers') {
-      const trainersSection = document.getElementById('trainers');
-      if (trainersSection) {
-        trainersSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    } else if (tabId === 'membership') {
-      const membershipSection = document.getElementById('membership');
-      if (membershipSection) {
-        membershipSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    } else if (tabId === 'about') {
-      const aboutSection = document.getElementById('about');
-      if (aboutSection) {
-        aboutSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      return;
     }
-  };
+    const targetId =
+      sectionId === 'pams-elite' || sectionId === 'elite' || sectionId === 'membership'
+        ? 'pass-pricing'
+        : sectionId === 'fitness' || sectionId === 'programs' || sectionId === 'sports'
+        ? 'group-classes'
+        : sectionId;
 
-  const handleSelectSport = (sportId) => {
-    setSelectedSport(sportId);
-    if (sportId === 'gym') {
-      const gymSection = document.getElementById('gyms');
-      if (gymSection) {
-        gymSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      }
-    }
-    const sportsSection = document.getElementById('sports');
-    if (sportsSection) {
-      sportsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const handleExploreSports = () => {
-    const sportsSection = document.getElementById('sports');
-    if (sportsSection) {
-      sportsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const el = document.getElementById(targetId) || document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   return (
     <div className="app-root">
-      {/* Top Header Navigation (Hidden on Login/Signup Page & Super Admin Dashboard) */}
-      {/* Main Navigation Bar (Hidden on Auth Page & Dashboards) */}
+      {/* Top Main Navbar & Connected Secondary Navbar */}
       {currentView !== 'auth-page' &&
         currentView !== 'superadmin-dashboard' &&
         currentView !== 'fitness-dashboard' &&
@@ -452,7 +579,9 @@ function App() {
             onOpenJoin={handleOpenJoin}
             onOpenSuperAdmin={handleOpenSuperAdmin}
             onOpenDashboard={handleOpenDashboard}
-            onBookMembership={() => handleOpenBookingMembership('gym', 'Standard')}
+            onBookMembership={() => handleOpenBookingMembership('gym', 'Pro')}
+            onOpenProPage={handleOpenProPage}
+            onOpenTransformPage={handleOpenTransformPage}
             currentUser={currentUser}
             onLogout={handleLogout}
           />
@@ -486,7 +615,7 @@ function App() {
             user={currentUser}
             onLogout={handleLogout}
             onBackToHome={handleBackToHome}
-            onOpenBookingMembership={(category, tier) => handleOpenBookingMembership(category || 'gym', tier || 'Standard')}
+            onOpenBookingMembership={(category, tier) => handleOpenBookingMembership(category || 'gym', tier || 'Pro')}
             initialTab={customerInitialNav.tab}
             initialSubTab={customerInitialNav.sub}
           />
@@ -501,7 +630,6 @@ function App() {
             initialDiscipline={adminInitialNav.subModule || 'gym'}
           />
         </main>
-
       ) : currentView === 'landing-dashboard' ? (
         <main>
           <LandingDashboard
@@ -540,8 +668,16 @@ function App() {
             initialMode={authInitialMode}
             pendingBooking={pendingBooking}
             onBack={() => {
-              if (pendingBooking) {
-                setCurrentView('booking-page');
+              if (pendingBooking && pendingBooking.bookingType === 'transform') {
+                navigateToView('transform-booking');
+              } else if (pendingBooking && pendingBooking.bookingType === 'pack') {
+                navigateToView('pack-detail');
+              } else if (pendingBooking && pendingBooking.bookingType === 'class') {
+                navigateToView('class-detail');
+              } else if (pendingBooking && pendingBooking.bookingType === 'trainer') {
+                navigateToView('trainer-profile');
+              } else if (pendingBooking) {
+                navigateToView('booking-page');
               } else {
                 handleBackToHome();
               }
@@ -565,53 +701,197 @@ function App() {
         <main>
           <TrainerProfilePage
             trainer={selectedTrainer}
-            allTrainers={trainersData}
             onBackToTrainers={handleBackToTrainers}
-            onSelectOtherTrainer={(trainer) => {
-              setSelectedTrainer(trainer);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+            onProceedToLogin={(bookingData) => {
+              setPendingBooking({
+                bookingType: 'trainer',
+                id: bookingData.trainerId,
+                trainerName: bookingData.trainerName,
+                trainerRole: bookingData.trainerRole,
+                trainerImage: bookingData.trainerImage,
+                selectedSlot: bookingData.selectedSlot,
+                trainingGoal: bookingData.trainingGoal,
+                name: bookingData.name,
+                phone: bookingData.phone,
+                activity: `1-on-1 Coaching: ${bookingData.trainerName}`,
+                title: `Coaching Session with ${bookingData.trainerName}`,
+                pricePerHour: 999,
+                price: 999,
+                amount: 999,
+              });
+              setAuthInitialMode('login');
+              navigateToView('auth-page');
             }}
           />
         </main>
-      ) : (
+      ) : currentView === 'class-detail' ? (
         <main>
-          {/* Hero Section with 3-Slide Dynamic Carousel */}
+          <ClassDetailPage
+            classData={selectedGroupClass}
+            onBackToHome={handleBackFromClassDetail}
+            onBookClass={(item) => {
+              if (!currentUser) {
+                setPendingBooking({
+                  bookingType: 'class',
+                  id: item.id,
+                  title: item.title,
+                  activity: item.activity,
+                  selectedSlot: item.selectedSlot,
+                  selectedDay: item.selectedDay,
+                  price: item.pricePerHour || 499,
+                  amount: item.pricePerHour || 499,
+                });
+                setAuthInitialMode('login');
+                navigateToView('auth-page');
+              } else {
+                handleBookItem(item);
+              }
+            }}
+            onSelectOtherClass={(cls) => {
+              setSelectedGroupClass(cls);
+              try {
+                localStorage.setItem('pams_selected_group_class', JSON.stringify(cls));
+              } catch (e) {}
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            authenticatedUser={currentUser}
+          />
+        </main>
+      ) : currentView === 'pack-detail' ? (
+        <main>
+          <PackDetailPage
+            packData={selectedPack}
+            onBackToHome={handleBackFromPackDetail}
+            onSelectOtherPack={(pack) => {
+              setSelectedPack(pack);
+              try {
+                localStorage.setItem('pams_selected_pack', JSON.stringify(pack));
+              } catch (e) {}
+            }}
+            onProceedToLogin={(pack) => {
+              setPendingBooking({
+                bookingType: 'pack',
+                packId: pack.id,
+                title: pack.title,
+                price: parseInt((pack.discountedPrice || '17850').replace(/,/g, ''), 10),
+                tier: pack.tier || 'ELITE',
+                months: pack.months || 12,
+                activity: pack.title,
+              });
+              setAuthInitialMode('login');
+              setCurrentView('auth-page');
+              localStorage.setItem('pams_current_view', 'auth-page');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onProceedToCheckout={(orderData) => {
+              handleMembershipPurchased(orderData);
+              setCurrentView('customer-dashboard');
+            }}
+            authenticatedUser={currentUser}
+          />
+        </main>
+      ) : currentView === 'pams-pro' ? (
+        <main>
+          <PamsProPage
+            onBackToHome={handleBackToHome}
+            onSelectPlan={(plan) => handleOpenPackDetail(plan)}
+            onBuyNow={(plan) => handleOpenPackDetail(plan)}
+            onSelectTrainer={handleTrainerProfile}
+          />
+        </main>
+      ) : currentView === 'pams-transform' ? (
+        <main>
+          <PamsTransformPage
+            onBackToHome={handleBackToHome}
+            onBookConsultation={handleOpenTransformBooking}
+          />
+        </main>
+      ) : currentView === 'transform-booking' ? (
+        <main>
+          <TransformBookingPage
+            initialPlan={selectedTransformPlan}
+            onBackToTransform={handleOpenTransformPage}
+            onProceedToLogin={(plan, bookingMeta) => {
+              setPendingBooking({
+                bookingType: 'transform',
+                planId: plan.id,
+                title: plan.title,
+                price: parseInt((plan.discountedPrice || '8490').replace(/,/g, ''), 10),
+                tier: 'TRANSFORM',
+                months: plan.months || 3,
+                mode: bookingMeta?.mode || 'online',
+                date: bookingMeta?.date || 'Tomorrow',
+                slot: bookingMeta?.slot || '10:30 AM',
+                goal: bookingMeta?.goal,
+                activity: `PAMS Transform (${plan.title})`,
+              });
+              setAuthInitialMode('login');
+              setCurrentView('auth-page');
+              localStorage.setItem('pams_current_view', 'auth-page');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onProceedToCheckout={(orderData) => {
+              handleMembershipPurchased(orderData);
+              setCurrentView('customer-dashboard');
+            }}
+            authenticatedUser={currentUser}
+          />
+        </main>
+      ) : (
+        /* ============================================================
+           HOMEPAGE FLOW (14-Step Flow requested by user)
+           ============================================================ */
+        <main>
+          {/* 3. Hero Section */}
           <div id="home">
             <Hero
-              onOpenJoin={handleOpenJoin}
-              onExploreSports={handleExploreSports}
+              onOpenJoin={handleOpenPassPricing}
+              onScrollToPricing={handleOpenPassPricing}
+              onExplorePrograms={() => handleNavClick('programs')}
             />
           </div>
 
-          {/* Quick Category Sports Selector Strip */}
-          <SportsStrip
-            selectedSport={selectedSport}
-            onSelectSport={handleSelectSport}
+          {/* 3b. Second Section: PAMS 5-Card Feature Bento Grid */}
+          <PamsFeatureBento
+            onNavigateFitness={handleNavClick}
+            onNavigateGyms={handleOpenProPage}
+            onOpenClassDetail={handleOpenClassDetail}
           />
 
-          {/* Dedicated Sports Showcase Section */}
-          <SportsSection
-            onBookSport={handleBookItem}
-          />
+          {/* 3c. Third Section: Trainer-led group classes (Exact Reference Carousel) */}
+          <div id="group-classes">
+            <PamsGroupClassesSection
+              onOpenClassDetail={handleOpenClassDetail}
+              onBookClass={handleBookItem}
+              onExploreClass={handleOpenClassDetail}
+            />
+          </div>
 
-          {/* GYM & FITNESS Section */}
-          <GymFitnessSection
-            onBookClass={handleBookItem}
-          />
+          {/* 3d. Fourth Section: Trainers Lineup */}
+          <div id="trainers">
+            <PamsTrainersLineupSection
+              onSelectTrainer={handleTrainerProfile}
+            />
+          </div>
 
-          {/* MEET OUR TRAINERS Section (After Gym Section) */}
-          <TrainersSection
-            onSelectTrainer={handleTrainerProfile}
-          />
+          {/* 3e. Fifth Section: Pass Duration & Pricing Section (Cult.fit Inspired 12 / 6 / 3 Months Plans) */}
+          <div id="pass-pricing">
+            <PamsPassPricingSection
+              onBuyNow={(plan) => handleOpenPackDetail(plan)}
+              onSelectPlan={(plan) => handleOpenPackDetail(plan)}
+            />
+          </div>
 
-          {/* CHOOSE YOUR PLAN / PRICING MEMBERSHIP Section */}
-          <MembershipSection
-            onSelectPlan={handleBookItem}
-          />
+          {/* 3f. Sixth Section: Frequently Asked Questions (FAQs) */}
+          <div id="faqs">
+            <FAQSection
+              onExplorePass={handleOpenPassPricing}
+            />
+          </div>
         </main>
       )}
 
-      {/* Footer Section with About Anchor (Hidden on Login/Signup Page & Admin Dashboards) */}
+      {/* 14. Footer */}
       {currentView !== 'auth-page' &&
         currentView !== 'superadmin-dashboard' &&
         currentView !== 'fitness-dashboard' &&
@@ -621,12 +901,8 @@ function App() {
         currentView !== 'receptionist-dashboard' &&
         currentView !== 'trainer-dashboard' &&
         currentView !== 'customer-dashboard' && (
-          <div id="about">
-            <Footer />
-          </div>
+          <Footer onNavigate={handleNavClick} />
         )}
-
-
 
       {/* Interactive Reservation / Join Modal */}
       <BookingModal

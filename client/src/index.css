@@ -3,19 +3,39 @@
 @tailwind utilities;
 
 :root {
-  --bg-main: #0a0c10;
-  --bg-card: #12151b;
-  --bg-card-hover: #181d26;
-  --bg-glass: rgba(18, 21, 27, 0.85);
-  --primary-red: #ff202b;
-  --primary-red-hover: #e0121d;
-  --primary-red-glow: rgba(255, 32, 43, 0.35);
-  --accent-red-badge: rgba(255, 32, 43, 0.16);
-  --text-white: #ffffff;
-  --text-muted: #9ba1ad;
-  --text-sub: #717786;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-active: rgba(255, 32, 43, 0.6);
+  /* Color System - Warm Golden Amber & Deep Obsidian from Reference Image 1 */
+  --bg-main: #0B0B0B;
+  --bg-secondary: #121215;
+  --bg-card: #151519;
+  --bg-card-hover: #1D1D22;
+  --bg-glass: rgba(18, 18, 22, 0.88);
+  --bg-glass-navbar: rgba(11, 11, 14, 0.95);
+  
+  /* Primary Warm Golden Amber Accents (from Image 1) */
+  --pams-accent: #E68A00;
+  --pams-accent-gold: #F59E0B;
+  --pams-accent-light: #FFB347;
+  --pams-accent-hover: #FFA500;
+  --pams-accent-glow: rgba(230, 138, 0, 0.38);
+  --pams-accent-subtle: rgba(230, 138, 0, 0.12);
+  --pams-accent-badge: rgba(230, 138, 0, 0.16);
+  --pams-accent-emerald: #10B981;
+  --pams-gold: #F59E0B;
+  --pams-gold-glow: rgba(245, 158, 11, 0.35);
+  
+  /* Text System */
+  --text-white: #FFFFFF;
+  --text-secondary: #A3A3A3;
+  --text-muted: #737373;
+  --text-dark: #000000;
+  
+  /* Borders */
+  --border-color: #24242A;
+  --border-light: rgba(255, 255, 255, 0.08);
+  --border-active: rgba(230, 138, 0, 0.65);
+  --border-gold: rgba(245, 158, 11, 0.5);
+
+  /* Typography */
   --font-heading: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -42,7 +62,7 @@ html, body {
 }
 
 section, [id] {
-  scroll-margin-top: 88px;
+  scroll-margin-top: 120px;
 }
 
 button {
@@ -50,7 +70,7 @@ button {
   cursor: pointer;
   border: none;
   outline: none;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 a {
@@ -60,19 +80,19 @@ a {
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #090a0d;
+  background: #0B0B0B;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #252a36;
+  background: #24242A;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--primary-red);
+  background: var(--pams-accent);
 }

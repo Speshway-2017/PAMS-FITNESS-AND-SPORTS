@@ -1,21 +1,18 @@
 import React, { useState } from 'react';
-import { useLandingContent } from '../utils/landingContent';
-import ServicesMenuDropdown from './ServicesMenuDropdown';
+import SecondaryNavbar from './SecondaryNavbar';
 
 const Navbar = ({
   onOpenJoin,
   onOpenSuperAdmin,
   onOpenDashboard,
   onBookMembership,
+  onOpenProPage,
+  onOpenTransformPage,
   activeTab,
   setActiveTab,
   currentUser,
   onLogout,
 }) => {
-  const landingContent = useLandingContent();
-
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
@@ -25,7 +22,6 @@ const Navbar = ({
   const isReceptionist = userRole === 'receptionist';
   const isTrainer = userRole === 'trainer';
   const isStaff = isSuperAdmin || isAdmin || isReceptionist || isTrainer;
-  const isCustomer = !isStaff;
 
   const hasActiveMembership = isStaff || Boolean(
     currentUser?.hasActiveMembership === true ||
@@ -37,595 +33,440 @@ const Navbar = ({
       currentUser.membershipPlan.trim() !== '')
   );
 
-  const navLinks = [
-    { id: 'home', label: 'Home' },
-    { id: 'gyms', label: 'Gyms' },
-    { id: 'sports', label: 'Sports' },
-    { id: 'trainers', label: 'Trainers' },
-    { id: 'membership', label: 'Membership' },
-    { id: 'about', label: 'About' },
-  ];
-
-  const handleSelectService = (serviceKey) => {
-    if (isSuperAdmin && onOpenSuperAdmin) {
-      onOpenSuperAdmin(serviceKey);
-    } else {
-      if (serviceKey === 'fitness' || serviceKey.startsWith('discipline-')) {
-        setActiveTab('gyms');
-        const el = document.getElementById('gyms');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      } else if (serviceKey === 'sports' || serviceKey.startsWith('sports')) {
-        setActiveTab('sports');
-        const el = document.getElementById('sports');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      } else if (serviceKey === 'landing' || serviceKey.startsWith('landing')) {
-        setActiveTab('home');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleScrollTo = (sectionId) => {
+    setActiveTab(sectionId);
+    setMobileMenuOpen(false);
+    setUserDropdownOpen(false);
+    if (sectionId === 'pams-pro' || sectionId === 'pro') {
+      if (onOpenProPage) {
+        onOpenProPage();
+        return;
       }
     }
-  };
-
-  const handleJumpToGymSection = (sectionId) => {
-    setUserDropdownOpen(false);
-    if (activeTab !== sectionId) {
-      setActiveTab(sectionId);
+    if (sectionId === 'pams-transform' || sectionId === 'transform') {
+      if (onOpenTransformPage) {
+        onOpenTransformPage();
+        return;
+      }
     }
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+    const targetId =
+      sectionId === 'pams-elite' || sectionId === 'elite' || sectionId === 'membership'
+        ? 'pass-pricing'
+        : sectionId === 'fitness' || sectionId === 'programs' || sectionId === 'sports'
+        ? 'group-classes'
+        : sectionId;
+
+    const element = document.getElementById(targetId) || document.getElementById(sectionId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   return (
-    <header className="navbar-header">
-      <div className="navbar-container">
-        {/* Brand Logo */}
-        <div className="brand-logo" onClick={() => setActiveTab('home')}>
-          <div className="logo-icon-wrap">
-            <svg className="logo-svg" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path
-                d="M8 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H14"
-                stroke="#FF202B"
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M12 20L25 32"
-                stroke="#FF202B"
-                strokeWidth="4.5"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
-          <div className="logo-text-group">
-            <span className="logo-title">PAMS</span>
-            <span className="logo-subtitle">FITNESS & SPORTS</span>
-          </div>
-        </div>
+    <>
+      <header className="pams-sticky-header">
+        {/* Main Navbar */}
+        <div className="main-navbar-bar">
+          <div className="main-navbar-container">
+            {/* Left: Brand Logo */}
+            <div className="pams-brand-logo" onClick={() => handleScrollTo('home')}>
+              <div className="pams-logo-mark">
+                <svg className="pams-logo-svg" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
+                    stroke="#F59E0B"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M12 20L25 32"
+                    stroke="#F59E0B"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="32" cy="10" r="3" fill="#F59E0B" />
+                </svg>
+              </div>
+              <div className="pams-logo-text">
+                <span className="pams-logo-main">PAMS</span>
+                <span className="pams-logo-sub">FITNESS & SPORTS</span>
+              </div>
+            </div>
 
-        {/* Desktop Navigation Links */}
-        <nav className="desktop-nav">
-          {navLinks.map((link) => (
-            <button
-              key={link.id}
-              className={`nav-link ${activeTab === link.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(link.id)}
-            >
-              {link.label}
-              {activeTab === link.id && <span className="nav-indicator" />}
-            </button>
-          ))}
-        </nav>
-
-        {/* Right Actions */}
-        <div className="navbar-actions">
-          {/* Quick Super Admin Hub Button for authenticated admins */}
-          {isSuperAdmin && (
-            <button
-              type="button"
-              onClick={onOpenSuperAdmin}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 7,
-                background: 'linear-gradient(135deg, rgba(255, 32, 43, 0.2), rgba(255, 32, 43, 0.08))',
-                border: '1px solid rgba(255, 32, 43, 0.6)',
-                borderRadius: 999,
-                padding: '6px 14px',
-                color: '#FF4D58',
-                fontSize: '0.8rem',
-                fontWeight: 800,
-                letterSpacing: '0.5px',
-                cursor: 'pointer',
-                boxShadow: '0 0 16px rgba(255, 32, 43, 0.3)',
-                transition: 'all 0.2s',
-              }}
-              onMouseOver={(e) => {
-                e.currentTarget.style.transform = 'scale(1.05)';
-                e.currentTarget.style.boxShadow = '0 0 24px rgba(255, 32, 43, 0.6)';
-              }}
-              onMouseOut={(e) => {
-                e.currentTarget.style.transform = 'scale(1)';
-                e.currentTarget.style.boxShadow = '0 0 16px rgba(255, 32, 43, 0.3)';
-              }}
-            >
-              ⚡ SUPER ADMIN HUB
-            </button>
-          )}
-
-          {/* Services Menu Dropdown (Only visible for Super Admin) */}
-          {isSuperAdmin && (
-            <ServicesMenuDropdown onSelectService={handleSelectService} />
-          )}
-
-          {/* Search Toggle */}
-          <div className="search-wrapper">
-            {isSearchOpen && (
-              <input
-                type="text"
-                className="search-input"
-                placeholder="Search sports, gyms..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                autoFocus
-              />
-            )}
-            <button
-              className="icon-btn"
-              onClick={() => setIsSearchOpen(!isSearchOpen)}
-              aria-label="Search"
-              title="Search"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-            </button>
-          </div>
-
-          {/* User Account / Profile / Login */}
-          {currentUser ? (
-            <div className="nav-user-logged-wrap" style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
-
-              {/* User Avatar Pill with Dropdown Toggle */}
+            {/* Center Navigation: ONLY FITNESS & SPORTS */}
+            <nav className="main-center-nav" aria-label="Main Navigation">
               <button
                 type="button"
-                className="btn-nav-user-profile"
-                onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  cursor: 'pointer',
-                  borderColor: userDropdownOpen ? '#FF202B' : undefined,
-                  boxShadow: userDropdownOpen ? '0 0 16px rgba(255, 32, 43, 0.35)' : undefined,
-                }}
+                className={`main-nav-tab ${activeTab === 'fitness' || activeTab === 'gyms' ? 'active' : ''}`}
+                onClick={() => handleScrollTo('fitness')}
               >
-                <span className="user-avatar-circle" style={{ background: isSuperAdmin ? '#FF202B' : undefined }}>
-                  {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
-                </span>
-                <span className="user-name-label">{currentUser.name}</span>
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  style={{
-                    transition: 'transform 0.2s ease',
-                    transform: userDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                    opacity: 0.8,
-                  }}
-                >
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
+                FITNESS
+                {(activeTab === 'fitness' || activeTab === 'gyms') && <span className="tab-active-glow" />}
               </button>
 
-              {/* Profile Dropdown Menu */}
-              {userDropdownOpen && (
-                <>
-                  <div
-                    style={{ position: 'fixed', inset: 0, zIndex: 998 }}
-                    onClick={() => setUserDropdownOpen(false)}
-                  />
-                  <div className="nav-user-dropdown-menu" style={{ width: 330, padding: 14 }}>
-                    {/* User Identity Header */}
-                    <div className="dropdown-user-header" style={{ paddingBottom: 10 }}>
-                      <div>
-                        <strong>{currentUser.name}</strong>
-                        <small>{currentUser.emailOrPhone || currentUser.email}</small>
-                      </div>
-                      {isSuperAdmin ? (
-                        <span style={{ fontSize: '0.68rem', color: '#FF202B', fontWeight: 800, padding: '3px 8px', background: 'rgba(255,32,43,0.15)', borderRadius: 6, border: '1px solid rgba(255,32,43,0.3)' }}>
-                          ⚡ SUPER ADMIN
-                        </span>
-                      ) : isStaff ? (
-                        <span style={{ fontSize: '0.68rem', color: '#3B82F6', fontWeight: 800, padding: '3px 8px', background: 'rgba(59,130,246,0.15)', borderRadius: 6, border: '1px solid rgba(59,130,246,0.3)' }}>
-                          ⚡ {(currentUser?.role || 'STAFF').toUpperCase()}
-                        </span>
-                      ) : hasActiveMembership ? (
-                        <span style={{ fontSize: '0.68rem', color: '#10B981', fontWeight: 700, padding: '3px 8px', background: 'rgba(16,185,129,0.12)', borderRadius: 6, border: '1px solid rgba(16,185,129,0.3)' }}>
-                          ✓ ACTIVE MEMBER
-                        </span>
-                      ) : (
-                        <span style={{ fontSize: '0.68rem', color: '#F59E0B', fontWeight: 700, padding: '3px 8px', background: 'rgba(245,158,11,0.12)', borderRadius: 6, border: '1px solid rgba(245,158,11,0.3)' }}>
-                          🔒 NO ACTIVE PLAN
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="dropdown-divider" />
-
-                    {/* Primary Action 1: Book / Manage Gym Membership */}
-                    <button
-                      type="button"
-                      className="dropdown-item-card"
-                      style={{
-                        background: hasActiveMembership
-                          ? 'rgba(16, 185, 129, 0.08)'
-                          : 'linear-gradient(135deg, rgba(255, 32, 43, 0.18), rgba(255, 32, 43, 0.06))',
-                        border: hasActiveMembership
-                          ? '1px solid rgba(16, 185, 129, 0.3)'
-                          : '1px solid rgba(255, 32, 43, 0.4)',
-                        marginBottom: 6,
-                      }}
-                      onClick={() => {
-                        setUserDropdownOpen(false);
-                        if (onBookMembership) {
-                          onBookMembership();
-                        } else {
-                          const el = document.getElementById('membership');
-                          if (el) el.scrollIntoView({ behavior: 'smooth' });
-                        }
-                      }}
-                    >
-                      <div className="dropdown-item-icon-box" style={{ background: hasActiveMembership ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 32, 43, 0.3)', borderColor: hasActiveMembership ? '#10B981' : '#FF202B', color: hasActiveMembership ? '#34D399' : '#FF4D58' }}>
-                        💳
-                      </div>
-                      <div className="dropdown-item-info">
-                        <div className="dropdown-item-name" style={{ color: hasActiveMembership ? '#34D399' : '#FF4D58', fontWeight: 800 }}>
-                          {hasActiveMembership ? 'Gym Membership Active' : 'Book Gym Membership'}
-                        </div>
-                        <div className="dropdown-item-desc" style={{ color: hasActiveMembership ? '#a7f3d0' : '#ffadb2' }}>
-                          {hasActiveMembership ? 'View or renew your membership pass' : 'Choose plan to unlock gym dashboard'}
-                        </div>
-                      </div>
-                      <span className="dropdown-item-badge" style={{ background: hasActiveMembership ? '#10B981' : '#FF202B', color: '#FFF', border: 'none' }}>
-                        {hasActiveMembership ? 'Active' : 'Required'}
-                      </span>
-                    </button>
-
-                    {/* Primary Action 2: Open Gym Dashboard (Only displayed when user has active membership) */}
-                    {hasActiveMembership && (
-                      <button
-                        type="button"
-                        className="dropdown-item-card"
-                        style={{
-                          background: 'rgba(255, 255, 255, 0.04)',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                          marginBottom: 8,
-                        }}
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          if (onOpenDashboard) {
-                            onOpenDashboard('customer-dashboard');
-                          }
-                        }}
-                      >
-                        <div className="dropdown-item-icon-box">
-                          🏋️
-                        </div>
-                        <div className="dropdown-item-info">
-                          <div className="dropdown-item-name" style={{ color: '#FFF' }}>
-                            Open Gym Dashboard
-                          </div>
-                          <div className="dropdown-item-desc">
-                            Workout routines, diet, pass & logs
-                          </div>
-                        </div>
-                        <span className="dropdown-item-badge" style={{ background: 'rgba(255,255,255,0.1)', color: '#FFF' }}>
-                          Dashboard
-                        </span>
-                      </button>
-                    )}
-
-                    <div className="dropdown-divider" />
-                    <div className="dropdown-section-title">
-                      <span>🏟️ Gym Facilities & Sections</span>
-                    </div>
-
-                    <div className="dropdown-items-grid">
-                      <button
-                        type="button"
-                        className="dropdown-item-card"
-                        onClick={() => handleJumpToGymSection('gyms')}
-                      >
-                        <div className="dropdown-item-icon-box">🏋️</div>
-                        <div className="dropdown-item-info">
-                          <div className="dropdown-item-name">Gym & Fitness Areas</div>
-                          <div className="dropdown-item-desc">Weights, Cardio, Yoga & Zumba</div>
-                        </div>
-                        <span className="dropdown-item-badge">Gym</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="dropdown-item-card"
-                        onClick={() => handleJumpToGymSection('sports')}
-                      >
-                        <div className="dropdown-item-icon-box">🏸</div>
-                        <div className="dropdown-item-info">
-                          <div className="dropdown-item-name">Sports Arenas & Courts</div>
-                          <div className="dropdown-item-desc">Cricket, Badminton, Swimming, Basketball</div>
-                        </div>
-                        <span className="dropdown-item-badge">Sports</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="dropdown-item-card"
-                        onClick={() => handleJumpToGymSection('trainers')}
-                      >
-                        <div className="dropdown-item-icon-box">🥇</div>
-                        <div className="dropdown-item-info">
-                          <div className="dropdown-item-name">Meet Our Trainers</div>
-                          <div className="dropdown-item-desc">Master coaches & personal trainers</div>
-                        </div>
-                        <span className="dropdown-item-badge">Coaches</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="dropdown-item-card"
-                        onClick={() => handleJumpToGymSection('membership')}
-                      >
-                        <div className="dropdown-item-icon-box">💎</div>
-                        <div className="dropdown-item-info">
-                          <div className="dropdown-item-name">Membership Pricing</div>
-                          <div className="dropdown-item-desc">Monthly, quarterly & annual packages</div>
-                        </div>
-                        <span className="dropdown-item-badge">Passes</span>
-                      </button>
-                    </div>
-
-                    {/* Staff Dashboards Section (if user is staff) */}
-                    {(isSuperAdmin || isAdmin || isReceptionist || isTrainer) && (
-                      <>
-                        <div className="dropdown-divider" />
-                        <div className="dropdown-section-title">
-                          <span>⚡ Management Hubs</span>
-                        </div>
-                        <div className="dropdown-items-grid">
-                          {isSuperAdmin && (
-                            <button
-                              type="button"
-                              className="dropdown-item-btn"
-                              style={{ color: '#FF4D58', fontWeight: 700 }}
-                              onClick={() => {
-                                setUserDropdownOpen(false);
-                                if (onOpenSuperAdmin) onOpenSuperAdmin();
-                              }}
-                            >
-                              ⚡ Super Admin Dashboard
-                            </button>
-                          )}
-                          {(isSuperAdmin || isAdmin) && (
-                            <button
-                              type="button"
-                              className="dropdown-item-btn"
-                              style={{ fontWeight: 600 }}
-                              onClick={() => {
-                                setUserDropdownOpen(false);
-                                if (onOpenDashboard) onOpenDashboard('gym-admin');
-                              }}
-                            >
-                              🏢 Gym Admin Terminal
-                            </button>
-                          )}
-                          {(isSuperAdmin || isAdmin || isReceptionist) && (
-                            <button
-                              type="button"
-                              className="dropdown-item-btn"
-                              onClick={() => {
-                                setUserDropdownOpen(false);
-                                if (onOpenDashboard) onOpenDashboard('receptionist-dashboard');
-                              }}
-                            >
-                              🛎️ Reception Desk & Turnstile
-                            </button>
-                          )}
-                          {(isSuperAdmin || isAdmin || isTrainer) && (
-                            <button
-                              type="button"
-                              className="dropdown-item-btn"
-                              onClick={() => {
-                                setUserDropdownOpen(false);
-                                if (onOpenDashboard) onOpenDashboard('trainer-dashboard');
-                              }}
-                            >
-                              💪 Trainer & Coach Hub
-                            </button>
-                          )}
-                        </div>
-                      </>
-                    )}
-
-                    {/* Dropdown Footer with Location & Logout */}
-                    <div className="dropdown-divider" />
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 4px 2px' }}>
-                      <div style={{ fontSize: '10px', color: '#64748b' }}>
-                        📍 PAMS Gym & Arena
-                      </div>
-                      <button
-                        type="button"
-                        style={{
-                          background: 'rgba(255, 32, 43, 0.12)',
-                          border: '1px solid rgba(255, 32, 43, 0.3)',
-                          color: '#FF4D58',
-                          padding: '4px 12px',
-                          borderRadius: 6,
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          transition: 'all 0.18s ease',
-                        }}
-                        onMouseOver={(e) => {
-                          e.currentTarget.style.background = '#FF202B';
-                          e.currentTarget.style.color = '#FFFFFF';
-                        }}
-                        onMouseOut={(e) => {
-                          e.currentTarget.style.background = 'rgba(255, 32, 43, 0.12)';
-                          e.currentTarget.style.color = '#FF4D58';
-                        }}
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          if (onLogout) onLogout();
-                        }}
-                      >
-                        Log Out 🚪
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          ) : (
-            <>
               <button
-                className="icon-btn"
-                onClick={onOpenJoin}
-                aria-label="User account"
-                title="Login or Signup"
+                type="button"
+                className={`main-nav-tab ${activeTab === 'sports' ? 'active' : ''}`}
+                onClick={() => handleScrollTo('sports')}
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="12" cy="7" r="4"></circle>
-                </svg>
+                SPORTS
+                {activeTab === 'sports' && <span className="tab-active-glow" />}
               </button>
+            </nav>
 
-              {/* Join Now CTA */}
-              <button className="btn-join-now" onClick={onOpenJoin}>
-                Join Now
-              </button>
-            </>
-          )}
-
-          {/* Mobile Menu Toggle */}
-          <button
-            className="mobile-toggle-btn"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle Menu"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              {mobileMenuOpen ? (
-                <>
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </>
-              ) : (
-                <>
-                  <line x1="3" y1="12" x2="21" y2="12"></line>
-                  <line x1="3" y1="6" x2="21" y2="6"></line>
-                  <line x1="3" y1="18" x2="21" y2="18"></line>
-                </>
+            {/* Right Side: Join Now / User Profile / Super Admin */}
+            <div className="main-right-actions">
+              {/* Super Admin Shortcut (for super admin users) */}
+              {isSuperAdmin && (
+                <button
+                  type="button"
+                  onClick={onOpenSuperAdmin}
+                  className="super-admin-pill-btn"
+                >
+                  ⚡ SUPER ADMIN
+                </button>
               )}
-            </svg>
-          </button>
-        </div>
-      </div>
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="mobile-nav-drawer">
-          {currentUser && (
-            <div style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.03)', borderRadius: 12, marginBottom: 12, border: '1px solid rgba(255,255,255,0.08)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <span className="user-avatar-circle" style={{ width: 34, height: 34, fontSize: '0.9rem' }}>
-                  {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
-                </span>
-                <div>
-                  <div style={{ color: '#FFF', fontWeight: 700, fontSize: '0.9rem' }}>{currentUser.name}</div>
-                  <div style={{ color: '#888', fontSize: '0.75rem' }}>{currentUser.emailOrPhone || currentUser.email}</div>
-                </div>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {hasActiveMembership ? (
+              {/* User Account / Profile / Join Button */}
+              {currentUser ? (
+                <div className="nav-profile-wrapper">
                   <button
                     type="button"
-                    className="btn-hero-secondary"
-                    style={{ width: '100%', padding: '9px 14px', fontSize: '0.82rem', justifyContent: 'center', borderRadius: 8, background: 'rgba(255,255,255,0.08)' }}
+                    className="pams-profile-trigger"
+                    onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                    aria-label="User Account Menu"
+                  >
+                    <span className="user-avatar-badge">
+                      {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
+                    </span>
+                    <span className="user-display-name">{currentUser.name?.split(' ')[0]}</span>
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      style={{
+                        transform: userDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.2s ease',
+                      }}
+                    >
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </button>
+
+                  {/* Profile Dropdown */}
+                  {userDropdownOpen && (
+                    <>
+                      <div className="dropdown-overlay-scrim" onClick={() => setUserDropdownOpen(false)} />
+                      <div className="pams-user-menu-dropdown">
+                        <div className="pams-menu-user-header">
+                          <div className="user-header-avatar">
+                            {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
+                          </div>
+                          <div className="user-header-details">
+                            <strong>{currentUser.name}</strong>
+                            <small>{currentUser.emailOrPhone || currentUser.email}</small>
+                          </div>
+                          {isSuperAdmin ? (
+                            <span className="role-tag superadmin">SUPER ADMIN</span>
+                          ) : isStaff ? (
+                            <span className="role-tag staff">{(currentUser?.role || 'STAFF').toUpperCase()}</span>
+                          ) : hasActiveMembership ? (
+                            <span className="role-tag member">ACTIVE MEMBER</span>
+                          ) : (
+                            <span className="role-tag no-plan">NO PASS</span>
+                          )}
+                        </div>
+
+                        <div className="pams-dropdown-divider" />
+
+                        {/* Customer Dashboard Link */}
+                        {hasActiveMembership && (
+                          <button
+                            type="button"
+                            className="pams-menu-item-btn highlight"
+                            onClick={() => {
+                              setUserDropdownOpen(false);
+                              if (onOpenDashboard) onOpenDashboard('customer-dashboard');
+                            }}
+                          >
+                            <span className="menu-icon">🏋️</span>
+                            <div>
+                              <strong>Open Fitness Dashboard</strong>
+                              <small>Workouts, diet, attendance & pass</small>
+                            </div>
+                          </button>
+                        )}
+
+                        {/* Membership booking / manage */}
+                        <button
+                          type="button"
+                          className="pams-menu-item-btn"
+                          onClick={() => {
+                            setUserDropdownOpen(false);
+                            if (onBookMembership) {
+                              onBookMembership();
+                            } else {
+                              handleScrollTo('membership');
+                            }
+                          }}
+                        >
+                          <span className="menu-icon">💎</span>
+                          <div>
+                            <strong>{hasActiveMembership ? 'Manage Membership' : 'Explore Membership Passes'}</strong>
+                            <small>PAMS Elite, Pro & Basic plans</small>
+                          </div>
+                        </button>
+
+                        {/* Staff / Admin Hubs */}
+                        {(isSuperAdmin || isAdmin || isReceptionist || isTrainer) && (
+                          <>
+                            <div className="pams-dropdown-divider" />
+                            <div className="pams-dropdown-subheading">Staff Hubs</div>
+                            {isSuperAdmin && (
+                              <button
+                                type="button"
+                                className="pams-menu-item-btn text-accent"
+                                onClick={() => {
+                                  setUserDropdownOpen(false);
+                                  if (onOpenSuperAdmin) onOpenSuperAdmin();
+                                }}
+                              >
+                                ⚡ Super Admin Center
+                              </button>
+                            )}
+                            {(isSuperAdmin || isAdmin) && (
+                              <button
+                                type="button"
+                                className="pams-menu-item-btn"
+                                onClick={() => {
+                                  setUserDropdownOpen(false);
+                                  if (onOpenDashboard) onOpenDashboard('gym-admin');
+                                }}
+                              >
+                                🏢 Gym Admin Terminal
+                              </button>
+                            )}
+                            {(isSuperAdmin || isAdmin || isReceptionist) && (
+                              <button
+                                type="button"
+                                className="pams-menu-item-btn"
+                                onClick={() => {
+                                  setUserDropdownOpen(false);
+                                  if (onOpenDashboard) onOpenDashboard('receptionist-dashboard');
+                                }}
+                              >
+                                🛎️ Reception Desk & Turnstile
+                              </button>
+                            )}
+                            {(isSuperAdmin || isAdmin || isTrainer) && (
+                              <button
+                                type="button"
+                                className="pams-menu-item-btn"
+                                onClick={() => {
+                                  setUserDropdownOpen(false);
+                                  if (onOpenDashboard) onOpenDashboard('trainer-dashboard');
+                                }}
+                              >
+                                💪 Trainer & Coach Hub
+                              </button>
+                            )}
+                          </>
+                        )}
+
+                        <div className="pams-dropdown-divider" />
+                        <div className="pams-menu-footer-row">
+                          <span className="club-indicator">📍 {currentUser?.location || 'PAMS Arena'}</span>
+                          <button
+                            type="button"
+                            className="pams-btn-logout"
+                            onClick={() => {
+                              setUserDropdownOpen(false);
+                              if (onLogout) onLogout();
+                            }}
+                          >
+                            Log Out 🚪
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="auth-action-group">
+                  <button
+                    type="button"
+                    className="pams-btn-user-icon"
+                    onClick={onOpenJoin}
+                    aria-label="User Account"
+                    title="Log In / Sign Up"
+                  >
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="pams-btn-join-primary"
+                    onClick={onOpenJoin}
+                  >
+                    JOIN NOW
+                  </button>
+                </div>
+              )}
+
+              {/* Mobile Hamburger Toggle */}
+              <button
+                type="button"
+                className="pams-mobile-menu-btn"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                aria-label="Toggle navigation menu"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  {mobileMenuOpen ? (
+                    <>
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </>
+                  ) : (
+                    <>
+                      <line x1="3" y1="12" x2="21" y2="12"></line>
+                      <line x1="3" y1="6" x2="21" y2="6"></line>
+                      <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </>
+                  )}
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Secondary Navigation Bar (ONLY PAMS ELITE, PAMS PRO, PROGRAMS, TRAINERS, PAMS TRANSFORM) */}
+        <SecondaryNavbar
+          activeSection={activeTab}
+          onNavigate={handleScrollTo}
+        />
+      </header>
+
+      {/* Mobile Menu Drawer */}
+      {mobileMenuOpen && (
+        <div className="pams-mobile-drawer">
+          <div className="mobile-drawer-links">
+            <span className="mobile-group-title">MAIN SECTIONS</span>
+            <button
+              type="button"
+              className={`mobile-nav-item ${activeTab === 'fitness' ? 'active' : ''}`}
+              onClick={() => handleScrollTo('fitness')}
+            >
+              🔥 FITNESS
+            </button>
+            <button
+              type="button"
+              className={`mobile-nav-item ${activeTab === 'sports' ? 'active' : ''}`}
+              onClick={() => handleScrollTo('sports')}
+            >
+              🏸 SPORTS ACADEMY
+            </button>
+
+            <span className="mobile-group-title">EXPERIENCE & PROGRAMS</span>
+            <button
+              type="button"
+              className={`mobile-nav-item ${activeTab === 'pams-elite' ? 'active' : ''}`}
+              onClick={() => handleScrollTo('pams-elite')}
+            >
+              💎 PAMS ELITE (VIP)
+            </button>
+            <button
+              type="button"
+              className={`mobile-nav-item ${activeTab === 'pams-pro' ? 'active' : ''}`}
+              onClick={() => handleScrollTo('pams-pro')}
+            >
+              ⚡ PAMS PRO (Performance)
+            </button>
+            <button
+              type="button"
+              className={`mobile-nav-item ${activeTab === 'programs' ? 'active' : ''}`}
+              onClick={() => handleScrollTo('programs')}
+            >
+              📋 PROGRAMS
+            </button>
+            <button
+              type="button"
+              className={`mobile-nav-item ${activeTab === 'trainers' ? 'active' : ''}`}
+              onClick={() => handleScrollTo('trainers')}
+            >
+              🥇 TRAINERS
+            </button>
+            <button
+              type="button"
+              className={`mobile-nav-item ${activeTab === 'pams-transform' ? 'active' : ''}`}
+              onClick={() => handleScrollTo('pams-transform')}
+            >
+              ✨ PAMS TRANSFORM
+            </button>
+            <button
+              type="button"
+              className={`mobile-nav-item ${activeTab === 'membership' ? 'active' : ''}`}
+              onClick={() => handleScrollTo('membership')}
+            >
+              💳 MEMBERSHIP PASSES
+            </button>
+          </div>
+
+          <div className="mobile-drawer-footer">
+            {currentUser ? (
+              <div className="mobile-user-status">
+                <div className="mobile-user-info">
+                  <strong>{currentUser.name}</strong>
+                  <small>{currentUser.emailOrPhone || currentUser.email}</small>
+                </div>
+                {hasActiveMembership && (
+                  <button
+                    type="button"
+                    className="pams-btn-join-primary"
+                    style={{ width: '100%', marginBottom: 8 }}
                     onClick={() => {
                       setMobileMenuOpen(false);
                       if (onOpenDashboard) onOpenDashboard('customer-dashboard');
                     }}
                   >
-                    🏋️ Open Gym Dashboard
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn-hero-primary"
-                    style={{ width: '100%', padding: '9px 14px', fontSize: '0.82rem', justifyContent: 'center', borderRadius: 8 }}
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      if (onBookMembership) {
-                        onBookMembership();
-                      } else {
-                        const el = document.getElementById('membership');
-                        if (el) el.scrollIntoView({ behavior: 'smooth' });
-                      }
-                    }}
-                  >
-                    💳 Book Gym Membership
+                    Open Dashboard 🏋️
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="mobile-btn-logout"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    if (onLogout) onLogout();
+                  }}
+                >
+                  Log Out
+                </button>
               </div>
-            </div>
-          )}
-
-          {navLinks.map((link) => (
-            <button
-              key={link.id}
-              className={`mobile-nav-link ${activeTab === link.id ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab(link.id);
-                setMobileMenuOpen(false);
-              }}
-            >
-              {link.label}
-            </button>
-          ))}
-
-          {!currentUser ? (
-            <button
-              className="btn-join-now mobile-join"
-              onClick={() => {
-                onOpenJoin();
-                setMobileMenuOpen(false);
-              }}
-            >
-              Join Now
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="mobile-nav-link"
-              style={{ color: '#FF4D58', marginTop: 10, textAlign: 'left' }}
-              onClick={() => {
-                setMobileMenuOpen(false);
-                if (onLogout) onLogout();
-              }}
-            >
-              Log Out 🚪
-            </button>
-          )}
+            ) : (
+              <button
+                type="button"
+                className="pams-btn-join-primary full"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenJoin();
+                }}
+              >
+                GET STARTED / JOIN NOW
+              </button>
+            )}
+          </div>
         </div>
       )}
-    </header>
+    </>
   );
 };
 

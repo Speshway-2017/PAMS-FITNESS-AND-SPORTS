@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 
-const TrainerProfilePage = ({ trainer, allTrainers, onBackToTrainers, onSelectOtherTrainer }) => {
+const TrainerProfilePage = ({ trainer, onBackToTrainers, onProceedToLogin }) => {
   const [selectedSlot, setSelectedSlot] = useState(trainer?.slots ? trainer.slots[0] : '06:00 AM - 07:30 AM');
   const [trainingGoal, setTrainingGoal] = useState('Technique & Form');
   const [bookingFormData, setBookingFormData] = useState({
     name: '',
-    email: '',
     phone: '',
-    notes: '',
   });
   const [bookingSubmitted, setBookingSubmitted] = useState(false);
 
@@ -31,14 +29,25 @@ const TrainerProfilePage = ({ trainer, allTrainers, onBackToTrainers, onSelectOt
 
   const handleBookingSubmit = (e) => {
     e.preventDefault();
-    setBookingSubmitted(true);
-    setTimeout(() => {
-      setBookingSubmitted(false);
-      setBookingFormData({ name: '', email: '', phone: '', notes: '' });
-    }, 3500);
+    if (onProceedToLogin) {
+      onProceedToLogin({
+        trainerId: trainer.id,
+        trainerName: trainer.name,
+        trainerRole: trainer.role,
+        trainerImage: trainer.image,
+        selectedSlot,
+        trainingGoal,
+        name: bookingFormData.name,
+        phone: bookingFormData.phone,
+      });
+    } else {
+      setBookingSubmitted(true);
+      setTimeout(() => {
+        setBookingSubmitted(false);
+        setBookingFormData({ name: '', phone: '' });
+      }, 3500);
+    }
   };
-
-  const otherTrainers = (allTrainers || []).filter((t) => t.id !== trainer.id);
 
   return (
     <div className="trainer-profile-page">
@@ -50,17 +59,18 @@ const TrainerProfilePage = ({ trainer, allTrainers, onBackToTrainers, onSelectOt
               type="button" 
               className="btn-back-nav"
               onClick={onBackToTrainers}
+              aria-label="Back to Trainers"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
               </svg>
-              Back to Trainers
+              <span>Back to Trainers</span>
             </button>
             <div className="trainer-breadcrumb">
               <span>Home</span>
               <span className="sep">/</span>
-              <span>Trainers & Coaches</span>
+              <span>Trainers</span>
               <span className="sep">/</span>
               <span className="current">{trainer.name}</span>
             </div>
@@ -78,8 +88,8 @@ const TrainerProfilePage = ({ trainer, allTrainers, onBackToTrainers, onSelectOt
                 alt={trainer.name} 
                 className="trainer-hero-img" 
               />
-              <div className="trainer-hero-verified">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <div className="trainer-hero-verified" title="PAMS Certified Master Coach">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
               </div>
@@ -88,7 +98,7 @@ const TrainerProfilePage = ({ trainer, allTrainers, onBackToTrainers, onSelectOt
             <div className="trainer-hero-content">
               <div className="trainer-hero-tag-wrap">
                 <span className="trainer-hero-badge">{trainer.tag || 'CERTIFIED COACH'}</span>
-                <span className="trainer-hero-avail-badge">● Available For Private Coaching</span>
+                <span className="trainer-hero-avail-badge">● Available for Coaching</span>
               </div>
               <h1 className="trainer-hero-name">{trainer.name}</h1>
               <p className="trainer-hero-role">{trainer.role}</p>
@@ -100,17 +110,17 @@ const TrainerProfilePage = ({ trainer, allTrainers, onBackToTrainers, onSelectOt
                     <span className="stat-star">★</span>
                     <span className="stat-val">{trainer.rating}</span>
                   </div>
-                  <span className="stat-label">({trainer.reviews} verified reviews)</span>
+                  <span className="stat-label">({trainer.reviews} reviews)</span>
                 </div>
                 <div className="stat-divider-line" />
                 <div className="hero-stat-box">
                   <span className="stat-val">{trainer.experience || '8+ Years'}</span>
-                  <span className="stat-label">Coaching Experience</span>
+                  <span className="stat-label">Experience</span>
                 </div>
                 <div className="stat-divider-line" />
                 <div className="hero-stat-box">
                   <span className="stat-val">100%</span>
-                  <span className="stat-label">Goal Completion</span>
+                  <span className="stat-label">Success Rate</span>
                 </div>
               </div>
             </div>
@@ -120,107 +130,78 @@ const TrainerProfilePage = ({ trainer, allTrainers, onBackToTrainers, onSelectOt
 
       {/* Main Two-Column Detailed Layout */}
       <div className="trainer-page-container trainer-page-body-grid">
-        {/* Left Column: Bio, Specializations, Certifications, Track Record */}
+        {/* Left Column: Concise Bio & Credentials */}
         <div className="trainer-page-main-col">
-          {/* Biography */}
+          {/* About Trainer */}
           <div className="trainer-details-card">
-            <h3 className="section-subtitle-red">COACH PROFILE</h3>
-            <h2 className="section-title-white">About {trainer.name}</h2>
+            <h3 className="section-subtitle-amber">OVERVIEW</h3>
+            <h2 className="section-title-white">About the Coach</h2>
             <p className="trainer-full-bio">{trainer.bio}</p>
-            <p className="trainer-bio-sub">
-              Passionate about pushing athletes and fitness enthusiasts beyond their perceived limits. Every session is structured around science-backed training methodologies, biomechanical efficiency, and tailored individual feedback.
-            </p>
           </div>
 
-          {/* Key Specializations */}
-          {trainer.specialties && (
+          {/* Key Expertise */}
+          {trainer.specialties && trainer.specialties.length > 0 && (
             <div className="trainer-details-card">
-              <h3 className="section-subtitle-red">EXPERTISE</h3>
-              <h2 className="section-title-white">Key Training Focus Areas</h2>
-              <div className="specialties-cards-grid">
+              <h3 className="section-subtitle-amber">SPECIALTIES</h3>
+              <h2 className="section-title-white">Key Training Focus</h2>
+              <div className="specialties-pills-wrap">
                 {trainer.specialties.map((spec, idx) => (
-                  <div key={idx} className="spec-item-box">
-                    <div className="spec-icon-badge">⚡</div>
-                    <div className="spec-text">
-                      <h4>{spec}</h4>
-                      <p>Structured drills, tactical adjustments, and biomechanical precision.</p>
-                    </div>
-                  </div>
+                  <span key={idx} className="spec-pill-item">
+                    <span className="pill-dot">⚡</span> {spec}
+                  </span>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Certifications & Accreditations */}
-          {trainer.certifications && (
+          {/* Certifications */}
+          {trainer.certifications && trainer.certifications.length > 0 && (
             <div className="trainer-details-card">
-              <h3 className="section-subtitle-red">CREDENTIALS</h3>
-              <h2 className="section-title-white">Certifications & Accreditations</h2>
+              <h3 className="section-subtitle-amber">CREDENTIALS</h3>
+              <h2 className="section-title-white">Certifications</h2>
               <div className="certs-list-wrap">
                 {trainer.certifications.map((cert, idx) => (
                   <div key={idx} className="cert-row-box">
                     <div className="cert-icon-circle">✓</div>
-                    <div className="cert-info">
-                      <span className="cert-name">{cert}</span>
-                      <span className="cert-auth">Recognized Professional Accreditation</span>
-                    </div>
+                    <span className="cert-name">{cert}</span>
                   </div>
                 ))}
               </div>
             </div>
           )}
-
-          {/* Testimonial Highlights */}
-          <div className="trainer-details-card">
-            <h3 className="section-subtitle-red">MEMBER FEEDBACK</h3>
-            <h2 className="section-title-white">What Athletes & Clients Say</h2>
-            <div className="testimonials-mini-grid">
-              <div className="testi-mini-card">
-                <div className="testi-stars">★★★★★</div>
-                <p>"{trainer.name} transformed my athletic game within 6 weeks. The attention to footwork and form is unmatched!"</p>
-                <span className="testi-author">— Vikram K., PAMS Member</span>
-              </div>
-              <div className="testi-mini-card">
-                <div className="testi-stars">★★★★★</div>
-                <p>"Best coaching experience at PAMS Fitness & Sports. Highly motivating, patient, and results-driven."</p>
-                <span className="testi-author">— Ananya M., Competitive Athlete</span>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Right Column: Sticky Booking / Session Reservation Form */}
         <div className="trainer-page-sidebar-col">
           <div className="trainer-booking-card-sticky">
             <div className="booking-card-header">
-              <span className="booking-mini-tag">1-ON-1 / GROUP SESSIONS</span>
-              <h3 className="booking-title">Book Session with {trainer.name.split(' ')[0]}</h3>
-              <p className="booking-desc">Reserve your personalized coaching slot today.</p>
+              <span className="booking-mini-tag">1-ON-1 SESSIONS</span>
+              <h3 className="booking-title">Book with {trainer.name.split(' ')[0]}</h3>
+              <p className="booking-desc">Select your preferred slot & objective.</p>
             </div>
 
             {bookingSubmitted ? (
               <div className="booking-page-success">
                 <div className="booking-success-circle">✓</div>
-                <h3>Reservation Requested!</h3>
+                <h3>Slot Reserved!</h3>
                 <p>
-                  We have reserved your slot for <strong>{selectedSlot}</strong> with <strong>{trainer.name}</strong>.
+                  Reserved <strong>{selectedSlot}</strong> with <strong>{trainer.name}</strong>.
                 </p>
-                <p className="sub-msg">Our front desk coordinator will contact you shortly to confirm your booking pass.</p>
+                <p className="sub-msg">Our front desk will contact you to confirm.</p>
               </div>
             ) : (
               <form onSubmit={handleBookingSubmit} className="booking-page-form">
                 {/* Training Goal Selector */}
                 <div className="form-field-group">
-                  <label>Training Objective</label>
+                  <label>Training Goal</label>
                   <select 
                     value={trainingGoal} 
                     onChange={(e) => setTrainingGoal(e.target.value)}
                     className="form-input-field"
                   >
                     <option value="Technique & Form">Technique & Form Mastery</option>
-                    <option value="Competitive Match Prep">Competitive Match Preparation</option>
+                    <option value="Competitive Match Prep">Competitive Prep</option>
                     <option value="Stamina & Conditioning">Stamina & Conditioning</option>
-                    <option value="Agility & Speed">Agility & First-Step Quickness</option>
                     <option value="Private 1-on-1 Coaching">Private 1-on-1 Coaching</option>
                   </select>
                 </div>
@@ -228,7 +209,7 @@ const TrainerProfilePage = ({ trainer, allTrainers, onBackToTrainers, onSelectOt
                 {/* Slot Selector */}
                 {trainer.slots && (
                   <div className="form-field-group">
-                    <label>Preferred Batch Timing</label>
+                    <label>Preferred Batch</label>
                     <div className="slots-selector-grid">
                       {trainer.slots.map((slot, idx) => (
                         <button
@@ -246,26 +227,13 @@ const TrainerProfilePage = ({ trainer, allTrainers, onBackToTrainers, onSelectOt
 
                 {/* Name */}
                 <div className="form-field-group">
-                  <label>Your Full Name</label>
+                  <label>Full Name</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. John Doe"
                     value={bookingFormData.name}
                     onChange={(e) => setBookingFormData({ ...bookingFormData, name: e.target.value })}
-                    className="form-input-field"
-                  />
-                </div>
-
-                {/* Email */}
-                <div className="form-field-group">
-                  <label>Email Address</label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="john@example.com"
-                    value={bookingFormData.email}
-                    onChange={(e) => setBookingFormData({ ...bookingFormData, email: e.target.value })}
                     className="form-input-field"
                   />
                 </div>
@@ -284,48 +252,13 @@ const TrainerProfilePage = ({ trainer, allTrainers, onBackToTrainers, onSelectOt
                 </div>
 
                 <button type="submit" className="btn-confirm-page-booking">
-                  Confirm Session Booking <span className="arrow-icon">→</span>
+                  Confirm Booking →
                 </button>
               </form>
             )}
           </div>
         </div>
       </div>
-
-      {/* Explore Other Coaches Section */}
-      {otherTrainers.length > 0 && (
-        <section className="other-coaches-section">
-          <div className="trainer-page-container">
-            <h3 className="section-subtitle-red">PAMS TEAM</h3>
-            <h2 className="section-title-white">Meet Other Coaches & Trainers</h2>
-            <div className="other-coaches-grid">
-              {otherTrainers.slice(0, 3).map((other) => (
-                <div key={other.id} className="other-coach-card">
-                  <div className="other-coach-img-box">
-                    <img src={other.image} alt={other.name} className="other-coach-img" />
-                    <div className="other-coach-tag">{other.category.toUpperCase()}</div>
-                  </div>
-                  <div className="other-coach-info">
-                    <h4>{other.name}</h4>
-                    <p>{other.role}</p>
-                    <div className="other-coach-rating">
-                      <span>★ {other.rating}</span>
-                      <span className="rev-cnt">({other.reviews} reviews)</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-view-other-coach"
-                      onClick={() => onSelectOtherTrainer(other)}
-                    >
-                      View Profile →
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
     </div>
   );
 };

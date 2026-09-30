@@ -1,144 +1,235 @@
 import React, { useState } from 'react';
-import { useLandingContent, DEFAULT_LANDING_CONTENT } from '../utils/landingContent';
+
+const MEMBERSHIP_PLANS = [
+  {
+    id: 'plan-basic',
+    name: 'PAMS BASIC',
+    tier: 'Basic',
+    subtitle: 'Essential gym & fitness floor access',
+    badge: 'Starter Pass',
+    prices: {
+      monthly: '1,499',
+      quarterly: '3,899', // ~1299/mo (Save 15%)
+      halfYearly: '6,749', // ~1124/mo (Save 25%)
+      yearly: '11,699', // ~974/mo (Save 35%)
+    },
+    popular: false,
+    access: 'Single Club Access • Gym Strength & Cardio Floor',
+    classes: '2 Complimentary Group Classes / month',
+    trainerSupport: 'Gym Floor Coach Assistance & Machine Orientation',
+    facilities: ['Strength & Free Weights Floor', 'High-Intensity Cardio Deck', 'Locker & Shower Access', 'PAMS Mobile Pass'],
+    features: [
+      'Unlimited Gym Floor Access',
+      'Free Weights & Machine Matrix',
+      'Locker & Shower Facilities',
+      'Complimentary InBody Baseline Scan',
+      'PAMS App Workout Log',
+    ],
+  },
+  {
+    id: 'plan-pro',
+    name: 'PAMS PRO',
+    tier: 'Pro',
+    subtitle: 'All-access Gym, Sports Arenas & Group Classes',
+    badge: 'Most Popular',
+    prices: {
+      monthly: '2,499',
+      quarterly: '6,370', // ~2123/mo (Save 15%)
+      halfYearly: '11,245', // ~1874/mo (Save 25%)
+      yearly: '19,490', // ~1624/mo (Save 35%)
+    },
+    popular: true,
+    access: 'Multi-Club Access • Unlimited Gym + Sports Arenas',
+    classes: 'Unlimited Group Classes (Yoga, Zumba, HIIT, Spin)',
+    trainerSupport: 'Monthly 1-on-1 Coach Assessment & Workout Plan',
+    facilities: ['All Gym Facilities', 'Basketball & Badminton Courts', 'Olympic Swimming Pool Access', 'IoT Telemetry Tracking'],
+    features: [
+      'All Gym & Sports Arena Access',
+      'Unlimited Group & Fitness Classes',
+      'Badminton & Basketball Court Bookings',
+      'Olympic Swimming Access (50m Pool)',
+      'Monthly 1-on-1 Fitness Assessment',
+      'IoT Heart Rate & Performance Telemetry',
+      'Complimentary Sports Kit & Towel Service',
+    ],
+  },
+  {
+    id: 'plan-elite',
+    name: 'PAMS ELITE',
+    tier: 'Elite',
+    subtitle: 'VIP luxury experience, private coaching & recovery spa',
+    badge: 'VIP All-Inclusive',
+    prices: {
+      monthly: '4,499',
+      quarterly: '11,470', // ~3823/mo (Save 15%)
+      halfYearly: '20,245', // ~3374/mo (Save 25%)
+      yearly: '35,090', // ~2924/mo (Save 35%)
+    },
+    popular: false,
+    access: 'Nationwide All-Access • Private Executive VIP Studio',
+    classes: 'Unlimited VIP Masterclasses & Specialty Workshops',
+    trainerSupport: 'Dedicated Master Coach (8 1-on-1 PT Sessions/mo) + Bespoke Nutritionist',
+    facilities: ['Private VIP Studios', 'Infrared Saunas & Cryo Plunge', 'Luxury Grooming Lounge', '7-Day Priority Court Booking'],
+    features: [
+      'Unlimited 24/7 Nationwide Access',
+      'Private Executive VIP Lifting Lounge',
+      '8 Dedicated 1-on-1 Master Coach Sessions / month',
+      'Bespoke Clinical Nutrition & Meal Planning',
+      'Infrared Sauna & Contrast Cryo Plunge Recovery',
+      '7-Day Advance Priority Court Booking',
+      'Valet Parking & Executive Lounge Access',
+      'Quarterly DEXA Body Composition Scans',
+    ],
+  },
+];
 
 const MembershipSection = ({ onSelectPlan }) => {
-  const landingContent = useLandingContent();
-  const cmsMemberships = landingContent?.memberships || {};
+  const [billingCycle, setBillingCycle] = useState('monthly'); // 'monthly' | 'quarterly' | 'halfYearly' | 'yearly'
+  const [selectedPlanId, setSelectedPlanId] = useState('plan-pro');
 
-  const [category, setCategory] = useState('gym'); // 'gym' | 'sports'
-  const [duration, setDuration] = useState('monthly'); // 'monthly' | 'quarterly' | 'yearly'
-  const [selectedPlanName, setSelectedPlanName] = useState('Standard');
-
-  const activeCategory = category === 'sports' ? 'sports' : 'gym';
-  const plans = (Array.isArray(cmsMemberships[activeCategory]) && cmsMemberships[activeCategory].length > 0)
-    ? cmsMemberships[activeCategory]
-    : (DEFAULT_LANDING_CONTENT.memberships[activeCategory] || []);
-
-  const getDurationSuffix = () => {
-    if (duration === 'quarterly') return '/ 3 months';
-    if (duration === 'halfYearly' || duration === 'half-yearly') return '/ 6 months';
-    if (duration === 'yearly') return '/ 12 months';
+  const getBillingLabel = () => {
+    if (billingCycle === 'quarterly') return '/ 3 months';
+    if (billingCycle === 'halfYearly') return '/ 6 months';
+    if (billingCycle === 'yearly') return '/ 12 months';
     return '/ month';
   };
 
+  const handleJoin = (plan) => {
+    if (onSelectPlan) {
+      onSelectPlan({
+        id: plan.id,
+        bookingType: 'membership',
+        category: 'gym',
+        title: `${plan.name} (${billingCycle.toUpperCase()})`,
+        membershipTier: plan.tier,
+        membershipCycle: billingCycle,
+        price: parseInt(plan.prices[billingCycle].replace(/,/g, ''), 10),
+        activity: `PAMS Membership: ${plan.name}`,
+      });
+    }
+  };
+
   return (
-    <section className="pricing-section" id="membership">
-      <div className="pricing-container">
-        {/* Section Heading */}
-        <div className="pricing-header">
-          <h2 className="pricing-title">{cmsMemberships.sectionTitle || 'CHOOSE YOUR PLAN'}</h2>
-          <p className="pricing-subtitle">
-            {cmsMemberships.sectionSubtitle || 'Flexible plans for every fitness goal.'}
+    <section className="pams-section membership-pricing-section" id="membership">
+      <div className="pams-section-container">
+        {/* Section Header */}
+        <div className="pams-section-header">
+          <div className="header-badge-wrap">
+            <span className="pams-badge-pill">FLEXIBLE MEMBERSHIP PASSES</span>
+          </div>
+          <h2 className="pams-section-title">
+            CHOOSE YOUR <span className="title-highlight">MEMBERSHIP PLAN</span>
+          </h2>
+          <p className="pams-section-subtitle">
+            Transparent pricing with zero hidden fees. Pick the membership plan that matches your ambition.
           </p>
 
-          {/* Top Category Filter: Gym vs Sports */}
-          <div className="pricing-category-tabs">
+          {/* Duration Toggle Bar */}
+          <div className="billing-cycle-toggle-bar">
             <button
               type="button"
-              className={`category-pill-btn ${activeCategory === 'gym' ? 'active' : ''}`}
-              onClick={() => setCategory('gym')}
-            >
-              🏋️ Gym & Fitness
-            </button>
-            <button
-              type="button"
-              className={`category-pill-btn ${activeCategory === 'sports' ? 'active' : ''}`}
-              onClick={() => setCategory('sports')}
-            >
-              🏸 Sports Pass
-            </button>
-          </div>
-
-          {/* Duration Toggle: Monthly | 3 Months | 6 Months | 12 Months */}
-          <div className="pricing-duration-toggle-bar">
-            <button
-              type="button"
-              className={`duration-toggle-pill ${duration === 'monthly' ? 'active' : ''}`}
-              onClick={() => setDuration('monthly')}
+              className={`cycle-toggle-pill ${billingCycle === 'monthly' ? 'active' : ''}`}
+              onClick={() => setBillingCycle('monthly')}
             >
               1 Month
             </button>
             <button
               type="button"
-              className={`duration-toggle-pill ${duration === 'quarterly' ? 'active' : ''}`}
-              onClick={() => setDuration('quarterly')}
+              className={`cycle-toggle-pill ${billingCycle === 'quarterly' ? 'active' : ''}`}
+              onClick={() => setBillingCycle('quarterly')}
             >
               3 Months <span className="discount-tag">Save 15%</span>
             </button>
             <button
               type="button"
-              className={`duration-toggle-pill ${duration === 'halfYearly' ? 'active' : ''}`}
-              onClick={() => setDuration('halfYearly')}
+              className={`cycle-toggle-pill ${billingCycle === 'halfYearly' ? 'active' : ''}`}
+              onClick={() => setBillingCycle('halfYearly')}
             >
               6 Months <span className="discount-tag">Save 25%</span>
             </button>
             <button
               type="button"
-              className={`duration-toggle-pill ${duration === 'yearly' ? 'active' : ''}`}
-              onClick={() => setDuration('yearly')}
+              className={`cycle-toggle-pill ${billingCycle === 'yearly' ? 'active' : ''}`}
+              onClick={() => setBillingCycle('yearly')}
             >
               12 Months <span className="discount-tag">Save 35%</span>
             </button>
           </div>
         </div>
 
-        {/* 3 Pricing Plan Cards Grid */}
-        <div className="pricing-cards-grid" key={`${activeCategory}-${duration}`}>
-          {plans.map((plan) => {
-            const price = plan[`${duration}Price`] || plan.prices?.[duration] || plan.monthlyPrice || '1,499';
-            const isSelected = selectedPlanName.toLowerCase() === plan.name.toLowerCase();
+        {/* 3 Pricing Cards Grid: PAMS BASIC, PAMS PRO, PAMS ELITE */}
+        <div className="membership-cards-grid">
+          {MEMBERSHIP_PLANS.map((plan) => {
+            const isSelected = selectedPlanId === plan.id;
+            const price = plan.prices[billingCycle];
 
             return (
               <div
                 key={plan.id}
-                className={`pricing-card ${isSelected ? 'active-selected' : ''}`}
-                onClick={() => setSelectedPlanName(plan.name)}
+                className={`pams-pricing-card ${plan.popular ? 'popular' : ''} ${plan.tier === 'Elite' ? 'elite-card' : ''} ${isSelected ? 'selected' : ''}`}
+                onClick={() => setSelectedPlanId(plan.id)}
               >
-                {/* Most Popular Badge on Standard or Selected */}
-                {plan.popular && (
-                  <div className="popular-badge-ribbon">
-                    Most Popular
+                {/* Popular / VIP Ribbon */}
+                {plan.badge && (
+                  <div className={`plan-ribbon ${plan.popular ? 'ribbon-popular' : plan.tier === 'Elite' ? 'ribbon-elite' : 'ribbon-basic'}`}>
+                    {plan.badge}
                   </div>
                 )}
 
-                {/* Card Header */}
-                <div className="plan-card-header">
-                  <h3 className="plan-name">{plan.name}</h3>
+                <div className="pricing-card-header">
+                  <h3 className="plan-title">{plan.name}</h3>
                   <p className="plan-subtitle">{plan.subtitle}</p>
                 </div>
 
-                {/* Price Row */}
-                <div className="plan-price-row">
-                  <span className="currency-symbol">₹</span>
-                  <span className="price-amount">{price}</span>
-                  <span className="price-period">{getDurationSuffix()}</span>
+                {/* Price Display */}
+                <div className="plan-price-block">
+                  <span className="currency-prefix">₹</span>
+                  <span className="price-number">{price}</span>
+                  <span className="price-suffix">{getBillingLabel()}</span>
                 </div>
 
-                {/* Features List */}
-                <ul className="plan-features-list">
-                  {(plan.features || []).map((feature, idx) => (
-                    <li key={idx} className="feature-item">
-                      <span className="feature-check-icon">✓</span>
-                      <span className="feature-text">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
+                {/* Key Access & Trainer Summary */}
+                <div className="plan-summary-matrix">
+                  <div className="summary-item">
+                    <span className="summary-label">Access</span>
+                    <strong className="summary-value">{plan.access}</strong>
+                  </div>
+                  <div className="summary-item">
+                    <span className="summary-label">Classes</span>
+                    <strong className="summary-value">{plan.classes}</strong>
+                  </div>
+                  <div className="summary-item">
+                    <span className="summary-label">Trainer Support</span>
+                    <strong className="summary-value">{plan.trainerSupport}</strong>
+                  </div>
+                </div>
 
-                {/* Get Started Action Button */}
-                <button
-                  type="button"
-                  className={`btn-plan-action ${isSelected ? 'btn-plan-primary' : 'btn-plan-outline'}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedPlanName(plan.name);
-                    onSelectPlan({
-                      title: `${plan.name} Plan (${activeCategory === 'gym' ? 'Gym & Fitness' : 'Sports Arena'})`,
-                      program: `${plan.name} - ₹${price} ${getDurationSuffix()}`,
-                    });
-                  }}
-                >
-                  Get Started
-                </button>
+                {/* Detailed Features List */}
+                <div className="plan-features-block">
+                  <span className="features-heading">Plan Includes:</span>
+                  <ul className="features-list">
+                    {plan.features.map((feat, i) => (
+                      <li key={i} className="feature-line">
+                        <span className="check-icon">✓</span>
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Join Now CTA Button */}
+                <div className="pricing-card-cta">
+                  <button
+                    type="button"
+                    className={`btn-membership-join ${plan.popular ? 'btn-popular' : plan.tier === 'Elite' ? 'btn-elite' : 'btn-basic'}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleJoin(plan);
+                    }}
+                  >
+                    JOIN NOW <span className="arrow-symbol">→</span>
+                  </button>
+                </div>
               </div>
             );
           })}
