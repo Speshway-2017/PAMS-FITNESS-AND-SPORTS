@@ -169,12 +169,20 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
-          Back to {pendingBooking ? 'Booking' : 'Home'}
+          Back to {pendingBooking?.bookingType === 'transform' ? 'Transform Consultation' : pendingBooking?.bookingType === 'pack' ? 'Pack Details' : pendingBooking?.bookingType === 'class' ? 'Class Details' : pendingBooking ? 'Booking' : 'Home'}
         </button>
 
         {pendingBooking && (
           <div className="auth-pending-badge">
-            ⚡ Complete your <strong>{pendingBooking.activity}</strong> Day Pass (₹{pendingBooking.amount})
+            ⚡ {pendingBooking.bookingType === 'transform' ? (
+              <>Selected Program: <strong>{pendingBooking.title}</strong> • 1:1 Consultation (₹{pendingBooking.price})</>
+            ) : pendingBooking.bookingType === 'pack' ? (
+              <>Selected Plan: <strong>{pendingBooking.title}</strong> (₹{pendingBooking.price})</>
+            ) : pendingBooking.bookingType === 'class' ? (
+              <>Selected Class: <strong>{pendingBooking.title}</strong> • {pendingBooking.selectedSlot || 'Studio Session'}</>
+            ) : (
+              <>Complete your <strong>{pendingBooking.activity}</strong> Day Pass (₹{pendingBooking.amount})</>
+            )}
           </div>
         )}
       </div>

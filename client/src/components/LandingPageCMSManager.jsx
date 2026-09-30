@@ -53,7 +53,7 @@ const defaultGymClassImageMap = {
   'strength-upper-body': gymStrengthImg,
   'cardio-sprint': footballSlideImg,
   'spin-indoor': zumbaDancePartyImg,
-  'cardio-boxing': heroAthleteImg,
+  'cardio-sprint-agility': heroAthleteImg,
   'aqua-cardio': swimmingActionImg,
   'yoga-flow': yogaImg,
   'vinyasa-power': yogaImg,

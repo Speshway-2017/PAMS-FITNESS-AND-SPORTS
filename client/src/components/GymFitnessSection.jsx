@@ -229,14 +229,14 @@ const classesCatalog = {
       ),
     },
     {
-      id: 'cardio-boxing',
-      title: 'Cardio Kick & Punch',
-      subtitle: 'Dynamic punches & agility drill',
+      id: 'cardio-sprint',
+      title: 'Cardio Sprint & Agility',
+      subtitle: 'Dynamic sprints & agility drills',
       duration: '50 mins',
       level: 'All Levels',
       image: hiitImg,
       badgeIcon: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF202B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
         </svg>
       ),
@@ -486,7 +486,7 @@ const defaultClassImageMap = {
   'strength-upper-body': gymStrengthImg,
   'cardio-sprint': footballSlideImg,
   'spin-indoor': zumbaDancePartyImg,
-  'cardio-boxing': hiitImg,
+  'cardio-sprint-agility': hiitImg,
   'aqua-cardio': swimmingImg,
   'yoga-flow': yogaImg,
   'vinyasa-power': yogaImg,
