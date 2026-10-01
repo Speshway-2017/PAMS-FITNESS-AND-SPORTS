@@ -1,0 +1,1700 @@
+/* ============================================================
+   PAMS SPORTS PAGE & BENTO GRID INTERFACE STYLESHEET
+   Inspired by Cult.fit Sports Pass & User Reference Bento Grid
+   ============================================================ */
+
+.pams-sports-page {
+  min-height: 100vh;
+  background-color: var(--bg-main, #0B0B0B);
+  color: var(--text-white, #FFFFFF);
+  overflow-x: hidden;
+  position: relative;
+}
+
+.sports-page-top-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(11, 11, 14, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-color, #24242A);
+  padding: 12px 24px;
+}
+
+.sports-page-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.sports-nav-breadcrumb-wrap {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.btn-back-nav {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #D4D4D8;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 16px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-back-nav:hover {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: #10B981;
+  color: #FFFFFF;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.3);
+  transform: translateX(-3px);
+}
+
+.sports-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #71717A;
+}
+
+.sports-breadcrumb .sep {
+  color: #3F3F46;
+}
+
+.sports-breadcrumb .current {
+  color: #10B981;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* ============================================================
+   SPORTS HERO BANNER
+/* ============================================================
+   PAMS SPORTS INTERACTIVE HERO SHOWCASE (Clean Single Emerald Palette)
+   ============================================================ */
+.sports-interactive-hero-section {
+  padding: 40px 0 60px;
+  position: relative;
+  background: radial-gradient(circle at 50% 12%, rgba(16, 185, 129, 0.07) 0%, transparent 65%);
+  overflow: hidden;
+}
+
+.sports-hero-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.hero-top-badge-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.hero-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #34D399;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  padding: 6px 18px;
+  border-radius: 9999px;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.12);
+}
+
+.badge-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #10B981;
+  box-shadow: 0 0 8px #10B981;
+  animation: pulse 2s infinite;
+}
+
+.hero-main-title-wrap {
+  text-align: center;
+  max-width: 820px;
+  margin: 0 auto 32px;
+}
+
+.hero-super-title {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: clamp(34px, 4.6vw, 56px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  color: #FFFFFF;
+  margin-bottom: 10px;
+}
+
+.sports-text-glow {
+  color: #10B981;
+  text-shadow: 0 0 26px rgba(16, 185, 129, 0.35);
+}
+
+.hero-super-desc {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #94A3B8;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+/* 3-Column Interactive Matrix */
+.interactive-bento-matrix {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr 1fr;
+  gap: 20px;
+  align-items: stretch;
+  margin-bottom: 32px;
+}
+
+.interactive-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Base Interactive Card */
+.interactive-card {
+  background: #12141C;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+}
+
+.interactive-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(16, 185, 129, 0.3);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 20px rgba(16, 185, 129, 0.1);
+}
+
+/* Top-Left Card: Energy Meter */
+.card-energy-meter {
+  flex: 1.1;
+  min-height: 250px;
+  justify-content: space-between;
+}
+
+.card-top-icon-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.energy-icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.emerald-icon {
+  color: #10B981;
+}
+
+.energy-meter-segments {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.energy-segment {
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  background-color: #202430;
+  transition: all 0.3s ease;
+}
+
+.energy-segment.filled {
+  background-color: #10B981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+
+.card-block-title {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 18.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin: 0 0 6px;
+  line-height: 1.25;
+}
+
+.card-block-text {
+  font-size: 12.5px;
+  color: #94A3B8;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.card-footer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #E2E8F0;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 6px 12px;
+  border-radius: 9999px;
+  width: fit-content;
+  margin-top: 14px;
+}
+
+.live-mini-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #10B981;
+  box-shadow: 0 0 6px #10B981;
+}
+
+/* Bottom-Left Card: Live 4K Court Cam */
+.card-live-court-cam {
+  flex: 0.9;
+  min-height: 210px;
+  padding: 16px;
+  position: relative;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.live-court-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.48) contrast(1.15);
+  transition: transform 0.5s ease, filter 0.5s ease;
+}
+
+.live-court-bg-img.pulse-motion {
+  transform: scale(1.03);
+}
+
+.live-court-overlay-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11, 13, 18, 0.35) 0%, rgba(11, 13, 18, 0.9) 100%);
+}
+
+.live-court-header-tags {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tag-live-red {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #F87171;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.live-red-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #EF4444;
+  box-shadow: 0 0 6px #EF4444;
+}
+
+.tag-ai-form {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #34D399;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 4px;
+  backdrop-filter: blur(6px);
+}
+
+.live-court-center-play {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-play-pause-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  backdrop-filter: blur(8px);
+}
+
+.btn-play-pause-circle:hover {
+  transform: scale(1.08);
+  background: rgba(16, 185, 129, 0.85);
+  border-color: #10B981;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+}
+
+.live-court-footer-label {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.court-live-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.court-live-stat {
+  font-size: 11px;
+  color: #CBD5E1;
+}
+
+.court-live-stat strong {
+  color: #10B981;
+}
+
+/* Center Tall Card: Smartphone Stage */
+.card-smartphone-stage {
+  height: 100%;
+  min-height: 490px;
+  padding: 18px;
+  justify-content: center;
+  align-items: center;
+  background: #0E1016;
+}
+
+.stage-device-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 450px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 32px;
+  background: #090B10;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 18px 20px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
+}
+
+.device-ambient-glow-unified {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: #10B981;
+  opacity: 0.12;
+  filter: blur(52px);
+  top: 35%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.device-bubbles-canvas {
+  position: relative;
+  width: 100%;
+  height: 250px;
+  margin-top: 10px;
+}
+
+.sport-interactive-disc {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(20, 23, 33, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  color: #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 4;
+}
+
+.sport-interactive-disc:hover,
+.sport-interactive-disc.active-disc {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: rgba(16, 185, 129, 0.16);
+  border-color: #10B981;
+  color: #10B981;
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.4), inset 0 0 12px rgba(16, 185, 129, 0.18);
+  z-index: 10;
+}
+
+.disc-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+
+.disc-label {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: inherit;
+}
+
+.device-bottom-counter {
+  position: relative;
+  z-index: 5;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.access-lead {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94A3B8;
+  letter-spacing: 0.5px;
+}
+
+.access-giant-text {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #FFFFFF;
+  margin: 2px 0;
+}
+
+.sports-gradient-text {
+  background: linear-gradient(135deg, #FFFFFF 0%, #10B981 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.access-sub-note {
+  font-size: 10.5px;
+  color: #64748B;
+  font-weight: 500;
+}
+
+/* Right Column: Progress Tracker & Accredited Programs */
+.card-progress-tracker {
+  flex: 1.1;
+  min-height: 250px;
+  justify-content: space-between;
+}
+
+.progress-big-number {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 30px;
+  font-weight: 900;
+  color: #FFFFFF;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.stat-unit {
+  font-size: 15px;
+  font-weight: 800;
+  color: #10B981;
+}
+
+.progress-bar-block {
+  margin-top: 16px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 6px;
+  background: #202430;
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #059669 0%, #10B981 100%);
+  border-radius: 9999px;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+  transition: width 0.6s ease;
+}
+
+.progress-labels-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.prog-label {
+  color: #71717A;
+  font-weight: 600;
+}
+
+.prog-val {
+  color: #10B981;
+  font-weight: 800;
+}
+
+/* Card: Accredited Programs */
+.card-accredited-programs {
+  flex: 0.9;
+  min-height: 210px;
+  justify-content: space-between;
+}
+
+.programs-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.programs-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #94A3B8;
+}
+
+.pro-accredited-pill {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #34D399;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.programs-list-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.program-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.program-item-row:hover {
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.3);
+  transform: translateX(3px);
+}
+
+.program-info-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.program-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+  transition: color 0.2s ease;
+}
+
+.program-item-row:hover .program-title {
+  color: #10B981;
+}
+
+.program-sub-cat {
+  font-size: 10px;
+  color: #71717A;
+}
+
+.program-duration-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #94A3B8;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 3px 7px;
+  border-radius: 4px;
+}
+
+/* Hero Bottom Action Buttons */
+.hero-bottom-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.btn-sports-hero-primary {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: #04130D;
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 14.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  padding: 13px 28px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 22px rgba(16, 185, 129, 0.4);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  border: none;
+}
+
+.btn-sports-hero-primary:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+  box-shadow: 0 8px 30px rgba(16, 185, 129, 0.6);
+}
+
+.btn-sports-hero-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  padding: 13px 26px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.btn-sports-hero-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.35);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 992px) {
+  .interactive-bento-matrix {
+    grid-template-columns: 1fr 1fr;
+  }
+  .col-center {
+    grid-column: span 2;
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .interactive-bento-matrix {
+    grid-template-columns: 1fr;
+  }
+  .col-center {
+    grid-column: span 1;
+  }
+}
+
+/* ============================================================
+   BENTO GRID INTERFACE (Matching Reference Layout)
+   ============================================================ */
+.pams-sports-bento-section {
+  padding: 70px 0 90px;
+  position: relative;
+  background: radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.04) 0%, transparent 60%);
+}
+
+.sports-bento-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.sports-bento-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.bento-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #34D399;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  padding: 5px 14px;
+  border-radius: 9999px;
+  margin-bottom: 12px;
+}
+
+.bento-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10B981;
+  box-shadow: 0 0 6px #10B981;
+}
+
+.sports-bento-title {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: clamp(28px, 3.8vw, 44px);
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: #FFFFFF;
+  margin-bottom: 10px;
+}
+
+.text-emerald-glow {
+  color: #10B981;
+  text-shadow: 0 0 25px rgba(16, 185, 129, 0.4);
+}
+
+.sports-bento-subtitle {
+  font-size: 15px;
+  color: #A1A1AA;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* 3-Column Bento Grid */
+.sports-bento-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr 1fr;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.bento-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Base Bento Card */
+.bento-card {
+  background: #181A1E;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 24px 22px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+
+.bento-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 25px rgba(16, 185, 129, 0.12);
+}
+
+/* Headers inside Bento Cards */
+.bento-card-text-header {
+  position: relative;
+  z-index: 3;
+}
+
+.bento-card-text-header.center-align {
+  text-align: center;
+}
+
+.bento-card-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #94A3B8;
+  margin-bottom: 4px;
+}
+
+.bento-card-heading {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.emerald-text {
+  color: #10B981;
+}
+
+/* CARD 1: PLAY SESSIONS (3D Court Visual) */
+.bento-card-play-sessions {
+  flex: 1.15;
+  min-height: 250px;
+  justify-content: space-between;
+}
+
+.court-visual-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  margin: 8px 0 -4px;
+}
+
+.bento-court-3d-img {
+  width: 100%;
+  max-width: 270px;
+  height: 165px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.6));
+  transition: transform 0.4s ease;
+}
+
+.bento-card-play-sessions:hover .bento-court-3d-img {
+  transform: scale(1.06);
+}
+
+/* CARD 2: HEATED POOLS */
+.bento-card-heated-pools {
+  flex: 0.85;
+  min-height: 210px;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+}
+
+.bento-pool-icon-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.bento-swimmer-svg {
+  width: 54px;
+  height: 54px;
+  transition: transform 0.3s ease;
+}
+
+.bento-card-heated-pools:hover .bento-swimmer-svg {
+  transform: scale(1.1);
+}
+
+.mt-auto {
+  margin-top: auto;
+}
+
+/* CARD 3: CENTER TALL FEATURE */
+.bento-card-center-tall {
+  height: 100%;
+  min-height: 480px;
+  padding: 26px 20px 20px;
+  justify-content: space-between;
+}
+
+.bento-center-main-title {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 0;
+}
+
+/* Crosshair Frame with Corner Accent Blocks */
+.bento-crosshair-container {
+  position: relative;
+  width: 100%;
+  margin: auto 0;
+  padding: 16px;
+}
+
+.bento-crosshair-container::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 6px;
+  right: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.bento-crosshair-container::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 6px;
+  bottom: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.28);
+  border-right: 1px solid rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* 4 Colored Corner Blocks at Line Intersections */
+.crosshair-corner {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  z-index: 5;
+}
+
+.crosshair-corner.corner-tl {
+  top: 12px;
+  left: 12px;
+  background-color: #FACC15; /* Yellow */
+}
+
+.crosshair-corner.corner-tr {
+  top: 12px;
+  right: 12px;
+  background-color: #EC4899; /* Pink */
+}
+
+.crosshair-corner.corner-bl {
+  bottom: 12px;
+  left: 12px;
+  background-color: #06B6D4; /* Cyan */
+}
+
+.crosshair-corner.corner-br {
+  bottom: 12px;
+  right: 12px;
+  background-color: #F59E0B; /* Orange */
+}
+
+/* Crosshair intersecting border lines */
+.crosshair-inner-content {
+  position: relative;
+  background: #111317;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.crosshair-top-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 110px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.crosshair-bottom-row {
+  height: 100px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.crosshair-photo-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.crosshair-top-row .crosshair-photo-box:first-child {
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.crosshair-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.85) contrast(1.1);
+  transition: transform 0.4s ease;
+}
+
+.bento-card-center-tall:hover .crosshair-photo {
+  transform: scale(1.05);
+}
+
+/* Minimalist NEVER STOP PLAYING Ticker Bar */
+.crosshair-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #0E1014;
+}
+
+.brand-ticker-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ticker-sub {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #71717A;
+}
+
+.ticker-main {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #FFFFFF;
+}
+
+.ticker-pill-toggle {
+  width: 38px;
+  height: 18px;
+  background: #EC4899;
+  border-radius: 9999px;
+  position: relative;
+  box-shadow: 0 0 10px rgba(236, 72, 153, 0.4);
+}
+
+.ticker-pill-knob {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  background: #FFFFFF;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* CARD 4: EXPERT COACHES */
+.bento-card-coaches {
+  flex: 1;
+  min-height: 235px;
+  justify-content: space-between;
+}
+
+.bento-coach-icon-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0;
+}
+
+.coach-cap-sparkles-wrap {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bento-coach-cap-svg {
+  width: 56px;
+  height: 56px;
+  transition: transform 0.3s ease;
+}
+
+.bento-card-coaches:hover .bento-coach-cap-svg {
+  transform: scale(1.08);
+}
+
+.coach-cap-stars {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cap-star {
+  color: #FFFFFF;
+  font-size: 12px;
+  line-height: 1;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.8));
+}
+
+.cap-star.star-1 {
+  transform: translate(-4px, 0);
+  font-size: 14px;
+}
+
+.cap-star.star-2 {
+  transform: translate(6px, -2px);
+  font-size: 11px;
+}
+
+.cap-star.star-3 {
+  transform: translate(0px, 0px);
+  font-size: 9px;
+}
+
+/* CARD 5: GUARANTEED PLAYING PARTNER */
+.bento-card-partner {
+  flex: 1;
+  min-height: 235px;
+  position: relative;
+  padding: 24px 20px;
+  justify-content: flex-end;
+}
+
+.bento-card-visual-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.bento-partner-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.6) contrast(1.1);
+  transition: transform 0.5s ease;
+}
+
+.bento-card-partner:hover .bento-partner-bg-img {
+  transform: scale(1.06);
+}
+
+.bento-partner-overlay-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(17, 19, 23, 0.1) 0%, rgba(17, 19, 23, 0.88) 85%);
+}
+
+.bento-partner-content {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+}
+
+.bento-partner-content.center-align {
+  text-align: center;
+}
+
+.partner-kicker {
+  color: #FFFFFF;
+  letter-spacing: 1.8px;
+}
+
+/* ============================================================
+   ARENAS INVENTORY & LIVE SLOT BOOKING
+   ============================================================ */
+.sports-arenas-hub-section {
+  padding: 80px 0 90px;
+  background: #0e1015;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sports-section-title-wrap {
+  text-align: center;
+  margin-bottom: 36px;
+}
+
+.sports-sub-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 4px 12px;
+  border-radius: 9999px;
+  margin-bottom: 10px;
+}
+
+.sports-section-title {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: clamp(26px, 3.4vw, 40px);
+  font-weight: 900;
+  color: #FFFFFF;
+  margin-bottom: 10px;
+}
+
+.sports-section-description {
+  font-size: 15px;
+  color: #A1A1AA;
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.sports-filter-scroll-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 10px 0 28px;
+  scrollbar-width: none;
+}
+
+.sports-category-pill {
+  background: #171922;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #A1A1AA;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 8px 18px;
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.22s ease;
+}
+
+.sports-category-pill:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.sports-category-pill.active {
+  background: #10B981;
+  color: #04130D;
+  font-weight: 900;
+  border-color: #10B981;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
+}
+
+/* Arenas Matrix */
+.sports-arenas-cards-matrix {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 24px;
+}
+
+.sports-arena-detail-card {
+  background: #161820;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.sports-arena-detail-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.6), 0 0 25px rgba(16, 185, 129, 0.12);
+}
+
+.arena-card-image-wrap {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  background: #0D0F14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arena-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.4s ease;
+}
+
+.sports-arena-detail-card:hover .arena-card-img {
+  transform: scale(1.05);
+}
+
+.arena-cert-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(16, 185, 129, 0.92);
+  color: #04130D;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  backdrop-filter: blur(6px);
+}
+
+.arena-price-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #FCD34D;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 6px;
+  backdrop-filter: blur(6px);
+}
+
+.arena-card-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.arena-name-text {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 19px;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin: 0 0 6px;
+}
+
+.arena-court-spec-line {
+  font-size: 12.5px;
+  color: #94A3B8;
+  line-height: 1.45;
+  margin: 0 0 16px;
+}
+
+.arena-slot-picker-wrap {
+  margin-bottom: 16px;
+}
+
+.slot-picker-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #71717A;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.arena-slots-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.arena-slot-btn {
+  background: #1F222D;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #CBD5E1;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.arena-slot-btn:hover {
+  background: #282D3C;
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.arena-slot-btn.active {
+  background: #10B981;
+  color: #04130D;
+  font-weight: 900;
+  border-color: #10B981;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+}
+
+.btn-arena-book-now {
+  margin-top: auto;
+  width: 100%;
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: #04130D;
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);
+  border: none;
+}
+
+.btn-arena-book-now:hover {
+  background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.55);
+}
+
+/* ============================================================
+   SPORTS PASS PRICING SECTION
+   ============================================================ */
+.sports-pass-pricing-section {
+  padding: 80px 0 110px;
+  background: #0B0B0B;
+}
+
+.sports-pricing-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 26px;
+  margin-top: 40px;
+}
+
+.sports-pricing-card {
+  background: #15171F;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 14px 45px rgba(0, 0, 0, 0.55);
+}
+
+.sports-pricing-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 30px rgba(16, 185, 129, 0.15);
+}
+
+.sports-pricing-card.popular-card {
+  border: 1.5px solid #10B981;
+  background: linear-gradient(180deg, #191E27 0%, #13151D 100%);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 40px rgba(16, 185, 129, 0.2);
+}
+
+.popular-badge-ribbon {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #10B981;
+  color: #04130D;
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.5);
+  white-space: nowrap;
+}
+
+.plan-tag-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 3px 10px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+
+.plan-name-title {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 18px;
+  font-weight: 900;
+  color: #FFFFFF;
+  margin-bottom: 14px;
+}
+
+.price-number-block {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.price-effective {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 38px;
+  font-weight: 900;
+  color: #FFFFFF;
+  line-height: 1;
+}
+
+.price-period {
+  font-size: 14px;
+  color: #A1A1AA;
+}
+
+.price-total-line {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #A1A1AA;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.price-actual {
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.price-slashed {
+  text-decoration: line-through;
+  color: #71717A;
+}
+
+.price-total-note {
+  font-size: 11px;
+  color: #71717A;
+}
+
+.pricing-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 20px 0;
+}
+
+.sports-benefits-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 28px;
+  flex: 1;
+}
+
+.sports-benefit-bullet {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: #D4D4D8;
+  line-height: 1.45;
+}
+
+.bullet-check {
+  color: #10B981;
+  font-weight: 900;
+  font-size: 14px;
+}
+
+.btn-sports-buy-pass {
+  width: 100%;
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: #04130D;
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35);
+}
+
+.btn-sports-buy-pass:hover {
+  background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 26px rgba(16, 185, 129, 0.55);
+}
+
+/* ============================================================
+   RESPONSIVE SPORTS STYLES
+   ============================================================ */
+@media (max-width: 1024px) {
+  .sports-bento-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .bento-card-center-tall {
+    min-height: auto;
+    order: -1;
+  }
+
+  .sports-arenas-cards-matrix {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+
+  .partner-form-inline {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .sports-hero-showcase {
+    padding: 50px 16px 40px;
+    min-height: auto;
+  }
+
+  .sports-hero-stats-row {
+    gap: 16px;
+    padding: 12px 16px;
+  }
+
+  .sports-stat-sep {
+    display: none;
+  }
+
+  .bento-card {
+    padding: 20px 16px;
+  }
+
+  .bento-collage-tiles-grid {
+    grid-template-rows: 100px 100px;
+  }
+}

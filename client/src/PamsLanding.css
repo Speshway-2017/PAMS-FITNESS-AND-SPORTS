@@ -95,6 +95,11 @@
   letter-spacing: 2.6px;
   color: var(--pams-accent-gold);
   margin-top: 4px;
+  transition: color 0.25s ease;
+}
+
+.pams-logo-sub.sports-mode {
+  color: #10B981;
 }
 
 /* Center Navigation: ONLY FITNESS & SPORTS */
@@ -124,6 +129,10 @@
   color: var(--pams-accent-gold);
 }
 
+.main-nav-tab.active.active-sports {
+  color: #10B981;
+}
+
 .tab-active-glow {
   position: absolute;
   bottom: -4px;
@@ -133,6 +142,12 @@
   background-color: var(--pams-accent-gold);
   border-radius: 2px;
   box-shadow: 0 0 12px var(--pams-accent-glow);
+  transition: all 0.25s ease;
+}
+
+.tab-active-glow.sports-glow {
+  background-color: #10B981;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.6);
 }
 
 /* Right Actions */
@@ -226,6 +241,11 @@
   background: var(--bg-card-hover);
 }
 
+.pams-btn-user-icon.sports-user-icon:hover {
+  border-color: #10B981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+}
+
 .pams-btn-join-primary {
   background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
   color: #000000;
@@ -243,6 +263,17 @@
   background: linear-gradient(135deg, #FFA500 0%, #E68A00 100%);
   transform: translateY(-2px);
   box-shadow: 0 8px 28px rgba(245, 158, 11, 0.5);
+}
+
+.pams-btn-join-primary.sports-btn-theme {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: #04130D;
+  box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+}
+
+.pams-btn-join-primary.sports-btn-theme:hover {
+  background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+  box-shadow: 0 8px 28px rgba(16, 185, 129, 0.65);
 }
 
 .pams-btn-join-primary.full {
@@ -264,11 +295,26 @@
   align-items: center;
   gap: 8px;
   color: var(--text-white);
+  transition: all 0.2s ease;
 }
 
 .pams-profile-trigger:hover {
   background: var(--bg-card-hover);
   border-color: var(--pams-accent-gold);
+}
+
+.pams-profile-trigger.sports-profile-theme {
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.pams-profile-trigger.sports-profile-theme:hover {
+  border-color: #10B981;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
+}
+
+.pams-profile-trigger.sports-profile-theme .user-avatar-badge {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: #04130D;
 }
 
 .user-avatar-badge {

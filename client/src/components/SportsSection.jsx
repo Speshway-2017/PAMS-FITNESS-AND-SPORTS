@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import basketballImg from '../assets/basketball_action.jpg';
 import badmintonImg from '../assets/badminton_smash_exact.jpg';
 import swimmingImg from '../assets/swimming_action.jpg';
-import footballImg from '../assets/football_slide_exact.jpg';
-import cricketImg from '../assets/cricket_action.jpg';
 import pickleballImg from '../assets/pickleball_action.jpg';
 
 const SPORTS_ACADEMY_DATA = [
@@ -19,8 +17,8 @@ const SPORTS_ACADEMY_DATA = [
     pricePerHour: 800,
   },
   {
-    id: 'badminton',
-    name: 'BADMINTON',
+    id: 'shuttle',
+    name: 'SHUTTLE / BADMINTON',
     tagline: 'Build speed, precision and consistency.',
     description: 'BWF certified wooden synthetic courts engineered with glare-free LED pro lighting, multi-shuttle footwork agility drills, and deceptive tactical coaching.',
     image: badmintonImg,
@@ -39,28 +37,6 @@ const SPORTS_ACADEMY_DATA = [
     trainingInfo: 'Technique, Stamina & Squads • FINA Coach Ryan D\'Souza',
     specs: ['50m 8-Lane Pool', 'Temperature Controlled', 'Lifeguards on Duty', 'Ozone Water Purified'],
     pricePerHour: 400,
-  },
-  {
-    id: 'football',
-    name: 'FOOTBALL TURF',
-    tagline: 'Speed, teamwork and passion on the pitch.',
-    description: 'FIFA standard 7-a-side artificial turf with shock-absorbing infill, professional perimeter netting, and evening floodlit leagues.',
-    image: footballImg,
-    badge: 'FIFA Grade 7-a-side',
-    trainingInfo: 'Youth Academy & Weekend Leagues • Coach Marco',
-    specs: ['2 Full Size Turfs', 'LED Floodlights', 'Bibs & Balls Provided', 'Locker Rooms'],
-    pricePerHour: 1200,
-  },
-  {
-    id: 'cricket',
-    name: 'BOX CRICKET & NETS',
-    tagline: 'Unleash your drive and master the crease.',
-    description: 'Automated bowling machine net lanes with speed controls and high-walled floodlit box cricket arena for competitive matches.',
-    image: cricketImg,
-    badge: 'Pro Bowling Nets',
-    trainingInfo: 'Batting Mechanics & Fast Bowling Camps • Coach Vikram',
-    specs: ['4 Bowling Lanes', 'Programmable Speeds', 'Box Arena', 'Tournament Pitch'],
-    pricePerHour: 1500,
   },
   {
     id: 'pickleball',
