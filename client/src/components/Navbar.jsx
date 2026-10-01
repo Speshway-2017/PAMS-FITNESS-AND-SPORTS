@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import SecondaryNavbar from './SecondaryNavbar';
 
 const Navbar = ({
+  currentView,
   onOpenJoin,
+  onOpenLogin,
   onOpenSuperAdmin,
   onOpenDashboard,
   onBookMembership,
   onOpenProPage,
   onOpenTransformPage,
+  onOpenSportsPage,
   activeTab,
   setActiveTab,
   currentUser,
@@ -15,6 +18,8 @@ const Navbar = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+
+  const isSportsActive = currentView === 'pams-sports' || activeTab === 'sports' || activeTab === 'pams-sports';
 
   const userRole = (currentUser?.role || '').toLowerCase();
   const isSuperAdmin = userRole === 'superadmin' || userRole === 'super_admin';
@@ -49,10 +54,16 @@ const Navbar = ({
         return;
       }
     }
+    if (sectionId === 'pams-sports' || sectionId === 'sports') {
+      if (onOpenSportsPage) {
+        onOpenSportsPage();
+        return;
+      }
+    }
     const targetId =
       sectionId === 'pams-elite' || sectionId === 'elite' || sectionId === 'membership'
         ? 'pass-pricing'
-        : sectionId === 'fitness' || sectionId === 'programs' || sectionId === 'sports'
+        : sectionId === 'fitness' || sectionId === 'programs'
         ? 'group-classes'
         : sectionId;
 
@@ -66,7 +77,7 @@ const Navbar = ({
 
   return (
     <>
-      <header className="pams-sticky-header">
+      <header className={`pams-sticky-header ${isSportsActive ? 'navbar-sports-theme' : 'navbar-fitness-theme'}`}>
         {/* Main Navbar */}
         <div className="main-navbar-bar">
           <div className="main-navbar-container">
@@ -76,23 +87,23 @@ const Navbar = ({
                 <svg className="pams-logo-svg" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path
                     d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
-                    stroke="#F59E0B"
+                    stroke={isSportsActive ? "#10B981" : "#F59E0B"}
                     strokeWidth="4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <path
                     d="M12 20L25 32"
-                    stroke="#F59E0B"
+                    stroke={isSportsActive ? "#10B981" : "#F59E0B"}
                     strokeWidth="4"
                     strokeLinecap="round"
                   />
-                  <circle cx="32" cy="10" r="3" fill="#F59E0B" />
+                  <circle cx="32" cy="10" r="3" fill={isSportsActive ? "#10B981" : "#F59E0B"} />
                 </svg>
               </div>
               <div className="pams-logo-text">
                 <span className="pams-logo-main">PAMS</span>
-                <span className="pams-logo-sub">FITNESS & SPORTS</span>
+                <span className={`pams-logo-sub ${isSportsActive ? 'sports-mode' : ''}`}>FITNESS & SPORTS</span>
               </div>
             </div>
 
@@ -100,20 +111,20 @@ const Navbar = ({
             <nav className="main-center-nav" aria-label="Main Navigation">
               <button
                 type="button"
-                className={`main-nav-tab ${activeTab === 'fitness' || activeTab === 'gyms' ? 'active' : ''}`}
+                className={`main-nav-tab ${!isSportsActive ? 'active' : ''}`}
                 onClick={() => handleScrollTo('fitness')}
               >
                 FITNESS
-                {(activeTab === 'fitness' || activeTab === 'gyms') && <span className="tab-active-glow" />}
+                {!isSportsActive && <span className="tab-active-glow" />}
               </button>
 
               <button
                 type="button"
-                className={`main-nav-tab ${activeTab === 'sports' ? 'active' : ''}`}
-                onClick={() => handleScrollTo('sports')}
+                className={`main-nav-tab ${isSportsActive ? 'active active-sports' : ''}`}
+                onClick={() => (onOpenSportsPage ? onOpenSportsPage() : handleScrollTo('sports'))}
               >
                 SPORTS
-                {activeTab === 'sports' && <span className="tab-active-glow" />}
+                {isSportsActive && <span className="tab-active-glow sports-glow" />}
               </button>
             </nav>
 
@@ -135,7 +146,7 @@ const Navbar = ({
                 <div className="nav-profile-wrapper">
                   <button
                     type="button"
-                    className="pams-profile-trigger"
+                    className={`pams-profile-trigger ${isSportsActive ? 'sports-profile-theme' : ''}`}
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                     aria-label="User Account Menu"
                   >
@@ -301,8 +312,8 @@ const Navbar = ({
                 <div className="auth-action-group">
                   <button
                     type="button"
-                    className="pams-btn-user-icon"
-                    onClick={onOpenJoin}
+                    className={`pams-btn-user-icon ${isSportsActive ? 'sports-user-icon' : ''}`}
+                    onClick={onOpenLogin || onOpenJoin}
                     aria-label="User Account"
                     title="Log In / Sign Up"
                   >
@@ -314,7 +325,7 @@ const Navbar = ({
 
                   <button
                     type="button"
-                    className="pams-btn-join-primary"
+                    className={`pams-btn-join-primary ${isSportsActive ? 'sports-btn-theme' : ''}`}
                     onClick={onOpenJoin}
                   >
                     JOIN NOW
@@ -348,11 +359,13 @@ const Navbar = ({
           </div>
         </div>
 
-        {/* Secondary Navigation Bar (ONLY PAMS ELITE, PAMS PRO, PROGRAMS, TRAINERS, PAMS TRANSFORM) */}
-        <SecondaryNavbar
-          activeSection={activeTab}
-          onNavigate={handleScrollTo}
-        />
+        {/* Secondary Navigation Bar (ONLY FOR FITNESS, HIDDEN ON SPORTS) */}
+        {!isSportsActive && (
+          <SecondaryNavbar
+            activeSection={activeTab}
+            onNavigate={handleScrollTo}
+          />
+        )}
       </header>
 
       {/* Mobile Menu Drawer */}
@@ -369,7 +382,7 @@ const Navbar = ({
             </button>
             <button
               type="button"
-              className={`mobile-nav-item ${activeTab === 'sports' ? 'active' : ''}`}
+              className={`mobile-nav-item ${activeTab === 'sports' || activeTab === 'pams-sports' ? 'active' : ''}`}
               onClick={() => handleScrollTo('sports')}
             >
               🏸 SPORTS ACADEMY
@@ -430,7 +443,7 @@ const Navbar = ({
                 {hasActiveMembership && (
                   <button
                     type="button"
-                    className="pams-btn-join-primary"
+                    className={`pams-btn-join-primary ${isSportsActive ? 'sports-btn-theme' : ''}`}
                     style={{ width: '100%', marginBottom: 8 }}
                     onClick={() => {
                       setMobileMenuOpen(false);
@@ -454,7 +467,7 @@ const Navbar = ({
             ) : (
               <button
                 type="button"
-                className="pams-btn-join-primary full"
+                className={`pams-btn-join-primary full ${isSportsActive ? 'sports-btn-theme' : ''}`}
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onOpenJoin();

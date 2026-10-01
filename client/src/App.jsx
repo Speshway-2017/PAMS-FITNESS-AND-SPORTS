@@ -23,6 +23,7 @@ import ClassDetailPage, { ALL_GROUP_CLASSES } from './pages/ClassDetailPage';
 import PackDetailPage, { ALL_PACKS } from './pages/PackDetailPage';
 import PamsProPage from './pages/PamsProPage';
 import PamsTransformPage from './pages/PamsTransformPage';
+import PamsSportsPage from './pages/PamsSportsPage';
 import TransformBookingPage from './pages/TransformBookingPage';
 import BookingPage from './pages/BookingPage';
 import AuthPage from './pages/AuthPage';
@@ -37,6 +38,7 @@ import CustomerDashboard from './modules/fitness/gym/dashboards/customer/Custome
 import { useAuth } from './context/AuthContext';
 import './App.css';
 import './PamsLanding.css';
+import './PamsSports.css';
 
 function App() {
   const { user: authUser, logout: authLogout, setUser: setAuthUser } = useAuth();
@@ -57,11 +59,6 @@ function App() {
       const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
       const parsedUser = savedUser ? JSON.parse(savedUser) : null;
       const savedView = localStorage.getItem('pams_current_view');
-
-      // If user is not logged in and explicitly navigated to login/auth URL
-      if (typeof window !== 'undefined' && (window.location.pathname === '/login' || window.location.pathname === '/auth')) {
-        if (!parsedUser) return 'auth-page';
-      }
 
       // If a view was previously active and saved
       if (savedView && savedView !== 'auth-page') {
@@ -127,6 +124,13 @@ function App() {
   });
   const [selectedBookingService, setSelectedBookingService] = useState(null);
 
+  // Pop-up Auth Modal State
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(() => {
+    if (typeof window !== 'undefined' && (window.location.pathname === '/login' || window.location.pathname === '/auth' || window.location.pathname === '/signup')) {
+      return true;
+    }
+    return false;
+  });
   const [authInitialMode, setAuthInitialMode] = useState(() => {
     if (typeof window !== 'undefined' && window.location.pathname === '/signup') {
       return 'signup';
@@ -135,6 +139,20 @@ function App() {
   }); // 'login' | 'signup'
   const [pendingBooking, setPendingBooking] = useState(null);
   const [isBookingPreConfirmed, setIsBookingPreConfirmed] = useState(false);
+
+  // Helper to open the Auth Pop-up Modal
+  const handleOpenAuth = (mode = 'login', bookingDetails = null) => {
+    setAuthInitialMode(mode);
+    if (bookingDetails) {
+      setPendingBooking(bookingDetails);
+    }
+    setIsAuthModalOpen(true);
+  };
+
+  // Helper to close the Auth Pop-up Modal
+  const handleCloseAuth = () => {
+    setIsAuthModalOpen(false);
+  };
 
   // Sync currentUser with AuthContext whenever authUser changes
   useEffect(() => {
@@ -211,7 +229,7 @@ function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [currentView]);
 
-  // Join Now on landing page -> Go to Login / Signup Auth page (or scroll to plans if already logged in)
+  // Join Now on landing page -> Open Login / Signup Auth Pop-up (or scroll to plans if already logged in)
   const handleOpenJoin = () => {
     if (currentUser) {
       const membershipSection = document.getElementById('membership');
@@ -222,9 +240,7 @@ function App() {
       }
       return;
     }
-    setAuthInitialMode('signup');
-    setPendingBooking(null);
-    navigateToView('auth-page');
+    handleOpenAuth('signup');
   };
 
   const [adminInitialNav, setAdminInitialNav] = useState({ serviceKey: null, subModule: null });
@@ -320,16 +336,14 @@ function App() {
 
   // Called from BookingPage when user proceeds to login/signup
   const handleProceedToAuth = (bookingDetails) => {
-    setPendingBooking(bookingDetails);
-    setAuthInitialMode('login');
-    setCurrentView('auth-page');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    handleOpenAuth('login', bookingDetails);
   };
 
   // Called when user successfully logs in or signs up
   const handleAuthSuccess = (userData) => {
     setCurrentUser(userData);
     if (setAuthUser) setAuthUser(userData);
+    setIsAuthModalOpen(false);
     if (userData) {
       try {
         localStorage.setItem('pams_current_user', JSON.stringify(userData));
@@ -339,6 +353,7 @@ function App() {
       }
     }
 
+    let targetView = 'home';
     const role = (userData?.role || '').toLowerCase();
     if (role === 'superadmin' || role === 'super_admin') {
       targetView = 'superadmin-dashboard';
@@ -388,7 +403,8 @@ function App() {
     sessionStorage.removeItem('titan_user');
     if (authLogout) authLogout();
     setAuthInitialMode('login');
-    navigateToView('auth-page');
+    setIsAuthModalOpen(false);
+    navigateToView('home');
   };
 
   const handleTrainerProfile = (trainer) => {
@@ -464,6 +480,10 @@ function App() {
     navigateToView('pams-transform');
   };
 
+  const handleOpenSportsPage = () => {
+    navigateToView('pams-sports');
+  };
+
   const handleOpenTransformBooking = (plan) => {
     setSelectedTransformPlan(plan);
     try {
@@ -532,6 +552,16 @@ function App() {
       handleOpenTransformPage();
       return;
     }
+    if (sectionId === 'pams-sports' || sectionId === 'sports') {
+      handleOpenSportsPage();
+      return;
+    }
+    if (sectionId === 'fitness' || sectionId === 'home') {
+      navigateToView('home');
+      setActiveTab('fitness');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
 
     if (currentView !== 'home') {
       navigateToView('home');
@@ -551,7 +581,7 @@ function App() {
     const targetId =
       sectionId === 'pams-elite' || sectionId === 'elite' || sectionId === 'membership'
         ? 'pass-pricing'
-        : sectionId === 'fitness' || sectionId === 'programs' || sectionId === 'sports'
+        : sectionId === 'fitness' || sectionId === 'programs'
         ? 'group-classes'
         : sectionId;
 
@@ -574,14 +604,17 @@ function App() {
         currentView !== 'trainer-dashboard' &&
         currentView !== 'customer-dashboard' && (
           <Navbar
-            activeTab={activeTab}
+            currentView={currentView}
+            activeTab={currentView === 'pams-sports' ? 'sports' : activeTab}
             setActiveTab={handleNavClick}
             onOpenJoin={handleOpenJoin}
+            onOpenLogin={() => handleOpenAuth('login')}
             onOpenSuperAdmin={handleOpenSuperAdmin}
             onOpenDashboard={handleOpenDashboard}
             onBookMembership={() => handleOpenBookingMembership('gym', 'Pro')}
             onOpenProPage={handleOpenProPage}
             onOpenTransformPage={handleOpenTransformPage}
+            onOpenSportsPage={handleOpenSportsPage}
             currentUser={currentUser}
             onLogout={handleLogout}
           />
@@ -661,30 +694,6 @@ function App() {
             initialSubModule={adminInitialNav.subModule}
           />
         </main>
-      ) : currentView === 'auth-page' ? (
-        <main>
-          <AuthPage
-            key={authInitialMode}
-            initialMode={authInitialMode}
-            pendingBooking={pendingBooking}
-            onBack={() => {
-              if (pendingBooking && pendingBooking.bookingType === 'transform') {
-                navigateToView('transform-booking');
-              } else if (pendingBooking && pendingBooking.bookingType === 'pack') {
-                navigateToView('pack-detail');
-              } else if (pendingBooking && pendingBooking.bookingType === 'class') {
-                navigateToView('class-detail');
-              } else if (pendingBooking && pendingBooking.bookingType === 'trainer') {
-                navigateToView('trainer-profile');
-              } else if (pendingBooking) {
-                navigateToView('booking-page');
-              } else {
-                handleBackToHome();
-              }
-            }}
-            onAuthSuccess={handleAuthSuccess}
-          />
-        </main>
       ) : currentView === 'booking-page' ? (
         <main>
           <BookingPage
@@ -719,8 +728,17 @@ function App() {
                 price: 999,
                 amount: 999,
               });
-              setAuthInitialMode('login');
-              navigateToView('auth-page');
+              handleOpenAuth('login', {
+                bookingType: 'trainer',
+                trainerId: selectedTrainer?.id,
+                trainerName: bookingData.trainerName,
+                phone: bookingData.phone,
+                activity: `1-on-1 Coaching: ${bookingData.trainerName}`,
+                title: `Coaching Session with ${bookingData.trainerName}`,
+                pricePerHour: 999,
+                price: 999,
+                amount: 999,
+              });
             }}
           />
         </main>
@@ -731,7 +749,7 @@ function App() {
             onBackToHome={handleBackFromClassDetail}
             onBookClass={(item) => {
               if (!currentUser) {
-                setPendingBooking({
+                handleOpenAuth('login', {
                   bookingType: 'class',
                   id: item.id,
                   title: item.title,
@@ -741,8 +759,6 @@ function App() {
                   price: item.pricePerHour || 499,
                   amount: item.pricePerHour || 499,
                 });
-                setAuthInitialMode('login');
-                navigateToView('auth-page');
               } else {
                 handleBookItem(item);
               }
@@ -769,7 +785,7 @@ function App() {
               } catch (e) {}
             }}
             onProceedToLogin={(pack) => {
-              setPendingBooking({
+              handleOpenAuth('login', {
                 bookingType: 'pack',
                 packId: pack.id,
                 title: pack.title,
@@ -778,10 +794,6 @@ function App() {
                 months: pack.months || 12,
                 activity: pack.title,
               });
-              setAuthInitialMode('login');
-              setCurrentView('auth-page');
-              localStorage.setItem('pams_current_view', 'auth-page');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onProceedToCheckout={(orderData) => {
               handleMembershipPurchased(orderData);
@@ -799,6 +811,47 @@ function App() {
             onSelectTrainer={handleTrainerProfile}
           />
         </main>
+      ) : currentView === 'pams-sports' ? (
+        <main>
+          <PamsSportsPage
+            currentUser={currentUser}
+            onBackToHome={handleBackToHome}
+            onOpenLogin={(bookingData) => handleOpenAuth('login', bookingData)}
+            onBookCourtSlot={(courtData) => {
+              if (!currentUser) {
+                handleOpenAuth('login', {
+                  bookingType: 'sports',
+                  id: courtData.id,
+                  title: courtData.title || `${courtData.name} Court Slot`,
+                  activity: courtData.activity || `Sports: ${courtData.name}`,
+                  selectedSlot: courtData.selectedSlot,
+                  price: courtData.pricePerHour || 500,
+                  amount: courtData.amount || 500,
+                });
+              } else {
+                handleBookItem(courtData);
+              }
+            }}
+            onBuySportsPass={(plan) => {
+              const passData = {
+                bookingType: 'membership',
+                category: 'sports',
+                title: plan.title,
+                price: parseInt(plan.totalPrice.replace(/,/g, ''), 10),
+                amount: parseInt(plan.totalPrice.replace(/,/g, ''), 10),
+                months: plan.months,
+                membershipTier: 'Sports Pass',
+                membershipCycle: plan.months === 12 ? 'yearly' : plan.months === 6 ? 'halfYearly' : 'quarterly',
+                activity: `PAMS Sports Membership: ${plan.title}`,
+              };
+              if (!currentUser) {
+                handleOpenAuth('login', passData);
+              } else {
+                handleBookItem(passData);
+              }
+            }}
+          />
+        </main>
       ) : currentView === 'pams-transform' ? (
         <main>
           <PamsTransformPage
@@ -812,7 +865,7 @@ function App() {
             initialPlan={selectedTransformPlan}
             onBackToTransform={handleOpenTransformPage}
             onProceedToLogin={(plan, bookingMeta) => {
-              setPendingBooking({
+              handleOpenAuth('login', {
                 bookingType: 'transform',
                 planId: plan.id,
                 title: plan.title,
@@ -825,10 +878,6 @@ function App() {
                 goal: bookingMeta?.goal,
                 activity: `PAMS Transform (${plan.title})`,
               });
-              setAuthInitialMode('login');
-              setCurrentView('auth-page');
-              localStorage.setItem('pams_current_view', 'auth-page');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onProceedToCheckout={(orderData) => {
               handleMembershipPurchased(orderData);
@@ -909,6 +958,17 @@ function App() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         initialData={modalProgramData}
+      />
+
+      {/* Interactive Login / Signup Pop-up Modal */}
+      <AuthPage
+        isOpen={isAuthModalOpen}
+        initialMode={authInitialMode}
+        pendingBooking={pendingBooking}
+        currentView={currentView}
+        onClose={handleCloseAuth}
+        onBack={handleCloseAuth}
+        onAuthSuccess={handleAuthSuccess}
       />
     </div>
   );

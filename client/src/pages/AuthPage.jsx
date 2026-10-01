@@ -1,57 +1,130 @@
 import React, { useState, useEffect } from 'react';
 import { loginUser, signupUser } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import heroAthleteImg from '../assets/hero_athlete.jpg';
-import badmintonSmashImg from '../assets/badminton_smash_exact.jpg';
-import footballImg from '../assets/football_slide_exact.jpg';
-import gymPushupsImg from '../assets/gym_pushups.jpg';
+import authHeroGymImg from '../assets/auth_hero_gym.jpg';
+import authHeroBadmintonImg from '../assets/auth_hero_badminton.jpg';
+import authHeroFootballImg from '../assets/auth_hero_football.jpg';
+import authHeroPowerImg from '../assets/auth_hero_power.jpg';
 
 const motivationSlides = [
   {
     id: 'fitness',
-    image: heroAthleteImg,
+    image: authHeroGymImg,
     title: 'Better Fitness.\nBigger Dreams.',
     subtitle: 'Join PAMS and take the first step towards a healthier, stronger you.',
     tag: '⚡ LIMITLESS POTENTIAL',
   },
   {
     id: 'badminton',
-    image: badmintonSmashImg,
+    image: authHeroBadmintonImg,
     title: 'Unleash Your\nInner Champion.',
     subtitle: 'Smash your goals on BWF standard professional synthetic arena courts.',
     tag: '🏸 PLAY WITH PASSION',
   },
   {
     id: 'football',
-    image: footballImg,
+    image: authHeroFootballImg,
     title: 'Elevate Your Game\nEvery Single Day.',
     subtitle: 'Experience competitive play on FIFA-grade all-weather floodlit turf.',
     tag: '⚽ RELENTLESS DRIVE',
   },
   {
-    id: 'strength',
-    image: gymPushupsImg,
+    id: 'power',
+    image: authHeroPowerImg,
     title: 'Turn Effort Into\nExcellence.',
-    subtitle: 'Transform your body with elite conditioning and certified coaches.',
+    subtitle: 'Transform your body with elite conditioning, strength coaching & guidance.',
     tag: '💪 DISCIPLINE & POWER',
   },
 ];
 
-const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess }) => {
+const sportsMotivationSlides = [
+  {
+    id: 'badminton',
+    image: authHeroBadmintonImg,
+    title: 'Never Stop\nPlaying.',
+    subtitle: 'BWF-certified synthetic courts with anti-glare pro lighting & player matching.',
+    tag: '⚡ 4 PRO SPORTS DISCIPLINES',
+  },
+  {
+    id: 'power',
+    image: authHeroPowerImg,
+    title: 'Olympic Pools &\nCertified Courts.',
+    subtitle: 'Access Olympic 50m heated pool, FIBA basketball, and tournament pickleball arenas.',
+    tag: '🏊 ALL-ACCESS SPORTS PASS',
+  },
+  {
+    id: 'football',
+    image: authHeroFootballImg,
+    title: 'Elevate Your Game\nEvery Single Day.',
+    subtitle: 'Book instant live slots, join competitive leagues, and train with accredited coaches.',
+    tag: '🏆 PRO SPORTS ARENAS',
+  },
+];
+
+const AuthPage = ({
+  isOpen = true,
+  initialMode = 'login',
+  pendingBooking,
+  currentView,
+  onClose,
+  onBack,
+  onAuthSuccess,
+}) => {
   const { setUser: setAuthUser, setToken: setAuthToken, setIsAuthenticated } = useAuth();
   const [authMode, setAuthMode] = useState(initialMode); // 'login' | 'signup'
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Carousel State for 4 rotating motivational images (changes automatically)
+  const isSportsMode = Boolean(
+    currentView === 'pams-sports' ||
+    pendingBooking?.category === 'sports' ||
+    pendingBooking?.bookingType === 'sports' ||
+    pendingBooking?.membershipTier === 'Sports Pass' ||
+    pendingBooking?.tier === 'SPORTS_PASS' ||
+    pendingBooking?.activity?.toLowerCase().includes('sports') ||
+    pendingBooking?.activity?.toLowerCase().includes('arena') ||
+    pendingBooking?.title?.toLowerCase().includes('sports') ||
+    pendingBooking?.name?.toLowerCase().includes('court') ||
+    pendingBooking?.name?.toLowerCase().includes('shuttle') ||
+    pendingBooking?.name?.toLowerCase().includes('badminton') ||
+    pendingBooking?.name?.toLowerCase().includes('pool') ||
+    pendingBooking?.name?.toLowerCase().includes('swimming') ||
+    pendingBooking?.name?.toLowerCase().includes('basketball') ||
+    pendingBooking?.name?.toLowerCase().includes('pickleball')
+  );
+
+  const currentSlides = isSportsMode ? sportsMotivationSlides : motivationSlides;
+
+  // Sync mode when initialMode prop updates
+  useEffect(() => {
+    if (initialMode) {
+      setAuthMode(initialMode);
+    }
+  }, [initialMode]);
+
+  // Close on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (onClose) onClose();
+        else if (onBack) onBack();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose, onBack]);
+
+  // Carousel State for rotating motivational images (changes automatically)
   const [activeSlide, setActiveSlide] = useState(0);
 
   useEffect(() => {
+    if (!isOpen) return;
     const interval = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % motivationSlides.length);
+      setActiveSlide((prev) => (prev + 1) % currentSlides.length);
     }, 4500);
     return () => clearInterval(interval);
-  }, []);
+  }, [isOpen, currentSlides.length]);
 
   // Form State
   const [emailOrPhone, setEmailOrPhone] = useState('');
@@ -135,7 +208,6 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
     }
   };
 
-
   const handleSocialAuth = (provider) => {
     setIsLoading(true);
     setStatusMessage(null);
@@ -158,41 +230,64 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
     }, 800);
   };
 
-  const currentMotivation = motivationSlides[activeSlide];
+  const currentMotivation = currentSlides[activeSlide] || currentSlides[0];
+
+  if (!isOpen) return null;
+
+  const handleClose = () => {
+    if (onClose) onClose();
+    else if (onBack) onBack();
+  };
 
   return (
-    <div className="auth-page-root">
-      {/* Top Back Navigation Bar */}
-      <div className="auth-top-bar">
-        <button type="button" className="btn-auth-back" onClick={onBack}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
+    <div
+      className="auth-modal-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          handleClose();
+        }
+      }}
+    >
+      <div className={`auth-modal-window ${isSportsMode ? 'auth-sports-theme' : ''}`} onClick={(e) => e.stopPropagation()}>
+        {/* Floating Close Button */}
+        <button
+          type="button"
+          className="auth-modal-close-btn"
+          onClick={handleClose}
+          aria-label="Close"
+          title="Close (Esc)"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
-          Back to {pendingBooking?.bookingType === 'transform' ? 'Transform Consultation' : pendingBooking?.bookingType === 'pack' ? 'Pack Details' : pendingBooking?.bookingType === 'class' ? 'Class Details' : pendingBooking ? 'Booking' : 'Home'}
         </button>
 
+        {/* Optional Pending Booking Bar */}
         {pendingBooking && (
-          <div className="auth-pending-badge">
-            ⚡ {pendingBooking.bookingType === 'transform' ? (
-              <>Selected Program: <strong>{pendingBooking.title}</strong> • 1:1 Consultation (₹{pendingBooking.price})</>
-            ) : pendingBooking.bookingType === 'pack' ? (
-              <>Selected Plan: <strong>{pendingBooking.title}</strong> (₹{pendingBooking.price})</>
-            ) : pendingBooking.bookingType === 'class' ? (
-              <>Selected Class: <strong>{pendingBooking.title}</strong> • {pendingBooking.selectedSlot || 'Studio Session'}</>
-            ) : (
-              <>Complete your <strong>{pendingBooking.activity}</strong> Day Pass (₹{pendingBooking.amount})</>
-            )}
+          <div className="auth-modal-pending-bar">
+            <div className={`auth-pending-badge ${isSportsMode ? 'sports-badge' : ''}`}>
+              ⚡ {pendingBooking.bookingType === 'transform' ? (
+                <>Selected Program: <strong>{pendingBooking.title}</strong> • 1:1 Consultation (₹{pendingBooking.price})</>
+              ) : pendingBooking.bookingType === 'pack' ? (
+                <>Selected Plan: <strong>{pendingBooking.title}</strong> (₹{pendingBooking.price})</>
+              ) : pendingBooking.bookingType === 'class' ? (
+                <>Selected Class: <strong>{pendingBooking.title}</strong> • {pendingBooking.selectedSlot || 'Studio Session'}</>
+              ) : isSportsMode ? (
+                <>Selected Arena: <strong>{pendingBooking.title || pendingBooking.activity}</strong> (₹{pendingBooking.amount || pendingBooking.price})</>
+              ) : (
+                <>Complete your <strong>{pendingBooking.activity}</strong> Day Pass (₹{pendingBooking.amount})</>
+              )}
+            </div>
           </div>
         )}
-      </div>
 
-      {/* Main Split Screen Container */}
-      <div className="auth-split-container">
+        {/* Main Split Screen Container */}
+        <div className={`auth-split-container ${isSportsMode ? 'sports-theme' : ''}`}>
         {/* LEFT COLUMN: Motivational Multi-Image Hero Banner Carousel */}
         <div className="auth-hero-banner">
           {/* Layered Cross-Fading Background Images */}
-          {motivationSlides.map((slide, idx) => (
+          {currentSlides.map((slide, idx) => (
             <img
               key={slide.id}
               src={slide.image}
@@ -206,20 +301,32 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
           {/* Top Brand Logo */}
           <div className="auth-brand-header">
             <div className="auth-brand-logo-wrap">
-              <svg width="34" height="34" viewBox="0 0 40 40" fill="none" className="auth-brand-logo-icon">
-                <path d="M8 32L18 8L28 8L34 20L26 20L22 12L14 32H8Z" fill="#FF2430" />
-                <path d="M18 32L24 20L30 32H18Z" fill="#FFFFFF" />
+              <svg className="auth-brand-logo-icon" width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path
+                  d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
+                  stroke={isSportsMode ? "#10B981" : "#F59E0B"}
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M12 20L25 32"
+                  stroke={isSportsMode ? "#10B981" : "#F59E0B"}
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+                <circle cx="32" cy="10" r="3" fill={isSportsMode ? "#10B981" : "#F59E0B"} />
               </svg>
               <div className="auth-brand-name-group">
                 <span className="auth-brand-pams">PAMS</span>
-                <span className="auth-brand-sub">FITNESS & SPORTS</span>
+                <span className={`auth-brand-sub ${isSportsMode ? 'sports-mode' : ''}`}>FITNESS & SPORTS</span>
               </div>
             </div>
           </div>
 
           {/* Dynamic Hero Motivational Typography */}
           <div className="auth-hero-text-content" key={activeSlide}>
-            <span className="auth-hero-pill-tag">{currentMotivation.tag}</span>
+            <span className={`auth-hero-pill-tag ${isSportsMode ? 'sports-pill' : ''}`}>{currentMotivation.tag}</span>
             <h1 className="auth-hero-main-title">
               {currentMotivation.title.split('\n').map((line, i) => (
                 <React.Fragment key={i}>
@@ -232,11 +339,11 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
 
             {/* Indicator Dots */}
             <div className="auth-carousel-dots-row">
-              {motivationSlides.map((_, i) => (
+              {currentSlides.map((_, i) => (
                 <button
                   type="button"
                   key={i}
-                  className={`auth-carousel-dot ${activeSlide === i ? 'active' : ''}`}
+                  className={`auth-carousel-dot ${activeSlide === i ? 'active' : ''} ${isSportsMode ? 'sports-dot' : ''}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     setActiveSlide(i);
@@ -252,10 +359,10 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
         <div className="auth-form-card-wrapper">
           <div className="auth-form-card">
             {/* Top Login vs Signup Switcher Pills */}
-            <div className="auth-tab-switcher">
+            <div className={`auth-tab-switcher ${isSportsMode ? 'sports-switcher' : ''}`}>
               <button
                 type="button"
-                className={`auth-tab-pill ${authMode === 'login' ? 'active' : ''}`}
+                className={`auth-tab-pill ${authMode === 'login' ? 'active' : ''} ${isSportsMode ? 'sports-pill' : ''}`}
                 onClick={() => {
                   setAuthMode('login');
                   setStatusMessage(null);
@@ -265,7 +372,7 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
               </button>
               <button
                 type="button"
-                className={`auth-tab-pill ${authMode === 'signup' ? 'active' : ''}`}
+                className={`auth-tab-pill ${authMode === 'signup' ? 'active' : ''} ${isSportsMode ? 'sports-pill' : ''}`}
                 onClick={() => {
                   setAuthMode('signup');
                   setStatusMessage(null);
@@ -373,7 +480,7 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
               <button
                 type="submit"
                 disabled={isLoading}
-                className="btn-auth-primary-submit"
+                className={`btn-auth-primary-submit ${isSportsMode ? 'sports-submit-theme' : ''}`}
               >
                 {isLoading ? (
                   <span className="auth-loading-spinner" />
@@ -389,7 +496,7 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
                 <div className="auth-forgot-password-row">
                   <button
                     type="button"
-                    className="auth-forgot-password-link"
+                    className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
                     onClick={() => alert('Password reset link sent to your email/phone.')}
                   >
                     Forgot Password?
@@ -439,7 +546,7 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
                     Don't have an account?{' '}
                     <button
                       type="button"
-                      className="auth-switch-link"
+                      className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
                       onClick={() => {
                         setAuthMode('signup');
                         setStatusMessage(null);
@@ -453,7 +560,7 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
                     Already have an account?{' '}
                     <button
                       type="button"
-                      className="auth-switch-link"
+                      className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
                       onClick={() => {
                         setAuthMode('login');
                         setStatusMessage(null);
@@ -469,6 +576,7 @@ const AuthPage = ({ initialMode = 'login', pendingBooking, onBack, onAuthSuccess
         </div>
       </div>
     </div>
+  </div>
   );
 };
 
