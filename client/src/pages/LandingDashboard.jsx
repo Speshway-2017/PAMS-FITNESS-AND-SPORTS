@@ -196,7 +196,11 @@ export default function LandingDashboard({
             gap: 8,
           }}
         >
-          {statusNotification.type === 'error' ? '⚠️ ' : '✓ '}
+          {statusNotification.type === 'error' ? (
+            <i className="fa-solid fa-triangle-exclamation anim-icon-wiggle" style={{ color: '#F59E0B', fontSize: '1.05rem' }}></i>
+          ) : (
+            <i className="fa-solid fa-circle-check anim-icon-pulse" style={{ color: '#10B981', fontSize: '1.05rem' }}></i>
+          )}
           {statusNotification.message}
         </div>
       )}
@@ -390,8 +394,12 @@ export default function LandingDashboard({
                         <td><span className="badge-status active">ACTIVE</span></td>
                         <td>
                           <div style={{ display: 'flex', gap: 6 }}>
-                            <button className="btn-action-icon" title="Promote Role" onClick={() => handleToggleUserRole(u)}>⚡</button>
-                            <button className="btn-action-icon delete" title="Delete User" onClick={() => handleDeleteUser(u)}>✕</button>
+                            <button className="btn-action-icon anim-icon-hover-pop" title="Promote Role" onClick={() => handleToggleUserRole(u)}>
+                              <i className="fa-solid fa-bolt anim-icon-glow" style={{ color: '#F59E0B' }}></i>
+                            </button>
+                            <button className="btn-action-icon delete" title="Delete User" onClick={() => handleDeleteUser(u)}>
+                              <i className="fa-solid fa-trash-can"></i>
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -446,12 +454,12 @@ export default function LandingDashboard({
                           </td>
                           <td>
                             {isSports ? (
-                              <span className="badge-role" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#34D399', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
-                                🏸 SPORTS ARENAS
+                              <span className="badge-role" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#34D399', border: '1px solid rgba(16, 185, 129, 0.35)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                <i className="fa-solid fa-table-tennis-paddle-ball anim-icon-pulse"></i> SPORTS ARENAS
                               </span>
                             ) : (
-                              <span className="badge-role" style={{ background: 'rgba(255, 46, 59, 0.15)', color: '#FF5A65', border: '1px solid rgba(255, 46, 59, 0.35)' }}>
-                                🏋️ FITNESS SERVICES
+                              <span className="badge-role" style={{ background: 'rgba(255, 46, 59, 0.15)', color: '#FF5A65', border: '1px solid rgba(255, 46, 59, 0.35)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                <i className="fa-solid fa-dumbbell anim-icon-float"></i> FITNESS SERVICES
                               </span>
                             )}
                           </td>
@@ -463,8 +471,12 @@ export default function LandingDashboard({
                           <td><span className="badge-status active">VERIFIED</span></td>
                           <td>
                             <div style={{ display: 'flex', gap: 6 }}>
-                              <button className="btn-action-icon" title="Change Role" onClick={() => handleToggleUserRole(u)}>⚡</button>
-                              <button className="btn-action-icon delete" title="Remove" onClick={() => handleDeleteUser(u)}>✕</button>
+                              <button className="btn-action-icon anim-icon-hover-pop" title="Change Role" onClick={() => handleToggleUserRole(u)}>
+                                <i className="fa-solid fa-bolt anim-icon-glow" style={{ color: '#F59E0B' }}></i>
+                              </button>
+                              <button className="btn-action-icon delete" title="Remove" onClick={() => handleDeleteUser(u)}>
+                                <i className="fa-solid fa-trash-can"></i>
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -536,7 +548,9 @@ export default function LandingDashboard({
                       onClick={() => setFormState({ ...formState, adminDomain: 'fitness' })}
                     >
                       <div className="domain-card-header">
-                        <span className="domain-card-title">🏋️ Fitness</span>
+                        <span className="domain-card-title">
+                          <i className="fa-solid fa-dumbbell anim-icon-pulse" style={{ color: '#FF3278', marginRight: 6 }}></i> Fitness
+                        </span>
                         <input
                           type="radio"
                           name="adminDomain"
@@ -552,7 +566,9 @@ export default function LandingDashboard({
                       onClick={() => setFormState({ ...formState, adminDomain: 'sports' })}
                     >
                       <div className="domain-card-header">
-                        <span className="domain-card-title">🏸 Sports</span>
+                        <span className="domain-card-title">
+                          <i className="fa-solid fa-table-tennis-paddle-ball anim-icon-pulse" style={{ color: '#10B981', marginRight: 6 }}></i> Sports
+                        </span>
                         <input
                           type="radio"
                           name="adminDomain"

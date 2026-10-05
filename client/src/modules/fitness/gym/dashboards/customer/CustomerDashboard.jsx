@@ -2900,6 +2900,14 @@ export default function CustomerDashboard({
     },
   ];
 
+  const currentSection =
+    mainNavSections.find((s) => s.id === activeTab) ||
+    mainNavSections[0] || {
+      id: activeTab || "personal",
+      label: "Personal Information",
+      subsections: [],
+    };
+
   // GATED ACCESS: If customer does NOT have an active membership, render the dedicated Membership Required Paywall
   if (!hasActiveMembership && !isStaff) {
     return (

@@ -50,20 +50,40 @@ const Footer = ({ onNavigate }) => {
               One premier destination for world-class fitness, athletic sports academies, expert coaches, and science-backed body transformations.
             </p>
 
-            {/* Social Links */}
-            <div className="pams-social-links">
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram" className="social-icon-btn">
-                <span>Instagram</span>
-              </a>
-              <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook" className="social-icon-btn">
-                <span>Facebook</span>
-              </a>
-              <a href="https://youtube.com" target="_blank" rel="noreferrer" aria-label="YouTube" className="social-icon-btn">
-                <span>YouTube</span>
-              </a>
-              <a href="https://linkedin.com" target="_blank" rel="noreferrer" aria-label="LinkedIn" className="social-icon-btn">
-                <span>LinkedIn</span>
-              </a>
+            {/* Social Links with 3D Flip & Slide Hover Effects */}
+            <div className="pams-social-wrapper">
+              <ul className="pams-social-icons-list">
+                <li className="social-item facebook">
+                  <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook">
+                    <i className="fab fa-facebook-f icon"></i>
+                  </a>
+                </li>
+                <li className="social-item twitter">
+                  <a href="https://twitter.com" target="_blank" rel="noreferrer" aria-label="Twitter">
+                    <i className="fab fa-twitter icon"></i>
+                  </a>
+                </li>
+                <li className="social-item linkedin">
+                  <a href="https://linkedin.com" target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                    <i className="fab fa-linkedin-in icon"></i>
+                  </a>
+                </li>
+                <li className="social-item instagram">
+                  <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
+                    <i className="fab fa-instagram icon"></i>
+                  </a>
+                </li>
+                <li className="social-item youtube">
+                  <a href="https://youtube.com" target="_blank" rel="noreferrer" aria-label="YouTube">
+                    <i className="fab fa-youtube icon"></i>
+                  </a>
+                </li>
+                <li className="social-item google-plus">
+                  <a href="https://google.com" target="_blank" rel="noreferrer" aria-label="Google Plus">
+                    <i className="fab fa-google-plus-g icon"></i>
+                  </a>
+                </li>
+              </ul>
             </div>
           </div>
 

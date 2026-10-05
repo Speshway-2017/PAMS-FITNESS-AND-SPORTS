@@ -19,32 +19,32 @@ const PRO_PASS = {
 
 const PRO_PILLARS = [
   {
-    icon: '⚡',
+    icon: <i className="fa-solid fa-bolt anim-icon-glow" style={{ color: '#F59E0B' }}></i>,
     title: 'Advanced Training Protocols',
     desc: 'Velocity-based training, post-activation potentiation (PAP), and explosive rate of force development conditioning.',
   },
   {
-    icon: '📈',
+    icon: <i className="fa-solid fa-chart-line anim-icon-float" style={{ color: '#10B981' }}></i>,
     title: 'Biometric Performance Tracking',
     desc: 'Real-time telemetry, jump flight mats, VO2 max endurance testing, and algorithmic recovery readiness tracking.',
   },
   {
-    icon: '👨‍🔬',
+    icon: <i className="fa-solid fa-user-ninja anim-icon-pulse" style={{ color: '#8B5CF6' }}></i>,
     title: 'Professional Sports Coaches',
     desc: 'Led by certified Strength & Conditioning Specialists (CSCS) and biomechanics performance coaches.',
   },
   {
-    icon: '📋',
+    icon: <i className="fa-solid fa-calendar-check anim-icon-bounce" style={{ color: '#0284C7' }}></i>,
     title: 'Structured Periodization Plans',
     desc: '12-week progressive mesocycles engineered for continuous strength peaks, muscle hypertrophy, and speed endurance.',
   },
   {
-    icon: '🏅',
+    icon: <i className="fa-solid fa-medal anim-icon-sparkle" style={{ color: '#EC4899' }}></i>,
     title: 'Sport-Specific Conditioning',
     desc: 'Tailored athletic movement prep for court speed in badminton & basketball, swimming stamina, and sprint acceleration.',
   },
   {
-    icon: '🛡️',
+    icon: <i className="fa-solid fa-shield-halved anim-icon-pulse" style={{ color: '#FF3278' }}></i>,
     title: 'Injury Prevention & Prehab',
     desc: 'Joint mobility checkpoints, dynamic rotator cuff and ACL resilience protocols, and active athletic recovery sessions.',
   },

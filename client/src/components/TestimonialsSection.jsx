@@ -70,14 +70,19 @@ const TestimonialsSection = () => {
                 <div className="testimonial-author-meta">
                   <h4 className="author-name">{item.name}</h4>
                   <p className="author-role">{item.role}</p>
-                  <span className="author-loc">📍 {item.location}</span>
+                  <span className="author-loc">
+                    <i className="fa-solid fa-location-dot anim-icon-pulse" style={{ color: '#FF3278', marginRight: 5 }}></i>
+                    {item.location}
+                  </span>
                 </div>
                 <span className="testimonial-tier-badge">{item.tier}</span>
               </div>
 
               <div className="testimonial-stars-row">
                 {[...Array(item.rating)].map((_, i) => (
-                  <span key={i} className="star-icon">★</span>
+                  <span key={i} className="star-icon anim-icon-sparkle" style={{ animationDelay: `${i * 0.15}s` }}>
+                    <i className="fa-solid fa-star" style={{ color: '#F59E0B' }}></i>
+                  </span>
                 ))}
               </div>
 
@@ -86,7 +91,9 @@ const TestimonialsSection = () => {
               </blockquote>
 
               <div className="testimonial-achievement-pill">
-                <span className="trophy-icon">🏆</span>
+                <span className="trophy-icon anim-icon-float">
+                  <i className="fa-solid fa-trophy" style={{ color: '#F59E0B', marginRight: 6 }}></i>
+                </span>
                 <span>{item.achievement}</span>
               </div>
             </div>
