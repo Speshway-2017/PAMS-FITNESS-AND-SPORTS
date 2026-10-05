@@ -17,7 +17,6 @@ const Navbar = ({
   onLogout,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   const isSportsActive = currentView === 'pams-sports' || activeTab === 'sports' || activeTab === 'pams-sports';
 
@@ -27,6 +26,21 @@ const Navbar = ({
   const isReceptionist = userRole === 'receptionist';
   const isTrainer = userRole === 'trainer';
   const isStaff = isSuperAdmin || isAdmin || isReceptionist || isTrainer;
+
+  const handleProfileRedirect = () => {
+    if (isSuperAdmin) {
+      if (onOpenSuperAdmin) onOpenSuperAdmin();
+      else if (onOpenDashboard) onOpenDashboard('superadmin-dashboard');
+    } else if (isAdmin) {
+      if (onOpenDashboard) onOpenDashboard('gym-admin');
+    } else if (isReceptionist) {
+      if (onOpenDashboard) onOpenDashboard('receptionist-dashboard');
+    } else if (isTrainer) {
+      if (onOpenDashboard) onOpenDashboard('trainer-dashboard');
+    } else {
+      if (onOpenDashboard) onOpenDashboard('customer-dashboard');
+    }
+  };
 
   const hasActiveMembership = isStaff || Boolean(
     currentUser?.hasActiveMembership === true ||
@@ -41,7 +55,6 @@ const Navbar = ({
   const handleScrollTo = (sectionId) => {
     setActiveTab(sectionId);
     setMobileMenuOpen(false);
-    setUserDropdownOpen(false);
     if (sectionId === 'pams-pro' || sectionId === 'pro') {
       if (onOpenProPage) {
         onOpenProPage();
@@ -128,186 +141,20 @@ const Navbar = ({
               </button>
             </nav>
 
-            {/* Right Side: Join Now / User Profile / Super Admin */}
+            {/* Right Side: User Profile Icon / Join Button */}
             <div className="main-right-actions">
-              {/* Super Admin Shortcut (for super admin users) */}
-              {isSuperAdmin && (
+              {currentUser ? (
                 <button
                   type="button"
-                  onClick={onOpenSuperAdmin}
-                  className="super-admin-pill-btn"
+                  className={`pams-profile-circle-btn ${isSportsActive ? 'sports-profile-theme' : ''}`}
+                  onClick={handleProfileRedirect}
+                  aria-label="Open Dashboard"
+                  title={`Open ${isSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : isReceptionist ? 'Receptionist' : isTrainer ? 'Trainer' : 'Customer'} Dashboard (${currentUser.name || 'User'})`}
                 >
-                  ⚡ SUPER ADMIN
+                  <span className="user-avatar-badge">
+                    {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
+                  </span>
                 </button>
-              )}
-
-              {/* User Account / Profile / Join Button */}
-              {currentUser ? (
-                <div className="nav-profile-wrapper">
-                  <button
-                    type="button"
-                    className={`pams-profile-trigger ${isSportsActive ? 'sports-profile-theme' : ''}`}
-                    onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                    aria-label="User Account Menu"
-                  >
-                    <span className="user-avatar-badge">
-                      {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
-                    </span>
-                    <span className="user-display-name">{currentUser.name?.split(' ')[0]}</span>
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      style={{
-                        transform: userDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: 'transform 0.2s ease',
-                      }}
-                    >
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  </button>
-
-                  {/* Profile Dropdown */}
-                  {userDropdownOpen && (
-                    <>
-                      <div className="dropdown-overlay-scrim" onClick={() => setUserDropdownOpen(false)} />
-                      <div className="pams-user-menu-dropdown">
-                        <div className="pams-menu-user-header">
-                          <div className="user-header-avatar">
-                            {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
-                          </div>
-                          <div className="user-header-details">
-                            <strong>{currentUser.name}</strong>
-                            <small>{currentUser.emailOrPhone || currentUser.email}</small>
-                          </div>
-                          {isSuperAdmin ? (
-                            <span className="role-tag superadmin">SUPER ADMIN</span>
-                          ) : isStaff ? (
-                            <span className="role-tag staff">{(currentUser?.role || 'STAFF').toUpperCase()}</span>
-                          ) : hasActiveMembership ? (
-                            <span className="role-tag member">ACTIVE MEMBER</span>
-                          ) : (
-                            <span className="role-tag no-plan">NO PASS</span>
-                          )}
-                        </div>
-
-                        <div className="pams-dropdown-divider" />
-
-                        {/* Customer Dashboard Link */}
-                        {hasActiveMembership && (
-                          <button
-                            type="button"
-                            className="pams-menu-item-btn highlight"
-                            onClick={() => {
-                              setUserDropdownOpen(false);
-                              if (onOpenDashboard) onOpenDashboard('customer-dashboard');
-                            }}
-                          >
-                            <span className="menu-icon">🏋️</span>
-                            <div>
-                              <strong>Open Fitness Dashboard</strong>
-                              <small>Workouts, diet, attendance & pass</small>
-                            </div>
-                          </button>
-                        )}
-
-                        {/* Membership booking / manage */}
-                        <button
-                          type="button"
-                          className="pams-menu-item-btn"
-                          onClick={() => {
-                            setUserDropdownOpen(false);
-                            if (onBookMembership) {
-                              onBookMembership();
-                            } else {
-                              handleScrollTo('membership');
-                            }
-                          }}
-                        >
-                          <span className="menu-icon">💎</span>
-                          <div>
-                            <strong>{hasActiveMembership ? 'Manage Membership' : 'Explore Membership Passes'}</strong>
-                            <small>PAMS Elite, Pro & Basic plans</small>
-                          </div>
-                        </button>
-
-                        {/* Staff / Admin Hubs */}
-                        {(isSuperAdmin || isAdmin || isReceptionist || isTrainer) && (
-                          <>
-                            <div className="pams-dropdown-divider" />
-                            <div className="pams-dropdown-subheading">Staff Hubs</div>
-                            {isSuperAdmin && (
-                              <button
-                                type="button"
-                                className="pams-menu-item-btn text-accent"
-                                onClick={() => {
-                                  setUserDropdownOpen(false);
-                                  if (onOpenSuperAdmin) onOpenSuperAdmin();
-                                }}
-                              >
-                                ⚡ Super Admin Center
-                              </button>
-                            )}
-                            {(isSuperAdmin || isAdmin) && (
-                              <button
-                                type="button"
-                                className="pams-menu-item-btn"
-                                onClick={() => {
-                                  setUserDropdownOpen(false);
-                                  if (onOpenDashboard) onOpenDashboard('gym-admin');
-                                }}
-                              >
-                                🏢 Gym Admin Terminal
-                              </button>
-                            )}
-                            {(isSuperAdmin || isAdmin || isReceptionist) && (
-                              <button
-                                type="button"
-                                className="pams-menu-item-btn"
-                                onClick={() => {
-                                  setUserDropdownOpen(false);
-                                  if (onOpenDashboard) onOpenDashboard('receptionist-dashboard');
-                                }}
-                              >
-                                🛎️ Reception Desk & Turnstile
-                              </button>
-                            )}
-                            {(isSuperAdmin || isAdmin || isTrainer) && (
-                              <button
-                                type="button"
-                                className="pams-menu-item-btn"
-                                onClick={() => {
-                                  setUserDropdownOpen(false);
-                                  if (onOpenDashboard) onOpenDashboard('trainer-dashboard');
-                                }}
-                              >
-                                💪 Trainer & Coach Hub
-                              </button>
-                            )}
-                          </>
-                        )}
-
-                        <div className="pams-dropdown-divider" />
-                        <div className="pams-menu-footer-row">
-                          <span className="club-indicator">📍 {currentUser?.location || 'PAMS Arena'}</span>
-                          <button
-                            type="button"
-                            className="pams-btn-logout"
-                            onClick={() => {
-                              setUserDropdownOpen(false);
-                              if (onLogout) onLogout();
-                            }}
-                          >
-                            Log Out 🚪
-                          </button>
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
               ) : (
                 <div className="auth-action-group">
                   <button
@@ -328,7 +175,7 @@ const Navbar = ({
                     className={`pams-btn-join-primary ${isSportsActive ? 'sports-btn-theme' : ''}`}
                     onClick={onOpenJoin}
                   >
-                    JOIN NOW
+                    {isSportsActive ? 'JOIN SPORTS' : 'JOIN NOW'}
                   </button>
                 </div>
               )}

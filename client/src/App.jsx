@@ -690,6 +690,14 @@ function App() {
             onBackToHome={handleBackToHome}
             onLogout={handleLogout}
             onSwitchDashboard={handleSwitchDashboard}
+            onOpenSportsPage={handleOpenSportsPage}
+            onOpenFitnessPage={() => {
+              navigateToView('home');
+              setTimeout(() => {
+                const el = document.getElementById('group-classes') || document.getElementById('fitness') || document.getElementById('pass-pricing');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }, 100);
+            }}
             initialServiceKey={adminInitialNav.serviceKey}
             initialSubModule={adminInitialNav.subModule}
           />
