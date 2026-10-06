@@ -20,24 +20,11 @@ const Navbar = ({
 
   const isSportsActive = currentView === 'pams-sports' || activeTab === 'sports' || activeTab === 'pams-sports';
 
-  const userRole = (currentUser?.role || '').toLowerCase().trim();
-  const isSuperAdmin =
-    userRole === 'superadmin' ||
-    userRole === 'super_admin' ||
-    userRole === 'super-admin' ||
-    currentUser?.email?.toLowerCase() === 'abhigangamolla@gmail.com' ||
-    currentUser?.emailOrPhone?.toLowerCase() === 'abhigangamolla@gmail.com';
-  const isAdmin =
-    userRole === 'admin' ||
-    userRole === 'gymadmin' ||
-    userRole === 'gym_admin' ||
-    userRole === 'gym-admin';
-  const isReceptionist =
-    userRole === 'receptionist' ||
-    userRole === 'desk';
-  const isTrainer =
-    userRole === 'trainer' ||
-    userRole === 'coach';
+  const userRole = (currentUser?.role || '').toLowerCase();
+  const isSuperAdmin = userRole === 'superadmin' || userRole === 'super_admin';
+  const isAdmin = userRole === 'admin';
+  const isReceptionist = userRole === 'receptionist';
+  const isTrainer = userRole === 'trainer';
   const isStaff = isSuperAdmin || isAdmin || isReceptionist || isTrainer;
 
   const handleProfileRedirect = () => {
@@ -133,24 +120,15 @@ const Navbar = ({
               </div>
             </div>
 
-            {/* Center Navigation: HOME | FITNESS | SPORTS */}
+            {/* Center Navigation: ONLY FITNESS & SPORTS */}
             <nav className="main-center-nav" aria-label="Main Navigation">
               <button
                 type="button"
-                className={`main-nav-tab ${!isSportsActive && (activeTab === 'home' || !activeTab) ? 'active' : ''}`}
-                onClick={() => handleScrollTo('home')}
-              >
-                HOME
-                {!isSportsActive && (activeTab === 'home' || !activeTab) && <span className="tab-active-glow" />}
-              </button>
-
-              <button
-                type="button"
-                className={`main-nav-tab ${!isSportsActive && activeTab !== 'home' && Boolean(activeTab) ? 'active' : ''}`}
+                className={`main-nav-tab ${!isSportsActive ? 'active' : ''}`}
                 onClick={() => handleScrollTo('fitness')}
               >
                 FITNESS
-                {!isSportsActive && activeTab !== 'home' && Boolean(activeTab) && <span className="tab-active-glow" />}
+                {!isSportsActive && <span className="tab-active-glow" />}
               </button>
 
               <button
@@ -171,29 +149,11 @@ const Navbar = ({
                   className={`pams-profile-circle-btn ${isSportsActive ? 'sports-profile-theme' : ''}`}
                   onClick={handleProfileRedirect}
                   aria-label="Open Dashboard"
-                  title={`Open ${
-                    isSuperAdmin
-                      ? 'Super Admin'
-                      : isAdmin
-                      ? 'Gym Admin'
-                      : isReceptionist
-                      ? 'Receptionist'
-                      : isTrainer
-                      ? 'Trainer'
-                      : 'Member'
-                  } Dashboard (${currentUser.name || 'User'})`}
+                  title={`Open ${isSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : isReceptionist ? 'Receptionist' : isTrainer ? 'Trainer' : 'Customer'} Dashboard (${currentUser.name || 'User'})`}
                 >
-                  {currentUser.avatar || currentUser.profilePic ? (
-                    <img
-                      src={currentUser.avatar || currentUser.profilePic}
-                      alt={currentUser.name || 'User'}
-                      style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <span className="user-avatar-badge">
-                      {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
-                    </span>
-                  )}
+                  <span className="user-avatar-badge">
+                    {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
+                  </span>
                 </button>
               ) : (
                 <div className="auth-action-group">
@@ -262,13 +222,6 @@ const Navbar = ({
             <span className="mobile-group-title">MAIN SECTIONS</span>
             <button
               type="button"
-              className={`mobile-nav-item ${activeTab === 'home' || !activeTab ? 'active' : ''}`}
-              onClick={() => handleScrollTo('home')}
-            >
-              🏠 HOME
-            </button>
-            <button
-              type="button"
               className={`mobile-nav-item ${activeTab === 'fitness' ? 'active' : ''}`}
               onClick={() => handleScrollTo('fitness')}
             >
@@ -334,25 +287,19 @@ const Navbar = ({
                   <strong>{currentUser.name}</strong>
                   <small>{currentUser.emailOrPhone || currentUser.email}</small>
                 </div>
-                <button
-                  type="button"
-                  className={`pams-btn-join-primary ${isSportsActive ? 'sports-btn-theme' : ''}`}
-                  style={{ width: '100%', marginBottom: 8 }}
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    handleProfileRedirect();
-                  }}
-                >
-                  {isSuperAdmin
-                    ? 'Super Admin Dashboard 👑'
-                    : isAdmin
-                    ? 'Gym Admin Dashboard 🛡️'
-                    : isReceptionist
-                    ? 'Front Desk Terminal 📋'
-                    : isTrainer
-                    ? 'Trainer Dashboard 🏋️'
-                    : 'Open Dashboard 🏋️'}
-                </button>
+                {hasActiveMembership && (
+                  <button
+                    type="button"
+                    className={`pams-btn-join-primary ${isSportsActive ? 'sports-btn-theme' : ''}`}
+                    style={{ width: '100%', marginBottom: 8 }}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      if (onOpenDashboard) onOpenDashboard('customer-dashboard');
+                    }}
+                  >
+                    Open Dashboard 🏋️
+                  </button>
+                )}
                 <button
                   type="button"
                   className="mobile-btn-logout"

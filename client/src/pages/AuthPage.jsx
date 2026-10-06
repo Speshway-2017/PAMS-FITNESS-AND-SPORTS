@@ -184,7 +184,7 @@ const AuthPage = ({
         type: 'success',
         text:
           userData.role === 'superadmin'
-            ? '⚡ Super Admin Verified! Welcome back.'
+            ? '⚡ Super Admin Verified! Opening Dashboard...'
             : authMode === 'login'
             ? 'Welcome back! Login successful.'
             : 'Account created successfully!',

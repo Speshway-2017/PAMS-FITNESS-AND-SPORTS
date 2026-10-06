@@ -43,13 +43,6 @@ import {
   UserCheck,
   AlertTriangle,
   ChevronRight,
-  ChevronDown,
-  ShoppingBag,
-  ShoppingCart,
-  HeartPulse,
-  Tag,
-  Percent,
-  Copy,
   Eye,
   EyeOff,
   CheckSquare,
@@ -83,7 +76,6 @@ import {
   MessageSquare,
   Inbox,
   CheckCheck,
-  Globe,
 } from "lucide-react";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
 import api from "@/lib/api";
@@ -93,9 +85,8 @@ import AdminNotificationsHub from "@/modules/fitness/gym/dashboards/admin/AdminN
 import ReceptionistOverviewDashboard from "./ReceptionistOverviewDashboard";
 import VerifyNumberModal from "./VerifyNumberModal";
 import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/ThermalReceiptPrinter";
-import "./ReceptionistDashboard.css";
 
-export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) {
+export default function ReceptionistDashboard({ user, onLogout }) {
   const navigate = useNavigate();
   const { cmsData } = useLandingPageCMS();
   const [activeTab, setActiveTab] = useState("dashboard"); // 'dashboard' | 'checkin' | 'customers' | 'memberships' | 'renewals' | 'billing' | 'trainers' | 'settings'
@@ -157,12 +148,9 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
       if (saved) return JSON.parse(saved);
     } catch (e) {}
     return {
-      name: user?.name || "abhi",
-      email: user?.email || "abhi@gym.com",
-      phone: user?.phone || "+91-6281200842",
-      gender: user?.gender || "Male",
-      dob: user?.dob || "10/22/2002",
-      workEmail: user?.workEmail || "abhi.staff@pamsgym.com",
+      name: user?.name || "Front Desk Concierge",
+      email: user?.email || "reception@titanpulse.com",
+      phone: user?.phone || "+91 98765 43210",
       badgeId: "REC-8801",
       shift: "Morning Shift (06:00 AM - 02:00 PM)",
       avatar: user?.avatar || "",
@@ -644,11 +632,6 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
   const [ticketReplyText, setTicketReplyText] = useState("");
   const [ticketStatusInput, setTicketStatusInput] = useState("Resolved");
   const [isUpdatingTicket, setIsUpdatingTicket] = useState(false);
-
-  // Customer Directory State
-  const [customerFilterStatus, setCustomerFilterStatus] = useState("all"); // 'all' | 'active' | 'due' | 'expired'
-  const [customerSearchInput, setCustomerSearchInput] = useState("");
-  const [selectedCustomerDetail, setSelectedCustomerDetail] = useState(null);
 
   const fetchData = async () => {
     try {
@@ -2318,33 +2301,44 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
 
   const todayDateStr = new Date().toISOString().split("T")[0];
 
-  // Nav menu tabs styled matching Cult.fit screenshot taxonomy
+  // Nav menu tabs matching Admin Dashboard taxonomy
   const navTabs = [
     {
       id: "dashboard",
-      label: "Orders",
-      icon: ShoppingCart,
+      label: "Mission Control",
+      icon: LayoutDashboard,
     },
     {
-      id: "customers",
-      label: "Customers",
-      icon: Users,
-      count: customers.length,
+      id: "checkin",
+      label: "Turnstile Gate Access",
+      icon: CalendarCheck,
+      count: attendanceLogs.filter((l) => l.status === "Active Inside" && (!l.date || l.date === todayDateStr)).length,
     },
     {
       id: "manual-login",
-      label: "Manual OTP Login",
-      icon: Smartphone,
+      label: "Manual Login",
+      icon: Key,
+      count: customers.length,
     },
-    { 
-      id: "memberships", 
-      label: "Active Packs and Subscription", 
-      icon: Copy,
+    {
+      id: "customers",
+      label: "Customer Management",
+      icon: Users,
+      count: customers.length,
+    },
+    { id: "memberships", label: "Membership Plans", icon: ShieldCheck },
+    {
+      id: "renewals",
+      label: "Membership Renewals",
+      icon: RotateCw,
+      count: customers.filter(
+        (c) => c.status === "Due Soon" || c.status === "Expired"
+      ).length,
     },
     {
       id: "billing",
-      label: "Billing & Invoices",
-      icon: FileText,
+      label: "Payment & Billing",
+      icon: CreditCard,
       count: invoices.length,
     },
     {
@@ -2354,15 +2348,15 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
       count: trainers.filter((t) => t.status === "Available").length,
     },
     {
-      id: "settings",
-      label: "Account",
-      icon: Settings,
-    },
-    {
       id: "tickets",
-      label: "Support",
+      label: "Support & Helpdesk",
       icon: LifeBuoy,
       count: tickets.filter((t) => t.status === "Open" || t.status === "In Progress").length,
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      icon: Settings,
     },
   ];
 
@@ -2501,426 +2495,392 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
   );
 
   return (
-    <div className="receptionist-portal-wrapper h-screen w-screen overflow-hidden bg-[#F7F8FA] text-[#1E2024] flex flex-col font-['Plus_Jakarta_Sans',sans-serif] selection:bg-[#FF3278] selection:text-white">
-      {/* 1. TOP NAVIGATION BAR (Matching Admin Dashboard Layout & Theme) */}
-      <header className="h-16 min-h-16 bg-[#15171C] text-white flex items-center justify-between px-6 border-b border-white/10 z-50 flex-shrink-0">
-        <div className="flex items-center gap-4">
-          <div
-            onClick={() => {
-              if (onBackToHome) onBackToHome();
-              else navigate("/");
-            }}
-            className="flex items-center gap-2.5 cursor-pointer select-none group"
-            title="Return to Main Website"
-          >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3278] to-[#D81B60] flex items-center justify-center text-white shadow-md shadow-[#FF3278]/25 font-black text-sm group-hover:scale-105 transition-transform">
-              P
-            </div>
-            <div className="flex flex-col">
-              <span className="font-extrabold text-base tracking-tight text-white leading-none">
-                PAMS<span className="text-[#FF3278]">.</span>
-              </span>
-              <span className="text-[9px] font-extrabold text-[#FF3278] tracking-wider uppercase mt-0.5">
-                FRONT DESK RECEPTIONIST
-              </span>
-            </div>
-          </div>
-
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-extrabold tracking-wide">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
-            GATE ALPHA-1 ONLINE
-          </div>
-        </div>
-
-        {/* Center Nav Links */}
-        <div className="hidden md:flex items-center gap-6">
-          <button
-            onClick={() => {
-              if (onBackToHome) onBackToHome();
-              else navigate("/");
-            }}
-            className="text-xs font-bold text-white/75 hover:text-white uppercase tracking-wider transition-colors cursor-pointer"
-          >
-            Main Website
-          </button>
-          <button
-            onClick={() => navigate("/fitness")}
-            className="text-xs font-bold text-white/75 hover:text-white uppercase tracking-wider transition-colors cursor-pointer"
-          >
-            Fitness Arena
-          </button>
-          <button
-            onClick={() => navigate("/sports")}
-            className="text-xs font-bold text-white/75 hover:text-white uppercase tracking-wider transition-colors cursor-pointer"
-          >
-            Sports Arenas
-          </button>
-        </div>
-
-        {/* Right Section: Shift Duty, Notifications, + New Customer */}
-        <div className="flex items-center gap-3">
-          {/* Shift Duty Status */}
-          <div className="flex items-center gap-2.5 px-3 py-1 rounded-xl bg-white/5 border border-white/10">
-            <div className="flex flex-col items-end text-right">
-              <div className="flex items-center gap-1">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    !shiftDutyInfo.isShiftActive
-                      ? "bg-amber-400 animate-pulse"
-                      : isReceptionOnline
-                      ? "bg-emerald-400 shadow-[0_0_6px_#34d399]"
-                      : "bg-slate-400"
-                  }`}
-                />
-                <span className="text-[11px] font-bold text-white">
-                  {!shiftDutyInfo.isShiftActive
-                    ? "Off Duty Hours"
-                    : isReceptionOnline
-                    ? "Online (On Duty)"
-                    : "Offline (Break)"}
-                </span>
-              </div>
-            </div>
-            <AppleSwitch
-              checked={shiftDutyInfo.isShiftActive ? isReceptionOnline : false}
-              disabled={!shiftDutyInfo.isShiftActive}
-              onCheckedChange={handleToggleReceptionOnline}
-              size="sm"
-              tone="emerald"
-              aria-label="Duty Shift Status"
-            />
-          </div>
-
-          {/* Notifications Bell Dropdown */}
-          <div className="relative z-50" ref={notifDropdownRef}>
-            <button
-              onClick={() => setHeaderNotifDropdownOpen(!headerNotifDropdownOpen)}
-              className={`p-2 rounded-xl border transition-all cursor-pointer relative ${
-                headerNotifDropdownOpen
-                  ? "bg-[#FF3278]/20 border-[#FF3278]/40 text-[#FF3278]"
-                  : "bg-white/5 border-white/10 text-white/80 hover:text-white hover:border-white/20"
-              }`}
-              title="Notifications"
+    <div className="admin-portal-wrapper h-screen w-screen overflow-hidden bg-[#0A0A0D] text-white flex selection:bg-[#FF1E27] selection:text-white font-['Outfit',sans-serif] tracking-normal">
+      {/* 1. DARK SLEEK SIDEBAR MATCHING ADMIN DASHBOARD THEME */}
+      <aside
+        data-lenis-prevent="true"
+        className={`${sidebarOpen ? "w-64 sm:w-72" : "w-20"} bg-[#121217] border-r border-[#202028] flex flex-col justify-between transition-all duration-300 z-30 shrink-0 h-screen overflow-hidden no-scrollbar shadow-2xl`}
+      >
+        <div>
+          {/* Brand Logo Header */}
+          <div className="h-24 px-5 flex items-center justify-between border-b border-[#202028]">
+            <Link
+              to="/"
+              className="flex items-center gap-3 cursor-pointer group min-w-0"
             >
-              <Bell size={16} />
-              {unreadNotifsCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 bg-[#FF3278] text-white text-[9px] font-black rounded-full flex items-center justify-center border border-[#15171C]">
-                  {unreadNotifsCount}
-                </span>
-              )}
-            </button>
-
-            {/* Interactive Dropdown Popover */}
-            <AnimatePresence>
-              {headerNotifDropdownOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                  className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-white border border-slate-200 shadow-2xl z-[150] overflow-hidden text-slate-900"
-                >
-                  {/* Header */}
-                  <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-                    <div className="flex items-center gap-2">
-                      <Bell size={16} className="text-[#FF3278]" />
-                      <span className="text-sm font-bold text-[#1E2024] tracking-tight">
-                        Notifications
-                      </span>
-                      {unreadNotifsCount > 0 && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 text-[#FF3278] border border-pink-200">
-                          {unreadNotifsCount} new
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      {unreadNotifsCount > 0 && (
-                        <button
-                          onClick={handleMarkAllNotifsRead}
-                          className="text-[11px] text-slate-500 hover:text-slate-900 transition-colors cursor-pointer font-semibold"
-                        >
-                          Mark all read
-                        </button>
-                      )}
-                      <button
-                        onClick={() => setHeaderNotifDropdownOpen(false)}
-                        className="text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Notification List */}
-                  <div className="max-h-80 overflow-y-auto p-2 no-scrollbar">
-                    {receptionistNotifications.length === 0 ? (
-                      <div className="p-8 text-center">
-                        <CheckCircle2 size={26} className="text-slate-400 mx-auto mb-2" />
-                        <p className="text-xs font-bold text-slate-700">All caught up!</p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">No notifications at the moment.</p>
-                      </div>
-                    ) : (
-                      <LayoutGroup id="receptionist-notifs-group">
-                        <motion.div layout className="flex w-full flex-col gap-1">
-                          <AnimatePresence>
-                            {pinnedNotifs.length > 0 && (
-                              <motion.div
-                                key="pinned-section"
-                                layout
-                                variants={notifSectionVariants}
-                                initial="hidden"
-                                animate="visible"
-                                exit="exit"
-                                className="flex flex-col gap-1"
-                              >
-                                <motion.p
-                                  layout="position"
-                                  className="px-1.5 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#FF3278] flex items-center gap-1"
-                                >
-                                  <Pin size={10} className="-rotate-45" /> Pinned Items ({pinnedNotifs.length})
-                                </motion.p>
-                                <AnimatePresence mode="popLayout">
-                                  {pinnedNotifs.map((item) => renderNotifCard(item, true))}
-                                </AnimatePresence>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-
-                          <AnimatePresence>
-                            {unpinnedNotifs.length > 0 && (
-                              <motion.div
-                                key="all-section"
-                                layout
-                                variants={notifSectionVariants}
-                                initial="hidden"
-                                animate="visible"
-                                exit="exit"
-                                className="flex flex-col gap-1"
-                              >
-                                <motion.p
-                                  layout="position"
-                                  className={cn(
-                                    "px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400",
-                                    pinnedNotifs.length > 0 ? "pt-2.5 border-t border-slate-100 mt-1" : "pt-1"
-                                  )}
-                                >
-                                  All Notifications ({unpinnedNotifs.length})
-                                </motion.p>
-                                <AnimatePresence mode="popLayout">
-                                  {unpinnedNotifs.map((item) => renderNotifCard(item, false))}
-                                </AnimatePresence>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </motion.div>
-                      </LayoutGroup>
-                    )}
-                  </div>
-
-                  {/* Footer */}
-                  {receptionistNotifications.length > 0 && (
-                    <div className="p-2.5 border-t border-slate-100 bg-slate-50 flex items-center justify-between text-[11px]">
-                      <span className="text-slate-500 font-medium">
-                        {receptionistNotifications.length} total notifications
-                      </span>
-                      <button
-                        onClick={handleClearAllNotifs}
-                        className="text-slate-500 hover:text-rose-600 transition-colors cursor-pointer font-bold"
-                      >
-                        Clear all
-                      </button>
-                    </div>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Register New Customer CTA */}
-          <button
-            onClick={() => setShowRegModal(true)}
-            className="px-3.5 py-1.5 rounded-xl bg-[#FF3278] hover:bg-[#E62065] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
-          >
-            <UserPlus size={14} /> + New Customer
-          </button>
-
-          {/* Quick Enquiry CTA */}
-          <button
-            onClick={() => setShowEnquiryModal(true)}
-            className="hidden sm:flex px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <HelpCircle size={14} className="text-[#FF3278]" /> + Enquiry
-          </button>
-        </div>
-      </header>
-
-      {/* 2. BODY CONTAINER (SIDEBAR + MAIN CANVAS) */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* White Cult.fit Minimalist Sidebar */}
-        <aside
-          data-lenis-prevent="true"
-          className={`${sidebarOpen ? "w-64 sm:w-80" : "w-20"} bg-white border-r border-[#ECEEF2] flex flex-col justify-between transition-all duration-300 z-30 shrink-0 h-[calc(100vh-64px)] overflow-hidden no-scrollbar shadow-sm`}
-        >
-          <div className="flex-1 flex flex-col min-h-0 overflow-y-auto no-scrollbar">
-            {/* Top User Header matching screenshot */}
-            <div className={`p-6 border-b border-[#ECEEF2] flex items-center ${sidebarOpen ? "justify-between" : "justify-center"} bg-white`}>
-              <div className="flex items-center gap-4 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab("settings");
-                    setSettingsActiveTab("profile");
-                  }}
-                  className="w-12 h-12 rounded-full border border-slate-200 bg-slate-50 flex items-center justify-center text-slate-800 shrink-0 cursor-pointer overflow-hidden hover:opacity-90 transition-opacity shadow-sm"
-                  title="View Profile"
-                >
-                  {profileForm.avatar ? (
-                    <img
-                      src={profileForm.avatar}
-                      alt={profileForm.name}
-                      className="w-full h-full object-cover"
+              {cmsData?.brand?.logo ? (
+                <div className="w-11 h-11 rounded-2xl bg-[#0B0B0E] border border-white/10 p-1.5 flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(255,30,39,0.35)] group-hover:scale-105 transition-all">
+                  <img
+                    src={cmsData.brand.logo}
+                    alt={cmsData?.brand?.name || "Logo"}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF1E27] to-[#B30D14] flex items-center justify-center text-white shadow-[0_0_18px_rgba(255,30,39,0.5)] shrink-0 group-hover:scale-105 transition-all">
+                  <svg className="w-6 h-6" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                      d="M8 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H14"
+                      stroke="white"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
-                  ) : (
-                    <User size={28} strokeWidth={1.5} className="text-slate-800" />
+                    <path
+                      d="M12 20L25 32"
+                      stroke="white"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+              )}
+              {sidebarOpen && (
+                <div className="flex flex-col min-w-0">
+                  <span className="font-bebas text-2xl text-white tracking-wider leading-none truncate group-hover:text-[#FF1E27] transition-colors">
+                    {(!cmsData?.brand?.name || cmsData?.brand?.name.toUpperCase().includes("TITAN")) ? "PAMS" : cmsData.brand.name}
+                  </span>
+                  <span className="text-[9px] uppercase tracking-[0.2em] text-[#8E8E98] font-bold font-mono leading-tight truncate">
+                    {(!cmsData?.brand?.subname || cmsData?.brand?.subname.toUpperCase().includes("3D FITNESS")) ? "FITNESS & SPORTS" : cmsData.brand.subname}
+                  </span>
+                </div>
+              )}
+            </Link>
+          </div>
+
+          {/* Concierge Desk Command Badge */}
+          {sidebarOpen && (
+            <div className="px-5 py-3.5 flex items-center gap-3 border-b border-[#1E1E26] bg-[#0E0E12]/80">
+              <div className="relative shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF1E27]/20 to-[#FF1E27]/5 border border-[#FF1E27]/40 flex items-center justify-center text-[#FF1E27] shadow-[0_0_12px_rgba(255,30,39,0.25)]">
+                  <Shield size={18} />
+                </div>
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-[#121217] shadow-[0_0_6px_#10B981]" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-white tracking-tight truncate">
+                    Front Desk Concierge
+                  </span>
+                  <span className="text-[9px] font-extrabold text-[#FF1E27] bg-[#FF1E27]/10 border border-[#FF1E27]/20 px-1.5 py-0.5 rounded">
+                    GATE A1
+                  </span>
+                </div>
+                <span className="text-[10px] text-slate-400 truncate font-mono">
+                  Biometric Terminal Online
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Sidebar Nav List with Left Active Crimson Highlight Bar */}
+          <nav
+            data-lenis-prevent="true"
+            className="p-3 space-y-1 max-h-[calc(100vh-270px)] overflow-y-auto no-scrollbar"
+          >
+            {navTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-[13px] font-medium transition-all cursor-pointer relative ${
+                    isActive
+                      ? "text-white font-bold bg-gradient-to-r from-[#FF1E27]/25 via-[#FF1E27]/5 to-transparent border-l-4 border-[#FF1E27] pl-3"
+                      : "text-[#8E8E98] hover:text-white hover:bg-white/[0.03]"
+                  }`}
+                  title={tab.label}
+                >
+                  <Icon
+                    size={18}
+                    className={
+                      isActive
+                        ? "text-[#FF1E27] drop-shadow-[0_0_8px_rgba(255,30,39,0.7)]"
+                        : "text-[#8E8E98]"
+                    }
+                  />
+                  {sidebarOpen && (
+                    <span className="truncate flex-1 text-left">{tab.label}</span>
+                  )}
+                  {sidebarOpen && tab.count !== undefined && tab.count > 0 && (
+                    <span
+                      className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                        isActive
+                          ? "bg-[#FF1E27] text-white shadow-[0_0_8px_rgba(255,30,39,0.5)]"
+                          : "bg-[#181820] text-slate-300 border border-white/5"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
                   )}
                 </button>
-                {sidebarOpen && (
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-base font-bold text-[#1E2024] tracking-tight truncate capitalize">
-                      {profileForm.name || user?.name || "abhi"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("settings");
-                        setSettingsActiveTab("profile");
-                      }}
-                      className="text-[11px] font-extrabold text-[#FF3278] hover:text-[#E62065] tracking-wider uppercase text-left transition-colors cursor-pointer mt-0.5"
-                    >
-                      VIEW PROFILE
-                    </button>
-                  </div>
-                )}
-              </div>
-              {sidebarOpen && (
-                <button
-                  onClick={() => setSidebarOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                  title="Collapse sidebar"
-                >
-                  <ChevronRight size={16} className="rotate-180" />
-                </button>
-              )}
-            </div>
+              );
+            })}
+          </nav>
+        </div>
 
-            {/* Sidebar Nav List: Label on Left, Icon on Far Right */}
-            <nav
-              data-lenis-prevent="true"
-              className="py-2 flex-1 overflow-y-auto no-scrollbar"
-            >
-              {navTabs.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`w-full flex items-center ${
-                      sidebarOpen ? "justify-between px-6 py-3.5" : "justify-center py-3.5 px-2"
-                    } text-[14px] transition-all cursor-pointer ${
-                      isActive
-                        ? "text-[#FF3278] font-bold bg-[#FF3278]/5"
-                        : "text-slate-800 font-medium hover:text-black hover:bg-slate-50"
-                    }`}
-                    title={tab.label}
-                  >
-                    {sidebarOpen ? (
-                      <>
-                        <span className="truncate text-left">{tab.label}</span>
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          {tab.count !== undefined && tab.count > 0 && (
-                            <span
-                              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                                isActive
-                                  ? "bg-[#FF3278] text-white shadow-sm"
-                                  : "bg-slate-100 text-slate-600 border border-slate-200"
-                              }`}
-                            >
-                              {tab.count}
-                            </span>
-                          )}
-                          <Icon
-                            size={19}
-                            strokeWidth={1.5}
-                            className={isActive ? "text-[#FF3278]" : "text-slate-800"}
-                          />
-                        </div>
-                      </>
-                    ) : (
-                      <Icon
-                        size={20}
-                        strokeWidth={1.5}
-                        className={isActive ? "text-[#FF3278]" : "text-slate-700"}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
+        {/* Bottom Section: Log Out */}
+        <div className="p-3.5 border-t border-[#202028] bg-[#0C0C10]">
+          {/* Log Out Link */}
+          <button
+            onClick={() => {
+              if (onLogout) onLogout();
+              else logout();
+              navigate("/login", { replace: true });
+            }}
+            className={`w-full flex items-center ${sidebarOpen ? "justify-start gap-2.5 px-3 py-2" : "justify-center py-2"} text-xs text-[#8E8E98] hover:text-[#FF1E27] transition-colors cursor-pointer font-medium rounded-xl hover:bg-white/5`}
+            title="Log Out"
+          >
+            <LogOut size={15} />
+            {sidebarOpen && <span>Log out</span>}
+          </button>
+        </div>
+      </aside>
 
-          {/* Bottom Section: Main Website & Log Out */}
-          <div className="p-4 border-t border-[#ECEEF2] bg-white space-y-1">
+      {/* 2. MAIN CONTENT AREA */}
+      <main
+        data-lenis-prevent="true"
+        className="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen no-scrollbar bg-[#0A0A0D]"
+      >
+        {/* Top Header Bar Matching Admin Dashboard with High Stacking Context */}
+        <header className="h-20 px-6 sm:px-10 border-b border-[#202028] bg-[#121217]/95 backdrop-blur-2xl flex items-center justify-between gap-4 sticky top-0 z-50">
+          <div className="flex items-center gap-4">
             <button
-              onClick={() => {
-                if (onBackToHome) onBackToHome();
-                else navigate("/");
-              }}
-              className={`w-full flex items-center ${
-                sidebarOpen ? "justify-between px-3 py-2.5" : "justify-center py-2"
-              } text-xs text-slate-600 hover:text-slate-900 transition-colors cursor-pointer font-semibold rounded-xl hover:bg-slate-100`}
-              title="Return to Main Website"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="p-2 rounded-xl bg-[#181820] border border-white/5 text-[#8E8E98] hover:text-white transition-colors"
             >
-              {sidebarOpen && <span>Main Website</span>}
-              <Globe size={16} strokeWidth={1.5} className="text-slate-600" />
+              <Menu size={18} />
             </button>
-
-            <button
-              onClick={() => {
-                if (onLogout) onLogout();
-                else logout();
-                navigate("/login", { replace: true });
-              }}
-              className={`w-full flex items-center ${
-                sidebarOpen ? "justify-between px-3 py-2.5" : "justify-center py-2"
-              } text-xs text-slate-600 hover:text-[#FF3278] transition-colors cursor-pointer font-semibold rounded-xl hover:bg-pink-50`}
-              title="Log Out"
-            >
-              {sidebarOpen && <span>Log out</span>}
-              <LogOut size={16} strokeWidth={1.5} className="text-slate-600" />
-            </button>
-          </div>
-        </aside>
-
-        {/* 3. MAIN CONTENT CANVAS */}
-        <main
-          data-lenis-prevent="true"
-          className="flex-1 flex flex-col min-w-0 overflow-y-auto h-[calc(100vh-64px)] no-scrollbar bg-[#F7F8FA]"
-        >
-          {/* Subheader / breadcrumb */}
-          <div className="h-16 px-6 sm:px-8 border-b border-[#ECEEF2] bg-white flex items-center justify-between gap-4 sticky top-0 z-40 shadow-sm">
             <div>
-              <h1 className="text-lg sm:text-xl font-extrabold text-[#1E2024] tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
                 {navTabs.find((t) => t.id === activeTab)?.label || "Receptionist Portal"}
               </h1>
-              <p className="text-[11px] text-slate-500 font-medium">
+              <p className="text-xs text-slate-400 font-normal">
                 Terminal Gate A1 • Active in Arena:{" "}
-                <strong className="text-emerald-600 font-bold">
+                <strong className="text-emerald-400 font-bold">
                   {activeInsideCount} Athletes
                 </strong>
               </p>
             </div>
           </div>
+
+          <div className="flex items-center gap-3">
+            {/* Apple-Style Shift Duty Timing & Online/Offline Switch */}
+            <div className="flex items-center gap-2.5 sm:gap-3.5 px-3 sm:px-4 py-1.5 rounded-2xl bg-[#181820]/90 border border-white/10 backdrop-blur-xl shadow-lg">
+              <div className="flex flex-col items-end text-right">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      !shiftDutyInfo.isShiftActive
+                        ? "bg-amber-500 animate-pulse"
+                        : isReceptionOnline
+                        ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
+                        : "bg-slate-500"
+                    }`}
+                  />
+                  <span className="text-xs font-bold text-white tracking-tight">
+                    {!shiftDutyInfo.isShiftActive
+                      ? "Off Duty Hours"
+                      : isReceptionOnline
+                      ? "Online (On Duty)"
+                      : "Offline (Break)"}
+                  </span>
+                </div>
+                <span className="text-[10px] text-slate-400 font-mono leading-none mt-0.5 max-w-[140px] sm:max-w-none truncate">
+                  {!shiftDutyInfo.isShiftActive
+                    ? shiftDutyInfo.nextShiftMessage || shiftDutyInfo.shiftWindowText
+                    : shiftDutyInfo.shiftWindowText}
+                </span>
+              </div>
+
+              <div
+                onClick={() => {
+                  if (!shiftDutyInfo.isShiftActive) {
+                    showToast(
+                      `⚠️ Duty shift has not started yet. Assigned Shift: ${shiftDutyInfo.shiftWindowText}. Online toggle unlocks when shift begins (${shiftDutyInfo.startTimeFormatted}).`
+                    );
+                  }
+                }}
+              >
+                <AppleSwitch
+                  checked={shiftDutyInfo.isShiftActive ? isReceptionOnline : false}
+                  disabled={!shiftDutyInfo.isShiftActive}
+                  onCheckedChange={handleToggleReceptionOnline}
+                  size="sm"
+                  tone="emerald"
+                  aria-label="Reception Duty Online/Offline Switch"
+                />
+              </div>
+            </div>
+
+            {/* Notification Bell Dropdown Button & Popover */}
+            <div className="relative z-50" ref={notifDropdownRef}>
+              <button
+                onClick={() => setHeaderNotifDropdownOpen(!headerNotifDropdownOpen)}
+                className={`relative p-2.5 rounded-xl border transition-all cursor-pointer ${
+                  headerNotifDropdownOpen
+                    ? "bg-[#FF2E4C]/15 border-[#FF2E4C]/40 text-[#FF2E4C] shadow-[0_0_12px_rgba(255,46,76,0.3)]"
+                    : "bg-[#181820] border-white/5 text-slate-300 hover:text-white hover:border-white/20"
+                }`}
+                title="Notifications"
+              >
+                <Bell size={17} />
+                {unreadNotifsCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-[#FF2E4C] text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-[#121217] shadow-[0_0_8px_#FF2E4C]">
+                    {unreadNotifsCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Interactive Dropdown Popover */}
+              <AnimatePresence>
+                {headerNotifDropdownOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                    className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-[#121217] border border-white/10 shadow-[0_30px_70px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.08)] backdrop-blur-3xl z-[150] overflow-hidden"
+                  >
+                    {/* Header */}
+                    <div className="p-3.5 border-b border-white/5 flex items-center justify-between bg-[#16161D]">
+                      <div className="flex items-center gap-2">
+                        <Bell size={16} className="text-[#FF2E4C]" />
+                        <span className="text-sm font-bold text-white tracking-tight">
+                          Notifications
+                        </span>
+                        {unreadNotifsCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF2E4C]/20 text-[#FF2E4C] border border-[#FF2E4C]/30">
+                            {unreadNotifsCount} new
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        {unreadNotifsCount > 0 && (
+                          <button
+                            onClick={handleMarkAllNotifsRead}
+                            className="text-[11px] text-slate-400 hover:text-white transition-colors cursor-pointer"
+                          >
+                            Mark all read
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setHeaderNotifDropdownOpen(false)}
+                          className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Notification List with Pinned vs Feed Motion Spring Physics */}
+                    <div className="max-h-80 overflow-y-auto p-2 no-scrollbar">
+                      {receptionistNotifications.length === 0 ? (
+                        <div className="p-8 text-center">
+                          <CheckCircle2 size={26} className="text-slate-600 mx-auto mb-2" />
+                          <p className="text-xs font-medium text-slate-400">All caught up!</p>
+                          <p className="text-[11px] text-slate-500 mt-0.5">No notifications at the moment.</p>
+                        </div>
+                      ) : (
+                        <LayoutGroup id="receptionist-notifs-group">
+                          <motion.div layout className="flex w-full flex-col gap-1">
+                            <AnimatePresence>
+                              {pinnedNotifs.length > 0 && (
+                                <motion.div
+                                  key="pinned-section"
+                                  layout
+                                  variants={notifSectionVariants}
+                                  initial="hidden"
+                                  animate="visible"
+                                  exit="exit"
+                                  className="flex flex-col gap-1"
+                                >
+                                  <motion.p
+                                    layout="position"
+                                    className="px-1.5 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#FF2E4C] flex items-center gap-1"
+                                  >
+                                    <Pin size={10} className="-rotate-45" /> Pinned Items ({pinnedNotifs.length})
+                                  </motion.p>
+                                  <AnimatePresence mode="popLayout">
+                                    {pinnedNotifs.map((item) => renderNotifCard(item, true))}
+                                  </AnimatePresence>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+
+                            <AnimatePresence>
+                              {unpinnedNotifs.length > 0 && (
+                                <motion.div
+                                  key="all-section"
+                                  layout
+                                  variants={notifSectionVariants}
+                                  initial="hidden"
+                                  animate="visible"
+                                  exit="exit"
+                                  className="flex flex-col gap-1"
+                                >
+                                  <motion.p
+                                    layout="position"
+                                    className={cn(
+                                      "px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400",
+                                      pinnedNotifs.length > 0 ? "pt-2.5 border-t border-white/5 mt-1" : "pt-1"
+                                    )}
+                                  >
+                                    All Notifications ({unpinnedNotifs.length})
+                                  </motion.p>
+                                  <AnimatePresence mode="popLayout">
+                                    {unpinnedNotifs.map((item) => renderNotifCard(item, false))}
+                                  </AnimatePresence>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </motion.div>
+                        </LayoutGroup>
+                      )}
+                    </div>
+
+                    {/* Footer */}
+                    {receptionistNotifications.length > 0 && (
+                      <div className="p-2.5 border-t border-white/5 bg-[#16161D] flex items-center justify-between text-[11px]">
+                        <span className="text-slate-400">
+                          {receptionistNotifications.length} total notifications
+                        </span>
+                        <button
+                          onClick={handleClearAllNotifs}
+                          className="text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
+                        >
+                          Clear all
+                        </button>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <div className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#181820] border border-white/5 text-xs text-slate-200 font-medium cursor-pointer hover:border-white/15 transition-all">
+              <span>Today</span>
+              <span className="text-[#8E8E98] text-[10px]">▼</span>
+            </div>
+
+            {/* Quick Action: Register New Customer */}
+            <button
+              onClick={() => setShowRegModal(true)}
+              className="px-4 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-semibold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
+            >
+              <UserPlus size={15} /> + New Customer
+            </button>
+
+            {/* Quick Action: Capture Enquiry */}
+            <button
+              onClick={() => setShowEnquiryModal(true)}
+              className="hidden sm:flex px-3.5 py-2.5 rounded-xl bg-[#181820] border border-white/5 hover:border-white/20 text-slate-200 hover:text-white text-xs font-semibold items-center gap-2 transition-all cursor-pointer"
+            >
+              <HelpCircle size={15} className="text-[#FF2E4C]" /> + Enquiry
+            </button>
+          </div>
+        </header>
 
         {/* Dynamic Body Content */}
         <div className="p-6 sm:p-10 space-y-8 flex-1">
@@ -2944,715 +2904,245 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
           )}
 
           {/* ============================================================ */}
-          {/* TAB 1: CUSTOMER DIRECTORY & ATHLETES (CLEAN WHITE THEME)     */}
           {/* ============================================================ */}
-          {activeTab === "customers" && (
+          {/* TAB 1: GATE CHECK-IN / CHECK-OUT TERMINAL                     */}
+          {/* ============================================================ */}
+          {activeTab === "checkin" && (
             <div className="space-y-6 animate-fadeIn">
-              {/* Header Title & Actions */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              {/* Header Title & Quick Action */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <h2 className="text-xl sm:text-2xl font-black text-[#1E2024] tracking-tight">
-                      Customer & Athlete Directory
+                    <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-outfit">
+                      Turnstile Gate Access Stream
                     </h2>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-pink-50 text-[#FF3278] border border-pink-200 shadow-xs font-mono">
-                      {customers.length} Registered Athletes
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      Gate A1 Online
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Live member directory, subscription lifecycle, contact details, and rapid gate pass issuance.
+                  <p className="text-xs text-slate-400 mt-1">
+                    Real-time biometric entry stream, turnstile access logs, and gate attendance monitor.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => fetchData()}
-                    className="p-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-black font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
-                    title="Sync with database"
+                    onClick={() => setActiveTab("manual-login")}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] text-xs font-semibold text-slate-200 hover:text-white transition-all cursor-pointer font-outfit shadow-sm"
                   >
-                    <RefreshCw size={14} />
-                    <span className="hidden sm:inline">Sync Data</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowRegModal(true)}
-                    className="px-4 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E62065] text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
-                  >
-                    <UserPlus size={14} />
-                    <span>+ Register Athlete</span>
+                    <Key size={14} className="text-[#FF2E4C]" />
+                    <span>Manual OTP Login</span>
                   </button>
                 </div>
               </div>
 
-              {/* Quick KPI Stat Cards */}
+              {/* Quick Stat KPI Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {/* 1. Total Members */}
-                <div
-                  onClick={() => setCustomerFilterStatus("all")}
-                  className={`rounded-2xl bg-white border p-5 flex flex-col justify-between shadow-xs hover:shadow-md transition-all cursor-pointer ${
-                    customerFilterStatus === "all" ? "border-[#FF3278] ring-2 ring-[#FF3278]/10" : "border-[#ECEEF2]"
-                  }`}
-                >
+                {/* 1. Active In Arena */}
+                <div className="rounded-xl bg-[#121319] border border-white/[0.08] p-4 flex flex-col justify-between hover:border-white/15 transition-all">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      All Athletes
-                    </span>
-                    <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-100 text-[#FF3278] flex items-center justify-center">
-                      <Users size={17} />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-black text-[#1E2024] tracking-tight">
-                      {customers.length}
-                    </span>
-                    <span className="text-xs text-slate-500 font-medium">Total registered</span>
-                  </div>
-                </div>
-
-                {/* 2. Active Passes */}
-                <div
-                  onClick={() => setCustomerFilterStatus("active")}
-                  className={`rounded-2xl bg-white border p-5 flex flex-col justify-between shadow-xs hover:shadow-md transition-all cursor-pointer ${
-                    customerFilterStatus === "active" ? "border-emerald-500 ring-2 ring-emerald-500/10" : "border-[#ECEEF2]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Active Passes
-                    </span>
-                    <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center">
-                      <UserCheck size={17} />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight">
-                      {customers.filter((c) => c.status === "Active").length}
-                    </span>
-                    <span className="text-xs text-emerald-600 font-bold flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      Valid Access
-                    </span>
-                  </div>
-                </div>
-
-                {/* 3. Due Soon */}
-                <div
-                  onClick={() => setCustomerFilterStatus("due")}
-                  className={`rounded-2xl bg-white border p-5 flex flex-col justify-between shadow-xs hover:shadow-md transition-all cursor-pointer ${
-                    customerFilterStatus === "due" ? "border-amber-500 ring-2 ring-amber-500/10" : "border-[#ECEEF2]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Expiring Soon
-                    </span>
-                    <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center">
-                      <AlertTriangle size={17} />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-black text-amber-600 tracking-tight">
-                      {customers.filter((c) => c.status === "Due Soon").length}
-                    </span>
-                    <span className="text-xs text-amber-600 font-medium">Within 7 days</span>
-                  </div>
-                </div>
-
-                {/* 4. Expired Passes */}
-                <div
-                  onClick={() => setCustomerFilterStatus("expired")}
-                  className={`rounded-2xl bg-white border p-5 flex flex-col justify-between shadow-xs hover:shadow-md transition-all cursor-pointer ${
-                    customerFilterStatus === "expired" ? "border-rose-500 ring-2 ring-rose-500/10" : "border-[#ECEEF2]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Expired / Lapsed
-                    </span>
-                    <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center">
-                      <Clock size={17} />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-black text-rose-600 tracking-tight">
-                      {customers.filter((c) => c.status === "Expired").length}
-                    </span>
-                    <span className="text-xs text-rose-600 font-medium">Needs renewal</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Customers Directory Table Card - Clean White */}
-              <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-sm">
-                {/* Search & Filter Bar */}
-                <div className="p-4 sm:p-5 border-b border-[#ECEEF2] bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  {/* Search Input */}
-                  <div className="relative w-full sm:w-80">
-                    <Search
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                      size={15}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Search by name, phone, email, or ID..."
-                      value={customerSearchInput}
-                      onChange={(e) => setCustomerSearchInput(e.target.value)}
-                      className="w-full bg-white border border-slate-200 focus:border-[#FF3278] rounded-xl pl-10 pr-8 py-2 text-xs text-[#1E2024] placeholder-slate-400 outline-none transition-all shadow-xs"
-                    />
-                    {customerSearchInput && (
-                      <button
-                        type="button"
-                        onClick={() => setCustomerSearchInput("")}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                        title="Clear search"
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Filter Pills */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                    {[
-                      { id: "all", label: "All Athletes", count: customers.length },
-                      { id: "active", label: "Active", count: customers.filter((c) => c.status === "Active").length },
-                      { id: "due", label: "Due Soon", count: customers.filter((c) => c.status === "Due Soon").length },
-                      { id: "expired", label: "Expired", count: customers.filter((c) => c.status === "Expired").length },
-                    ].map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setCustomerFilterStatus(tab.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-                          customerFilterStatus === tab.id
-                            ? "bg-[#FF3278] text-white shadow-xs"
-                            : "bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900"
-                        }`}
-                      >
-                        <span>{tab.label}</span>
-                        <span
-                          className={`text-[10px] px-1.5 py-0.2 rounded-md ${
-                            customerFilterStatus === tab.id
-                              ? "bg-white/20 text-white"
-                              : "bg-slate-100 text-slate-600"
-                          }`}
-                        >
-                          {tab.count}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Table Data */}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse min-w-[850px]">
-                    <thead className="bg-[#F7F8FA] text-[#636A7E] uppercase font-bold text-[11px] tracking-wider border-b border-[#ECEEF2]">
-                      <tr>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Athlete</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Member ID</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Contact</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Membership Plan</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Expiry Date</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Status</th>
-                        <th className="px-5 py-3.5 text-right whitespace-nowrap">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#ECEEF2] text-slate-700">
-                      {customers
-                        .filter((c) => {
-                          const q = customerSearchInput.toLowerCase().trim();
-                          const matchesQuery =
-                            !q ||
-                            (c.name && c.name.toLowerCase().includes(q)) ||
-                            (c.email && c.email.toLowerCase().includes(q)) ||
-                            (c.phone && c.phone.includes(q)) ||
-                            (c.id && c.id.toLowerCase().includes(q)) ||
-                            (c.plan && c.plan.toLowerCase().includes(q));
-                          if (!matchesQuery) return false;
-                          if (customerFilterStatus === "active") return c.status === "Active";
-                          if (customerFilterStatus === "due") return c.status === "Due Soon";
-                          if (customerFilterStatus === "expired") return c.status === "Expired";
-                          return true;
-                        })
-                        .map((c) => (
-                          <tr
-                            key={c.id || c.userId}
-                            className="hover:bg-[#F7F8FA]/80 transition-colors"
-                          >
-                            <td className="px-5 py-4 whitespace-nowrap">
-                              <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-100 text-[#FF3278] font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
-                                  {c.name ? c.name.charAt(0).toUpperCase() : "A"}
-                                </div>
-                                <div>
-                                  <span className="font-bold text-slate-900 text-xs block">
-                                    {c.name}
-                                  </span>
-                                  <span className="text-[11px] text-slate-400 font-medium">
-                                    Joined {c.startDate || "2026-08-01"}
-                                  </span>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-5 py-4 whitespace-nowrap">
-                              <span className="font-mono text-xs font-bold text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
-                                {c.id}
-                              </span>
-                            </td>
-                            <td className="px-5 py-4 whitespace-nowrap">
-                              <div>
-                                <span className="font-medium text-slate-800 font-mono text-xs block">
-                                  {c.phone && c.phone !== "N/A" ? c.phone : "--"}
-                                </span>
-                                <span className="text-[11px] text-slate-400 truncate max-w-[170px] block">
-                                  {c.email}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-5 py-4 whitespace-nowrap">
-                              <div>
-                                <span className="font-bold text-slate-800 text-xs block">
-                                  {c.plan || "PRO MEMBERSHIP"}
-                                </span>
-                                <span className="text-[11px] text-slate-500 font-medium">
-                                  {c.planDuration || "Monthly"} · ₹{(c.amountPaid || 2499).toLocaleString()}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-5 py-4 whitespace-nowrap font-mono text-xs text-slate-700">
-                              <div>
-                                <span className="font-bold">{c.expiryDate || "2027-01-01"}</span>
-                                <span
-                                  className={`block text-[10px] ${
-                                    c.status === "Expired"
-                                      ? "text-rose-600 font-bold"
-                                      : c.status === "Due Soon"
-                                      ? "text-amber-600 font-bold"
-                                      : "text-emerald-600 font-medium"
-                                  }`}
-                                >
-                                  {c.status === "Expired"
-                                    ? "Lapsed"
-                                    : c.status === "Due Soon"
-                                    ? "Due Soon"
-                                    : "Active"}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-5 py-4 whitespace-nowrap">
-                              <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
-                                  c.status === "Active"
-                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                    : c.status === "Due Soon"
-                                    ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                    : "bg-rose-50 text-rose-700 border border-rose-200"
-                                }`}
-                              >
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full ${
-                                    c.status === "Active"
-                                      ? "bg-emerald-500"
-                                      : c.status === "Due Soon"
-                                      ? "bg-amber-500"
-                                      : "bg-rose-500"
-                                  }`}
-                                />
-                                {c.status}
-                              </span>
-                            </td>
-                            <td className="px-5 py-4 text-right whitespace-nowrap">
-                              <div className="inline-flex items-center gap-1.5 justify-end">
-                                <button
-                                  type="button"
-                                  onClick={() => handleRequestManualLogin(c)}
-                                  className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-black border border-amber-200 text-xs font-bold transition-all cursor-pointer shadow-xs"
-                                  title="Dispatch Gate Login OTP"
-                                >
-                                  <Key size={13} />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openRenewalModal(c, true)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 text-xs font-bold transition-all cursor-pointer shadow-xs inline-flex items-center gap-1"
-                                  title="Renew or extend plan"
-                                >
-                                  <RotateCw size={12} className="text-[#FF3278]" />
-                                  <span>Renew</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedCustomerDetail(c)}
-                                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer shadow-xs"
-                                  title="View full athlete profile"
-                                >
-                                  <Eye size={13} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-
-                  {customers.filter((c) => {
-                    const q = customerSearchInput.toLowerCase().trim();
-                    const matchesQuery =
-                      !q ||
-                      (c.name && c.name.toLowerCase().includes(q)) ||
-                      (c.email && c.email.toLowerCase().includes(q)) ||
-                      (c.phone && c.phone.includes(q)) ||
-                      (c.id && c.id.toLowerCase().includes(q)) ||
-                      (c.plan && c.plan.toLowerCase().includes(q));
-                    if (!matchesQuery) return false;
-                    if (customerFilterStatus === "active") return c.status === "Active";
-                    if (customerFilterStatus === "due") return c.status === "Due Soon";
-                    if (customerFilterStatus === "expired") return c.status === "Expired";
-                    return true;
-                  }).length === 0 && (
-                    <div className="py-12 text-center">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 mx-auto mb-3">
-                        <Users size={20} />
-                      </div>
-                      <p className="text-sm font-bold text-[#1E2024]">No athletes found</p>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Try changing your search keywords or filter tab.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCustomerSearchInput("");
-                          setCustomerFilterStatus("all");
-                        }}
-                        className="mt-3 text-xs text-[#FF3278] hover:underline font-bold cursor-pointer"
-                      >
-                        Reset filters
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================ */}
-          {/* TAB 2: MANUAL MEMBER LOGIN & OTP CHECK-IN (CLEAN WHITE)      */}
-          {/* ============================================================ */}
-          {activeTab === "manual-login" && (
-            <div className="space-y-6 animate-fadeIn">
-              {/* Header Title & Actions */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <h2 className="text-xl sm:text-2xl font-black text-[#1E2024] tracking-tight">
-                      Manual Member Login & Verification
-                    </h2>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-sm">
-                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                      Gate A1 Console
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Authenticate athletes by Name, Phone, or Member ID and dispatch live OTP security pass for gate clock-in.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowRegModal(true)}
-                    className="px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#E62065] text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
-                  >
-                    <UserPlus size={14} />
-                    <span>+ New Athlete</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Quick Stat KPI Cards - Clean White */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {/* 1. Registered Athletes */}
-                <div className="rounded-2xl bg-white border border-[#ECEEF2] p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition-all">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Registered Athletes
-                    </span>
-                    <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center">
-                      <Users size={17} />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-black text-[#1E2024] tracking-tight">
-                      {customers.length}
-                    </span>
-                    <span className="text-xs text-slate-500 font-semibold">
-                      Total members
-                    </span>
-                  </div>
-                </div>
-
-                {/* 2. Manual Logins Today */}
-                <div className="rounded-2xl bg-white border border-[#ECEEF2] p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition-all">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Manual Logins Today
-                    </span>
-                    <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
-                      <Key size={17} />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-black text-[#1E2024] tracking-tight">
-                      {attendanceLogs.filter((l) => (l.verification || "").toLowerCase().includes("manual")).length}
-                    </span>
-                    <span className="text-xs text-amber-600 font-bold">
-                      Dispatched OTPs
-                    </span>
-                  </div>
-                </div>
-
-                {/* 3. Active In Arena */}
-                <div className="rounded-2xl bg-white border border-[#ECEEF2] p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition-all">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    <span className="text-xs font-medium text-slate-400 font-outfit">
                       Active In Arena
                     </span>
-                    <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center">
-                      <UserCheck size={17} />
+                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                      <UserCheck size={16} />
                     </div>
                   </div>
                   <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-black text-[#1E2024] tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-outfit">
                       {activeInsideCount}
                     </span>
-                    <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      Live inside
+                    <span className="text-[11px] font-medium text-emerald-400 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      Live Inside
                     </span>
                   </div>
                 </div>
 
-                {/* 4. Gate Terminal */}
-                <div className="rounded-2xl bg-white border border-[#ECEEF2] p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition-all">
+                {/* 2. Today's Check-ins */}
+                <div className="rounded-xl bg-[#121319] border border-white/[0.08] p-4 flex flex-col justify-between hover:border-white/15 transition-all">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Gate Terminal
+                    <span className="text-xs font-medium text-slate-400 font-outfit">
+                      Today's Check-ins
                     </span>
-                    <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center">
-                      <ShieldCheck size={17} />
+                    <div className="w-8 h-8 rounded-lg bg-white/5 text-slate-300 flex items-center justify-center">
+                      <CalendarCheck size={16} />
                     </div>
                   </div>
                   <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-xl sm:text-2xl font-black text-[#1E2024] tracking-tight">
-                      Alpha-1
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-outfit">
+                      {attendanceLogs.length}
                     </span>
-                    <span className="text-xs text-emerald-600 font-bold">
-                      Front Desk Online
+                    <span className="text-[11px] text-slate-500 font-outfit">
+                      Total entries
+                    </span>
+                  </div>
+                </div>
+
+                {/* 3. Coaches On Duty */}
+                <div className="rounded-xl bg-[#121319] border border-white/[0.08] p-4 flex flex-col justify-between hover:border-white/15 transition-all">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-400 font-outfit">
+                      Coaches On Duty
+                    </span>
+                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                      <Dumbbell size={16} />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-outfit">
+                      {
+                        trainers.filter(
+                          (t) =>
+                            t.status === "Available" ||
+                            t.status === "In Session"
+                        ).length
+                      }
+                    </span>
+                    <span className="text-[11px] text-amber-400/90 font-outfit">
+                      Available
+                    </span>
+                  </div>
+                </div>
+
+                {/* 4. Due / Expiring */}
+                <div className="rounded-xl bg-[#121319] border border-white/[0.08] p-4 flex flex-col justify-between hover:border-white/15 transition-all">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-400 font-outfit">
+                      Due / Expiring
+                    </span>
+                    <div className="w-8 h-8 rounded-lg bg-[#FF2E4C]/10 text-[#FF2E4C] flex items-center justify-center">
+                      <Clock size={16} />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-outfit">
+                      {dueSoonCount}
+                    </span>
+                    <span className="text-[11px] text-[#FF2E4C]/90 font-outfit">
+                      Need renewal
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Member Lookup & OTP Dispatch Console Card - Pure White */}
-              <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-sm">
-                {/* Card Toolbar with Search */}
-                <div className="p-4 sm:p-5 border-b border-[#ECEEF2] bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-extrabold text-[#1E2024] tracking-tight flex items-center gap-2">
-                      <Key size={16} className="text-amber-600" />
-                      <span>Athlete Lookup & OTP Dispatch</span>
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Search member by name, phone, or ID to dispatch instant gate verification OTP.
-                    </p>
-                  </div>
-
-                  {/* Integrated Search Box */}
-                  <div className="relative w-full sm:w-80">
-                    <Search
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                      size={14}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Search name, phone, or ID..."
-                      value={quickCheckinInput}
-                      onChange={(e) => setQuickCheckinInput(e.target.value)}
-                      className="w-full bg-white border border-slate-200 focus:border-amber-500 rounded-xl pl-9 pr-8 py-2 text-xs text-[#1E2024] placeholder-slate-400 outline-none transition-all shadow-xs"
-                    />
-                    {quickCheckinInput && (
-                      <button
-                        type="button"
-                        onClick={() => setQuickCheckinInput("")}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                        title="Clear search"
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Athletes List */}
-                <div className="p-4 sm:p-5">
-                  <div className="flex items-center justify-between mb-3.5">
-                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-2">
-                      <Users size={14} className="text-slate-500" />
-                      <span>
-                        {quickCheckinInput.trim() ? "Matching Results" : "Registered Athletes"} ({(quickCheckinInput.trim() ? filteredCheckinCustomers : customers).length})
-                      </span>
-                    </span>
-                    <span className="text-[11px] text-slate-400 hidden sm:inline font-medium">
-                      Click "Manual Login" to dispatch OTP to member
-                    </span>
-                  </div>
-
-                  {(quickCheckinInput.trim() ? filteredCheckinCustomers : customers).length === 0 ? (
-                    <div className="py-12 text-center">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 mx-auto mb-3 shadow-sm">
-                        <AlertCircle size={20} />
-                      </div>
-                      <p className="text-sm font-bold text-[#1E2024]">
-                        No athlete found matching "{quickCheckinInput}"
-                      </p>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Verify the member's name or ID, or register them as a new athlete.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setQuickCheckinInput("")}
-                        className="mt-3 text-xs text-amber-600 hover:underline font-bold cursor-pointer"
-                      >
-                        Clear search query
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 max-h-[380px] overflow-y-auto no-scrollbar pr-0.5">
-                      {(quickCheckinInput.trim() ? filteredCheckinCustomers : customers).map((cust) => (
-                        <div
-                          key={cust.id || cust.userId}
-                          className="p-4 rounded-2xl bg-white hover:bg-slate-50 border border-[#ECEEF2] hover:border-amber-300 transition-all flex items-center justify-between gap-3 group shadow-xs hover:shadow-sm"
-                        >
-                          <div className="flex items-center gap-3.5 min-w-0">
-                            <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 font-extrabold text-sm flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-xs">
-                              {cust.name ? cust.name.charAt(0).toUpperCase() : "A"}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold text-[#1E2024] group-hover:text-amber-800 transition-colors truncate">
-                                  {cust.name}
-                                </span>
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
-                                  {cust.id}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-                                <span className="text-slate-700 font-medium truncate max-w-[140px]" title={cust.plan}>
-                                  {cust.plan || "Standard Plan"}
-                                </span>
-                                {cust.phone && cust.phone !== "N/A" && (
-                                  <>
-                                    <span className="text-slate-300">•</span>
-                                    <span className="text-slate-500 font-mono text-[11px] truncate">{cust.phone}</span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handleRequestManualLogin(cust)}
-                            className="px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-black border border-amber-200 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 shrink-0"
-                            title={`Send verification OTP to ${cust.name}`}
-                          >
-                            <Key size={13} />
-                            <span>Manual Login</span>
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Today's Attendance & Manual Logins Ledger Table - Pure White */}
-              <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-sm">
-                <div className="p-4 sm:p-5 border-b border-[#ECEEF2] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
+              {/* Unified Table Card with Integrated Header & Search Toolbar */}
+              <div className="rounded-xl bg-[#121319] border border-white/[0.08] overflow-hidden shadow-lg">
+                {/* Card Toolbar */}
+                <div className="p-4 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#151720]">
+                  {/* Left: Table Title & Live Count */}
                   <div className="flex items-center gap-3">
-                    <h3 className="text-sm font-extrabold text-[#1E2024] tracking-tight flex items-center gap-2">
-                      <span>Today's Attendance Ledger</span>
-                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                    <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2 font-outfit">
+                      <span>Live Access Stream</span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     </h3>
-                    <span className="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full shadow-xs">
-                      {attendanceLogs.length} {attendanceLogs.length === 1 ? "entry" : "entries"}
+                    <span className="text-xs text-slate-400 bg-white/[0.04] border border-white/[0.06] px-2.5 py-0.5 rounded-full font-mono">
+                      {filteredAttendanceLogs.length} {filteredAttendanceLogs.length === 1 ? "log" : "logs"}
                     </span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => fetchData()}
-                    className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-black transition-all cursor-pointer self-end sm:self-center shrink-0 shadow-xs"
-                    title="Refresh attendance records"
-                  >
-                    <RefreshCw size={14} />
-                  </button>
+                  {/* Right: Integrated Search & Quick Refresh */}
+                  <div className="flex items-center gap-2.5 flex-1 sm:flex-initial justify-end">
+                    <div className="relative w-full sm:w-80">
+                      <Search
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                        size={14}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Search athlete, ID, pass, or gate..."
+                        value={turnstileSearchQuery}
+                        onChange={(e) => setTurnstileSearchQuery(e.target.value)}
+                        className="w-full bg-[#0c0e12] border border-white/[0.08] focus:border-[#FF2E4C]/50 rounded-lg pl-9 pr-8 py-2 text-xs text-white placeholder-slate-500 outline-none transition-all font-sans"
+                      />
+                      {turnstileSearchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setTurnstileSearchQuery("")}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                          title="Clear search"
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => fetchData()}
+                      className="p-2 rounded-lg bg-white/[0.04] border border-white/[0.06] hover:bg-white/[0.08] text-slate-400 hover:text-white transition-all cursor-pointer shrink-0"
+                      title="Refresh attendance logs"
+                    >
+                      <RefreshCw size={14} />
+                    </button>
+                  </div>
                 </div>
 
+                {/* Streamlined Attendance Table */}
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-[#ECEEF2] text-[11px] font-bold text-slate-500 uppercase tracking-wider bg-slate-50">
-                        <th className="px-5 py-3.5 whitespace-nowrap">Log ID</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Athlete / Member</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Membership Pass</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Gate Terminal</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Clock In</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Clock Out</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Status</th>
-                        <th className="px-5 py-3.5 whitespace-nowrap">Verification</th>
-                        <th className="px-5 py-3.5 text-right whitespace-nowrap">Actions</th>
+                      <tr className="border-b border-white/[0.06] text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider bg-[#101116] font-outfit">
+                        <th className="px-4 py-3 whitespace-nowrap">Log ID</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Athlete / Member</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Membership Pass</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Gate Terminal</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Clock In</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Status</th>
+                        <th className="px-4 py-3 text-right whitespace-nowrap">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
-                      {attendanceLogs.length === 0 ? (
+                    <tbody className="divide-y divide-white/[0.04] text-slate-200">
+                      {filteredAttendanceLogs.length === 0 ? (
                         <tr>
-                          <td colSpan={9} className="px-6 py-12 text-center">
+                          <td colSpan={7} className="px-6 py-12 text-center">
                             <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
-                              <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 mb-3 shadow-sm">
-                                <CalendarCheck size={20} />
+                              <div className="w-11 h-11 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center text-slate-400 mb-2.5">
+                                <CalendarCheck size={18} />
                               </div>
-                              <p className="text-sm font-bold text-[#1E2024]">
-                                No attendance records recorded yet today
+                              <p className="text-sm font-semibold text-white font-outfit">
+                                No turnstile logs found
                               </p>
-                              <p className="text-xs text-slate-500 mt-1">
-                                When members clock in via biometric pass or manual OTP, their session will appear here.
+                              <p className="text-xs text-slate-400 mt-1">
+                                {turnstileSearchQuery
+                                  ? `No records match "${turnstileSearchQuery}". Try clearing the search.`
+                                  : "No athlete check-ins recorded for today yet."}
                               </p>
+                              {turnstileSearchQuery && (
+                                <button
+                                  type="button"
+                                  onClick={() => setTurnstileSearchQuery("")}
+                                  className="mt-3 text-xs text-[#FF2E4C] hover:underline font-medium cursor-pointer font-outfit"
+                                >
+                                  Clear Search Filter
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
                       ) : (
-                        attendanceLogs.map((log) => (
+                        filteredAttendanceLogs.map((log) => (
                           <tr
-                            key={log.id || log._id}
-                            className="hover:bg-slate-50/80 transition-colors"
+                            key={log.id}
+                            className="hover:bg-white/[0.02] transition-colors"
                           >
                             {/* Log ID */}
-                            <td className="px-5 py-3.5 whitespace-nowrap">
-                              <span className="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="font-mono text-xs font-semibold text-slate-300 bg-white/[0.04] px-2 py-0.5 rounded border border-white/[0.06]">
                                 {log.id}
                               </span>
                             </td>
 
                             {/* Member / Athlete */}
-                            <td className="px-5 py-3.5 whitespace-nowrap">
-                              <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center font-bold text-xs uppercase shrink-0 shadow-xs">
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-white/10 to-white/5 border border-white/10 flex items-center justify-center font-bold text-xs text-white uppercase shrink-0 font-outfit">
                                   {log.name ? log.name.charAt(0) : "M"}
                                 </div>
                                 <div className="flex flex-col min-w-0">
-                                  <span className="font-bold text-[#1E2024] text-xs leading-snug">
+                                  <span className="font-bold text-white text-xs leading-snug font-outfit">
                                     {log.name}
                                   </span>
                                   <span className="text-[10px] text-slate-400 font-mono">
@@ -3663,22 +3153,22 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
                             </td>
 
                             {/* Membership Pass */}
-                            <td className="px-5 py-3.5 whitespace-nowrap font-medium text-slate-700">
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200 truncate max-w-[180px]" title={log.plan || "Standard Access"}>
+                            <td className="px-4 py-3 whitespace-nowrap font-medium text-slate-300">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-white/[0.04] text-slate-200 border border-white/5 truncate max-w-[200px]" title={log.plan || "Standard Access"}>
                                 {log.plan || "Standard Access"}
                               </span>
                             </td>
 
-                            {/* Gate Terminal */}
-                            <td className="px-5 py-3.5 whitespace-nowrap">
+                            {/* Gate Terminal (formatted cleanly) */}
+                            <td className="px-4 py-3 whitespace-nowrap">
                               <div className="flex flex-col">
-                                <span className="text-xs font-semibold text-slate-700">
+                                <span className="text-xs font-medium text-slate-300">
                                   {log.terminal
                                     ? log.terminal.replace(/Turnstile Gate /i, "Gate ").split("(")[0].trim()
                                     : "Gate Alpha-1"}
                                 </span>
                                 {log.terminal && log.terminal.includes("(") && (
-                                  <span className="text-[10px] text-slate-400 font-mono">
+                                  <span className="text-[10px] text-slate-500 font-mono">
                                     {log.terminal.substring(
                                       log.terminal.indexOf("(") + 1,
                                       log.terminal.lastIndexOf(")")
@@ -3689,65 +3179,47 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
                             </td>
 
                             {/* Clock In */}
-                            <td className="px-5 py-3.5 whitespace-nowrap font-mono text-xs font-bold text-[#1E2024]">
+                            <td className="px-4 py-3 whitespace-nowrap font-mono text-xs font-semibold text-slate-200">
                               {log.timeIn || "--"}
                             </td>
 
-                            {/* Clock Out */}
-                            <td className="px-5 py-3.5 whitespace-nowrap font-mono text-xs text-slate-500 font-semibold">
-                              {log.timeOut || "--"}
-                            </td>
-
                             {/* Status */}
-                            <td className="px-5 py-3.5 whitespace-nowrap">
+                            <td className="px-4 py-3 whitespace-nowrap">
                               <span
-                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase whitespace-nowrap shadow-xs ${
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase whitespace-nowrap ${
                                   log.status === "Active Inside"
-                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
                                     : log.status === "Inactive"
-                                    ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                    : "bg-slate-100 text-slate-600 border border-slate-200"
+                                    ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                                    : "bg-slate-800/40 text-slate-400 border border-white/5"
                                 }`}
                               >
                                 <span
                                   className={`w-1.5 h-1.5 rounded-full ${
                                     log.status === "Active Inside"
-                                      ? "bg-emerald-500 animate-pulse"
-                                      : "bg-slate-400"
+                                      ? "bg-emerald-400 animate-pulse"
+                                      : "bg-slate-500"
                                   }`}
                                 />
                                 {log.status || "Unknown"}
                               </span>
                             </td>
 
-                            {/* Verification */}
-                            <td className="px-5 py-3.5 whitespace-nowrap">
-                              <span
-                                className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg border ${
-                                  (log.verification || "").toLowerCase().includes("manual")
-                                    ? "bg-amber-50 text-amber-700 border-amber-200"
-                                    : "bg-slate-50 text-slate-700 border-slate-200"
-                                }`}
-                              >
-                                {log.verification || "Manual OTP"}
-                              </span>
-                            </td>
-
                             {/* Actions */}
-                            <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                            <td className="px-4 py-3 text-right whitespace-nowrap">
                               {log.status === "Active Inside" ? (
                                 <button
                                   type="button"
                                   onClick={() =>
                                     handleCheckoutMember(log.id, log.name)
                                   }
-                                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pink-50 hover:bg-[#FF3278] text-[#FF3278] hover:text-white border border-pink-200 text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FF2E4C]/10 hover:bg-[#FF2E4C] text-[#FF2E4C] hover:text-white border border-[#FF2E4C]/25 text-xs font-semibold transition-all cursor-pointer shadow-sm active:scale-95 font-outfit"
                                 >
-                                  <LogOut size={13} />
+                                  <LogOut size={12} />
                                   <span>Clock Out</span>
                                 </button>
                               ) : log.status === "Inactive" ? (
-                                <span className="text-slate-400 text-xs font-mono font-medium">
+                                <span className="text-slate-500 text-xs font-mono font-medium">
                                   Inactive
                                 </span>
                               ) : (
@@ -3767,7 +3239,586 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
           )}
 
           {/* ============================================================ */}
-          {/* TAB 2: ACTIVE PACKS & MEMBERSHIP PLANS CATALOG               */}
+          {/* TAB 1.5: MANUAL MEMBER LOGIN & OTP CHECK-IN CONSOLE          */}
+          {/* ============================================================ */}
+          {activeTab === "manual-login" && (
+            <div className="space-y-6 animate-fadeIn">
+              {/* Header Title & Actions */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-outfit">
+                      Manual Member Login & Verification
+                    </h2>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                      Gate A1 Console
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Authenticate athletes by Name, Phone, or Member ID and dispatch live OTP security pass for gate clock-in.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("checkin")}
+                    className="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-2 transition-all cursor-pointer font-outfit shadow-sm"
+                  >
+                    <CalendarCheck size={14} className="text-emerald-400" />
+                    <span>Scanner Terminal</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowRegModal(true)}
+                    className="px-4 py-2 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-semibold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer font-outfit"
+                  >
+                    <UserPlus size={14} />
+                    <span>+ New Athlete</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Stat KPI Cards */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                {/* 1. Registered Athletes */}
+                <div className="rounded-xl bg-[#121319] border border-white/[0.08] p-4 flex flex-col justify-between hover:border-white/15 transition-all">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-400 font-outfit">
+                      Registered Athletes
+                    </span>
+                    <div className="w-8 h-8 rounded-lg bg-white/5 text-slate-300 flex items-center justify-center">
+                      <Users size={16} />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-outfit">
+                      {customers.length}
+                    </span>
+                    <span className="text-[11px] text-slate-500 font-outfit">
+                      Total members
+                    </span>
+                  </div>
+                </div>
+
+                {/* 2. Manual Logins Today */}
+                <div className="rounded-xl bg-[#121319] border border-white/[0.08] p-4 flex flex-col justify-between hover:border-white/15 transition-all">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-400 font-outfit">
+                      Manual Logins Today
+                    </span>
+                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                      <Key size={16} />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-outfit">
+                      {attendanceLogs.filter((l) => (l.verification || "").toLowerCase().includes("manual")).length}
+                    </span>
+                    <span className="text-[11px] text-amber-400/90 font-outfit">
+                      Dispatched OTPs
+                    </span>
+                  </div>
+                </div>
+
+                {/* 3. Active In Arena */}
+                <div className="rounded-xl bg-[#121319] border border-white/[0.08] p-4 flex flex-col justify-between hover:border-white/15 transition-all">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-400 font-outfit">
+                      Active In Arena
+                    </span>
+                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                      <UserCheck size={16} />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-outfit">
+                      {activeInsideCount}
+                    </span>
+                    <span className="text-[11px] font-medium text-emerald-400 flex items-center gap-1 font-outfit">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      Live inside
+                    </span>
+                  </div>
+                </div>
+
+                {/* 4. Gate Terminal */}
+                <div className="rounded-xl bg-[#121319] border border-white/[0.08] p-4 flex flex-col justify-between hover:border-white/15 transition-all">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-400 font-outfit">
+                      Gate Terminal
+                    </span>
+                    <div className="w-8 h-8 rounded-lg bg-white/5 text-slate-300 flex items-center justify-center">
+                      <ShieldCheck size={16} />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-outfit">
+                      Alpha-1
+                    </span>
+                    <span className="text-[11px] text-emerald-400/90 font-outfit">
+                      Front Desk Online
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Member Lookup & OTP Dispatch Console Card */}
+              <div className="rounded-xl bg-[#121319] border border-white/[0.08] overflow-hidden shadow-lg">
+                {/* Card Toolbar with Search */}
+                <div className="p-4 sm:p-5 border-b border-white/[0.06] bg-[#151720] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2 font-outfit">
+                      <Key size={16} className="text-amber-400" />
+                      <span>Athlete Lookup & OTP Dispatch</span>
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Search member by name, phone, or ID to dispatch instant gate verification OTP.
+                    </p>
+                  </div>
+
+                  {/* Integrated Search Box */}
+                  <div className="relative w-full sm:w-80">
+                    <Search
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      size={14}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Search name, phone, or ID..."
+                      value={quickCheckinInput}
+                      onChange={(e) => setQuickCheckinInput(e.target.value)}
+                      className="w-full bg-[#0c0e12] border border-white/[0.08] focus:border-amber-400/60 rounded-lg pl-9 pr-8 py-2 text-xs text-white placeholder-slate-500 outline-none transition-all font-sans"
+                    />
+                    {quickCheckinInput && (
+                      <button
+                        type="button"
+                        onClick={() => setQuickCheckinInput("")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                        title="Clear search"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Athletes List */}
+                <div className="p-4 sm:p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider font-outfit flex items-center gap-2">
+                      <Users size={14} className="text-slate-400" />
+                      <span>
+                        {quickCheckinInput.trim() ? "Matching Results" : "Registered Athletes"} ({(quickCheckinInput.trim() ? filteredCheckinCustomers : customers).length})
+                      </span>
+                    </span>
+                    <span className="text-[11px] text-slate-500 hidden sm:inline font-outfit">
+                      Click "Manual Login" to dispatch OTP to member
+                    </span>
+                  </div>
+
+                  {(quickCheckinInput.trim() ? filteredCheckinCustomers : customers).length === 0 ? (
+                    <div className="py-10 text-center">
+                      <div className="w-11 h-11 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center text-slate-400 mx-auto mb-2.5">
+                        <AlertCircle size={18} />
+                      </div>
+                      <p className="text-sm font-semibold text-white font-outfit">
+                        No athlete found matching "{quickCheckinInput}"
+                      </p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Verify the member's name or ID, or register them as a new athlete.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setQuickCheckinInput("")}
+                        className="mt-3 text-xs text-amber-400 hover:underline font-medium cursor-pointer font-outfit"
+                      >
+                        Clear search query
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto no-scrollbar pr-0.5">
+                      {(quickCheckinInput.trim() ? filteredCheckinCustomers : customers).map((cust) => (
+                        <div
+                          key={cust.id || cust.userId}
+                          className="p-3.5 rounded-xl bg-[#0e1015] hover:bg-[#14161f] border border-white/[0.06] hover:border-amber-500/30 transition-all flex items-center justify-between gap-3 group"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 text-white font-bold text-xs flex items-center justify-center shrink-0 font-outfit group-hover:border-amber-500/40 group-hover:text-amber-300 transition-colors">
+                              {cust.name ? cust.name.charAt(0).toUpperCase() : "A"}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-white group-hover:text-amber-300 transition-colors truncate font-outfit">
+                                  {cust.name}
+                                </span>
+                                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.04] text-slate-300 border border-white/5 shrink-0">
+                                  {cust.id}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-1">
+                                <span className="text-slate-300 truncate max-w-[140px]" title={cust.plan}>
+                                  {cust.plan || "Standard Plan"}
+                                </span>
+                                {cust.phone && cust.phone !== "N/A" && (
+                                  <>
+                                    <span className="text-slate-600">•</span>
+                                    <span className="text-slate-400 font-mono text-[10px] truncate">{cust.phone}</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRequestManualLogin(cust)}
+                            className="px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500 text-amber-400 hover:text-black border border-amber-500/25 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95 shrink-0 font-outfit"
+                            title={`Send verification OTP to ${cust.name}`}
+                          >
+                            <Key size={13} />
+                            <span>Manual Login</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Today's Attendance & Manual Logins Ledger Table */}
+              <div className="rounded-xl bg-[#121319] border border-white/[0.08] overflow-hidden shadow-lg">
+                <div className="p-4 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#151720]">
+                  <div className="flex items-center gap-3">
+                    <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2 font-outfit">
+                      <span>Today's Attendance Ledger</span>
+                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                    </h3>
+                    <span className="text-xs text-slate-400 bg-white/[0.04] border border-white/[0.06] px-2.5 py-0.5 rounded-full font-mono">
+                      {attendanceLogs.length} {attendanceLogs.length === 1 ? "entry" : "entries"}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => fetchData()}
+                    className="p-2 rounded-lg bg-white/[0.04] border border-white/[0.06] hover:bg-white/[0.08] text-slate-400 hover:text-white transition-all cursor-pointer self-end sm:self-center shrink-0"
+                    title="Refresh attendance records"
+                  >
+                    <RefreshCw size={14} />
+                  </button>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-white/[0.06] text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider bg-[#101116] font-outfit">
+                        <th className="px-4 py-3 whitespace-nowrap">Log ID</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Athlete / Member</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Membership Pass</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Gate Terminal</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Clock In</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Clock Out</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Status</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Verification</th>
+                        <th className="px-4 py-3 text-right whitespace-nowrap">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.04] text-slate-200">
+                      {attendanceLogs.length === 0 ? (
+                        <tr>
+                          <td colSpan={9} className="px-6 py-12 text-center">
+                            <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
+                              <div className="w-11 h-11 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center text-slate-400 mb-2.5">
+                                <CalendarCheck size={18} />
+                              </div>
+                              <p className="text-sm font-semibold text-white font-outfit">
+                                No attendance records recorded yet today
+                              </p>
+                              <p className="text-xs text-slate-400 mt-1">
+                                When members clock in via biometric pass or manual OTP, their session will appear here.
+                              </p>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : (
+                        attendanceLogs.map((log) => (
+                          <tr
+                            key={log.id || log._id}
+                            className="hover:bg-white/[0.02] transition-colors"
+                          >
+                            {/* Log ID */}
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="font-mono text-xs font-semibold text-slate-300 bg-white/[0.04] px-2 py-0.5 rounded border border-white/[0.06]">
+                                {log.id}
+                              </span>
+                            </td>
+
+                            {/* Member / Athlete */}
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-white/10 to-white/5 border border-white/10 flex items-center justify-center font-bold text-xs text-white uppercase shrink-0 font-outfit">
+                                  {log.name ? log.name.charAt(0) : "M"}
+                                </div>
+                                <div className="flex flex-col min-w-0">
+                                  <span className="font-bold text-white text-xs leading-snug font-outfit">
+                                    {log.name}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400 font-mono">
+                                    {log.customerId}
+                                  </span>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Membership Pass */}
+                            <td className="px-4 py-3 whitespace-nowrap font-medium text-slate-300">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-white/[0.04] text-slate-200 border border-white/5 truncate max-w-[180px]" title={log.plan || "Standard Access"}>
+                                {log.plan || "Standard Access"}
+                              </span>
+                            </td>
+
+                            {/* Gate Terminal */}
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <div className="flex flex-col">
+                                <span className="text-xs font-medium text-slate-300">
+                                  {log.terminal
+                                    ? log.terminal.replace(/Turnstile Gate /i, "Gate ").split("(")[0].trim()
+                                    : "Gate Alpha-1"}
+                                </span>
+                                {log.terminal && log.terminal.includes("(") && (
+                                  <span className="text-[10px] text-slate-500 font-mono">
+                                    {log.terminal.substring(
+                                      log.terminal.indexOf("(") + 1,
+                                      log.terminal.lastIndexOf(")")
+                                    )}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* Clock In */}
+                            <td className="px-4 py-3 whitespace-nowrap font-mono text-xs font-semibold text-slate-200">
+                              {log.timeIn || "--"}
+                            </td>
+
+                            {/* Clock Out */}
+                            <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-slate-400">
+                              {log.timeOut || "--"}
+                            </td>
+
+                            {/* Status */}
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase whitespace-nowrap ${
+                                  log.status === "Active Inside"
+                                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                    : log.status === "Inactive"
+                                    ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                                    : "bg-slate-800/40 text-slate-400 border border-white/5"
+                                }`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    log.status === "Active Inside"
+                                      ? "bg-emerald-400 animate-pulse"
+                                      : "bg-slate-500"
+                                  }`}
+                                />
+                                {log.status || "Unknown"}
+                              </span>
+                            </td>
+
+                            {/* Verification */}
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span
+                                className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border ${
+                                  (log.verification || "").toLowerCase().includes("manual")
+                                    ? "bg-amber-500/10 text-amber-300 border-amber-500/20"
+                                    : "bg-white/[0.04] text-slate-300 border-white/5"
+                                }`}
+                              >
+                                {log.verification || "Manual OTP"}
+                              </span>
+                            </td>
+
+                            {/* Actions */}
+                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                              {log.status === "Active Inside" ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleCheckoutMember(log.id, log.name)
+                                  }
+                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FF2E4C]/10 hover:bg-[#FF2E4C] text-[#FF2E4C] hover:text-white border border-[#FF2E4C]/25 text-xs font-semibold transition-all cursor-pointer shadow-sm active:scale-95 font-outfit"
+                                >
+                                  <LogOut size={12} />
+                                  <span>Clock Out</span>
+                                </button>
+                              ) : log.status === "Inactive" ? (
+                                <span className="text-slate-500 text-xs font-mono font-medium">
+                                  Inactive
+                                </span>
+                              ) : (
+                                <span className="text-slate-500 text-xs font-mono font-medium">
+                                  {log.timeOut && log.timeOut !== "--" ? `Out ${log.timeOut}` : "Completed"}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================ */}
+          {/* TAB 2: CUSTOMER SEARCH AND MANAGEMENT                        */}
+          {/* ============================================================ */}
+          {activeTab === "customers" && (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-outfit">
+                    Customer Search & Management
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Look up member credentials, plan status, contact athletes, and process renewals.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowRegModal(true)}
+                  className="px-4 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-semibold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer font-outfit"
+                >
+                  <UserPlus size={15} /> Register New Customer
+                </button>
+              </div>
+
+              {/* Search Bar Filter */}
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search customer by name, email, phone, or ID (e.g. CUST-301)..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-[#121217] border border-[#202028] rounded-xl px-4 py-3 pl-11 text-xs text-white placeholder-slate-500 outline-none focus:border-[#FF2E4C]"
+                />
+                <Search
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  size={16}
+                />
+              </div>
+
+              {/* Customers Table */}
+              <div className="rounded-2xl bg-[#121217] border border-[#202028] overflow-hidden shadow-2xl">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse min-w-[900px]">
+                    <thead className="bg-[#181820] text-[#8E8E98] uppercase font-bold text-[11px] tracking-wider border-b border-[#202028]">
+                      <tr>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Customer ID</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Athlete Name</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Contact Info</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Membership Plan</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Duration</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Expiry Date</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Status</th>
+                        <th className="px-6 py-3.5 text-right whitespace-nowrap">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#202028] text-slate-200">
+                      {customers
+                        .filter(
+                          (c) =>
+                            c.name
+                              .toLowerCase()
+                              .includes(searchQuery.toLowerCase()) ||
+                            c.email
+                              .toLowerCase()
+                              .includes(searchQuery.toLowerCase()) ||
+                            c.phone.includes(searchQuery) ||
+                            c.id
+                              .toLowerCase()
+                              .includes(searchQuery.toLowerCase())
+                        )
+                        .map((c) => (
+                          <tr
+                            key={c.id}
+                            className="hover:bg-white/[0.02] transition-colors"
+                          >
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className="font-mono text-xs font-bold text-[#FF2E4C] bg-[#FF2E4C]/10 px-2.5 py-1 rounded-md border border-[#FF2E4C]/20">
+                                {c.id}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-white/10 to-white/5 border border-white/10 flex items-center justify-center font-bold text-xs text-white uppercase shrink-0">
+                                  {c.name.charAt(0)}
+                                </div>
+                                <span className="font-bold text-white text-xs">
+                                  {c.name}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-slate-300">
+                              <span className="block font-medium">{c.phone}</span>
+                              <span className="text-[11px] text-slate-400 font-mono">
+                                {c.email}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap font-medium text-slate-200">
+                              {c.plan}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-slate-400">
+                              {c.planDuration}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap font-mono text-slate-300">
+                              {c.expiryDate}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${
+                                  c.status === "Active"
+                                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                    : c.status === "Due Soon"
+                                      ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                                      : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                                }`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    c.status === "Active"
+                                      ? "bg-emerald-400"
+                                      : c.status === "Due Soon"
+                                        ? "bg-amber-400"
+                                        : "bg-rose-400"
+                                  }`}
+                                />
+                                {c.status}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 text-right whitespace-nowrap">
+                              <button
+                                onClick={() => openRenewalModal(c, true)}
+                                className="px-3.5 py-1.5 rounded-lg bg-[#181820] border border-white/10 hover:border-[#FF2E4C] text-slate-200 hover:text-white font-medium text-xs transition-all cursor-pointer shadow-sm"
+                              >
+                                {c.plan === "No Active Plan" ? "Assign Plan" : "Renew Plan"}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================ */}
+          {/* TAB 3: MEMBERSHIP PLANS CATALOG                              */}
           {/* ============================================================ */}
           {activeTab === "memberships" && (
             <div className="space-y-6 animate-fadeIn">
@@ -3889,7 +3940,362 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
           )}
 
           {/* ============================================================ */}
-          {/* TAB 3: PAYMENT & BILLING                                     */}
+          {/* TAB 4: MEMBERSHIP RENEWALS                                   */}
+          {/* ============================================================ */}
+          {activeTab === "renewals" && (
+            <div className="space-y-6 animate-fadeIn">
+              {/* Header & Quick Action */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-outfit font-extrabold text-white tracking-tight text-xl sm:text-2xl flex items-center gap-2">
+                    <span>Membership Renewals & Extensions</span>
+                    <span className="text-xs font-normal text-slate-400 bg-white/[0.04] border border-white/[0.08] px-2.5 py-0.5 rounded-full font-sans">
+                      Front Desk Concierge
+                    </span>
+                  </h2>
+                  <p className="text-xs text-slate-400 font-normal mt-0.5">
+                    Extend memberships for existing athletes, handle pass renewals, and dispatch WhatsApp renewal notices.
+                  </p>
+                </div>
+                <button
+                  onClick={() => openRenewalModal(customers[0] || null, false)}
+                  className="px-4 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-outfit font-semibold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer shrink-0"
+                >
+                  <RotateCw size={15} /> Renew Existing Client
+                </button>
+              </div>
+
+              {/* Expiry Alerts Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div
+                  onClick={() => setRenewalFilter("all")}
+                  className={`p-5 rounded-[20px] bg-[#121318] border transition-all cursor-pointer shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.4)] ${
+                    renewalFilter === "all"
+                      ? "border-white/30 bg-[#171821]"
+                      : "border-white/[0.06] hover:border-white/[0.12]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="font-outfit text-[11px] font-bold text-[#8E8E98] uppercase tracking-wider block mb-1">
+                        All Registered Clients
+                      </span>
+                      <h3 className="font-outfit font-extrabold text-white text-2xl sm:text-3xl tracking-tight">
+                        {customers.length}
+                      </h3>
+                    </div>
+                    <Users className="text-slate-400" size={24} />
+                  </div>
+                  <span className="text-[11px] text-slate-400 mt-2 block">
+                    Total membership holders
+                  </span>
+                </div>
+
+                <div
+                  onClick={() => setRenewalFilter("due")}
+                  className={`p-5 rounded-[20px] bg-[#121318] border transition-all cursor-pointer shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.4)] ${
+                    renewalFilter === "due"
+                      ? "border-amber-500/50 bg-[#1c1810]"
+                      : "border-amber-500/20 hover:border-amber-500/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="font-outfit text-[11px] font-bold text-amber-400 uppercase tracking-wider block mb-1">
+                        Due within 7 Days
+                      </span>
+                      <h3 className="font-outfit font-extrabold text-white text-2xl sm:text-3xl tracking-tight">
+                        {customers.filter((c) => c.status === "Due Soon").length}
+                      </h3>
+                    </div>
+                    <AlertTriangle className="text-amber-400" size={24} />
+                  </div>
+                  <span className="text-[11px] text-amber-400/80 mt-2 block">
+                    Follow-up priority
+                  </span>
+                </div>
+
+                <div
+                  onClick={() => setRenewalFilter("expired")}
+                  className={`p-5 rounded-[20px] bg-[#121318] border transition-all cursor-pointer shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.4)] ${
+                    renewalFilter === "expired"
+                      ? "border-[#FF2E4C]/50 bg-[#201416]"
+                      : "border-[#FF2E4C]/20 hover:border-[#FF2E4C]/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="font-outfit text-[11px] font-bold text-[#FF2E4C] uppercase tracking-wider block mb-1">
+                        Expired Memberships
+                      </span>
+                      <h3 className="font-outfit font-extrabold text-white text-2xl sm:text-3xl tracking-tight">
+                        {customers.filter((c) => c.status === "Expired").length}
+                      </h3>
+                    </div>
+                    <AlertCircle className="text-[#FF2E4C]" size={24} />
+                  </div>
+                  <span className="text-[11px] text-[#FF2E4C]/80 mt-2 block">
+                    Pass lapsed · Renewal required
+                  </span>
+                </div>
+
+                <div
+                  onClick={() => setRenewalFilter("active")}
+                  className={`p-5 rounded-[20px] bg-[#121318] border transition-all cursor-pointer shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.4)] ${
+                    renewalFilter === "active"
+                      ? "border-emerald-500/50 bg-[#0d1c16]"
+                      : "border-emerald-500/20 hover:border-emerald-500/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="font-outfit text-[11px] font-bold text-emerald-400 uppercase tracking-wider block mb-1">
+                        Active In Good Standing
+                      </span>
+                      <h3 className="font-outfit font-extrabold text-white text-2xl sm:text-3xl tracking-tight">
+                        {customers.filter((c) => c.status === "Active").length}
+                      </h3>
+                    </div>
+                    <CheckCircle className="text-emerald-400" size={24} />
+                  </div>
+                  <span className="text-[11px] text-emerald-400/80 mt-2 block">
+                    Eligible for advance extension
+                  </span>
+                </div>
+              </div>
+
+              {/* Filter & Search Bar */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#121318] p-3 rounded-2xl border border-white/[0.06]">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                  <button
+                    onClick={() => setRenewalFilter("all")}
+                    className={`px-3 py-1.5 rounded-xl font-outfit text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                      renewalFilter === "all"
+                        ? "bg-white/10 text-white shadow-sm"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    All Members ({customers.length})
+                  </button>
+                  <button
+                    onClick={() => setRenewalFilter("due")}
+                    className={`px-3 py-1.5 rounded-xl font-outfit text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                      renewalFilter === "due"
+                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                        : "text-slate-400 hover:text-amber-400"
+                    }`}
+                  >
+                    Expiring Soon ({customers.filter((c) => c.status === "Due Soon").length})
+                  </button>
+                  <button
+                    onClick={() => setRenewalFilter("expired")}
+                    className={`px-3 py-1.5 rounded-xl font-outfit text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                      renewalFilter === "expired"
+                        ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                        : "text-slate-400 hover:text-rose-400"
+                    }`}
+                  >
+                    Expired ({customers.filter((c) => c.status === "Expired").length})
+                  </button>
+                  <button
+                    onClick={() => setRenewalFilter("active")}
+                    className={`px-3 py-1.5 rounded-xl font-outfit text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                      renewalFilter === "active"
+                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                        : "text-slate-400 hover:text-emerald-400"
+                    }`}
+                  >
+                    Active ({customers.filter((c) => c.status === "Active").length})
+                  </button>
+                </div>
+
+                <div className="relative min-w-[240px]">
+                  <Search
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    type="text"
+                    value={renewalSearch}
+                    onChange={(e) => setRenewalSearch(e.target.value)}
+                    placeholder="Search by name, ID, phone, plan..."
+                    className="w-full bg-[#0A0A0D] border border-white/10 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-[#FF2E4C]"
+                  />
+                  {renewalSearch && (
+                    <button
+                      onClick={() => setRenewalSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Renewal Action Table */}
+              <div className="rounded-[20px] bg-[#121318] border border-white/[0.06] overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.4)]">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse min-w-[920px]">
+                    <thead className="bg-[#14151D] text-[#8E8E98] uppercase font-outfit font-bold text-[10px] sm:text-[11px] tracking-wider border-b border-white/[0.06]">
+                      <tr>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Member ID</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Athlete Name</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Phone / WhatsApp</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Current Plan</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Expiry Date</th>
+                        <th className="px-6 py-3.5 whitespace-nowrap">Status</th>
+                        <th className="px-6 py-3.5 text-right whitespace-nowrap">Renewal Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06] text-slate-200">
+                      {customers
+                        .filter((c) => {
+                          const q = renewalSearch.toLowerCase();
+                          const matchesSearch =
+                            !q ||
+                            c.name.toLowerCase().includes(q) ||
+                            c.id.toLowerCase().includes(q) ||
+                            (c.phone && c.phone.includes(q)) ||
+                            (c.plan && c.plan.toLowerCase().includes(q));
+
+                          if (!matchesSearch) return false;
+
+                          if (renewalFilter === "due") return c.status === "Due Soon";
+                          if (renewalFilter === "expired") return c.status === "Expired";
+                          if (renewalFilter === "active") return c.status === "Active";
+                          return true;
+                        })
+                        .map((c) => (
+                          <tr
+                            key={c.id}
+                            className="hover:bg-white/[0.02] transition-colors group"
+                          >
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className="font-mono text-xs font-bold text-[#FF2E4C] bg-[#FF2E4C]/10 px-2.5 py-1 rounded-md border border-[#FF2E4C]/20">
+                                {c.id}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap font-bold text-white">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-white/10 to-white/5 border border-white/10 flex items-center justify-center font-bold text-xs text-white uppercase shrink-0">
+                                  {c.name.charAt(0)}
+                                </div>
+                                <div className="flex flex-col">
+                                  <span className="font-outfit font-bold text-white text-xs">
+                                    {c.name}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400 font-normal truncate max-w-[150px]">
+                                    {c.email}
+                                  </span>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-slate-300 font-mono">
+                              {c.phone}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex flex-col">
+                                <span className="font-outfit text-slate-200 font-semibold">
+                                  {c.plan}
+                                </span>
+                                <span className="text-[10px] text-slate-400">
+                                  {c.planDuration || "Monthly"} · ₹{(c.amountPaid || 2499).toLocaleString()}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex flex-col">
+                                <span className="font-mono text-white font-semibold">
+                                  {c.expiryDate}
+                                </span>
+                                <span className={`text-[10px] font-mono ${
+                                  c.status === "Expired"
+                                    ? "text-rose-400 font-semibold"
+                                    : c.status === "Due Soon"
+                                    ? "text-amber-400"
+                                    : "text-slate-400"
+                                }`}>
+                                  {c.status === "Expired"
+                                    ? "Pass Lapsed"
+                                    : c.status === "Due Soon"
+                                    ? "Expires within 7d"
+                                    : "Active Pass"}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${
+                                  c.status === "Due Soon"
+                                    ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                                    : c.status === "Expired"
+                                    ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                                    : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                }`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    c.status === "Due Soon"
+                                      ? "bg-amber-400 animate-pulse"
+                                      : c.status === "Expired"
+                                      ? "bg-rose-400"
+                                      : "bg-emerald-400"
+                                  }`}
+                                />
+                                {c.status}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 text-right space-x-2 whitespace-nowrap">
+                              <button
+                                onClick={() =>
+                                  showToast(
+                                    `📲 WhatsApp reminder sent to ${c.name} (${c.phone})`
+                                  )
+                                }
+                                className="px-3 py-1.5 rounded-lg bg-[#0A0A0D] border border-white/10 hover:border-emerald-400 text-emerald-400 text-xs font-medium transition-all cursor-pointer shadow-sm"
+                                title="Send reminder notice"
+                              >
+                                Send Notice
+                              </button>
+                              <button
+                                onClick={() => openRenewalModal(c, true)}
+                                className="px-3.5 py-1.5 rounded-lg bg-[#FF2E4C] hover:brightness-110 text-white font-outfit font-semibold text-xs transition-all cursor-pointer shadow-sm inline-flex items-center gap-1.5"
+                              >
+                                <RotateCw size={12} />
+                                <span>Process Renewal</span>
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                  {customers.filter((c) => {
+                    const q = renewalSearch.toLowerCase();
+                    const matchesSearch =
+                      !q ||
+                      c.name.toLowerCase().includes(q) ||
+                      c.id.toLowerCase().includes(q) ||
+                      (c.phone && c.phone.includes(q)) ||
+                      (c.plan && c.plan.toLowerCase().includes(q));
+                    if (!matchesSearch) return false;
+                    if (renewalFilter === "due") return c.status === "Due Soon";
+                    if (renewalFilter === "expired") return c.status === "Expired";
+                    if (renewalFilter === "active") return c.status === "Active";
+                    return true;
+                  }).length === 0 && (
+                    <div className="p-8 text-center text-slate-400">
+                      <RotateCw className="mx-auto mb-2 opacity-40 text-slate-500" size={28} />
+                      <p className="text-sm font-semibold text-white">No matching members found</p>
+                      <p className="text-xs text-slate-500 mt-1">Try changing your search term or filter selection.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================ */}
+          {/* TAB 5: PAYMENT & BILLING                                     */}
           {/* ============================================================ */}
           {(activeTab === "billing" || activeTab === "payments" || activeTab === "invoices") && (
             <div className="space-y-6 animate-fadeIn">
@@ -4590,209 +4996,303 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
           )}
 
           {/* ============================================================ */}
-          {/* TAB 7: SETTINGS & PROFILE (MATCHING CULT.FIT / SCREENSHOT)   */}
+          {/* TAB 7: SETTINGS (PROFILE, CHANGE PASSWORD, GENERAL SETTINGS) */}
           {/* ============================================================ */}
           {activeTab === "settings" && (
-            <div className="space-y-6 animate-fadeIn pb-16 max-w-4xl mx-auto">
-              {/* Top Sub-Navigation Tabs */}
-              <div className="flex items-center justify-between border-b border-[#ECEEF2] pb-4">
-                <div className="flex items-center gap-2">
+            <div className="space-y-6 animate-fadeIn pb-16">
+              {/* Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-outfit font-extrabold text-white tracking-tight text-xl sm:text-2xl flex items-center gap-2.5">
+                    <Settings className="text-[#FF2E4C]" size={24} />
+                    Settings
+                  </h2>
+                  <p className="text-xs text-slate-400 font-normal mt-0.5">
+                    Manage your receptionist profile, update login credentials, and configure front desk station preferences.
+                  </p>
+                </div>
+
+                {/* Sub-tab Navigation */}
+                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#0A0A0D] border border-white/10 self-start sm:self-auto">
                   <button
                     type="button"
                     onClick={() => setSettingsActiveTab("profile")}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-lg font-outfit text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                       settingsActiveTab === "profile"
-                        ? "bg-[#FF3278] text-white shadow-sm"
-                        : "text-slate-600 hover:text-[#1E2024] hover:bg-slate-100"
+                        ? "bg-[#FF2E4C] text-white shadow-md"
+                        : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Profile
+                    <User size={14} /> Profile
                   </button>
                   <button
                     type="button"
                     onClick={() => setSettingsActiveTab("password")}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-lg font-outfit text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                       settingsActiveTab === "password"
-                        ? "bg-[#FF3278] text-white shadow-sm"
-                        : "text-slate-600 hover:text-[#1E2024] hover:bg-slate-100"
+                        ? "bg-[#FF2E4C] text-white shadow-md"
+                        : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Security & Password
+                    <Key size={14} /> Change Password
                   </button>
                   <button
                     type="button"
                     onClick={() => setSettingsActiveTab("general")}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-lg font-outfit text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                       settingsActiveTab === "general"
-                        ? "bg-[#FF3278] text-white shadow-sm"
-                        : "text-slate-600 hover:text-[#1E2024] hover:bg-slate-100"
+                        ? "bg-[#FF2E4C] text-white shadow-md"
+                        : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Station Preferences
+                    <Sliders size={14} /> General Settings
                   </button>
-                </div>
-
-                <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500 font-semibold">
-                  <span>Badge: <strong className="text-[#1E2024] font-mono">{profileForm.badgeId}</strong></span>
-                  <span>•</span>
-                  <span className="text-emerald-600 font-bold">Active On Duty</span>
                 </div>
               </div>
 
-              {/* 1. PROFILE TAB - EXACT 1:1 REPLICATION OF SCREENSHOT */}
+              {/* 1. PROFILE SETTINGS */}
               {settingsActiveTab === "profile" && (
-                <div className="bg-white rounded-3xl border border-[#ECEEF2] p-8 sm:p-12 shadow-sm animate-fadeIn">
-                  {/* Hidden Avatar File Input for Cloudinary Upload */}
-                  <input
-                    type="file"
-                    ref={avatarFileInputRef}
-                    onChange={handleAvatarUpload}
-                    accept="image/png, image/jpeg, image/webp"
-                    className="hidden"
-                  />
-
-                  {/* Centered Large Circular Avatar with EDIT Overlay */}
-                  <div className="flex flex-col items-center justify-center mb-8">
-                    <div 
-                      onClick={() => avatarFileInputRef.current?.click()}
-                      className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full border border-slate-300 bg-[#F7F8FA] flex items-center justify-center overflow-hidden cursor-pointer group shadow-inner"
-                      title="Click to change profile picture"
-                    >
+                <div className="space-y-6 animate-fadeIn">
+                  {/* Profile Summary Card with Avatar */}
+                  <div className="p-6 rounded-[20px] bg-[#121318] border border-white/[0.06] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.4)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+                    <div className="flex items-center gap-4">
                       {profileForm.avatar ? (
-                        <img
-                          src={profileForm.avatar}
-                          alt={profileForm.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                        />
+                        <div className="relative w-16 h-16 rounded-2xl overflow-hidden border-2 border-[#FF2E4C] shadow-[0_0_15px_rgba(255,46,76,0.3)] shrink-0">
+                          <img
+                            src={profileForm.avatar}
+                            alt={profileForm.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
                       ) : (
-                        <User size={60} strokeWidth={1.4} className="text-slate-800" />
+                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FF2E4C] to-[#800F2F] border border-[#FF2E4C]/40 flex items-center justify-center font-outfit font-extrabold text-2xl text-white shadow-lg shrink-0">
+                          {profileForm.name.charAt(0) || "R"}
+                        </div>
                       )}
-                      
-                      {/* Semi-transparent EDIT overlay on bottom curve */}
-                      <div className="absolute inset-x-0 bottom-0 bg-[#8E939C]/90 hover:bg-slate-800 text-white text-[11px] font-bold tracking-widest py-1.5 text-center uppercase transition-colors">
-                        {isUploadingAvatar ? "Uploading..." : "EDIT"}
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2.5">
+                          <h3 className="font-outfit font-extrabold text-white text-lg sm:text-xl tracking-tight">
+                            {profileForm.name}
+                          </h3>
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold uppercase tracking-wider">
+                            ON DUTY
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 font-mono">
+                          Badge: {profileForm.badgeId} • Front Desk Receptionist
+                        </p>
                       </div>
                     </div>
-                    {profileForm.avatar && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemoveAvatar();
-                        }}
-                        className="mt-2 text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
-                      >
-                        Remove Photo
-                      </button>
-                    )}
+
+                    <div className="px-4 py-2 rounded-xl bg-[#0A0A0D] border border-white/5 text-right">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-outfit block">
+                        ASSIGNED SHIFT (ADMIN ONLY)
+                      </span>
+                      <span className="text-xs font-semibold text-emerald-400 font-outfit">
+                        {profileForm.shift || "Morning Shift (06:00 AM - 02:00 PM)"}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Main Header Title */}
-                  <h1 className="text-2xl font-black tracking-wider text-[#1E2024] uppercase mb-8">
-                    PROFILE
-                  </h1>
+                  {/* Profile Photo Uploader Card (Cloudinary CDN) */}
+                  <div className="p-6 rounded-[20px] bg-[#121318] border border-white/[0.06] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.4)] space-y-4">
+                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <Camera className="text-[#FF2E4C]" size={18} />
+                        <h4 className="font-outfit font-bold text-white text-sm">
+                          Receptionist Profile Picture
+                        </h4>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-[10px] font-mono font-bold">
+                        ☁️ Cloudinary CDN Synced
+                      </span>
+                    </div>
 
-                  {/* 2-Column Minimalist Grid matching screenshot */}
-                  <form onSubmit={handleSaveProfile} className="space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-14 gap-y-8">
-                      {/* Row 1 - Left: NAME */}
+                    <input
+                      type="file"
+                      ref={avatarFileInputRef}
+                      onChange={handleAvatarUpload}
+                      accept="image/png, image/jpeg, image/webp"
+                      className="hidden"
+                    />
+
+                    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pt-1">
+                      {/* Avatar Preview */}
+                      <div className="relative group shrink-0">
+                        {profileForm.avatar ? (
+                          <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-[#FF2E4C] shadow-lg">
+                            <img
+                              src={profileForm.avatar}
+                              alt="Receptionist Profile"
+                              className="w-full h-full object-cover group-hover:scale-105 transition-all duration-300"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-[#1E202B] to-[#121318] border border-white/10 flex flex-col items-center justify-center text-slate-400 group-hover:border-[#FF2E4C]/50 transition-all">
+                            <User size={32} className="text-slate-500 mb-1" />
+                            <span className="text-[10px] font-semibold text-slate-500">No Photo</span>
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => avatarFileInputRef.current?.click()}
+                          disabled={isUploadingAvatar}
+                          className="absolute -bottom-2 -right-2 p-2 rounded-xl bg-[#FF2E4C] text-white hover:brightness-110 shadow-lg cursor-pointer transition-all disabled:opacity-50"
+                          title="Change Profile Photo"
+                        >
+                          <Camera size={14} />
+                        </button>
+                      </div>
+
+                      {/* Instructions & Actions */}
+                      <div className="space-y-3 flex-1 text-center sm:text-left">
+                        <div>
+                          <h5 className="font-outfit font-bold text-white text-xs sm:text-sm">
+                            Upload your official concierge headshot
+                          </h5>
+                          <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                            Upload a clear, professional photo. Your photo is automatically optimized, compressed, and stored securely in Cloudinary CDN storage.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => avatarFileInputRef.current?.click()}
+                            disabled={isUploadingAvatar}
+                            className="px-4 py-2 rounded-xl bg-[#FF2E4C] hover:brightness-110 disabled:opacity-50 text-white font-outfit font-semibold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
+                          >
+                            {isUploadingAvatar ? (
+                              <>
+                                <RotateCw className="animate-spin" size={13} />
+                                Uploading to Cloudinary...
+                              </>
+                            ) : (
+                              <>
+                                <Upload size={13} />
+                                Upload New Photo
+                              </>
+                            )}
+                          </button>
+
+                          {profileForm.avatar && (
+                            <button
+                              type="button"
+                              onClick={handleRemoveAvatar}
+                              disabled={isUploadingAvatar}
+                              className="px-3.5 py-2 rounded-xl bg-[#0A0A0D] border border-white/10 hover:border-red-500/40 text-slate-300 hover:text-red-400 font-outfit font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                            >
+                              <Trash2 size={13} />
+                              Remove Photo
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Profile Edit Form */}
+                  <form
+                    onSubmit={handleSaveProfile}
+                    className="p-6 sm:p-8 rounded-[20px] bg-[#121318] border border-white/[0.06] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.4)] space-y-6"
+                  >
+                    <div className="flex items-center gap-2.5 border-b border-white/[0.06] pb-4">
+                      <User className="text-[#FF2E4C]" size={18} />
+                      <h4 className="font-outfit font-bold text-white text-sm">
+                        Personal & Professional Information
+                      </h4>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                       <div>
-                        <label className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2">
-                          NAME
+                        <label className="font-outfit text-xs font-semibold text-slate-300 mb-1.5 block">
+                          Full Name
                         </label>
                         <input
                           type="text"
                           value={profileForm.name}
-                          onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                          onChange={(e) =>
+                            setProfileForm({ ...profileForm, name: e.target.value })
+                          }
                           required
-                          className="w-full text-base font-bold text-[#1E2024] pb-2 border-b border-slate-200 focus:border-[#FF3278] outline-none bg-transparent transition-colors"
-                          placeholder="abhi"
+                          className="w-full bg-[#0A0A0D] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
                         />
                       </div>
 
-                      {/* Row 1 - Right: PHONE NUMBER */}
                       <div>
-                        <label className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2">
-                          PHONE NUMBER
-                        </label>
-                        <input
-                          type="tel"
-                          value={profileForm.phone}
-                          onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                          required
-                          className="w-full text-base font-bold text-[#1E2024] pb-2 border-b border-slate-200 focus:border-[#FF3278] outline-none bg-transparent transition-colors font-mono"
-                          placeholder="+91-6281200842"
-                        />
-                      </div>
-
-                      {/* Row 2 - Left: GENDER */}
-                      <div className="relative">
-                        <label className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2">
-                          GENDER
-                        </label>
-                        <select
-                          value={profileForm.gender || "Male"}
-                          onChange={(e) => setProfileForm({ ...profileForm, gender: e.target.value })}
-                          className="w-full text-base font-bold text-[#1E2024] pb-2 border-b border-slate-200 focus:border-[#FF3278] outline-none bg-transparent appearance-none cursor-pointer pr-8"
-                        >
-                          <option value="Male">Male</option>
-                          <option value="Female">Female</option>
-                          <option value="Other">Other</option>
-                        </select>
-                        <ChevronDown size={18} className="absolute right-0 bottom-3 text-[#FF3278] pointer-events-none stroke-[2.5]" />
-                      </div>
-
-                      {/* Row 2 - Right: Date Of Birth */}
-                      <div>
-                        <label className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2">
-                          Date Of Birth
-                        </label>
-                        <input
-                          type="text"
-                          value={profileForm.dob || "10/22/2002"}
-                          onChange={(e) => setProfileForm({ ...profileForm, dob: e.target.value })}
-                          className="w-full text-base font-bold text-[#1E2024] pb-2 border-b border-slate-200 focus:border-[#FF3278] outline-none bg-transparent transition-colors"
-                          placeholder="10/22/2002"
-                        />
-                      </div>
-
-                      {/* Row 3 - Left: EMAIL */}
-                      <div>
-                        <label className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2">
-                          EMAIL
+                        <label className="font-outfit text-xs font-semibold text-slate-300 mb-1.5 block">
+                          Email Address
                         </label>
                         <input
                           type="email"
                           value={profileForm.email}
-                          onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                          onChange={(e) =>
+                            setProfileForm({ ...profileForm, email: e.target.value })
+                          }
                           required
-                          className="w-full text-base font-bold text-[#1E2024] pb-2 border-b border-slate-200 focus:border-[#FF3278] outline-none bg-transparent transition-colors"
-                          placeholder="abhi@gym.com"
+                          className="w-full bg-[#0A0A0D] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
                         />
                       </div>
 
-                      {/* Row 3 - Right: WORK EMAIL / BADGE */}
                       <div>
-                        <label className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2">
-                          WORK EMAIL
+                        <label className="font-outfit text-xs font-semibold text-slate-300 mb-1.5 block">
+                          Contact Phone
                         </label>
                         <input
+                          type="tel"
+                          value={profileForm.phone}
+                          onChange={(e) =>
+                            setProfileForm({ ...profileForm, phone: e.target.value })
+                          }
+                          required
+                          className="w-full bg-[#0A0A0D] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C] font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="font-outfit text-xs font-semibold text-slate-300">
+                            Staff Badge ID
+                          </label>
+                          <span className="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+                            <Lock size={10} className="text-[#FF2E4C]" /> Fixed (Admin Only)
+                          </span>
+                        </div>
+                        <input
                           type="text"
-                          value={profileForm.workEmail || `${profileForm.badgeId} • ${profileForm.shift || "Morning Shift"}`}
-                          onChange={(e) => setProfileForm({ ...profileForm, workEmail: e.target.value })}
-                          className="w-full text-base font-bold text-[#1E2024] pb-2 border-b border-slate-200 focus:border-[#FF3278] outline-none bg-transparent transition-colors"
-                          placeholder="abhi.staff@pamsgym.com"
+                          value={profileForm.badgeId}
+                          readOnly
+                          disabled
+                          className="w-full bg-[#0A0A0D]/60 border border-white/5 rounded-xl px-4 py-2.5 text-xs text-slate-300 font-mono cursor-not-allowed select-none opacity-80"
+                        />
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="font-outfit text-xs font-semibold text-slate-300">
+                            Assigned Duty Shift Timings
+                          </label>
+                          <span className="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+                            <Lock size={10} className="text-[#FF2E4C]" /> Fixed (Admin Only)
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          value={profileForm.shift || "Morning Shift (06:00 AM - 02:00 PM)"}
+                          readOnly
+                          disabled
+                          className="w-full bg-[#0A0A0D]/60 border border-white/5 rounded-xl px-4 py-2.5 text-xs text-emerald-400 font-mono cursor-not-allowed select-none opacity-80"
                         />
                       </div>
                     </div>
 
-                    {/* Submit Button */}
-                    <div className="flex justify-end pt-6">
+                    <div className="flex justify-end pt-2">
                       <button
                         type="submit"
-                        className="px-8 py-3 rounded-xl bg-[#FF3278] hover:bg-[#E62065] text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-2"
+                        className="px-6 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-outfit font-semibold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
                       >
-                        <Save size={15} /> Save Changes
+                        <Save size={14} /> Save Profile Changes
                       </button>
                     </div>
                   </form>
@@ -4801,82 +5301,97 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
 
               {/* 2. CHANGE PASSWORD */}
               {settingsActiveTab === "password" && (
-                <div className="bg-white rounded-3xl border border-[#ECEEF2] p-8 sm:p-12 shadow-sm animate-fadeIn">
-                  <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4 mb-6">
-                    <Lock className="text-[#FF3278]" size={20} />
-                    <div>
-                      <h3 className="font-extrabold text-[#1E2024] text-base">
-                        Update Account Password
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Ensure your front desk access remains secure by using a strong password.
+                <div className="space-y-6 animate-fadeIn max-w-2xl">
+                  <form
+                    onSubmit={handleChangePassword}
+                    className="p-6 sm:p-8 rounded-[20px] bg-[#121318] border border-white/[0.06] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.4)] space-y-6"
+                  >
+                    <div className="flex items-center gap-2.5 border-b border-white/[0.06] pb-4">
+                      <Lock className="text-[#FF2E4C]" size={18} />
+                      <div>
+                        <h4 className="font-outfit font-bold text-white text-sm">
+                          Update Account Password
+                        </h4>
+                        <p className="text-[11px] text-slate-400 font-normal">
+                          Ensure your front desk access remains secure by using a strong password.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <label className="font-outfit text-xs font-semibold text-slate-300 mb-1.5 block">
+                          Current Password
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="••••••••"
+                          value={passwordForm.currentPassword}
+                          onChange={(e) =>
+                            setPasswordForm({
+                              ...passwordForm,
+                              currentPassword: e.target.value,
+                            })
+                          }
+                          required
+                          className="w-full bg-[#0A0A0D] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-outfit text-xs font-semibold text-slate-300 mb-1.5 block">
+                          New Password
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="At least 6 characters"
+                          value={passwordForm.newPassword}
+                          onChange={(e) =>
+                            setPasswordForm({
+                              ...passwordForm,
+                              newPassword: e.target.value,
+                            })
+                          }
+                          required
+                          className="w-full bg-[#0A0A0D] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-outfit text-xs font-semibold text-slate-300 mb-1.5 block">
+                          Confirm New Password
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="Re-enter new password"
+                          value={passwordForm.confirmPassword}
+                          onChange={(e) =>
+                            setPasswordForm({
+                              ...passwordForm,
+                              confirmPassword: e.target.value,
+                            })
+                          }
+                          required
+                          className="w-full bg-[#0A0A0D] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-[#0A0A0D] border border-white/5 space-y-1.5 text-xs text-slate-400">
+                      <p className="font-outfit font-semibold text-slate-300 text-[11px]">
+                        Password Requirements:
                       </p>
-                    </div>
-                  </div>
-
-                  <form onSubmit={handleChangePassword} className="space-y-6 max-w-lg">
-                    <div>
-                      <label className="text-xs font-bold text-slate-700 mb-1.5 block">
-                        Current Password
-                      </label>
-                      <input
-                        type="password"
-                        placeholder="••••••••"
-                        value={passwordForm.currentPassword}
-                        onChange={(e) =>
-                          setPasswordForm({
-                            ...passwordForm,
-                            currentPassword: e.target.value,
-                          })
-                        }
-                        required
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:border-[#FF3278] focus:bg-white"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-slate-700 mb-1.5 block">
-                        New Password
-                      </label>
-                      <input
-                        type="password"
-                        placeholder="At least 6 characters"
-                        value={passwordForm.newPassword}
-                        onChange={(e) =>
-                          setPasswordForm({
-                            ...passwordForm,
-                            newPassword: e.target.value,
-                          })
-                        }
-                        required
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:border-[#FF3278] focus:bg-white"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-slate-700 mb-1.5 block">
-                        Confirm New Password
-                      </label>
-                      <input
-                        type="password"
-                        placeholder="Re-enter new password"
-                        value={passwordForm.confirmPassword}
-                        onChange={(e) =>
-                          setPasswordForm({
-                            ...passwordForm,
-                            confirmPassword: e.target.value,
-                          })
-                        }
-                        required
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:border-[#FF3278] focus:bg-white"
-                      />
+                      <ul className="list-disc list-inside space-y-1 text-[11px]">
+                        <li>Minimum 6 characters in length</li>
+                        <li>Include numbers or special characters for enhanced security</li>
+                      </ul>
                     </div>
 
                     <div className="flex justify-end pt-2">
                       <button
                         type="submit"
                         disabled={passLoading}
-                        className="px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E62065] disabled:opacity-50 text-white font-bold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
+                        className="px-6 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 disabled:opacity-50 text-white font-outfit font-semibold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
                       >
                         {passLoading ? (
                           <>
@@ -4895,23 +5410,21 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
 
               {/* 3. GENERAL SETTINGS */}
               {settingsActiveTab === "general" && (
-                <div className="bg-white rounded-3xl border border-[#ECEEF2] p-8 sm:p-12 shadow-sm animate-fadeIn">
-                  <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4 mb-6">
-                    <Sliders className="text-[#FF3278]" size={20} />
-                    <div>
-                      <h3 className="font-extrabold text-[#1E2024] text-base">
+                <div className="space-y-6 animate-fadeIn">
+                  <form
+                    onSubmit={handleSaveGeneralSettings}
+                    className="p-6 sm:p-8 rounded-[20px] bg-[#121318] border border-white/[0.06] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.4)] space-y-6"
+                  >
+                    <div className="flex items-center gap-2.5 border-b border-white/[0.06] pb-4">
+                      <Sliders className="text-[#FF2E4C]" size={18} />
+                      <h4 className="font-outfit font-bold text-white text-sm">
                         Station Terminal & Display Preferences
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Configure local front desk hardware, chime tones, and live-sync rates.
-                      </p>
+                      </h4>
                     </div>
-                  </div>
 
-                  <form onSubmit={handleSaveGeneralSettings} className="space-y-6 max-w-2xl">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                       <div>
-                        <label className="text-xs font-bold text-slate-700 mb-1.5 block">
+                        <label className="font-outfit text-xs font-semibold text-slate-300 mb-1.5 block">
                           Reception Desk Terminal Name
                         </label>
                         <input
@@ -4924,12 +5437,12 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
                             })
                           }
                           required
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:border-[#FF3278] focus:bg-white"
+                          className="w-full bg-[#0A0A0D] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
                         />
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-700 mb-1.5 block">
+                        <label className="font-outfit text-xs font-semibold text-slate-300 mb-1.5 block">
                           Clock / Time Format
                         </label>
                         <select
@@ -4940,7 +5453,7 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
                               timeFormat: e.target.value,
                             })
                           }
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:border-[#FF3278] focus:bg-white"
+                          className="w-full bg-[#0A0A0D] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
                         >
                           <option value="12-Hour (AM/PM)">12-Hour Format (AM / PM)</option>
                           <option value="24-Hour (Military)">24-Hour Military Format</option>
@@ -4948,7 +5461,7 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
                       </div>
 
                       <div className="md:col-span-2">
-                        <label className="text-xs font-bold text-slate-700 mb-1.5 block">
+                        <label className="font-outfit text-xs font-semibold text-slate-300 mb-1.5 block">
                           Turnstile Live Stream Auto-Sync Rate
                         </label>
                         <select
@@ -4959,7 +5472,7 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
                               streamRefreshRate: e.target.value,
                             })
                           }
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:border-[#FF3278] focus:bg-white"
+                          className="w-full bg-[#0A0A0D] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
                         >
                           <option value="3s">Every 3 Seconds (Ultra-Fast)</option>
                           <option value="5s">Every 5 Seconds (Standard)</option>
@@ -4969,33 +5482,44 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
                     </div>
 
                     {/* Audio Check-in Chime Toggle */}
-                    <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div className="flex items-center justify-between p-4 rounded-xl bg-[#0A0A0D] border border-white/5">
                       <div>
-                        <h5 className="font-bold text-[#1E2024] text-xs flex items-center gap-2">
-                          <Volume2 size={15} className="text-[#FF3278]" />
+                        <h5 className="font-outfit font-bold text-white text-xs flex items-center gap-2">
+                          <Volume2 size={15} className="text-[#FF2E4C]" />
                           Check-in Audio Chime & Verification Beep
                         </h5>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
+                        <p className="text-[11px] text-slate-400 mt-0.5">
                           Play clear verification acoustic tone on successful member check-in passage.
                         </p>
                       </div>
-                      <AppleSwitch
-                        checked={generalSettings.audioChime}
-                        onCheckedChange={(checked) =>
+                      <button
+                        type="button"
+                        onClick={() =>
                           setGeneralSettings({
                             ...generalSettings,
-                            audioChime: checked,
+                            audioChime: !generalSettings.audioChime,
                           })
                         }
-                        tone="emerald"
-                        aria-label="Audio Chime"
-                      />
+                        className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
+                          generalSettings.audioChime
+                            ? "bg-[#FF2E4C]"
+                            : "bg-slate-700"
+                        }`}
+                      >
+                        <span
+                          className={`block w-4 h-4 rounded-full bg-white transition-transform ${
+                            generalSettings.audioChime
+                              ? "translate-x-6"
+                              : "translate-x-1"
+                          }`}
+                        />
+                      </button>
                     </div>
 
                     <div className="flex justify-end pt-2">
                       <button
                         type="submit"
-                        className="px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E62065] text-white font-bold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
+                        className="px-6 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-outfit font-semibold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
                       >
                         <Save size={14} /> Save General Settings
                       </button>
@@ -5459,7 +5983,6 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
 
         </div>
       </main>
-      </div>
 
       {/* ============================================================ */}
       {/* MODAL 1: REGISTER NEW CUSTOMER                                */}
@@ -6727,140 +7250,6 @@ export default function ReceptionistDashboard({ user, onLogout, onBackToHome }) 
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ATHLETE / CUSTOMER DETAIL VIEW MODAL */}
-      {selectedCustomerDetail && (
-        <div className="fixed inset-0 z-[150] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-[#ECEEF2] w-full max-w-lg overflow-hidden shadow-2xl animate-fadeIn">
-            {/* Modal Header */}
-            <div className="p-6 border-b border-[#ECEEF2] flex items-center justify-between bg-slate-50/70">
-              <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-pink-50 border border-pink-100 text-[#FF3278] font-black text-base flex items-center justify-center shadow-xs">
-                  {selectedCustomerDetail.name ? selectedCustomerDetail.name.charAt(0).toUpperCase() : "A"}
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-[#1E2024]">
-                    {selectedCustomerDetail.name}
-                  </h3>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="font-mono text-xs font-bold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200">
-                      {selectedCustomerDetail.id}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        selectedCustomerDetail.status === "Active"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : selectedCustomerDetail.status === "Due Soon"
-                          ? "bg-amber-50 text-amber-700 border border-amber-200"
-                          : "bg-rose-50 text-rose-700 border border-rose-200"
-                      }`}
-                    >
-                      {selectedCustomerDetail.status}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedCustomerDetail(null)}
-                className="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-black transition-colors cursor-pointer"
-              >
-                <X size={15} />
-              </button>
-            </div>
-
-            {/* Modal Content */}
-            <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto">
-              {/* Contact Information */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  Contact Information
-                </h4>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Phone</span>
-                    <span className="text-xs font-bold text-slate-800 font-mono">
-                      {selectedCustomerDetail.phone || "N/A"}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Email</span>
-                    <span className="text-xs font-bold text-slate-800 truncate block">
-                      {selectedCustomerDetail.email || "N/A"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Membership Details */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  Membership Package
-                </h4>
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-200 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-extrabold text-[#1E2024] block">
-                        {selectedCustomerDetail.plan || "PRO MEMBERSHIP"}
-                      </span>
-                      <span className="text-[11px] text-slate-500 font-medium">
-                        {selectedCustomerDetail.planDuration || "Monthly Pass"}
-                      </span>
-                    </div>
-                    <span className="text-sm font-extrabold text-[#FF3278] font-mono">
-                      ₹{(selectedCustomerDetail.amountPaid || 2499).toLocaleString()}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 text-xs">
-                    <div>
-                      <span className="text-[10px] text-slate-400 block">Valid From:</span>
-                      <span className="font-bold text-slate-700 font-mono">
-                        {selectedCustomerDetail.startDate || "2026-08-01"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-slate-400 block">Valid Till / Expiry:</span>
-                      <span className="font-bold text-slate-700 font-mono">
-                        {selectedCustomerDetail.expiryDate || "2027-01-01"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Fast Action Buttons */}
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const cust = selectedCustomerDetail;
-                    setSelectedCustomerDetail(null);
-                    handleRequestManualLogin(cust);
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-black border border-amber-200 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
-                >
-                  <Key size={14} />
-                  <span>Clock-In OTP</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const cust = selectedCustomerDetail;
-                    setSelectedCustomerDetail(null);
-                    openRenewalModal(cust, true);
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E62065] text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
-                >
-                  <RotateCw size={14} />
-                  <span>Renew Plan</span>
-                </button>
-              </div>
             </div>
           </div>
         </div>

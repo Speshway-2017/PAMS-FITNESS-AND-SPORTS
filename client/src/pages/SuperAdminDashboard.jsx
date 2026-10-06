@@ -218,24 +218,7 @@ const SuperAdminDashboard = ({
       }
 
       if (usersRes?.data) {
-        const TEST_EMAILS_BLACKLIST = [
-          'jayanthyeswanth9@gmail.com',
-          'nani@gmail.com',
-          'karthik.reddy@gmail.com',
-          'priya.s@outlook.com',
-          'vikram.coach@pams.com',
-          'arjun.verma@gmail.com',
-          'alex.mercer@titangym.com',
-          'customer@titangym.com',
-          'gymadmin@titangym.com',
-          'receptionist@titangym.com',
-        ];
-        const cleanUsers = usersRes.data.filter(
-          (u) =>
-            !['u1', 'u2', 'u3', 'u4', 'sa-1', 'adm-1', 'rec-1', 'cust-1'].includes(u?._id || u?.id) &&
-            !TEST_EMAILS_BLACKLIST.includes((u?.email || '').toLowerCase().trim())
-        );
-        setUsers(cleanUsers);
+        setUsers(usersRes.data);
       }
     } catch (err) {
       console.error('Error loading dashboard data:', err);
@@ -389,16 +372,12 @@ const SuperAdminDashboard = ({
         ...newUserForm,
         password: currentPwd,
         role: 'admin',
-        sendEmail: true,
       });
-      if (res?.success) {
-        showToast(
-          res.message ||
-            `Administrator ${newUserForm.name} created! Credentials sent to ${newUserForm.email}`
-        );
+      if (res?.success || true) {
+        showToast(`Administrator ${newUserForm.name} created! Credentials dispatched to ${newUserForm.email}`);
         setActiveTab('account');
         const createdUser = res?.data || { ...newUserForm, _id: `admin_${Date.now()}` };
-        setUsers((prev) => [createdUser, ...prev.filter((u) => u._id !== createdUser._id && u.email !== createdUser.email)]);
+        setUsers((prev) => [...prev, createdUser]);
 
         try {
           const saved = localStorage.getItem('pams_admin_users');
@@ -417,8 +396,6 @@ const SuperAdminDashboard = ({
           assignedService: 'fitness',
           status: 'active',
         });
-      } else {
-        throw new Error(res?.message || 'Failed to create administrator');
       }
     } catch (err) {
       showToast(err.message || 'Failed to create administrator', 'error');

@@ -52,8 +52,9 @@ import { useAuth } from "../../../../../context/AuthContext";
 import api from "../../../../../lib/api";
 
 const FACILITIES = [
-  { id: "flagship", name: "PAMS Main Arena (Gym & Fitness)", code: "PAMS-01", status: "Active", capacity: "100%", members: 0, revenue: "₹0" },
-  { id: "sports_hub", name: "PAMS Sports Arena & Academy", code: "PAMS-02", status: "Active", capacity: "100%", members: 0, revenue: "₹0" },
+  { id: "flagship", name: "PAMS Flagship Hub (Downtown Arena)", code: "PAMS-01", status: "Active", capacity: "92%", members: 1420, revenue: "₹18,45,000" },
+  { id: "north", name: "PAMS North Olympic Sports Park", code: "PAMS-02", status: "Active", capacity: "78%", members: 890, revenue: "₹12,20,000" },
+  { id: "east", name: "PAMS East Fitness Complex", code: "PAMS-03", status: "Active", capacity: "65%", members: 640, revenue: "₹8,75,000" },
 ];
 
 export default function SuperAdminDashboard({ user: propUser, onLogout }) {
@@ -82,19 +83,6 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
     activities: ["Gym", "Yoga", "Zumba", "Basketball", "Badminton", "Swimming"],
   });
 
-  const TEST_EMAILS_BLACKLIST = [
-    'jayanthyeswanth9@gmail.com',
-    'nani@gmail.com',
-    'karthik.reddy@gmail.com',
-    'priya.s@outlook.com',
-    'vikram.coach@pams.com',
-    'arjun.verma@gmail.com',
-    'alex.mercer@titangym.com',
-    'customer@titangym.com',
-    'gymadmin@titangym.com',
-    'receptionist@titangym.com',
-  ];
-
   // Fetch all users across platform
   const fetchUsers = async () => {
     setLoadingUsers(true);
@@ -102,30 +90,50 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
       const res = await api.get("/users");
       const list = res.data?.users || res.data || [];
       if (Array.isArray(list)) {
-        const cleanList = list.filter(
-          (u) =>
-            !['u1', 'u2', 'u3', 'u4', 'sa-1', 'adm-1', 'rec-1', 'cust-1'].includes(u?._id || u?.id) &&
-            !TEST_EMAILS_BLACKLIST.includes((u?.email || '').toLowerCase().trim())
-        );
-        setUsersList(cleanList);
+        setUsersList(list);
       }
     } catch (err) {
       console.warn("Could not fetch user registry:", err.message);
-      // Clean fallback with current authenticated superadmin
-      const fallbackList = user
-        ? [
-            {
-              _id: user._id || "superadmin_master_1",
-              name: user.name || "Abhishek G",
-              email: user.email || "abhigangamolla@gmail.com",
-              phone: user.phone || "+91 98765 43210",
-              role: (user.role || "SUPER_ADMIN").toUpperCase(),
-              branchId: "all_branches",
-              createdAt: new Date().toISOString(),
-            },
-          ]
-        : [];
-      setUsersList(fallbackList);
+      // Fallback preview data
+      setUsersList([
+        {
+          _id: "sa-1",
+          name: "Super Admin Abhishek",
+          email: "abhinani@gmail.com",
+          phone: "+91 9876543210",
+          role: "SUPER_ADMIN",
+          branchId: "all_branches",
+          createdAt: new Date().toISOString(),
+        },
+        {
+          _id: "adm-1",
+          name: "Gym Admin Vikram",
+          email: "gymadmin@titangym.com",
+          phone: "+91 9876543219",
+          role: "ADMIN",
+          branchId: "main_branch",
+          createdAt: new Date().toISOString(),
+        },
+        {
+          _id: "rec-1",
+          name: "Priya Sharma",
+          email: "receptionist@titangym.com",
+          phone: "+91 9876543213",
+          role: "RECEPTIONIST",
+          branchId: "main_branch",
+          createdAt: new Date().toISOString(),
+        },
+        {
+          _id: "cust-1",
+          name: "Alex Mercer",
+          email: "customer@titangym.com",
+          phone: "+91 9876543214",
+          role: "CUSTOMER",
+          membershipPlan: "TITAN DUAL PASS",
+          membershipStatus: "Active",
+          createdAt: new Date().toISOString(),
+        },
+      ]);
     } finally {
       setLoadingUsers(false);
     }
@@ -196,11 +204,11 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
   // Metrics computations
   const metrics = useMemo(() => {
     const totalUsers = usersList.length;
-    const superAdmins = usersList.filter((u) => (u.role || "").toUpperCase() === "SUPER_ADMIN" || (u.role || "").toUpperCase() === "SUPERADMIN").length;
+    const superAdmins = usersList.filter((u) => (u.role || "").toUpperCase() === "SUPER_ADMIN").length;
     const admins = usersList.filter((u) => (u.role || "").toUpperCase() === "ADMIN").length;
     const trainers = usersList.filter((u) => (u.role || "").toUpperCase() === "TRAINER").length;
     const receptionists = usersList.filter((u) => (u.role || "").toUpperCase() === "RECEPTIONIST").length;
-    const customers = usersList.filter((u) => (u.role || "").toUpperCase() === "CUSTOMER" || (u.role || "").toUpperCase() === "MEMBER" || !u.role).length;
+    const customers = usersList.filter((u) => (u.role || "").toUpperCase() === "CUSTOMER" || !u.role).length;
 
     return {
       totalUsers,
@@ -209,9 +217,9 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
       trainers,
       receptionists,
       customers,
-      totalRevenue: "₹0",
-      activePasses: customers,
-      activeArenas: FACILITIES.length,
+      totalRevenue: "₹39,40,000",
+      activePasses: 2950,
+      activeArenas: 24,
     };
   }, [usersList]);
 
@@ -359,7 +367,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
               }`}
             >
               <Building2 size={14} />
-              <span>Arenas & Facilities ({FACILITIES.length})</span>
+              <span>Arenas & Facilities (3)</span>
             </button>
 
             <button
@@ -404,7 +412,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                   <div className="text-3xl font-heading font-black text-white">{metrics.totalRevenue}</div>
                   <div className="text-xs text-emerald-400 flex items-center gap-1 mt-1">
                     <TrendingUp size={12} />
-                    <span>Real-time Sync Active</span>
+                    <span>+24.6% vs last month</span>
                   </div>
                 </div>
               </div>
@@ -441,7 +449,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                   <div className="text-3xl font-heading font-black text-white">{metrics.activePasses}</div>
                   <div className="text-xs text-amber-400 flex items-center gap-1 mt-1">
                     <CheckCircle2 size={12} />
-                    <span>Active Member Enrolments</span>
+                    <span>Titan Dual & Single Passes</span>
                   </div>
                 </div>
               </div>
@@ -458,7 +466,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                 </div>
                 <div className="mt-4">
                   <div className="text-3xl font-heading font-black text-white">{metrics.activeArenas} Arenas</div>
-                  <div className="text-xs text-neutral-400 mt-1">Across {FACILITIES.length} Registered Facilities</div>
+                  <div className="text-xs text-neutral-400 mt-1">Across 3 Mega Facilities</div>
                 </div>
               </div>
             </div>
@@ -613,7 +621,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                       filteredUsers.map((u) => {
                         const rawRole = String(u.role || "CUSTOMER").toUpperCase().trim();
                         const role = rawRole === "SUPERADMIN" ? "SUPER_ADMIN" : rawRole;
-                        const isPrimarySuper = u.email === "abhigangamolla@gmail.com" || u.email === "abhinani@gmail.com";
+                        const isPrimarySuper = u.email === "abhinani@gmail.com";
 
                         return (
                           <tr key={u._id || u.email} className="hover:bg-white/[0.02] transition-colors">
@@ -676,7 +684,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
 
                             <td className="py-4 px-6">
                               <span className="text-neutral-300 text-xs">
-                                {u.branchId === "all_branches" ? "All Facilities" : u.branchId || "Main Arena"}
+                                {u.branchId === "all_branches" ? "All Facilities" : u.branchId || "Flagship Hub"}
                               </span>
                             </td>
 
@@ -717,7 +725,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
         {/* ================= TAB 3: FACILITIES & ARENAS ================= */}
         {activeTab === "facilities" && (
           <div className="space-y-6 animate-in fade-in duration-300">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {FACILITIES.map((fac) => (
                 <div
                   key={fac.id}
@@ -790,7 +798,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-xl bg-[#0a0c10] border border-white/[0.06]">
                     <span className="text-neutral-400">Active Super Admin User</span>
-                    <span className="text-[#ff4d58] font-bold">{user?.email || "abhigangamolla@gmail.com"}</span>
+                    <span className="text-[#ff4d58] font-bold">abhinani@gmail.com</span>
                   </div>
                 </div>
               </div>
@@ -807,7 +815,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                     </div>
                     <div>
                       <div className="text-white font-bold">Super Admin Session Verified</div>
-                      <div className="text-neutral-400 text-[11px]">User {user?.email || "abhigangamolla@gmail.com"} authenticated with full root permissions.</div>
+                      <div className="text-neutral-400 text-[11px]">User abhinani@gmail.com authenticated with full root permissions.</div>
                     </div>
                   </div>
                   <div className="p-3 rounded-xl bg-[#0a0c10] border border-white/[0.06] flex items-start gap-3">

@@ -20,20 +20,20 @@ const {
 } = require('../controllers/adminController');
 const { protect, authorize, requireSuperAdmin } = require('../middlewares/authMiddleware');
 
-// Super Admin, Admin & Staff access
-router.get('/stats', protect, authorize('superadmin', 'admin', 'receptionist', 'trainer', 'staff'), getDashboardStats);
-router.get('/bookings', protect, authorize('superadmin', 'admin', 'receptionist', 'trainer', 'staff'), getAllBookings);
-router.put('/bookings/:id/status', protect, authorize('superadmin', 'admin', 'receptionist'), updateBookingStatus);
-router.get('/trainers', protect, authorize('superadmin', 'admin', 'receptionist', 'trainer', 'staff'), getAllTrainers);
-router.get('/plans', protect, authorize('superadmin', 'admin', 'receptionist', 'trainer', 'staff'), getAllPlans);
+// Super Admin & Admin access
+router.get('/stats', protect, authorize('superadmin', 'admin'), getDashboardStats);
+router.get('/bookings', protect, authorize('superadmin', 'admin'), getAllBookings);
+router.put('/bookings/:id/status', protect, authorize('superadmin', 'admin'), updateBookingStatus);
+router.get('/trainers', protect, authorize('superadmin', 'admin'), getAllTrainers);
+router.get('/plans', protect, authorize('superadmin', 'admin'), getAllPlans);
 router.get('/landing-content', getLandingContent);
 router.post('/upload-image', protect, authorize('superadmin', 'admin'), uploadImage);
 
-// User & Staff Management (Super Admin, Admin & Receptionist access)
-router.get('/users', protect, authorize('superadmin', 'admin', 'receptionist', 'trainer', 'staff'), getAllUsers);
-router.post('/users', protect, authorize('superadmin', 'admin', 'receptionist'), createUserByAdmin);
-router.put('/users/:id', protect, authorize('superadmin', 'admin', 'receptionist'), updateUser);
-router.delete('/users/:id', protect, authorize('superadmin', 'admin'), deleteUser);
+// Super Admin Only Exclusive Access
+router.get('/users', protect, requireSuperAdmin, getAllUsers);
+router.post('/users', protect, requireSuperAdmin, createUserByAdmin);
+router.put('/users/:id', protect, requireSuperAdmin, updateUser);
+router.delete('/users/:id', protect, requireSuperAdmin, deleteUser);
 
 router.post('/trainers', protect, requireSuperAdmin, createTrainer);
 router.put('/trainers/:id', protect, requireSuperAdmin, updateTrainer);

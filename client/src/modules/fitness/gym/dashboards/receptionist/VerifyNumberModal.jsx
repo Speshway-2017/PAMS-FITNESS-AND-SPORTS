@@ -217,7 +217,7 @@ export default function VerifyNumberModal({
   onVerifiedSuccess,
   onResendOtp,
 }) {
-  const [theme, setTheme] = useState("light"); // 'light' | 'dark'
+  const [theme, setTheme] = useState("dark"); // 'light' | 'dark'
   const [otpDigits, setOtpDigits] = useState(["", "", "", ""]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);

@@ -1,6 +1,5 @@
-const mongoose = require('mongoose');
 const { User, Booking, Trainer, Plan, ActivityLog, SiteContent } = require('../models');
-const { sendStaffCredentialsEmail, sendAdminCredentialsEmail } = require('../utils/emailService');
+const { sendAdminCredentialsEmail } = require('../utils/emailService');
 
 // @desc    Get complete super admin dashboard overview stats
 // @route   GET /api/admin/stats
@@ -132,26 +131,25 @@ const generateAutoPassword = () => {
   return `Pams@${rand}`;
 };
 
-// @desc    Create a new user, staff member (trainer/receptionist) or administrator with SMTP credentials dispatch
+// @desc    Create a new user or administrator with SMTP credentials dispatch
 // @route   POST /api/admin/users
-// @access  Private (SuperAdmin / Admin)
+// @access  Private (SuperAdmin)
 const createUserByAdmin = async (req, res) => {
   try {
-    const { name, email, phone, role, password, shift, membershipStatus, currentPlan, adminDomain, assignedService, sendEmail = true } = req.body;
+    const { name, email, phone, role, password, membershipStatus, currentPlan, adminDomain, assignedService, sendEmail = true } = req.body;
 
     if (!name || !email) {
-      return res.status(400).json({ success: false, message: 'Full name and email address are required.' });
+      return res.status(400).json({ success: false, message: 'Administrator name and email are required.' });
     }
 
     const existing = await User.findOne({ email: email.toLowerCase().trim() });
     if (existing) {
-      return res.status(400).json({ success: false, message: 'User with this email already exists in PAMS system.' });
+      return res.status(400).json({ success: false, message: 'User with this email already exists.' });
     }
 
-    const assignedRole = (role || 'trainer').toLowerCase().trim();
-    const assignedDomain = adminDomain || (assignedRole === 'admin' ? (assignedService || 'fitness') : 'all');
+    const assignedRole = role || 'admin';
+    const assignedDomain = adminDomain || (assignedRole === 'admin' ? 'fitness' : 'all');
     const autoPassword = password && password.trim() ? password.trim() : generateAutoPassword();
-    const assignedShift = shift || '06:00 AM - 02:00 PM';
 
     const user = await User.create({
       name,
@@ -159,26 +157,23 @@ const createUserByAdmin = async (req, res) => {
       phone: phone || '',
       password: autoPassword,
       role: assignedRole,
-      shift: assignedShift,
       adminDomain: assignedDomain,
-      assignedService: assignedService || assignedDomain || 'fitness',
+      assignedService: assignedService || 'gym',
       membershipStatus: membershipStatus || 'active',
-      currentPlan: currentPlan || (assignedRole === 'trainer' ? 'Certified Coach' : assignedRole === 'receptionist' ? 'Front Desk Staff' : 'Staff Authority'),
+      currentPlan: currentPlan || 'Staff Authority',
       status: 'active',
     });
 
-    // Send onboarding credentials email via SMTP to the assigned administrator, trainer, or receptionist
+    // Send onboarding credentials email via SMTP to the assigned administrator
     let emailStatus = { sent: false };
-    if (sendEmail !== false) {
-      const emailResult = await sendStaffCredentialsEmail({
+    if (sendEmail || assignedRole === 'admin' || assignedRole === 'superadmin') {
+      const emailResult = await sendAdminCredentialsEmail({
         to: user.email,
         name: user.name,
         role: user.role,
-        shift: user.shift,
         domain: user.adminDomain,
         assignedService: user.assignedService,
         password: autoPassword,
-        portalUrl: req.get('origin') || process.env.FRONTEND_URL || 'http://localhost:5173',
       });
       emailStatus = {
         sent: emailResult.success,
@@ -189,13 +184,13 @@ const createUserByAdmin = async (req, res) => {
     await ActivityLog.create({
       action: `Created ${user.role.toUpperCase()} (${(user.assignedService || user.adminDomain).toUpperCase()})`,
       category: 'user_management',
-      performedBy: req.user ? req.user.name : 'System Admin',
-      details: `Created ${user.role} ${user.name} (${user.email}) for ${user.assignedService || user.adminDomain} discipline with shift ${user.shift}. Credentials emailed: ${emailStatus.sent ? 'YES' : 'NO'}.`,
+      performedBy: req.user ? req.user.name : 'Super Admin',
+      details: `Created administrator ${user.name} (${user.email}) for ${user.assignedService || user.adminDomain} discipline. Credentials emailed: ${emailStatus.sent ? 'YES' : 'NO'}.`,
     });
 
     return res.status(201).json({
       success: true,
-      message: `${user.role.charAt(0).toUpperCase() + user.role.slice(1)} ${user.name} created successfully!${emailStatus.sent ? ' Login credentials emailed to ' + user.email : ' (Email pending)'}`,
+      message: `Administrator ${user.name} created successfully!${emailStatus.sent ? ' Login credentials sent to ' + user.email : ' (Email pending)'}`,
       data: {
         ...user.toObject(),
         generatedPassword: autoPassword,
@@ -209,40 +204,19 @@ const createUserByAdmin = async (req, res) => {
 
 // @desc    Update user role or profile
 // @route   PUT /api/admin/users/:id
-// @access  Private (SuperAdmin / Admin)
+// @access  Private (SuperAdmin)
 const updateUser = async (req, res) => {
   try {
     const { id } = req.params;
     const { name, role, status, membershipStatus, currentPlan, phone, assignedService } = req.body;
 
-    if (!id || (typeof id === 'string' && (id.startsWith('mock_') || id.startsWith('u-') || id.startsWith('staff_')))) {
-      return res.status(200).json({
-        success: true,
-        message: 'User updated successfully.',
-        data: { _id: id, ...req.body },
-      });
-    }
-
-    let user = null;
-    if (mongoose.Types.ObjectId.isValid(id)) {
-      user = await User.findById(id);
-    }
+    const user = await User.findById(id);
     if (!user) {
-      user = await User.findOne({ $or: [{ email: id }, { phone: id }] });
-    }
-
-    if (!user) {
-      // If user not in DB, respond with simulated success for frontend fallback items
-      return res.status(200).json({
-        success: true,
-        message: 'User updated successfully.',
-        data: { _id: id, ...req.body },
-      });
+      return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
     // Protect master superadmin from demotion
-    const lowerRole = (role || '').toLowerCase();
-    if (user.email === 'abhigangamolla@gmail.com' && role && lowerRole !== 'superadmin' && lowerRole !== 'super_admin') {
+    if (user.email === 'abhigangamolla@gmail.com' && role && role !== 'superadmin') {
       return res.status(400).json({
         success: false,
         message: 'Primary Super Admin account role cannot be changed.',
@@ -250,8 +224,8 @@ const updateUser = async (req, res) => {
     }
 
     if (name) user.name = name;
-    if (role) user.role = role.toLowerCase();
-    if (status) user.status = status.toLowerCase();
+    if (role) user.role = role;
+    if (status) user.status = status;
     if (membershipStatus) user.membershipStatus = membershipStatus;
     if (currentPlan) user.currentPlan = currentPlan;
     if (phone !== undefined) user.phone = phone;
@@ -264,7 +238,7 @@ const updateUser = async (req, res) => {
       category: 'user_management',
       performedBy: req.user ? req.user.name : 'Super Admin',
       details: `Updated record for ${user.email} (Role: ${user.role}, Status: ${user.status}).`,
-    }).catch(() => {});
+    });
 
     return res.status(200).json({
       success: true,
@@ -278,31 +252,14 @@ const updateUser = async (req, res) => {
 
 // @desc    Delete user
 // @route   DELETE /api/admin/users/:id
-// @access  Private (SuperAdmin / Admin)
+// @access  Private (SuperAdmin)
 const deleteUser = async (req, res) => {
   try {
     const { id } = req.params;
-
-    if (!id || (typeof id === 'string' && (id.startsWith('mock_') || id.startsWith('u-') || id.startsWith('staff_')))) {
-      return res.status(200).json({
-        success: true,
-        message: 'User removed successfully.',
-      });
-    }
-
-    let user = null;
-    if (mongoose.Types.ObjectId.isValid(id)) {
-      user = await User.findById(id);
-    }
-    if (!user) {
-      user = await User.findOne({ $or: [{ email: id }, { phone: id }] });
-    }
+    const user = await User.findById(id);
 
     if (!user) {
-      return res.status(200).json({
-        success: true,
-        message: 'User removed successfully.',
-      });
+      return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
     if (user.email === 'abhigangamolla@gmail.com') {
@@ -312,14 +269,14 @@ const deleteUser = async (req, res) => {
       });
     }
 
-    await User.findByIdAndDelete(user._id);
+    await User.findByIdAndDelete(id);
 
     await ActivityLog.create({
       action: 'Deleted User',
       category: 'user_management',
       performedBy: req.user ? req.user.name : 'Super Admin',
       details: `Deleted user ${user.name} (${user.email}).`,
-    }).catch(() => {});
+    });
 
     return res.status(200).json({
       success: true,
