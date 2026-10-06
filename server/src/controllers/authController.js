@@ -55,8 +55,7 @@ const formatUserPayload = (user) => {
 // @access  Public
 const login = async (req, res) => {
   try {
-    const { email, emailOrPhone, password } = req.body;
-    const searchIdentifier = (email || emailOrPhone || '').toLowerCase().trim();
+    const searchIdentifier = (email || emailOrPhone || '').trim();
 
     if (!searchIdentifier || !password) {
       return res.status(400).json({
@@ -66,9 +65,14 @@ const login = async (req, res) => {
       });
     }
 
-    // Find user by email or phone
+    // Find user by case-insensitive email or phone
+    const safeRegex = new RegExp('^' + searchIdentifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
     const user = await User.findOne({
-      $or: [{ email: searchIdentifier }, { phone: searchIdentifier }],
+      $or: [
+        { email: safeRegex },
+        { email: searchIdentifier.toLowerCase() },
+        { phone: searchIdentifier },
+      ],
     });
 
     if (!user) {

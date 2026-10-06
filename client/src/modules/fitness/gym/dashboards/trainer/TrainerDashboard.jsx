@@ -60,6 +60,7 @@ import {
   Briefcase,
   Coffee,
   Quote,
+  Globe,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import AppleSwitch from "@/components/ui/AppleSwitch";
@@ -724,7 +725,7 @@ export const DEFAULT_WORKOUT_SPLITS = {
   },
 };
 
-export default function TrainerDashboard({ user: propUser, onLogout }) {
+export default function TrainerDashboard({ user: propUser, onLogout, onBackToHome }) {
   const { user: authUser, logout } = useAuth();
   const user = propUser || authUser;
   const navigate = useNavigate();
@@ -2157,9 +2158,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
         <div data-lenis-prevent="true" className="flex flex-col h-full overflow-hidden">
           {/* Top Brand / Logo Header */}
           <div className="p-4 sm:p-5 flex items-center justify-between border-b border-white/[0.08] shrink-0">
-            <Link
-              to="/"
-              className="flex items-center gap-3 group focus:outline-none min-w-0"
+            <div
+              onClick={() => {
+                if (onBackToHome) onBackToHome();
+                else navigate("/");
+              }}
+              className="flex items-center gap-3 group focus:outline-none min-w-0 cursor-pointer"
+              title="Return to Main Website"
             >
               {cmsData?.brand?.logo ? (
                 <div className="w-10 h-10 rounded-xl bg-[#141419] border border-white/15 p-1 flex items-center justify-center shadow-[0_0_15px_rgba(168,85,247,0.3)] group-hover:scale-105 transition-transform shrink-0">
@@ -2190,7 +2195,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
               )}
               {sidebarOpen && (
                 <div className="flex flex-col min-w-0">
-                  <span className="font-['Outfit',sans-serif] text-lg font-bold text-white tracking-wide leading-none truncate">
+                  <span className="font-['Outfit',sans-serif] text-lg font-bold text-white tracking-wide leading-none truncate group-hover:text-purple-400 transition-colors">
                     {(!cmsData?.brand?.name || cmsData?.brand?.name.toUpperCase().includes("TITAN")) ? "PAMS" : cmsData.brand.name}
                   </span>
                   <span className="text-[10px] tracking-wider text-[#FF4D58] font-mono font-bold leading-tight mt-0.5 truncate">
@@ -2198,7 +2203,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   </span>
                 </div>
               )}
-            </Link>
+            </div>
           </div>
 
           {/* Coach Profile Capsule */}
@@ -2291,8 +2296,21 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           </nav>
         </div>
 
-        {/* Bottom Section: Log Out */}
-        <div className="p-3.5 border-t border-[#202028] bg-[#0C0C10]">
+        {/* Bottom Section: Log Out & Main Website */}
+        <div className="p-3.5 border-t border-[#202028] bg-[#0C0C10] space-y-1">
+          {/* Main Website Link */}
+          <button
+            onClick={() => {
+              if (onBackToHome) onBackToHome();
+              else navigate("/");
+            }}
+            className={`w-full flex items-center ${sidebarOpen ? "justify-start gap-2.5 px-3 py-2" : "justify-center py-2"} text-xs text-slate-300 hover:text-white transition-colors cursor-pointer font-medium rounded-xl hover:bg-white/5`}
+            title="Return to Main Website"
+          >
+            <Globe size={15} className="text-purple-400" />
+            {sidebarOpen && <span>Main Website</span>}
+          </button>
+
           {/* Log Out Link */}
           <button
             onClick={() => {

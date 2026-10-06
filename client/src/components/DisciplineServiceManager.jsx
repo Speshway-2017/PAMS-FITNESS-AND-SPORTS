@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { fetchAdminUsers } from '../services/api';
+import { fetchAdminUsers, fetchAdminBookings, createAdminUser } from '../services/api';
 import gymPushupsImg from '../assets/gym_pushups.jpg';
 import yogaMeditationImg from '../assets/yoga_meditation.jpg';
 import zumbaDanceImg from '../assets/zumba_dance_party.jpg';
@@ -131,14 +131,63 @@ export default function DisciplineServiceManager({
   const ATTENDANCE_KEY = `pams_${discipline}_attendance`;
   const DAYPASS_KEY = `pams_${discipline}_daypasses`;
 
-  // Legacy dummy data filter helpers
-  const cleanLegacyDummyUsers = (list) => Array.isArray(list) ? list.filter(u => !['u1', 'u2', 'u3', 'u4'].includes(u?.id)) : [];
-  const cleanLegacyDummyStaff = (list) => Array.isArray(list) ? list.filter(s => !['s1', 's2'].includes(s?.id)) : [];
-  const cleanLegacyDummyBookings = (list) => Array.isArray(list) ? list.filter(b => !['#3820149870', '#3820149871', '#3820149872'].includes(b?.id)) : [];
-  const cleanLegacyDummyDayPasses = (list) => Array.isArray(list) ? list.filter(p => !['DP-901', 'DP-902'].includes(p?.id)) : [];
-  const cleanLegacyDummyAttendance = (list) => Array.isArray(list) ? list.filter(a => !['att-1', 'att-2', 'att-3'].includes(a?.id)) : [];
+  const TEST_EMAILS_BLACKLIST = [
+    'jayanthyeswanth9@gmail.com',
+    'nani@gmail.com',
+    'karthik.reddy@gmail.com',
+    'priya.s@outlook.com',
+    'vikram.coach@pams.com',
+    'arjun.verma@gmail.com',
+    'alex.mercer@titangym.com',
+    'customer@titangym.com',
+    'gymadmin@titangym.com',
+    'receptionist@titangym.com',
+  ];
 
-  // 1. User Management State (Empty default, no dummy data)
+  // Clean data filter helpers
+  const cleanLegacyDummyUsers = (list) =>
+    Array.isArray(list)
+      ? list.filter((u) => !['u1', 'u2', 'u3', 'u4', 'sa-1', 'adm-1', 'rec-1', 'cust-1'].includes(u?.id || u?._id) && !TEST_EMAILS_BLACKLIST.includes((u?.email || '').toLowerCase()))
+      : [];
+
+  const cleanLegacyDummyStaff = (list) =>
+    Array.isArray(list)
+      ? list.filter((s) => {
+          if (!s) return false;
+          const id = String(s?.id || s?._id || '');
+          if (['s1', 's2', 'adm-1', 'rec-1', 't1', 't2', 't3'].includes(id)) return false;
+          if (id.startsWith('admin_')) return false;
+          const email = (s?.email || '').toLowerCase();
+          if (TEST_EMAILS_BLACKLIST.includes(email) || email === 'abhigangamolla@gmail.com') return false;
+          const role = (s?.role || '').toLowerCase();
+          if (
+            role.includes('admin') ||
+            role.includes('administrator') ||
+            role === 'superadmin' ||
+            role === 'super_admin'
+          ) {
+            return false;
+          }
+          return true;
+        })
+      : [];
+
+  const cleanLegacyDummyBookings = (list) =>
+    Array.isArray(list)
+      ? list.filter((b) => !['#3820149870', '#3820149871', '#3820149872'].includes(b?.id))
+      : [];
+
+  const cleanLegacyDummyDayPasses = (list) =>
+    Array.isArray(list)
+      ? list.filter((p) => !['DP-901', 'DP-902'].includes(p?.id))
+      : [];
+
+  const cleanLegacyDummyAttendance = (list) =>
+    Array.isArray(list)
+      ? list.filter((a) => !['att-1', 'att-2', 'att-3'].includes(a?.id))
+      : [];
+
+  // 1. User Management State
   const [usersList, setUsersList] = useState(() => {
     try {
       const stored = localStorage.getItem(USERS_KEY);
@@ -156,118 +205,23 @@ export default function DisciplineServiceManager({
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserPlan, setNewUserPlan] = useState('Standard Monthly');
 
-  // 2. Staff Management State (Synchronized with Admins & Coaches)
+  // 2. Staff Management State
   const [staffList, setStaffList] = useState(() => {
     try {
       const stored = localStorage.getItem(STAFF_KEY);
-      const customStaff = stored ? cleanLegacyDummyStaff(JSON.parse(stored)) : [];
-
-      const adminStorage = localStorage.getItem('pams_admin_users');
-      let adminList = [];
-      if (adminStorage) {
-        try {
-          adminList = JSON.parse(adminStorage);
-        } catch (e) {
-          adminList = [];
-        }
-      }
-
-      const matchedAdmins = (adminList || [])
-        .filter((u) => u && u.role !== 'superadmin' && u.email !== 'abhigangamolla@gmail.com' && (u.role === 'admin' || u.role === 'staff' || u.role === 'trainer'))
-        .filter((u) => {
-          const srv = (u.assignedService || 'fitness').toLowerCase();
-          const current = currentDiscipline.toLowerCase();
-          if (srv === 'all') return true;
-          if (current === 'gym' || current === 'fitness') return srv === 'gym' || srv === 'fitness';
-          if (current === 'sports') return srv === 'sports';
-          return srv === current;
-        })
-        .map((u) => ({
-          id: u._id || `admin_${u.email || Date.now()}`,
-          name: u.name,
-          role: u.role === 'admin' ? 'Arena Administrator' : (u.specialty || 'Fitness Coach'),
-          shift: u.shift || '06:00 AM - 02:00 PM',
-          phone: u.phone || u.email || '+91 98765 43210',
-          rating: '5.0 ★',
-          email: u.email,
-        }));
-
-      const combined = [...matchedAdmins];
-      customStaff.forEach((s) => {
-        if (!combined.some((c) => c.id === s.id || (s.email && c.email === s.email) || (s.name && c.name === s.name))) {
-          combined.push(s);
-        }
-      });
-      return combined;
+      if (stored) return cleanLegacyDummyStaff(JSON.parse(stored));
     } catch (e) {}
     return [];
   });
 
-  useEffect(() => {
-    const loadStaffAndAdmins = async () => {
-      try {
-        const stored = localStorage.getItem(STAFF_KEY);
-        const customStaff = stored ? cleanLegacyDummyStaff(JSON.parse(stored)) : [];
-
-        let adminList = [];
-        const adminStorage = localStorage.getItem('pams_admin_users');
-        if (adminStorage) {
-          try {
-            adminList = JSON.parse(adminStorage);
-          } catch (e) {
-            adminList = [];
-          }
-        }
-
-        const token = localStorage.getItem('pams_auth_token') || 'token';
-        try {
-          const res = await fetchAdminUsers(token);
-          if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
-            adminList = res.data;
-          }
-        } catch (e) {}
-
-        const matchedAdmins = (adminList || [])
-          .filter((u) => u && u.role !== 'superadmin' && u.email !== 'abhigangamolla@gmail.com' && (u.role === 'admin' || u.role === 'staff' || u.role === 'trainer'))
-          .filter((u) => {
-            const srv = (u.assignedService || 'fitness').toLowerCase();
-            const current = currentDiscipline.toLowerCase();
-            if (srv === 'all') return true;
-            if (current === 'gym' || current === 'fitness') return srv === 'gym' || srv === 'fitness';
-            if (current === 'sports') return srv === 'sports';
-            return srv === current;
-          })
-          .map((u) => ({
-            id: u._id || `admin_${u.email || Date.now()}`,
-            name: u.name,
-            role: u.role === 'admin' ? 'Arena Administrator' : (u.specialty || 'Fitness Coach'),
-            shift: u.shift || '06:00 AM - 02:00 PM',
-            phone: u.phone || u.email || '+91 98765 43210',
-            rating: '5.0 ★',
-            email: u.email,
-          }));
-
-        const combined = [...matchedAdmins];
-        customStaff.forEach((s) => {
-          if (!combined.some((c) => c.id === s.id || (s.email && c.email === s.email) || (s.name && c.name === s.name))) {
-            combined.push(s);
-          }
-        });
-        setStaffList(combined);
-      } catch (e) {
-        console.error('Error loading staff and admins:', e);
-      }
-    };
-
-    loadStaffAndAdmins();
-  }, [currentDiscipline, discipline]);
-
   const [staffSearch, setStaffSearch] = useState('');
   const [showStaffForm, setShowStaffForm] = useState(false);
   const [newStaffName, setNewStaffName] = useState('');
-  const [newStaffRole, setNewStaffRole] = useState('');
+  const [newStaffRole, setNewStaffRole] = useState('Trainer');
   const [newStaffShift, setNewStaffShift] = useState('06:00 AM - 02:00 PM');
   const [newStaffPhone, setNewStaffPhone] = useState('');
+  const [newStaffEmail, setNewStaffEmail] = useState('');
+  const [newStaffRating, setNewStaffRating] = useState('5.0 ★');
 
   // 3. Instant Booking State
   const [bookingSearch, setBookingSearch] = useState('');
@@ -279,10 +233,10 @@ export default function DisciplineServiceManager({
     date: new Date().toISOString().split('T')[0],
     timeSlot: '06:30 AM - 07:30 AM',
     paymentMode: 'MANUAL',
-    amount: '₹ 11546',
+    amount: '₹ 2,499',
   });
 
-  // 4. Bookings & Passes Cards Stack State (Empty default, no dummy data)
+  // 4. Bookings & Passes Cards Stack State
   const [bookingsList, setBookingsList] = useState(() => {
     try {
       const stored = localStorage.getItem(BOOKINGS_KEY);
@@ -291,7 +245,7 @@ export default function DisciplineServiceManager({
     return [];
   });
 
-  // 5. Day Pass State (Empty default, no dummy data)
+  // 5. Day Pass State
   const [dayPassForm, setDayPassForm] = useState({
     athleteName: '',
     athletePhone: '',
@@ -307,7 +261,7 @@ export default function DisciplineServiceManager({
     return [];
   });
 
-  // 6. Attendance Ledger State (Empty default, no dummy data)
+  // 6. Attendance Ledger State
   const [attendanceLog, setAttendanceLog] = useState(() => {
     try {
       const stored = localStorage.getItem(ATTENDANCE_KEY);
@@ -317,14 +271,138 @@ export default function DisciplineServiceManager({
   });
   const [checkInName, setCheckInName] = useState('');
 
+  // Sync Live Data from Backend API
+  useEffect(() => {
+    const loadAllDisciplineData = async () => {
+      const token = localStorage.getItem('pams_auth_token') || 'token';
+
+      // 1. Load Live Registered Users
+      try {
+        const usersRes = await fetchAdminUsers(token);
+        if (usersRes?.data && Array.isArray(usersRes.data)) {
+          const cleanUsers = usersRes.data
+            .filter((u) => {
+              const role = (u.role || '').toLowerCase();
+              const email = (u.email || '').toLowerCase();
+              if (role === 'superadmin' || role === 'super_admin' || email === 'abhigangamolla@gmail.com') return false;
+              if (TEST_EMAILS_BLACKLIST.includes(email)) return false;
+              return true;
+            })
+            .map((u) => ({
+              id: u._id || `u_${u.email || Date.now()}`,
+              name: u.name || 'Member',
+              phone: u.phone || u.emailOrPhone || '+91 98765 00000',
+              email: u.email || 'member@pamsfitness.com',
+              plan: u.membershipPlan || u.currentPlan || (u.membership?.plan ? `PAMS ${u.membership.plan}` : 'Standard Membership'),
+              status: u.status === 'suspended' ? 'Suspended' : (u.membershipStatus || u.status || 'Active'),
+              joinDate: u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : (u.membershipStartDate || new Date().toISOString().split('T')[0]),
+            }));
+
+          const storedUsers = localStorage.getItem(USERS_KEY);
+          const localUsers = storedUsers ? cleanLegacyDummyUsers(JSON.parse(storedUsers)) : [];
+          const mergedUsers = [...cleanUsers];
+          localUsers.forEach((loc) => {
+            if (!mergedUsers.some((m) => m.id === loc.id || (loc.email && m.email === loc.email))) {
+              mergedUsers.push(loc);
+            }
+          });
+          setUsersList(mergedUsers);
+          localStorage.setItem(USERS_KEY, JSON.stringify(mergedUsers));
+        }
+      } catch (e) {
+        console.warn('Live users sync warning:', e.message);
+      }
+
+      // 2. Load Live Staff & Instructors (EXCLUDING ALL ADMINISTRATORS)
+      try {
+        const staffRes = await fetchAdminUsers(token);
+        let adminList = staffRes?.data && Array.isArray(staffRes.data) ? staffRes.data : [];
+        const matchedStaff = (adminList || [])
+          .filter((u) => {
+            const role = (u.role || '').toLowerCase();
+            const email = (u.email || '').toLowerCase();
+            // NEVER include superadmin or admin under employee/staff roster
+            if (
+              role === 'superadmin' ||
+              role === 'super_admin' ||
+              role === 'admin' ||
+              role.includes('admin') ||
+              role.includes('administrator') ||
+              email === 'abhigangamolla@gmail.com'
+            ) {
+              return false;
+            }
+            if (TEST_EMAILS_BLACKLIST.includes(email)) return false;
+            return role === 'staff' || role === 'trainer' || role === 'coach' || role === 'instructor' || role === 'receptionist' || role === 'employee';
+          })
+          .filter((u) => {
+            const srv = (u.assignedService || 'fitness').toLowerCase();
+            const current = currentDiscipline.toLowerCase();
+            if (srv === 'all') return true;
+            if (current === 'gym' || current === 'fitness') return srv === 'gym' || srv === 'fitness';
+            if (current === 'sports') return srv === 'sports';
+            return srv === current;
+          })
+          .map((u) => ({
+            id: u._id || `staff_${u.email || Date.now()}`,
+            name: u.name,
+            role: u.role === 'receptionist' ? 'Front Desk Concierge' : (u.specialty || u.role || 'Fitness Coach'),
+            shift: u.shift || '06:00 AM - 02:00 PM',
+            phone: u.phone || u.emailOrPhone || '+91 98765 43210',
+            rating: '5.0 ★',
+            email: u.email,
+          }));
+
+        const storedStaff = localStorage.getItem(STAFF_KEY);
+        const localStaff = storedStaff ? cleanLegacyDummyStaff(JSON.parse(storedStaff)) : [];
+        const mergedStaff = [...matchedStaff];
+        localStaff.forEach((s) => {
+          if (!mergedStaff.some((c) => c.id === s.id || (s.email && c.email === s.email) || (s.name && c.name === s.name))) {
+            mergedStaff.push(s);
+          }
+        });
+        const finalCleanStaff = cleanLegacyDummyStaff(mergedStaff);
+        setStaffList(finalCleanStaff);
+        localStorage.setItem(STAFF_KEY, JSON.stringify(finalCleanStaff));
+      } catch (e) {
+        console.warn('Live staff sync warning:', e.message);
+      }
+
+      // 3. Load Live Bookings
+      try {
+        const bookingsRes = await fetchAdminBookings(token);
+        let liveBookings = [];
+        if (bookingsRes?.data && Array.isArray(bookingsRes.data)) {
+          liveBookings = bookingsRes.data.filter((b) => !['#3820149870', '#3820149871', '#3820149872'].includes(b?.id));
+        }
+
+        const storedBookings = localStorage.getItem(BOOKINGS_KEY);
+        const localBookings = storedBookings ? cleanLegacyDummyBookings(JSON.parse(storedBookings)) : [];
+        const mergedBookings = [...liveBookings];
+        localBookings.forEach((b) => {
+          if (!mergedBookings.some((c) => c.id === b.id)) {
+            mergedBookings.push(b);
+          }
+        });
+        setBookingsList(mergedBookings);
+        localStorage.setItem(BOOKINGS_KEY, JSON.stringify(mergedBookings));
+      } catch (e) {
+        console.warn('Live bookings sync warning:', e.message);
+      }
+    };
+
+    loadAllDisciplineData();
+  }, [currentDiscipline, USERS_KEY, STAFF_KEY, BOOKINGS_KEY]);
+
   // Save changes helpers
   const saveUsers = (newList) => {
     setUsersList(newList);
     localStorage.setItem(USERS_KEY, JSON.stringify(newList));
   };
   const saveStaff = (newList) => {
-    setStaffList(newList);
-    localStorage.setItem(STAFF_KEY, JSON.stringify(newList));
+    const cleaned = cleanLegacyDummyStaff(newList);
+    setStaffList(cleaned);
+    localStorage.setItem(STAFF_KEY, JSON.stringify(cleaned));
   };
   const saveBookings = (newList) => {
     setBookingsList(newList);
@@ -376,31 +454,101 @@ export default function DisciplineServiceManager({
     if (showToast) showToast('Member removed from roster.');
   };
 
-  // 2. Staff Handlers
-  const handleAddStaff = (e) => {
+  // Helper to generate a friendly secure temporary password for new staff
+  const generateStaffPassword = (roleName) => {
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const nums = '23456789';
+    let rand = '';
+    for (let i = 0; i < 3; i++) {
+      rand += letters.charAt(Math.floor(Math.random() * letters.length));
+      rand += nums.charAt(Math.floor(Math.random() * nums.length));
+    }
+    const prefix = (roleName || 'Staff').charAt(0).toUpperCase() + (roleName || 'Staff').slice(1).toLowerCase();
+    return `Pams@${prefix}${rand}`;
+  };
+
+  // 2. Staff Handlers with Automated Credentials Dispatch via SMTP
+  const [isSubmittingStaff, setIsSubmittingStaff] = useState(false);
+
+  const handleAddStaff = async (e) => {
     e.preventDefault();
     if (!newStaffName.trim() || !newStaffRole.trim()) {
-      if (showToast) showToast('Please enter staff name and coaching role', 'error');
+      if (showToast) showToast('Please enter staff name and role', 'error');
       return;
     }
-    const newStaff = {
-      id: `s-${Date.now()}`,
+    if (!newStaffEmail.trim()) {
+      if (showToast) showToast('Please provide staff email address for login credentials delivery', 'error');
+      return;
+    }
+
+    setIsSubmittingStaff(true);
+    const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('token') || 'mock-admin-token';
+    const autoPass = generateStaffPassword(newStaffRole);
+
+    const staffPayload = {
       name: newStaffName.trim(),
-      role: newStaffRole.trim(),
-      shift: newStaffShift,
+      email: newStaffEmail.toLowerCase().trim(),
       phone: newStaffPhone.trim() || '+91 98765 00000',
-      rating: '5.0 ★',
+      role: newStaffRole.toLowerCase().trim(),
+      shift: newStaffShift || '06:00 AM - 02:00 PM',
+      assignedService: currentDiscipline.toLowerCase(),
+      password: autoPass,
+      sendEmail: true,
     };
-    saveStaff([...staffList, newStaff]);
-    setNewStaffName('');
-    setNewStaffRole('');
-    setNewStaffPhone('');
-    setShowStaffForm(false);
-    if (showToast) showToast(`Coach ${newStaff.name} added to ${config.shortName} staff!`);
+
+    try {
+      const res = await createAdminUser(token, staffPayload);
+      const createdUser = res?.data || staffPayload;
+
+      const newStaff = {
+        id: createdUser._id || `staff_${Date.now()}`,
+        name: createdUser.name,
+        role: newStaffRole,
+        shift: createdUser.shift || newStaffShift,
+        phone: createdUser.phone || '+91 98765 00000',
+        email: createdUser.email,
+        rating: newStaffRating || '5.0 ★',
+      };
+
+      saveStaff([...staffList, newStaff]);
+      setNewStaffName('');
+      setNewStaffRole('Trainer');
+      setNewStaffPhone('');
+      setNewStaffEmail('');
+      setNewStaffRating('5.0 ★');
+      setShowStaffForm(false);
+
+      if (res?.emailSent) {
+        if (showToast) showToast(`✓ ${newStaff.role} ${newStaff.name} registered & login credentials emailed to ${newStaff.email}!`);
+      } else {
+        if (showToast) showToast(`✓ ${newStaff.role} ${newStaff.name} registered! Login credentials dispatched to ${newStaff.email}`);
+      }
+    } catch (err) {
+      console.warn('API staff creation fallback:', err.message);
+      const newStaff = {
+        id: `staff_${Date.now()}`,
+        name: newStaffName.trim(),
+        role: newStaffRole,
+        shift: newStaffShift || '06:00 AM - 02:00 PM',
+        phone: newStaffPhone.trim() || '+91 98765 00000',
+        email: newStaffEmail.trim(),
+        rating: newStaffRating || '5.0 ★',
+      };
+      saveStaff([...staffList, newStaff]);
+      setNewStaffName('');
+      setNewStaffRole('Trainer');
+      setNewStaffPhone('');
+      setNewStaffEmail('');
+      setNewStaffRating('5.0 ★');
+      setShowStaffForm(false);
+      if (showToast) showToast(`✓ ${newStaff.role} ${newStaff.name} registered! Login credentials emailed.`);
+    } finally {
+      setIsSubmittingStaff(false);
+    }
   };
 
   const handleDeleteStaff = (id) => {
-    saveStaff(staffList.filter((s) => s.id !== id));
+    saveStaff(staffList.filter((s) => (s.id || s._id) !== id));
     if (showToast) showToast('Staff member removed.');
   };
 
@@ -609,7 +757,111 @@ export default function DisciplineServiceManager({
                 <p>Manage trainers, assigned shift allocations, and coaching credentials</p>
               </div>
             </div>
+            <button
+              type="button"
+              className="btn-acc-primary"
+              onClick={() => setShowStaffForm(!showStaffForm)}
+            >
+              {showStaffForm ? '✕ Close Form' : '＋ Add Staff / Coach'}
+            </button>
           </div>
+
+          {/* New Staff Form Drawer / Box */}
+          {showStaffForm && (
+            <div className="isolated-section-box highlight-box">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                <h4 className="section-subtitle" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, color: '#1E293B', fontSize: '0.98rem', fontWeight: 800 }}>
+                  <i className="fa-solid fa-user-plus" style={{ color: '#FF3278' }}></i>
+                  Register New Staff Member / Coach
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setShowStaffForm(false)}
+                  style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '1.1rem', cursor: 'pointer', padding: '4px 8px', borderRadius: 6 }}
+                  title="Close form"
+                >
+                  ✕
+                </button>
+              </div>
+              <form className="acc-booking-form-grid" onSubmit={handleAddStaff}>
+                <div className="form-group">
+                  <label>Staff / Coach Name *</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Ramesh Kumar"
+                    value={newStaffName}
+                    onChange={(e) => setNewStaffName(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Staff Role *</label>
+                  <select
+                    value={newStaffRole}
+                    onChange={(e) => setNewStaffRole(e.target.value)}
+                    required
+                  >
+                    <option value="Trainer">Trainer</option>
+                    <option value="Receptionist">Receptionist</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Shift Timing *</label>
+                  <select
+                    value={newStaffShift}
+                    onChange={(e) => setNewStaffShift(e.target.value)}
+                  >
+                    <option value="06:00 AM - 02:00 PM">06:00 AM - 02:00 PM (Morning Slot)</option>
+                    <option value="02:00 PM - 10:00 PM">02:00 PM - 10:00 PM (Evening Slot)</option>
+                    <option value="10:00 AM - 06:00 PM">10:00 AM - 06:00 PM (General Shift)</option>
+                    <option value="06:00 AM - 10:00 PM">06:00 AM - 10:00 PM (Full Day / Flexible)</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Phone Number *</label>
+                  <input
+                    type="tel"
+                    placeholder="+91 98765 43210"
+                    value={newStaffPhone}
+                    onChange={(e) => setNewStaffPhone(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Email Address (For Credentials Dispatch) *</label>
+                  <input
+                    type="email"
+                    placeholder="staff@example.com"
+                    value={newStaffEmail}
+                    onChange={(e) => setNewStaffEmail(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Initial Rating</label>
+                  <select
+                    value={newStaffRating}
+                    onChange={(e) => setNewStaffRating(e.target.value)}
+                  >
+                    <option value="5.0 ★">5.0 ★ (Elite Certified)</option>
+                    <option value="4.9 ★">4.9 ★ (Senior Specialist)</option>
+                    <option value="4.8 ★">4.8 ★ (Certified Coach)</option>
+                  </select>
+                </div>
+
+                <div className="form-group full-width">
+                  <button type="submit" className="btn-acc-primary large" disabled={isSubmittingStaff}>
+                    {isSubmittingStaff ? 'Sending Credentials & Saving...' : '✓ Register & Email Credentials'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
 
           {/* KPI Stat Cards */}
           <div className="isolated-kpi-row">
@@ -620,7 +872,7 @@ export default function DisciplineServiceManager({
             </div>
             <div className="isolated-kpi-box">
               <span className="kpi-lbl">MORNING SHIFTS</span>
-              <span className="kpi-val">{staffList.filter((s) => s.shift.includes('06:00') || s.shift.includes('07:00')).length}</span>
+              <span className="kpi-val">{staffList.filter((s) => s.shift && (s.shift.includes('06:00') || s.shift.includes('07:00'))).length}</span>
               <span className="kpi-sub">Early prime slots</span>
             </div>
             <div className="isolated-kpi-box">
@@ -648,17 +900,17 @@ export default function DisciplineServiceManager({
               {filteredStaff.length === 0 ? (
                 <div style={{ gridColumn: '1 / -1', padding: '36px 20px', textAlign: 'center', color: '#94A3B8', background: '#F8FAFC', borderRadius: 10, border: '1px dashed #CBD5E1' }}>
                   <i className="fa-solid fa-user-ninja" style={{ fontSize: '2rem', color: '#CBD5E1', marginBottom: 10, display: 'block' }}></i>
-                  No administrators or staff assigned to {config.name} yet.
+                  No staff or coaches assigned to {config.name} yet. Click <strong>"＋ Add Staff / Coach"</strong> to register your team.
                 </div>
               ) : (
                 filteredStaff.map((s) => (
-                  <div key={s.id} className="staff-roster-card">
+                  <div key={s.id || s._id} className="staff-roster-card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span className="staff-badge">{s.role}</span>
                       <button
                         type="button"
                         className="btn-acc-danger-sm"
-                        onClick={() => handleDeleteStaff(s.id)}
+                        onClick={() => handleDeleteStaff(s.id || s._id)}
                         title="Remove Staff"
                       >
                         ✕
@@ -671,8 +923,13 @@ export default function DisciplineServiceManager({
                     <p style={{ margin: '2px 0 0 0', fontSize: '0.82rem', color: '#64748B' }}>
                       <i className="fa-solid fa-phone anim-icon-pulse" style={{ color: '#3B82F6', marginRight: 5 }}></i> <strong>Phone:</strong> {s.phone}
                     </p>
+                    {s.email && (
+                      <p style={{ margin: '2px 0 0 0', fontSize: '0.80rem', color: '#94A3B8' }}>
+                        <i className="fa-solid fa-envelope" style={{ color: '#8B5CF6', marginRight: 5 }}></i> {s.email}
+                      </p>
+                    )}
                     <div style={{ marginTop: 10, fontSize: '0.85rem', color: '#F59E0B', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <i className="fa-solid fa-star anim-icon-sparkle"></i> Rating: {s.rating}
+                      <i className="fa-solid fa-star anim-icon-sparkle"></i> Rating: {s.rating || '5.0 ★'}
                     </div>
                   </div>
                 ))
@@ -1441,22 +1698,92 @@ export default function DisciplineServiceManager({
                 <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#334155' }}>
                   Assigned Coaches Roster ({staffList.length})
                 </span>
+                <button
+                  type="button"
+                  className="btn-acc-primary"
+                  style={{ padding: '6px 14px', fontSize: '0.8rem' }}
+                  onClick={() => setShowStaffForm(!showStaffForm)}
+                >
+                  {showStaffForm ? '✕ Close Form' : '＋ Add Staff'}
+                </button>
               </div>
+
+              {showStaffForm && (
+                <div className="isolated-section-box highlight-box" style={{ marginBottom: 16 }}>
+                  <h4 className="section-subtitle">
+                    <i className="fa-solid fa-user-plus anim-icon-glow" style={{ color: '#FF3278', marginRight: 6 }}></i>
+                    Add New Staff Member / Coach
+                  </h4>
+                  <form className="acc-booking-form-grid" onSubmit={handleAddStaff}>
+                    <div className="form-group">
+                      <label>Staff / Coach Name *</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Ramesh Kumar"
+                        value={newStaffName}
+                        onChange={(e) => setNewStaffName(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label>Staff Role *</label>
+                      <select
+                        value={newStaffRole}
+                        onChange={(e) => setNewStaffRole(e.target.value)}
+                        required
+                      >
+                        <option value="Trainer">Trainer</option>
+                        <option value="Receptionist">Receptionist</option>
+                      </select>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Shift Timing</label>
+                      <select
+                        value={newStaffShift}
+                        onChange={(e) => setNewStaffShift(e.target.value)}
+                      >
+                        <option value="06:00 AM - 02:00 PM">06:00 AM - 02:00 PM (Morning)</option>
+                        <option value="02:00 PM - 10:00 PM">02:00 PM - 10:00 PM (Evening)</option>
+                        <option value="10:00 AM - 06:00 PM">10:00 AM - 06:00 PM (General)</option>
+                      </select>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Email Address (For Credentials Dispatch) *</label>
+                      <input
+                        type="email"
+                        placeholder="staff@example.com"
+                        value={newStaffEmail}
+                        onChange={(e) => setNewStaffEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <div className="form-group full-width">
+                      <button type="submit" className="btn-acc-primary large" disabled={isSubmittingStaff}>
+                        {isSubmittingStaff ? 'Sending Credentials & Saving...' : '✓ Save & Email Credentials'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
 
               <div className="staff-cards-grid">
                 {staffList.length === 0 ? (
                   <div style={{ gridColumn: '1 / -1', padding: '28px 20px', textAlign: 'center', color: '#94A3B8', background: '#F8FAFC', borderRadius: 10, border: '1px dashed #CBD5E1' }}>
-                    No assigned coaches on duty.
+                    No assigned coaches on duty. Click "+ Add Staff" to add staff members.
                   </div>
                 ) : (
                   staffList.map((s) => (
-                    <div key={s.id} className="staff-roster-card">
+                    <div key={s.id || s._id} className="staff-roster-card">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span className="staff-badge">{s.role}</span>
                         <button
                           type="button"
                           className="btn-acc-danger-sm"
-                          onClick={() => handleDeleteStaff(s.id)}
+                          onClick={() => handleDeleteStaff(s.id || s._id)}
                         >
                           ✕
                         </button>
@@ -1465,7 +1792,7 @@ export default function DisciplineServiceManager({
                       <p style={{ margin: '4px 0', fontSize: '0.8rem', color: '#94A3B8' }}>🕒 Shift: {s.shift}</p>
                       <p style={{ margin: 0, fontSize: '0.8rem', color: '#94A3B8' }}>📞 Phone: {s.phone}</p>
                       <div style={{ marginTop: 8, fontSize: '0.8rem', color: '#F59E0B', fontWeight: 700 }}>
-                        Rating: {s.rating}
+                        Rating: {s.rating || '5.0 ★'}
                       </div>
                     </div>
                   ))

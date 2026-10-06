@@ -120,16 +120,23 @@ const register = async (req, res) => {
 // POST /api/auth/login - Secure login endpoint with JWT generation
 const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) {
-      return res.status(400).json({ status: 'error', message: 'Email and password are required' });
+    const { email, emailOrPhone, password } = req.body;
+    const rawIdentifier = (email || emailOrPhone || '').trim();
+    if (!rawIdentifier || !password) {
+      return res.status(400).json({ status: 'error', message: 'Email/Phone and password are required' });
     }
 
-    const lowerEmail = email.toLowerCase().trim();
     const cleanPassword = password.trim();
+    const safeRegex = new RegExp('^' + rawIdentifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
 
     // Look up user in database
-    const user = await User.findOne({ email: lowerEmail });
+    const user = await User.findOne({
+      $or: [
+        { email: safeRegex },
+        { email: rawIdentifier.toLowerCase() },
+        { phone: rawIdentifier },
+      ],
+    });
     if (!user) {
       return res.status(401).json({
         status: 'error',

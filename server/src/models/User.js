@@ -57,6 +57,10 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: 'gym',
     },
+    shift: {
+      type: String,
+      default: '06:00 AM - 02:00 PM',
+    },
     isActive: {
       type: Boolean,
       default: true,
