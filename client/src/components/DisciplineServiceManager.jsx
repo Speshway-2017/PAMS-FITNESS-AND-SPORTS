@@ -174,7 +174,8 @@ export default function DisciplineServiceManager({
       const stored = localStorage.getItem(STAFF_KEY);
       const customStaff = stored ? cleanLegacyDummyStaff(JSON.parse(stored)) : [];
 
-      const adminStorage = localStorage.getItem('pams_admin_users');
+      const categoryKey = currentDiscipline.toLowerCase() === 'sports' ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
+      const adminStorage = localStorage.getItem(categoryKey);
       let adminList = [];
       if (adminStorage) {
         try {
@@ -232,7 +233,8 @@ export default function DisciplineServiceManager({
         const customStaff = stored ? cleanLegacyDummyStaff(JSON.parse(stored)) : [];
 
         let adminList = [];
-        const adminStorage = localStorage.getItem('pams_admin_users');
+        const categoryKey = currentDiscipline.toLowerCase() === 'sports' ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
+        const adminStorage = localStorage.getItem(categoryKey);
         if (adminStorage) {
           try {
             adminList = JSON.parse(adminStorage);
@@ -243,7 +245,8 @@ export default function DisciplineServiceManager({
 
         const token = localStorage.getItem('pams_auth_token') || 'token';
         try {
-          const res = await fetchAdminUsers(token);
+          const cat = currentDiscipline.toLowerCase() === 'sports' ? 'sports' : 'fitness';
+          const res = await fetchAdminUsers(token, cat);
           if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
             adminList = res.data;
           }
