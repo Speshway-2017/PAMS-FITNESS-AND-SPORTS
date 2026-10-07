@@ -165,7 +165,12 @@ export default function LandingDashboard({
   });
 
   const filteredAdmins = users.filter((u) => {
-    const isAdmin = u.role === 'admin' || u.role === 'superadmin' || u.role === 'trainer';
+    if (!u) return false;
+    const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
+    if (roleLower === 'superadmin' || u.email === 'abhigangamolla@gmail.com' || (u.name && u.name.toLowerCase().includes('super admin'))) {
+      return false;
+    }
+    const isAdmin = u.role === 'admin' || u.role === 'trainer';
     const matchSearch =
       !searchQuery ||
       u.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||

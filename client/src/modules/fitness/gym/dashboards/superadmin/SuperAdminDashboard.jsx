@@ -94,46 +94,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
       }
     } catch (err) {
       console.warn("Could not fetch user registry:", err.message);
-      // Fallback preview data
-      setUsersList([
-        {
-          _id: "sa-1",
-          name: "Super Admin Abhishek",
-          email: "abhinani@gmail.com",
-          phone: "+91 9876543210",
-          role: "SUPER_ADMIN",
-          branchId: "all_branches",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          _id: "adm-1",
-          name: "Gym Admin Vikram",
-          email: "gymadmin@titangym.com",
-          phone: "+91 9876543219",
-          role: "ADMIN",
-          branchId: "main_branch",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          _id: "rec-1",
-          name: "Priya Sharma",
-          email: "receptionist@titangym.com",
-          phone: "+91 9876543213",
-          role: "RECEPTIONIST",
-          branchId: "main_branch",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          _id: "cust-1",
-          name: "Alex Mercer",
-          email: "customer@titangym.com",
-          phone: "+91 9876543214",
-          role: "CUSTOMER",
-          membershipPlan: "TITAN DUAL PASS",
-          membershipStatus: "Active",
-          createdAt: new Date().toISOString(),
-        },
-      ]);
+      setUsersList([]);
     } finally {
       setLoadingUsers(false);
     }
