@@ -5,6 +5,8 @@ const Plan = require('./Plan');
 const ActivityLog = require('./ActivityLog');
 const SiteContent = require('./SiteContent');
 const Service = require('./Service');
+const FitnessService = require('./FitnessService');
+const SportsService = require('./SportsService');
 const Attendance = require('./Attendance');
 const Payment = require('./Payment');
 const Enquiry = require('./Enquiry');
@@ -20,6 +22,8 @@ module.exports = {
   ActivityLog,
   SiteContent,
   Service,
+  FitnessService,
+  SportsService,
   Attendance,
   Payment,
   Enquiry,
