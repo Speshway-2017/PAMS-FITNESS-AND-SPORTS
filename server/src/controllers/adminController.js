@@ -90,17 +90,26 @@ const getDashboardStats = async (req, res) => {
 // @access  Private (SuperAdmin)
 const getAllUsers = async (req, res) => {
   try {
-    const { role, status, search } = req.query;
-    let query = {
-      email: { $ne: 'abhigangamolla@gmail.com' },
-      role: { $nin: ['superadmin', 'SUPER_ADMIN', 'super_admin'] },
-    };
+    const { role, status, search, assignedService, adminDomain } = req.query;
+    let query = {};
 
     if (role && role !== 'all') {
       query.role = role;
     }
     if (status && status !== 'all') {
       query.status = status;
+    }
+    if (assignedService && assignedService !== 'all') {
+      if (assignedService === 'fitness') {
+        query.assignedService = { $in: ['fitness', 'gym', 'yoga', 'zumba', 'all'] };
+      } else if (assignedService === 'sports') {
+        query.assignedService = { $in: ['sports', 'badminton', 'turf', 'cricket', 'swimming', 'all'] };
+      } else {
+        query.assignedService = assignedService;
+      }
+    }
+    if (adminDomain && adminDomain !== 'all') {
+      query.adminDomain = { $in: [adminDomain, 'all'] };
     }
     if (search) {
       query.$or = [
