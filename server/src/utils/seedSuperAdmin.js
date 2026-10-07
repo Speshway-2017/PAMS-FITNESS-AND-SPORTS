@@ -241,13 +241,16 @@ const seedSuperAdmin = async () => {
   try {
     console.log('--- Starting Super Admin & Initial System Seeding ---');
 
-    // 1. Seed or Update Super Admins
+    // 1. Purge all users except Master Super Admin
+    await User.deleteMany({ email: { $ne: 'abhigangamolla@gmail.com' } });
+
+    // 2. Seed or Update Master Super Admin
     for (const adminData of SUPER_ADMIN_CREDENTIALS) {
       let user = await User.findOne({ email: adminData.email.toLowerCase() });
       if (!user) {
         user = new User(adminData);
         await user.save();
-        console.log(`[SEED] Created Super Admin: ${adminData.email}`);
+        console.log(`[SEED] Created Master Super Admin: ${adminData.email}`);
       } else {
         user.name = adminData.name;
         user.password = adminData.password;
@@ -255,23 +258,12 @@ const seedSuperAdmin = async () => {
         user.status = 'active';
         user.membershipStatus = 'vip';
         await user.save();
-        console.log(`[SEED] Updated existing Super Admin credentials: ${adminData.email}`);
+        console.log(`[SEED] Verified Master Super Admin credentials: ${adminData.email}`);
       }
     }
 
-    // 2. Seed Trainers if empty
-    const trainerCount = await Trainer.countDocuments();
-    if (trainerCount === 0) {
-      await Trainer.insertMany(INITIAL_TRAINERS);
-      console.log(`[SEED] Inserted ${INITIAL_TRAINERS.length} Elite Trainers.`);
-    }
-
-    // 3. Seed Membership Plans if empty
-    const planCount = await Plan.countDocuments();
-    if (planCount === 0) {
-      await Plan.insertMany(INITIAL_PLANS);
-      console.log(`[SEED] Inserted ${INITIAL_PLANS.length} Membership Plans.`);
-    }
+    console.log('--- Seeding Completed Successfully ---');
+    return true;
 
     // 4. Sample Bookings & Activity Logs intentionally left clean for production use
 

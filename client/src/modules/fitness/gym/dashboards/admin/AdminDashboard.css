@@ -525,8 +525,14 @@
 /* KPI Stat Cards Row (Exact 3-Card Grid) */
 .isolated-kpi-row {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 16px !important;
+}
+
+@media (max-width: 860px) {
+  .isolated-kpi-row {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 .isolated-kpi-box,

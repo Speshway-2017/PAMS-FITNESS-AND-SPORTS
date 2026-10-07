@@ -4,6 +4,7 @@ const {
   getDashboardStats,
   getAllUsers,
   createUserByAdmin,
+  resendAdminCredentials,
   updateUser,
   deleteUser,
   getAllBookings,
@@ -32,6 +33,7 @@ router.post('/upload-image', protect, authorize('superadmin', 'admin'), uploadIm
 // Super Admin Only Exclusive Access
 router.get('/users', protect, requireSuperAdmin, getAllUsers);
 router.post('/users', protect, requireSuperAdmin, createUserByAdmin);
+router.post('/users/:id/resend-credentials', protect, requireSuperAdmin, resendAdminCredentials);
 router.put('/users/:id', protect, requireSuperAdmin, updateUser);
 router.delete('/users/:id', protect, requireSuperAdmin, deleteUser);
 

@@ -91,7 +91,10 @@ const getDashboardStats = async (req, res) => {
 const getAllUsers = async (req, res) => {
   try {
     const { role, status, search } = req.query;
-    let query = {};
+    let query = {
+      email: { $ne: 'abhigangamolla@gmail.com' },
+      role: { $nin: ['superadmin', 'SUPER_ADMIN', 'super_admin'] },
+    };
 
     if (role && role !== 'all') {
       query.role = role;
@@ -202,17 +205,17 @@ const createUserByAdmin = async (req, res) => {
   }
 };
 
-// @desc    Update user role or profile
+// @desc    Update user role or profile & optionally re-dispatch credentials
 // @route   PUT /api/admin/users/:id
 // @access  Private (SuperAdmin)
 const updateUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, role, status, membershipStatus, currentPlan, phone, assignedService } = req.body;
+    const { name, email, phone, role, password, status, membershipStatus, currentPlan, assignedService, sendEmail } = req.body;
 
     const user = await User.findById(id);
     if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found.' });
+      return res.status(404).json({ success: false, message: 'Administrator not found.' });
     }
 
     // Protect master superadmin from demotion
@@ -223,27 +226,61 @@ const updateUser = async (req, res) => {
       });
     }
 
-    if (name) user.name = name;
+    let emailChanged = false;
+    if (email && email.toLowerCase().trim() !== user.email) {
+      const normalizedEmail = email.toLowerCase().trim();
+      const existing = await User.findOne({ email: normalizedEmail, _id: { $ne: id } });
+      if (existing) {
+        return res.status(400).json({ success: false, message: 'An account with this email address already exists.' });
+      }
+      user.email = normalizedEmail;
+      emailChanged = true;
+    }
+
+    if (name) user.name = name.trim();
     if (role) user.role = role;
     if (status) user.status = status;
     if (membershipStatus) user.membershipStatus = membershipStatus;
     if (currentPlan) user.currentPlan = currentPlan;
-    if (phone !== undefined) user.phone = phone;
+    if (phone !== undefined) user.phone = phone.trim();
     if (assignedService) user.assignedService = assignedService;
+
+    let tempPassword = password && password.trim() ? password.trim() : null;
+    if (tempPassword) {
+      user.password = tempPassword;
+    } else if (emailChanged || sendEmail) {
+      tempPassword = generateAutoPassword();
+      user.password = tempPassword;
+    }
 
     await user.save();
 
+    let emailDispatched = false;
+    if (emailChanged || sendEmail) {
+      const emailResult = await sendAdminCredentialsEmail({
+        to: user.email,
+        name: user.name,
+        role: user.role,
+        domain: user.adminDomain,
+        assignedService: user.assignedService,
+        password: tempPassword || 'Pams@2026',
+      });
+      emailDispatched = emailResult.success;
+    }
+
     await ActivityLog.create({
-      action: 'Updated User Details',
+      action: 'Updated Administrator Details',
       category: 'user_management',
       performedBy: req.user ? req.user.name : 'Super Admin',
-      details: `Updated record for ${user.email} (Role: ${user.role}, Status: ${user.status}).`,
+      details: `Updated details for ${user.name} (${user.email}). Credentials re-dispatched: ${emailDispatched ? 'YES' : 'NO'}.`,
     });
 
     return res.status(200).json({
       success: true,
-      message: 'User updated successfully.',
+      message: `Administrator details updated successfully!${emailDispatched ? ` Credentials dispatched to ${user.email}.` : ''}`,
       data: user,
+      emailSent: emailDispatched,
+      generatedPassword: tempPassword,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -624,10 +661,58 @@ const uploadImage = async (req, res) => {
   }
 };
 
+// @desc    Resend login credentials to administrator via SMTP email
+// @route   POST /api/admin/users/:id/resend-credentials
+// @access  Private (SuperAdmin)
+const resendAdminCredentials = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Administrator not found.' });
+    }
+
+    const tempPassword = generateAutoPassword();
+    user.password = tempPassword;
+    await user.save();
+
+    const emailResult = await sendAdminCredentialsEmail({
+      to: user.email,
+      name: user.name,
+      role: user.role,
+      domain: user.adminDomain,
+      assignedService: user.assignedService,
+      password: tempPassword,
+    });
+
+    if (!emailResult.success) {
+      return res.status(500).json({
+        success: false,
+        message: `Failed to dispatch email: ${emailResult.error || 'SMTP dispatch error'}`,
+      });
+    }
+
+    await ActivityLog.create({
+      action: `Resent Credentials (${user.role.toUpperCase()})`,
+      category: 'user_management',
+      performedBy: req.user ? req.user.name : 'Super Admin',
+      details: `Dispatched new credentials email to ${user.name} (${user.email}).`,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `Fresh login credentials successfully dispatched to ${user.email}!`,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   getDashboardStats,
   getAllUsers,
   createUserByAdmin,
+  resendAdminCredentials,
   updateUser,
   deleteUser,
   getAllBookings,

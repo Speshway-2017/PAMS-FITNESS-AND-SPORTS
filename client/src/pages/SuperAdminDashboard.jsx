@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   fetchAdminUsers,
   createAdminUser,
+  resendAdminUserCredentials,
   updateAdminUser,
   deleteAdminUser,
   fetchAdminServices,
@@ -113,6 +114,20 @@ const SuperAdminDashboard = ({
 
   const [copiedPassword, setCopiedPassword] = useState(false);
 
+  // Edit Administrator Modal States
+  const [isEditAdminModalOpen, setIsEditAdminModalOpen] = useState(false);
+  const [editingAdminUser, setEditingAdminUser] = useState(null);
+  const [editAdminForm, setEditAdminForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    role: 'admin',
+    assignedService: 'fitness',
+    password: '',
+    sendEmail: true,
+    status: 'active',
+  });
+
   const handleCopyPassword = () => {
     if (newUserForm.password) {
       navigator.clipboard.writeText(newUserForm.password);
@@ -218,7 +233,16 @@ const SuperAdminDashboard = ({
       }
 
       if (usersRes?.data) {
-        setUsers(usersRes.data);
+        const nonSuperAdmins = usersRes.data.filter((u) => {
+          if (!u) return false;
+          const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
+          return (
+            roleLower !== 'superadmin' &&
+            u.email !== 'abhigangamolla@gmail.com' &&
+            !(u.name && u.name.toLowerCase().includes('super admin'))
+          );
+        });
+        setUsers(nonSuperAdmins);
       }
     } catch (err) {
       console.error('Error loading dashboard data:', err);
@@ -402,6 +426,66 @@ const SuperAdminDashboard = ({
     }
   };
 
+  const handleOpenEditAdmin = (user) => {
+    setEditingAdminUser(user);
+    setEditAdminForm({
+      name: user.name || '',
+      email: user.email || '',
+      phone: user.phone || '',
+      role: user.role || 'admin',
+      assignedService: user.assignedService || 'fitness',
+      password: '',
+      sendEmail: true,
+      status: user.status || 'active',
+    });
+    setIsEditAdminModalOpen(true);
+  };
+
+  const handleSaveEditAdmin = async (e) => {
+    e.preventDefault();
+    if (!editAdminForm.name.trim() || !editAdminForm.email.trim()) {
+      showToast('Please provide administrator name and email address', 'error');
+      return;
+    }
+
+    try {
+      const res = await updateAdminUser(token, editingAdminUser._id, editAdminForm);
+      showToast(res?.message || `Administrator ${editAdminForm.name} updated successfully!`);
+      setIsEditAdminModalOpen(false);
+
+      const updatedObj = {
+        ...editingAdminUser,
+        ...editAdminForm,
+        email: editAdminForm.email.toLowerCase().trim(),
+      };
+
+      setUsers((prev) =>
+        prev.map((u) => (u._id === editingAdminUser._id ? updatedObj : u))
+      );
+
+      try {
+        const saved = localStorage.getItem('pams_admin_users');
+        if (saved) {
+          let list = JSON.parse(saved);
+          list = list.map((u) => (u._id === editingAdminUser._id ? updatedObj : u));
+          localStorage.setItem('pams_admin_users', JSON.stringify(list));
+        }
+      } catch (err) {}
+    } catch (err) {
+      showToast(err.message || 'Failed to update administrator', 'error');
+    }
+  };
+
+  const handleResendCredentials = async (user) => {
+    showToast(`Dispatching credentials email to ${user.email}...`);
+    try {
+      const res = await resendAdminUserCredentials(token, user._id);
+      showToast(res?.message || `✓ Credentials email dispatched to ${user.email}!`);
+    } catch (err) {
+      showToast(err.message || 'Failed to dispatch email', 'error');
+    }
+  };
+
   const handleCycleService = async (user) => {
     const cycleMap = {
       gym: 'sports',
@@ -484,6 +568,14 @@ const SuperAdminDashboard = ({
   });
 
   const filteredUsers = users.filter((u) => {
+    if (!u) return false;
+    const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
+    const isSuper =
+      roleLower === 'superadmin' ||
+      u.email === 'abhigangamolla@gmail.com' ||
+      (u.name && u.name.toLowerCase().includes('super admin'));
+    if (isSuper) return false;
+
     const matchRole = userRoleFilter === 'all' || u.role === userRoleFilter;
     const matchSearch =
       !searchQuery ||
@@ -991,7 +1083,23 @@ const SuperAdminDashboard = ({
                               <button
                                 type="button"
                                 className="btn-tbl-tool"
-                                title="Cycle Service (Gym -> Yoga -> Zumba -> All)"
+                                title="Edit Administrator Details (Fix Email Spelling & Resend)"
+                                onClick={() => handleOpenEditAdmin(user)}
+                              >
+                                <i className="fa-solid fa-pen-to-square" style={{ color: '#38BDF8' }}></i>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-tbl-tool"
+                                title="Resend Login Credentials Email"
+                                onClick={() => handleResendCredentials(user)}
+                              >
+                                <i className="fa-solid fa-paper-plane anim-icon-pulse" style={{ color: '#FF3278' }}></i>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-tbl-tool"
+                                title="Cycle Service (Gym & Fitness <-> Sports Arenas)"
                                 onClick={() => handleCycleService(user)}
                               >
                                 <i className="fa-solid fa-arrows-rotate anim-icon-spin-slow"></i>
@@ -1281,6 +1389,133 @@ const SuperAdminDashboard = ({
                   {editingServiceId ? 'Save & Update Service' : 'Create & Publish Service'}
                 </button>
                 <button type="button" className="btn-cancel-light" onClick={() => setIsServiceModalOpen(false)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================
+          MODAL: EDIT ADMINISTRATOR (FIX EMAIL / NAME / RESEND)
+          =================================================================== */}
+      {isEditAdminModalOpen && editingAdminUser && (
+        <div className="pams-modern-modal-backdrop" onClick={() => setIsEditAdminModalOpen(false)}>
+          <div className="pams-modern-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 580 }}>
+            <div className="modal-top-header">
+              <div>
+                <span className="modal-tag-pink">ADMINISTRATOR DIRECTORY</span>
+                <h2 className="modal-main-title">Edit Administrator & Email</h2>
+                <p className="modal-sub-title">Correct email spelling mistakes, update credentials, and re-dispatch access emails.</p>
+              </div>
+              <button type="button" className="btn-close-modal" onClick={() => setIsEditAdminModalOpen(false)}>
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditAdmin} className="clean-form-stack" style={{ marginTop: 20 }}>
+              <div className="clean-form-group">
+                <label>Administrator Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Jayanth"
+                  value={editAdminForm.name}
+                  onChange={(e) => setEditAdminForm({ ...editAdminForm, name: e.target.value })}
+                />
+              </div>
+
+              <div className="clean-form-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label style={{ margin: 0 }}>Official Email Address (Credentials Destination) *</label>
+                  <span style={{ fontSize: 11, color: '#FF3278', fontWeight: 700 }}>SMTP DISPATCH TARGET</span>
+                </div>
+                <input
+                  type="email"
+                  required
+                  placeholder="jayanthjeswanth9@gmail.com"
+                  value={editAdminForm.email}
+                  onChange={(e) => setEditAdminForm({ ...editAdminForm, email: e.target.value })}
+                  style={{ borderColor: 'rgba(255, 50, 120, 0.4)' }}
+                />
+                <span className="clean-hint-text">
+                  If there was a typo/spelling mistake, enter the corrected email above. Fresh login credentials will be dispatched.
+                </span>
+              </div>
+
+              <div className="clean-form-group">
+                <label>Phone Number</label>
+                <input
+                  type="tel"
+                  placeholder="+91 98765 43210"
+                  value={editAdminForm.phone}
+                  onChange={(e) => setEditAdminForm({ ...editAdminForm, phone: e.target.value })}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="clean-form-group">
+                  <label>Assigned Service Discipline</label>
+                  <select
+                    value={editAdminForm.assignedService}
+                    onChange={(e) => setEditAdminForm({ ...editAdminForm, assignedService: e.target.value })}
+                  >
+                    <option value="fitness">🏋️ Gym & Fitness</option>
+                    <option value="sports">🏸 Sports Arenas</option>
+                  </select>
+                </div>
+
+                <div className="clean-form-group">
+                  <label>Account Status</label>
+                  <select
+                    value={editAdminForm.status}
+                    onChange={(e) => setEditAdminForm({ ...editAdminForm, status: e.target.value })}
+                  >
+                    <option value="active">Active (Full Access)</option>
+                    <option value="suspended">Suspended (Locked)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="clean-form-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label style={{ margin: 0 }}>Optional: Reset Password</label>
+                  <button
+                    type="button"
+                    className="btn-regenerate-pink"
+                    onClick={() => setEditAdminForm({ ...editAdminForm, password: generateRandomPassword() })}
+                  >
+                    <i className="fa-solid fa-arrows-rotate anim-icon-spin-slow" style={{ marginRight: 5 }}></i> Generate Key
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Leave blank to keep current password, or enter new password"
+                  value={editAdminForm.password}
+                  onChange={(e) => setEditAdminForm({ ...editAdminForm, password: e.target.value })}
+                />
+              </div>
+
+              <div className="clean-form-group" style={{ background: 'rgba(255, 50, 120, 0.06)', padding: '12px 14px', borderRadius: 8, border: '1px solid rgba(255, 50, 120, 0.2)' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', margin: 0 }}>
+                  <input
+                    type="checkbox"
+                    checked={editAdminForm.sendEmail}
+                    onChange={(e) => setEditAdminForm({ ...editAdminForm, sendEmail: e.target.checked })}
+                    style={{ width: 18, height: 18, accentColor: '#FF3278' }}
+                  />
+                  <span style={{ fontSize: 13, color: '#1E2024', fontWeight: 600 }}>
+                    Automatically send fresh credentials email to this address via SMTP
+                  </span>
+                </label>
+              </div>
+
+              <div className="clean-form-actions">
+                <button type="submit" className="btn-topbar-pink" style={{ flex: 1, borderRadius: 8, padding: '13px 24px' }}>
+                  Save Updates & Dispatch Email
+                </button>
+                <button type="button" className="btn-cancel-light" onClick={() => setIsEditAdminModalOpen(false)}>
                   Cancel
                 </button>
               </div>
