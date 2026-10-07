@@ -205,47 +205,73 @@ export const fetchAdminStats = async (token) => {
 };
 
 export const fetchAdminUsers = async (token, filters = {}) => {
+  const category = (filters.assignedService || filters.category || '').toLowerCase();
+  const storageKey = category === 'sports' ? 'pams_sports_admin_users' : category === 'fitness' ? 'pams_fitness_admin_users' : null;
+
   try {
     const params = new URLSearchParams(filters).toString();
     const res = await fetch(`${API_BASE_URL}/admin/users?${params}`, {
       headers: getAuthHeaders(token),
     });
-    if (!res.ok) throw new Error('Failed to fetch users');
-    return await res.json();
-  } catch (err) {
-    console.warn('Using clean dynamic localStorage for admin users:', err.message);
-    const saved = localStorage.getItem('pams_admin_users');
-    let users = [];
-    if (saved) {
-      try {
-        users = JSON.parse(saved);
-      } catch (e) {
-        users = [];
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.data && Array.isArray(data.data)) {
+        if (storageKey) {
+          localStorage.setItem(storageKey, JSON.stringify(data.data));
+        }
+        return data;
       }
     }
-    if (!users || users.length === 0) {
-      users = [
-        {
-          _id: 'superadmin_master_1',
-          name: 'Abhishek G',
-          email: 'abhigangamolla@gmail.com',
-          phone: '+91 98765 43210',
-          role: 'superadmin',
-          assignedService: 'all',
-          status: 'active',
-          membershipStatus: 'vip',
-          currentPlan: 'Super Admin Lifetime Access',
-        },
-      ];
-    }
-    return {
-      success: true,
-      data: users,
+  } catch (err) {
+    console.warn('Using clean dynamic localStorage for admin users:', err.message);
+  }
+
+  // Local fallback with strict table separation
+  try {
+    const masterAdmin = {
+      _id: 'superadmin_master_1',
+      name: 'Abhishek G (Super Admin)',
+      email: 'abhigangamolla@gmail.com',
+      phone: '+91 98765 43210',
+      role: 'superadmin',
+      assignedService: 'all',
+      status: 'active',
+      membershipStatus: 'vip',
+      currentPlan: 'Super Admin Lifetime Access',
     };
+
+    if (category === 'sports') {
+      const saved = localStorage.getItem('pams_sports_admin_users');
+      let users = saved ? JSON.parse(saved) : [];
+      if (!users.some(u => u.email === masterAdmin.email)) {
+        users.unshift(masterAdmin);
+      }
+      return { success: true, data: users };
+    }
+
+    if (category === 'fitness') {
+      const saved = localStorage.getItem('pams_fitness_admin_users');
+      let users = saved ? JSON.parse(saved) : [];
+      if (!users.some(u => u.email === masterAdmin.email)) {
+        users.unshift(masterAdmin);
+      }
+      return { success: true, data: users };
+    }
+
+    // Default: combine partitioned tables
+    const fitSaved = JSON.parse(localStorage.getItem('pams_fitness_admin_users') || '[]');
+    const sportSaved = JSON.parse(localStorage.getItem('pams_sports_admin_users') || '[]');
+    const combined = [masterAdmin, ...fitSaved.filter(u => u.email !== masterAdmin.email), ...sportSaved.filter(u => u.email !== masterAdmin.email)];
+    return { success: true, data: combined };
+  } catch (e) {
+    return { success: true, data: [] };
   }
 };
 
 export const createAdminUser = async (token, userData) => {
+  const srv = (userData.assignedService || 'fitness').toLowerCase();
+  const storageKey = srv === 'sports' ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
+
   try {
     const res = await fetch(`${API_BASE_URL}/admin/users`, {
       method: 'POST',
@@ -253,24 +279,33 @@ export const createAdminUser = async (token, userData) => {
       body: JSON.stringify(userData),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to create user');
-    return data;
+    if (res.ok && data.success) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        localStorage.setItem(storageKey, JSON.stringify([data.data, ...saved.filter(u => u.email !== data.data?.email)]));
+      } catch (e) {}
+      return data;
+    }
   } catch (err) {
-    const newUser = {
-      ...userData,
-      _id: 'user_' + Date.now(),
-      createdAt: new Date().toISOString(),
-    };
-    const saved = localStorage.getItem('pams_admin_users');
-    let users = saved ? JSON.parse(saved) : [];
-    users.unshift(newUser);
-    localStorage.setItem('pams_admin_users', JSON.stringify(users));
-    return {
-      success: true,
-      message: 'User created successfully',
-      data: newUser,
-    };
+    console.warn('API create admin fallback:', err.message);
   }
+
+  const newUser = {
+    ...userData,
+    _id: 'admin_' + Date.now(),
+    createdAt: new Date().toISOString(),
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    const updated = [newUser, ...saved.filter(u => u.email !== newUser.email)];
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+  } catch (e) {}
+
+  return {
+    success: true,
+    message: 'Administrator created successfully',
+    data: newUser,
+  };
 };
 
 export const updateAdminUser = async (token, id, userData) => {
@@ -280,16 +315,22 @@ export const updateAdminUser = async (token, id, userData) => {
       headers: getAuthHeaders(token),
       body: JSON.stringify(userData),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to update user');
-    return data;
-  } catch (err) {
-    const saved = localStorage.getItem('pams_admin_users');
-    let users = saved ? JSON.parse(saved) : [];
-    users = users.map((u) => (u._id === id ? { ...u, ...userData } : u));
-    localStorage.setItem('pams_admin_users', JSON.stringify(users));
-    return { success: true, message: 'User updated', data: { ...userData, _id: id } };
-  }
+    if (res.ok) {
+      const data = await res.json();
+      return data;
+    }
+  } catch (err) {}
+
+  // Update in both separate tables
+  ['pams_fitness_admin_users', 'pams_sports_admin_users'].forEach(key => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      const updated = saved.map(u => u._id === id ? { ...u, ...userData } : u);
+      localStorage.setItem(key, JSON.stringify(updated));
+    } catch (e) {}
+  });
+
+  return { success: true, message: 'User updated', data: { ...userData, _id: id } };
 };
 
 export const deleteAdminUser = async (token, id) => {
@@ -298,16 +339,19 @@ export const deleteAdminUser = async (token, id) => {
       method: 'DELETE',
       headers: getAuthHeaders(token),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to delete user');
-    return data;
-  } catch (err) {
-    const saved = localStorage.getItem('pams_admin_users');
-    let users = saved ? JSON.parse(saved) : [];
-    users = users.filter((u) => u._id !== id);
-    localStorage.setItem('pams_admin_users', JSON.stringify(users));
-    return { success: true, message: 'User deleted' };
-  }
+    if (res.ok) return await res.json();
+  } catch (err) {}
+
+  // Delete from both separate tables
+  ['pams_fitness_admin_users', 'pams_sports_admin_users'].forEach(key => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      const updated = saved.filter(u => u._id !== id);
+      localStorage.setItem(key, JSON.stringify(updated));
+    } catch (e) {}
+  });
+
+  return { success: true, message: 'User deleted' };
 };
 
 export const fetchAdminBookings = async (token, filters = {}) => {
@@ -566,15 +610,24 @@ export const saveLandingContent = async (content, token) => {
 // SERVICE MANAGEMENT APIs (GYM, YOGA, ZUMBA, SPORTS, ETC.)
 // -------------------------------------------------------------
 
-export const fetchAdminServices = async (token) => {
+export const fetchAdminServices = async (token, category = null) => {
+  const cat = (category || '').toLowerCase();
+  const storageKey = cat === 'sports' ? 'pams_sports_services' : cat === 'fitness' ? 'pams_fitness_services' : null;
+
   try {
-    const res = await fetch(`${API_BASE_URL}/services`, {
+    const url = category && category !== 'all'
+      ? `${API_BASE_URL}/services?category=${encodeURIComponent(category)}`
+      : `${API_BASE_URL}/services`;
+
+    const res = await fetch(url, {
       headers: getAuthHeaders(token),
     });
     if (res.ok) {
       const data = await res.json();
       if (data?.data && Array.isArray(data.data)) {
-        localStorage.setItem('pams_custom_services', JSON.stringify(data.data));
+        if (storageKey) {
+          localStorage.setItem(storageKey, JSON.stringify(data.data));
+        }
         return data;
       }
     }
@@ -582,24 +635,37 @@ export const fetchAdminServices = async (token) => {
     console.warn('API services fetch fallback to local:', err.message);
   }
 
-  // Local fallback
+  // Local fallback with strict table separation
   try {
-    const saved = localStorage.getItem('pams_custom_services');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      // Clean up legacy dummy IDs if any
-      const cleaned = parsed.filter((s) => !s._id?.startsWith('srv_gym_1') && !s._id?.startsWith('srv_yoga_2') && !s._id?.startsWith('srv_zumba_3'));
-      if (cleaned.length !== parsed.length) {
-        localStorage.setItem('pams_custom_services', JSON.stringify(cleaned));
+    if (cat === 'sports') {
+      const saved = localStorage.getItem('pams_sports_services');
+      if (saved) {
+        return { success: true, data: JSON.parse(saved) };
       }
-      return { success: true, data: cleaned };
+      return { success: true, data: [] };
     }
+
+    if (cat === 'fitness') {
+      const saved = localStorage.getItem('pams_fitness_services');
+      if (saved) {
+        return { success: true, data: JSON.parse(saved) };
+      }
+      return { success: true, data: [] };
+    }
+
+    // Default: combine both separate tables
+    const fitSaved = JSON.parse(localStorage.getItem('pams_fitness_services') || '[]');
+    const sportSaved = JSON.parse(localStorage.getItem('pams_sports_services') || '[]');
+    return { success: true, data: [...fitSaved, ...sportSaved] };
   } catch (e) {}
 
   return { success: true, data: [] };
 };
 
 export const createAdminService = async (token, serviceData) => {
+  const cat = (serviceData.category || 'fitness').toLowerCase();
+  const storageKey = cat === 'sports' ? 'pams_sports_services' : 'pams_fitness_services';
+
   try {
     const res = await fetch(`${API_BASE_URL}/services`, {
       method: 'POST',
@@ -608,10 +674,9 @@ export const createAdminService = async (token, serviceData) => {
     });
     const data = await res.json();
     if (res.ok && data.success) {
-      // update local
       try {
-        const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
-        localStorage.setItem('pams_custom_services', JSON.stringify([data.data, ...saved]));
+        const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        localStorage.setItem(storageKey, JSON.stringify([data.data, ...saved.filter(s => s._id !== data.data?._id)]));
       } catch (e) {}
       return data;
     }
@@ -619,16 +684,16 @@ export const createAdminService = async (token, serviceData) => {
     console.warn('API create service fallback:', err.message);
   }
 
-  // Local fallback creation
+  // Local fallback creation into category table
   const newService = {
     _id: 'srv_' + Date.now(),
     ...serviceData,
     createdAt: new Date().toISOString(),
   };
   try {
-    const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
-    const updated = [newService, ...saved];
-    localStorage.setItem('pams_custom_services', JSON.stringify(updated));
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    const updated = [newService, ...saved.filter(s => s._id !== newService._id)];
+    localStorage.setItem(storageKey, JSON.stringify(updated));
   } catch (e) {}
 
   return { success: true, data: newService, message: 'Service created successfully' };
@@ -641,29 +706,24 @@ export const updateAdminService = async (token, id, serviceData) => {
       headers: getAuthHeaders(token),
       body: JSON.stringify(serviceData),
     });
-    const data = await res.json();
-    if (res.ok && data.success) {
-      try {
-        const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
-        const updated = saved.map((s) => (s._id === id ? { ...s, ...data.data } : s));
-        localStorage.setItem('pams_custom_services', JSON.stringify(updated));
-      } catch (e) {}
+    if (res.ok) {
+      const data = await res.json();
       return data;
     }
   } catch (err) {
     console.warn('API update service fallback:', err.message);
   }
 
-  // Local fallback update
-  try {
-    const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
-    const updated = saved.map((s) => (s._id === id ? { ...s, ...serviceData } : s));
-    localStorage.setItem('pams_custom_services', JSON.stringify(updated));
-    const target = updated.find((s) => s._id === id);
-    return { success: true, data: target, message: 'Service updated successfully' };
-  } catch (e) {
-    return { success: false, message: 'Failed to update service locally' };
-  }
+  // Update in both separate tables
+  ['pams_fitness_services', 'pams_sports_services'].forEach(key => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      const updated = saved.map(s => s._id === id ? { ...s, ...serviceData } : s);
+      localStorage.setItem(key, JSON.stringify(updated));
+    } catch (e) {}
+  });
+
+  return { success: true, message: 'Service updated successfully' };
 };
 
 export const deleteAdminService = async (token, id) => {
@@ -672,28 +732,21 @@ export const deleteAdminService = async (token, id) => {
       method: 'DELETE',
       headers: getAuthHeaders(token),
     });
-    const data = await res.json();
-    if (res.ok && data.success) {
-      try {
-        const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
-        const updated = saved.filter((s) => s._id !== id);
-        localStorage.setItem('pams_custom_services', JSON.stringify(updated));
-      } catch (e) {}
-      return data;
-    }
+    if (res.ok) return await res.json();
   } catch (err) {
     console.warn('API delete service fallback:', err.message);
   }
 
-  // Local fallback delete
-  try {
-    const saved = JSON.parse(localStorage.getItem('pams_custom_services') || '[]');
-    const updated = saved.filter((s) => s._id !== id);
-    localStorage.setItem('pams_custom_services', JSON.stringify(updated));
-    return { success: true, data: { id }, message: 'Service deleted successfully' };
-  } catch (e) {
-    return { success: false, message: 'Failed to delete service locally' };
-  }
+  // Delete from both separate tables
+  ['pams_fitness_services', 'pams_sports_services'].forEach(key => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      const updated = saved.filter(s => s._id !== id);
+      localStorage.setItem(key, JSON.stringify(updated));
+    } catch (e) {}
+  });
+
+  return { success: true, data: { id }, message: 'Service deleted successfully' };
 };
 
 export default {
