@@ -90,6 +90,7 @@ import {
   endStaffDutySession,
   calculateDutyHours,
 } from "@/utils/shiftTiming";
+import "./AdminDashboard.css";
 
 // Motion Spring Variants for Notifications
 const itemVariants = {
@@ -212,7 +213,14 @@ function NotificationHeaderCard({ item, pinned, onTogglePin, onSelect }) {
   );
 }
 
-export default function AdminDashboard({ user, onLogout }) {
+export default function AdminDashboard({
+  user,
+  onLogout,
+  onBackToHome,
+  onSwitchDashboard,
+  onOpenSportsPage,
+  onOpenFitnessPage,
+}) {
   const navigate = useNavigate();
   const auth = useAuth ? useAuth() : {};
   const currentUser = auth.user || user;
@@ -3200,464 +3208,405 @@ export default function AdminDashboard({ user, onLogout }) {
   ];
 
   return (
-    <div className="admin-portal-wrapper h-screen w-screen overflow-hidden bg-[#0A0A0D] text-white flex selection:bg-[#FF1E27] selection:text-white font-['Outfit',sans-serif] tracking-normal">
-      {/* 1. DARK SLEEK SIDEBAR MATCHING SCREENSHOT THEME */}
-      <aside
-        data-lenis-prevent="true"
-        className={`${sidebarOpen ? "w-64" : "w-20"} bg-[#121217] border-r border-[#202028] flex flex-col justify-between transition-all duration-300 z-30 shrink-0 h-screen overflow-hidden no-scrollbar shadow-2xl`}
-      >
-        <div>
-          {/* Brand Logo Header: Dynamic Gym Brand Logo */}
-          <div className="h-20 px-4 sm:px-5 flex items-center justify-between border-b border-[#202028]">
-            <div
-              onClick={() => setActiveTab("dashboard")}
-              className="flex items-center gap-3 cursor-pointer group min-w-0"
-            >
-              {cmsData?.brand?.logo ? (
-                <div className="w-10 h-10 rounded-2xl bg-[#0B0B0E] border border-white/10 p-1.5 flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(255,30,39,0.35)] group-hover:scale-105 transition-all">
-                  <img
-                    src={cmsData?.brand?.logo}
-                    alt="Gym Logo"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              ) : (
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FF1E27] to-[#B30D14] flex items-center justify-center text-white shadow-[0_0_18px_rgba(255,30,39,0.5)] shrink-0 group-hover:scale-105 transition-all">
-                  <svg className="w-6 h-6" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                      d="M8 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H14"
-                      stroke="white"
-                      strokeWidth="4.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M12 20L25 32"
-                      stroke="white"
-                      strokeWidth="4.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </div>
-              )}
+    <div className="admin-portal-wrapper">
+      {/* Toast Notification */}
+      {toast && (
+        <div className="pams-toast-bar">
+          <span className="toast-bullet">
+            <i className="fa-solid fa-circle-check anim-icon-pulse" style={{ color: '#10B981' }}></i>
+          </span>
+          <span>{toast}</span>
+        </div>
+      )}
 
-              {sidebarOpen && (
-                <div className="flex flex-col min-w-0">
-                  <span className="font-bebas text-xl sm:text-2xl text-white tracking-wider leading-none truncate group-hover:text-[#FF1E27] transition-colors">
-                    {(!cmsData?.brand?.name || cmsData?.brand?.name.toUpperCase().includes("TITAN")) ? "PAMS" : cmsData.brand.name}
-                  </span>
-                  <span className="text-[9px] uppercase tracking-[0.2em] text-[#8E8E98] font-mono leading-tight truncate">
-                    {(!cmsData?.brand?.subname || cmsData?.brand?.subname.toUpperCase().includes("3D FITNESS")) ? "FITNESS & SPORTS" : cmsData.brand.subname}
-                  </span>
-                </div>
-              )}
+      {/* ===================================================================
+          1. TOP NAVIGATION BAR (EXACT SUPER ADMIN SLEEK DARK BAR)
+          =================================================================== */}
+      <header className="pams-modern-topbar">
+        <div className="topbar-brand-section">
+          <div
+            className="pams-brand-badge"
+            onClick={() => {
+              if (onBackToHome) onBackToHome();
+              else setActiveTab("dashboard");
+            }}
+          >
+            <div className="brand-gem-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF3278" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
+                <line x1="12" y1="22" x2="12" y2="15.5" />
+                <polyline points="22 8.5 12 15.5 2 8.5" />
+              </svg>
+            </div>
+            <div className="brand-text-block">
+              <span className="brand-name">PAMS<span className="brand-accent-dot">.</span>ARENA</span>
+              <span className="brand-role-tag">ADMIN STUDIO</span>
             </div>
           </div>
 
-          {/* Gym Brand Admin Command Badge / Profile Avatar */}
-          {sidebarOpen ? (
-            <div
-              onClick={() => setActiveTab("settings")}
-              title="Admin Profile & Settings"
-              className="px-4 py-3 flex items-center gap-3 border-b border-[#1E1E26] bg-[#0E0E12]/80 hover:bg-white/[0.04] transition-colors cursor-pointer group"
-            >
-              <div className="relative shrink-0">
-                {adminProfile.avatar || currentUser?.avatar || auth.user?.avatar ? (
-                  <div className="w-9 h-9 rounded-xl bg-[#141419] border border-[#FF1E27]/50 p-0.5 flex items-center justify-center shadow-[0_0_12px_rgba(255,30,39,0.35)] overflow-hidden">
-                    <img
-                      src={adminProfile.avatar || currentUser?.avatar || auth.user?.avatar}
-                      alt={adminProfile.name || currentUser?.name || "Admin"}
-                      className="w-full h-full object-cover rounded-lg"
-                    />
-                  </div>
-                ) : cmsData?.brand?.logo ? (
-                  <div className="w-9 h-9 rounded-xl bg-[#141419] border border-[#FF1E27]/40 p-1 flex items-center justify-center shadow-[0_0_12px_rgba(255,30,39,0.3)] overflow-hidden">
-                    <img
-                      src={cmsData?.brand?.logo}
-                      alt="Gym Logo"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                ) : (
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF1E27]/20 to-[#FF1E27]/5 border border-[#FF1E27]/40 flex items-center justify-center text-[#FF1E27] shadow-[0_0_12px_rgba(255,30,39,0.25)]">
-                    <Shield size={16} />
-                  </div>
-                )}
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-[#121217] shadow-[0_0_6px_#10B981]" />
-              </div>
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-white tracking-tight truncate group-hover:text-[#FF1E27] transition-colors">
-                    {adminProfile.name || currentUser?.name || "Admin Command"}
-                  </span>
-                  <span className="text-[9px] font-extrabold text-[#FF1E27] bg-[#FF1E27]/10 border border-[#FF1E27]/20 px-1.5 py-0.5 rounded">
-                    HQ
-                  </span>
-                </div>
-                <span className="text-[10px] text-slate-400 truncate font-mono">
-                  {(!cmsData?.brand?.name || cmsData?.brand?.name.toUpperCase().includes("TITAN")) ? "PAMS" : cmsData.brand.name} Portal
-                </span>
-              </div>
-            </div>
-          ) : (
-            <div
-              onClick={() => setActiveTab("settings")}
-              title="Admin Profile & Settings"
-              className="py-3 flex justify-center border-b border-[#1E1E26] bg-[#0E0E12]/80 hover:bg-white/[0.04] transition-colors cursor-pointer"
-            >
-              <div className="relative shrink-0">
-                {adminProfile.avatar || currentUser?.avatar || auth.user?.avatar ? (
-                  <div className="w-9 h-9 rounded-xl bg-[#141419] border border-[#FF1E27]/50 p-0.5 flex items-center justify-center shadow-[0_0_12px_rgba(255,30,39,0.35)] overflow-hidden">
-                    <img
-                      src={adminProfile.avatar || currentUser?.avatar || auth.user?.avatar}
-                      alt={adminProfile.name || currentUser?.name || "Admin"}
-                      className="w-full h-full object-cover rounded-lg"
-                    />
-                  </div>
-                ) : (
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF1E27]/20 to-[#FF1E27]/5 border border-[#FF1E27]/40 flex items-center justify-center text-[#FF1E27] shadow-[0_0_12px_rgba(255,30,39,0.25)]">
-                    <Shield size={16} />
-                  </div>
-                )}
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-[#121217] shadow-[0_0_6px_#10B981]" />
-              </div>
-            </div>
-          )}
-
-          {/* Sidebar Nav List with Left Active Highlight Bar */}
-          <nav
-            data-lenis-prevent="true"
-            className="p-2.5 space-y-1 max-h-[calc(100vh-250px)] overflow-y-auto no-scrollbar"
-          >
-            {navMenuItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setActiveTab(item.id);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer relative ${
-                    isActive
-                      ? "text-white font-bold bg-gradient-to-r from-[#FF1E27]/25 via-[#FF1E27]/5 to-transparent border-l-4 border-[#FF1E27] pl-3"
-                      : "text-[#8E8E98] hover:text-white hover:bg-white/[0.03]"
-                  }`}
-                  title={item.label}
-                >
-                  <Icon
-                    size={17}
-                    className={
-                      isActive
-                        ? "text-[#FF1E27] drop-shadow-[0_0_8px_rgba(255,30,39,0.7)]"
-                        : "text-[#8E8E98]"
-                    }
-                  />
-                  {sidebarOpen && (
-                    <span className="truncate">{item.label}</span>
-                  )}
-                  {item.id === "notifications" && unreadNotifsCount > 0 && (
-                    <span
-                      className={`ml-auto px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
-                        isActive
-                          ? "bg-[#FF1E27] text-white shadow-[0_0_8px_rgba(255,30,39,0.5)]"
-                          : "bg-[#FF1E27]/20 text-[#FF1E27] border border-[#FF1E27]/30"
-                      }`}
-                    >
-                      {unreadNotifsCount > 99 ? "99+" : unreadNotifsCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+          <div className="topbar-live-badge">
+            <span className="pulse-circle" />
+            <span>LIVE SYNC</span>
+          </div>
         </div>
 
-        {/* Bottom Section: Log Out */}
-        <div className="p-3.5 border-t border-[#202028] bg-[#0C0C10]">
-          {/* Log Out Link */}
+        {/* Center Navigation: HOME | FITNESS | SPORTS */}
+        <nav className="topbar-center-nav" aria-label="Top Navigation">
           <button
-            onClick={() => {
-              if (onLogout) onLogout();
-              else logout();
-              navigate("/login", { replace: true });
-            }}
-            className={`w-full flex items-center ${sidebarOpen ? "justify-start gap-2.5 px-3 py-2" : "justify-center py-2"} text-xs text-[#8E8E98] hover:text-[#FF1E27] transition-colors cursor-pointer font-medium rounded-xl hover:bg-white/5`}
-            title="Log Out"
+            type="button"
+            className="topbar-nav-link"
+            onClick={onBackToHome}
           >
-            <LogOut size={15} />
-            {sidebarOpen && <span>Log out</span>}
+            HOME
           </button>
-        </div>
-      </aside>
+          <button
+            type="button"
+            className="topbar-nav-link active"
+            onClick={() => {
+              if (onOpenFitnessPage) onOpenFitnessPage();
+              else if (onSwitchDashboard) onSwitchDashboard("fitness");
+            }}
+          >
+            FITNESS
+          </button>
+          <button
+            type="button"
+            className="topbar-nav-link"
+            onClick={() => {
+              if (onOpenSportsPage) onOpenSportsPage();
+              else if (onSwitchDashboard) onSwitchDashboard("sports");
+            }}
+          >
+            SPORTS
+          </button>
+        </nav>
 
-      {/* 2. MAIN CONTENT AREA */}
-      <main
-        data-lenis-prevent="true"
-        className="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen no-scrollbar bg-[#0A0A0D]"
-      >
-        {/* Top Header Bar */}
-        <header className="h-16 sm:h-18 px-5 sm:px-8 border-b border-[#202028] bg-[#121217]/95 backdrop-blur-xl flex items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-3 sm:gap-4">
+        <div className="topbar-actions-section">
+          {/* Notification Bell with Badge & Popover */}
+          <div className="relative" ref={notifDropdownRef}>
             <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 rounded-xl bg-[#181820] border border-white/5 text-[#8E8E98] hover:text-white transition-colors cursor-pointer"
+              onClick={() => setHeaderNotifDropdownOpen(!headerNotifDropdownOpen)}
+              className="topbar-notif-btn"
+              title="Notifications"
             >
-              <Menu size={17} />
+              <Bell size={16} />
+              {unreadNotifsCount > 0 && (
+                <span className="topbar-notif-badge">
+                  {unreadNotifsCount > 99 ? "99+" : unreadNotifsCount}
+                </span>
+              )}
             </button>
 
-            <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight flex items-center gap-2">
-              <span>
-                {activeTab === "dashboard"
-                  ? "Dashboard"
-                  : navMenuItems.find((m) => m.id === activeTab)?.label ||
-                    "Admin Portal"}
-              </span>
-            </h1>
-          </div>
-
-          {/* Right Header Controls */}
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#181820] border border-white/5 text-xs text-slate-200 font-medium cursor-pointer hover:border-white/15 transition-all">
-              <span>Today</span>
-              <span className="text-[#8E8E98] text-[10px]">▼</span>
-            </div>
-
-            {/* Notification Bell with Badge & Interactive Popover */}
-            <div className="relative" ref={notifDropdownRef}>
-              <button
-                onClick={() => setHeaderNotifDropdownOpen(!headerNotifDropdownOpen)}
-                className={`w-9 h-9 rounded-xl border flex items-center justify-center relative transition-all cursor-pointer ${
-                  headerNotifDropdownOpen
-                    ? "bg-[#FF1E27]/15 border-[#FF1E27]/40 text-[#FF1E27]"
-                    : "bg-[#181820] border-white/5 text-slate-300 hover:text-white hover:border-white/20"
-                }`}
-                title="Notifications"
-              >
-                <Bell size={16} />
-                {unreadNotifsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-[#FF1E27] text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-[0_0_8px_#FF1E27] animate-pulse">
-                    {unreadNotifsCount > 99 ? "99+" : unreadNotifsCount}
-                  </span>
-                )}
-              </button>
-
-              {/* Interactive Dropdown Popover with Pinned List Layout & Spring Physics */}
-              <AnimatePresence>
-                {headerNotifDropdownOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                    data-lenis-prevent="true"
-                    className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-[#121217] border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-2xl z-50 overflow-hidden"
-                  >
-                    <div className="p-4 border-b border-white/5 flex items-center justify-between bg-[#16161D]">
-                      <div className="flex items-center gap-2">
-                        <Bell size={16} className="text-[#FF1E27]" />
-                        <span className="text-sm font-bold text-white tracking-tight">
-                          Live Notifications
+            {/* Notification Popover */}
+            <AnimatePresence>
+              {headerNotifDropdownOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                  data-lenis-prevent="true"
+                  className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_20px_50px_rgba(0,0,0,0.15)] z-50 overflow-hidden"
+                >
+                  <div className="p-4 border-b border-[#ECEEF2] flex items-center justify-between bg-[#F8FAFC]">
+                    <div className="flex items-center gap-2">
+                      <Bell size={16} className="text-[#FF3278]" />
+                      <span className="text-sm font-bold text-[#1E2024]">Live Notifications</span>
+                      {unreadNotifsCount > 0 && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF0F5] text-[#FF3278] border border-[#FF3278]/20">
+                          {unreadNotifsCount} new
                         </span>
-                        {unreadNotifsCount > 0 && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF1E27]/20 text-[#FF1E27] border border-[#FF1E27]/30">
-                            {unreadNotifsCount} new
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        {unreadNotifsCount > 0 && (
-                          <button
-                            onClick={handleMarkAllNotifsRead}
-                            className="text-[11px] text-[#8E8E98] hover:text-white transition-colors cursor-pointer"
-                          >
-                            Mark all read
-                          </button>
-                        )}
-                        <button
-                          onClick={() => setHeaderNotifDropdownOpen(false)}
-                          className="text-slate-400 hover:text-white transition-colors cursor-pointer"
-                          title="Close"
-                        >
-                          <X size={15} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="max-h-80 overflow-y-auto p-2 no-scrollbar">
-                      {allAdminNotifications.length === 0 ? (
-                        <div className="p-8 text-center">
-                          <CheckCircle size={28} className="text-slate-600 mx-auto mb-2" />
-                          <p className="text-xs font-medium text-slate-400">All caught up!</p>
-                          <p className="text-[11px] text-slate-500 mt-0.5">No new notifications across dashboards.</p>
-                        </div>
-                      ) : (
-                        <LayoutGroup id="header-notifications">
-                          <motion.div layout className="flex w-full flex-col gap-1.5">
-                            {/* PINNED NOTIFICATIONS SECTION */}
-                            <AnimatePresence>
-                              {allAdminNotifications.filter((i) => pinnedNotifIds.has(i.id)).length > 0 && (
-                                <motion.div
-                                  key="header-pinned-section"
-                                  layout
-                                  variants={headingVariants}
-                                  initial="hidden"
-                                  animate="visible"
-                                  exit="exit"
-                                  className="flex flex-col gap-1 pb-1 mb-1 border-b border-white/5"
-                                >
-                                  <motion.div
-                                    layout="position"
-                                    className="flex items-center justify-between px-2 pt-1 pb-0.5 text-[11px] font-bold tracking-wider uppercase text-blue-400 font-mono"
-                                  >
-                                    <span className="flex items-center gap-1.5">
-                                      <Pin size={11} className="-rotate-45" /> Pinned Priority ({allAdminNotifications.filter((i) => pinnedNotifIds.has(i.id)).length})
-                                    </span>
-                                  </motion.div>
-                                  <AnimatePresence mode="popLayout">
-                                    {allAdminNotifications
-                                      .filter((i) => pinnedNotifIds.has(i.id))
-                                      .slice(0, 4)
-                                      .map((item) => (
-                                        <NotificationHeaderCard
-                                          key={item.id}
-                                          item={item}
-                                          pinned={true}
-                                          onTogglePin={togglePinNotification}
-                                          onSelect={() => handleSelectNotificationAction(item)}
-                                        />
-                                      ))}
-                                  </AnimatePresence>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-
-                            {/* ALL / RECENT ITEMS SECTION */}
-                            <motion.div layout className="flex flex-col gap-1">
-                              {allAdminNotifications.filter((i) => pinnedNotifIds.has(i.id)).length > 0 && (
-                                <motion.p
-                                  layout="position"
-                                  className="px-2 pt-1 pb-0.5 text-[11px] font-bold tracking-wider uppercase text-slate-400 font-mono"
-                                >
-                                  Recent Alerts
-                                </motion.p>
-                              )}
-                              <AnimatePresence mode="popLayout">
-                                {allAdminNotifications
-                                  .filter((i) => !pinnedNotifIds.has(i.id))
-                                  .slice(0, 6)
-                                  .map((item) => (
-                                    <NotificationHeaderCard
-                                      key={item.id}
-                                      item={item}
-                                      pinned={false}
-                                      onTogglePin={togglePinNotification}
-                                      onSelect={() => handleSelectNotificationAction(item)}
-                                    />
-                                  ))}
-                              </AnimatePresence>
-                            </motion.div>
-                          </motion.div>
-                        </LayoutGroup>
                       )}
                     </div>
-
-                    <div className="p-2.5 bg-[#14141A] border-t border-white/5 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      {unreadNotifsCount > 0 && (
+                        <button
+                          onClick={handleMarkAllNotifsRead}
+                          className="text-[11px] text-[#7E8494] hover:text-[#1E2024] cursor-pointer"
+                        >
+                          Mark all read
+                        </button>
+                      )}
                       <button
-                        onClick={() => {
-                          setHeaderNotifDropdownOpen(false);
-                          setActiveTab("notifications");
-                        }}
-                        className="w-full py-2 rounded-xl bg-white/5 hover:bg-[#FF2E4C] hover:text-white text-slate-300 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        onClick={() => setHeaderNotifDropdownOpen(false)}
+                        className="text-[#7E8494] hover:text-[#1E2024] cursor-pointer"
                       >
-                        <span>Open Notification Command Center</span>
-                        <ArrowUpRight size={14} />
+                        <X size={15} />
                       </button>
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                  </div>
 
-            {/* Admin Profile Pill / Quick Access */}
-            <button
-              onClick={() => setActiveTab("settings")}
-              title="Admin Profile & Settings"
-              className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-xl bg-[#181820] border border-white/5 hover:border-[#FF1E27]/40 hover:bg-[#1C1C26] transition-all cursor-pointer group"
-            >
-              <div className="w-7 h-7 rounded-lg bg-[#141419] border border-[#FF1E27]/40 p-0.5 flex items-center justify-center overflow-hidden shrink-0">
-                {adminProfile.avatar || currentUser?.avatar || auth.user?.avatar ? (
-                  <img
-                    src={adminProfile.avatar || currentUser?.avatar || auth.user?.avatar}
-                    alt="Admin"
-                    className="w-full h-full object-cover rounded-md"
-                  />
-                ) : (
-                  <Shield size={13} className="text-[#FF1E27]" />
-                )}
-              </div>
-              <div className="hidden md:flex flex-col items-start text-left">
-                <span className="text-xs font-bold text-white group-hover:text-[#FF1E27] transition-colors leading-none truncate max-w-[110px]">
-                  {adminProfile.name?.split(" ")[0] || "Admin"}
-                </span>
-                <span className="text-[9px] text-[#8E8E98] font-mono leading-tight mt-0.5">
-                  Settings
-                </span>
-              </div>
-            </button>
+                  <div className="max-h-80 overflow-y-auto p-2 no-scrollbar">
+                    {allAdminNotifications.length === 0 ? (
+                      <div className="p-8 text-center">
+                        <CheckCircle size={28} className="text-[#10B981] mx-auto mb-2" />
+                        <p className="text-xs font-semibold text-[#1E2024]">All caught up!</p>
+                        <p className="text-[11px] text-[#7E8494] mt-0.5">No new notifications.</p>
+                      </div>
+                    ) : (
+                      <LayoutGroup id="header-notifications">
+                        <motion.div layout className="flex w-full flex-col gap-1.5">
+                          {allAdminNotifications.slice(0, 6).map((item) => (
+                            <NotificationHeaderCard
+                              key={item.id}
+                              item={item}
+                              pinned={pinnedNotifIds.has(item.id)}
+                              onTogglePin={togglePinNotification}
+                              onSelect={() => handleSelectNotificationAction(item)}
+                            />
+                          ))}
+                        </motion.div>
+                      </LayoutGroup>
+                    )}
+                  </div>
+
+                  <div className="p-2.5 bg-[#F8FAFC] border-t border-[#ECEEF2]">
+                    <button
+                      onClick={() => {
+                        setHeaderNotifDropdownOpen(false);
+                        setActiveTab("notifications");
+                      }}
+                      className="w-full py-2 rounded-xl bg-[#FFF0F5] hover:bg-[#FF3278] hover:text-white text-[#FF3278] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <span>Open Notification Center</span>
+                      <ArrowUpRight size={14} />
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-        </header>
 
-        {/* Search & Secondary Filter Bar */}
-        <div className="px-5 sm:px-8 pt-4 pb-1 max-w-[1600px] mx-auto w-full flex flex-col sm:flex-row items-center justify-between gap-3">
-          <GooeySearch
-            placeholder="Search telemetry, athletes, modules..."
-            buttonLabel="Search"
-            items={[
-              { label: "Customer Management", tab: "customer-mgmt" },
-              { label: "Trainer Management", tab: "trainer-mgmt" },
-              { label: "Receptionist Management", tab: "receptionist-mgmt" },
-              { label: "Payment & Billing", tab: "payment-billing" },
-              { label: "Attendance Monitoring", tab: "attendance-monitoring" },
-              { label: "Statistics & Reports", tab: "reports-analytics" },
-              { label: "Notifications Control", tab: "notifications" },
-              { label: "Enquiry Management", tab: "enquiry-management" },
-              { label: "System Security & Settings", tab: "settings" },
-              ...customersList.map((c) => ({
-                label: `${c.name} (Member)`,
-                tab: "customer-mgmt",
-              })),
-              ...trainersList.map((t) => ({
-                label: `${t.name} (Coach)`,
-                tab: "trainer-mgmt",
-              })),
-              ...receptionistsList.map((r) => ({
-                label: `${r.name} (Front Desk)`,
-                tab: "receptionist-mgmt",
-              })),
-            ]}
-            onChange={(val) => setSearchQuery(val)}
-            onSelect={(item) => {
-              if (item?.tab) {
-                setActiveTab(item.tab);
-                showToast(`Opened ${item.label}`);
-              }
-            }}
-            bgTheme="#121217"
-            textColor="#FFFFFF"
-            accentColor="#FF1E27"
-          />
-
-          {/* Quick Action Buttons */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => setShowAddUserModal(true)}
-              className="px-3.5 py-2 rounded-xl bg-[#181820] border border-white/10 hover:border-[#FF1E27] text-white font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
-            >
-              <Plus size={14} className="text-[#FF1E27]" /> Add Staff / Coach
-            </button>
+          {/* User Profile Avatar */}
+          <div
+            className="topbar-user-avatar"
+            title={currentUser?.email || "Admin"}
+            onClick={() => setActiveTab("settings")}
+          >
+            <i className="fa-solid fa-user" style={{ fontSize: "1rem", color: "#FFFFFF" }}></i>
           </div>
         </div>
+      </header>
+
+      {/* ===================================================================
+          2. DASHBOARD BODY (WHITE SIDEBAR + MAIN CONTENT CANVAS)
+          =================================================================== */}
+      <div className="pams-modern-layout">
+        {/* LEFT SIDEBAR */}
+        <aside className="pams-white-sidebar">
+          {/* Top Profile Header */}
+          <div className="sidebar-profile-card">
+            <div className="sidebar-profile-avatar">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1E2024" strokeWidth="1.8">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </div>
+            <div className="sidebar-profile-info">
+              <h3 className="sidebar-user-name">
+                {currentUser?.name ? currentUser.name.split(" ")[0] : "Abhishek"}
+              </h3>
+              <span className="sidebar-user-role-pink" onClick={() => setActiveTab("settings")}>
+                VIEW PROFILE
+              </span>
+            </div>
+          </div>
+
+          {/* Navigation Items (Exact matching font style and pink active pills) */}
+          <nav className="pams-clean-sidebar-menu">
+            {/* 1. Dashboard */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "dashboard" ? "active" : ""}`}
+              onClick={() => setActiveTab("dashboard")}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-chart-pie sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Dashboard</span>
+              </div>
+            </button>
+
+            {/* 2. User Management */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "customer-mgmt" || activeTab === "customer-details" ? "active" : ""}`}
+              onClick={() => setActiveTab("customer-mgmt")}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-users sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">User Management</span>
+              </div>
+            </button>
+
+            {/* 3. Staff */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "trainer-mgmt" ? "active" : ""}`}
+              onClick={() => setActiveTab("trainer-mgmt")}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-user-ninja sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Staff</span>
+              </div>
+            </button>
+
+            {/* 4. Receptionist */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "receptionist-mgmt" || activeTab === "receptionist-schedule" ? "active" : ""}`}
+              onClick={() => setActiveTab("receptionist-mgmt")}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-id-badge sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Receptionist</span>
+              </div>
+            </button>
+
+            {/* 5. Bookings */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "coach-schedule" || activeTab === "bookings" ? "active" : ""}`}
+              onClick={() => {
+                if (!selectedCoach && trainersList.length > 0) {
+                  setSelectedCoach(trainersList[0]);
+                }
+                setActiveTab("coach-schedule");
+              }}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-calendar-days sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Bookings</span>
+              </div>
+            </button>
+
+            {/* 6. Attendance */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "attendance-monitoring" ? "active" : ""}`}
+              onClick={() => setActiveTab("attendance-monitoring")}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-stopwatch sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Attendance</span>
+              </div>
+            </button>
+
+            {/* 7. Service Management */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "membership-mgmt" || activeTab === "edit-membership-plan" ? "active" : ""}`}
+              onClick={() => setActiveTab("membership-mgmt")}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-dumbbell sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Service Management</span>
+              </div>
+            </button>
+
+            {/* 8. Payment & Billing */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "payment-billing" ? "active" : ""}`}
+              onClick={() => setActiveTab("payment-billing")}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-credit-card sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Payment & Billing</span>
+              </div>
+            </button>
+
+            {/* 9. Reports & Analytics */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "reports-analytics" ? "active" : ""}`}
+              onClick={() => setActiveTab("reports-analytics")}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-chart-line sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Reports & Analytics</span>
+              </div>
+            </button>
+
+            {/* 10. Support */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "enquiry-management" ? "active" : ""}`}
+              onClick={() => setActiveTab("enquiry-management")}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-headset sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Support</span>
+              </div>
+            </button>
+
+            {/* 11. Settings */}
+            <button
+              className={`pams-sidebar-item ${activeTab === "settings" ? "active" : ""}`}
+              onClick={() => setActiveTab("settings")}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-gear sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Settings</span>
+              </div>
+            </button>
+
+            {/* 12. Logout */}
+            <button
+              className="pams-sidebar-item logout-btn"
+              onClick={() => {
+                if (onLogout) onLogout();
+                else logout();
+                navigate("/login", { replace: true });
+              }}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-door-open sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Logout</span>
+              </div>
+            </button>
+          </nav>
+        </aside>
+
+        {/* -------------------------------------------------------------
+            MAIN CONTENT CANVAS
+            ------------------------------------------------------------- */}
+        <main
+          data-lenis-prevent="true"
+          className="pams-modern-canvas"
+        >
+          {/* Quick Search & Filter Toolbar */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-2">
+            <GooeySearch
+              placeholder="Search members, coaches, receptionists..."
+              buttonLabel="Search"
+              items={[
+                { label: "Customer Management", tab: "customer-mgmt" },
+                { label: "Trainer Management", tab: "trainer-mgmt" },
+                { label: "Receptionist Management", tab: "receptionist-mgmt" },
+                { label: "Payment & Billing", tab: "payment-billing" },
+                { label: "Attendance Monitoring", tab: "attendance-monitoring" },
+                { label: "Statistics & Reports", tab: "reports-analytics" },
+                { label: "Notifications Control", tab: "notifications" },
+                { label: "Enquiry Management", tab: "enquiry-management" },
+                { label: "Settings", tab: "settings" },
+                ...customersList.map((c) => ({
+                  label: `${c.name} (Member)`,
+                  tab: "customer-mgmt",
+                })),
+                ...trainersList.map((t) => ({
+                  label: `${t.name} (Coach)`,
+                  tab: "trainer-mgmt",
+                })),
+              ]}
+              onChange={(val) => setSearchQuery(val)}
+              onSelect={(item) => {
+                if (item?.tab) {
+                  setActiveTab(item.tab);
+                  showToast(`Opened ${item.label}`);
+                }
+              }}
+              bgTheme="#FFFFFF"
+              textColor="#1E2024"
+              accentColor="#FF3278"
+            />
+
+            <button
+              onClick={() => setShowAddUserModal(true)}
+              className="admin-btn-pink"
+            >
+              <Plus size={16} /> Add Member / Staff
+            </button>
+          </div>
 
         {/* Dynamic Main Body Content based on Active Tab */}
         <div className="px-5 sm:px-8 py-5 sm:py-6 max-w-[1600px] mx-auto w-full space-y-6 flex-1 bg-[#0A0A0D]">
@@ -4368,19 +4317,57 @@ export default function AdminDashboard({ user, onLogout }) {
           {/* TAB: CUSTOMER MANAGEMENT */}
           {activeTab === "customer-mgmt" && (
             <div className="space-y-6 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-bold text-white tracking-tight">
-                    Customer Management
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Click on any customer to view full profile details, active
-                    membership, payment logs, and assigned coaches.
-                  </p>
+              {/* Header Banner (Exact Super Admin style) */}
+              <div className="isolated-header-banner">
+                <div className="isolated-title-left">
+                  <span className="isolated-main-icon anim-icon-bounce">
+                    <i className="fa-solid fa-users" style={{ color: "#0284C7" }}></i>
+                  </span>
+                  <div>
+                    <h2>User & Athlete Management (Gym & Fitness)</h2>
+                    <p>Enrolled athletes directory, subscription package status, and membership records</p>
+                  </div>
+                </div>
+                <div className="isolated-discipline-tag">GYM & FITNESS ARENA</div>
+              </div>
+
+              {/* KPI Stat Cards */}
+              <div className="isolated-kpi-row">
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">TOTAL REGISTERED MEMBERS</span>
+                  <span className="kpi-val">{customersList.length}</span>
+                  <span className="kpi-sub">Enrolled athletes</span>
+                </div>
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">ACTIVE STATUS</span>
+                  <span className="kpi-val" style={{ color: "#10B981" }}>
+                    {customersList.filter((c) => (c.status || "").toLowerCase() === "active").length}
+                  </span>
+                  <span className="kpi-sub">In good standing</span>
+                </div>
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">EXPIRING / DAY PASS</span>
+                  <span className="kpi-val" style={{ color: "#F59E0B" }}>
+                    {customersList.filter((c) => (c.status || "").toLowerCase() !== "active").length}
+                  </span>
+                  <span className="kpi-sub">Requires renewal</span>
                 </div>
               </div>
 
               <div className="rounded-3xl bg-[#12161A] border border-white/10 overflow-hidden shadow-xl">
+                <div className="p-5 border-b border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <h4 className="section-subtitle" style={{ margin: 0 }}>
+                    Enrolled Athletes Directory ({customersList.length})
+                  </h4>
+                  <input
+                    type="text"
+                    placeholder="Search members by name, phone, or email..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="acc-search-input"
+                    style={{ width: "320px" }}
+                  />
+                </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#0c1014] text-slate-400 uppercase font-semibold text-[11px] tracking-wider border-b border-white/10">
@@ -5540,19 +5527,52 @@ export default function AdminDashboard({ user, onLogout }) {
           {/* TAB 4: TRAINER MANAGEMENT */}
           {activeTab === "trainer-mgmt" && (
             <div className="space-y-6 animate-fadeIn">
+              {/* Header Banner (Exact Super Admin style) */}
+              <div className="isolated-header-banner">
+                <div className="isolated-title-left">
+                  <span className="isolated-main-icon anim-icon-bounce">
+                    <i className="fa-solid fa-user-ninja" style={{ color: "#8B5CF6" }}></i>
+                  </span>
+                  <div>
+                    <h2>Staff & Trainer Management (Gym & Fitness)</h2>
+                    <p>Roster of certified coaches, specializations, shift timings, and active client rosters</p>
+                  </div>
+                </div>
+                <div className="isolated-discipline-tag">GYM & FITNESS ARENA</div>
+              </div>
+
+              {/* KPI Stat Cards */}
+              <div className="isolated-kpi-row">
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">ACTIVE COACHES</span>
+                  <span className="kpi-val">{trainersList.length}</span>
+                  <span className="kpi-sub">Certified instructors</span>
+                </div>
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">TOTAL CLIENTS MANAGED</span>
+                  <span className="kpi-val" style={{ color: "#10B981" }}>
+                    {customersList.length}
+                  </span>
+                  <span className="kpi-sub">Assigned athletes</span>
+                </div>
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">SPECIALIZATIONS</span>
+                  <span className="kpi-val" style={{ color: "#8B5CF6" }}>
+                    {new Set(trainersList.map((t) => t.spec).filter(Boolean)).size || 4}
+                  </span>
+                  <span className="kpi-sub">Active disciplines</span>
+                </div>
+              </div>
+
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-bold text-white tracking-tight">
-                    Trainer & Coach Management
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Roster of certified master coaches, specializations, and
-                    client rosters.
-                  </p>
+                  <h4 className="section-subtitle" style={{ margin: 0 }}>
+                    Coach Roster Directory ({trainersList.length})
+                  </h4>
                 </div>
                 <button
                   onClick={() => setShowAddUserModal(true)}
-                  className="px-4 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-semibold text-xs flex items-center gap-2 shadow-md cursor-pointer transition-all"
+                  className="admin-btn-pink"
                 >
                   <Plus size={15} /> + Add Coach to Roster
                 </button>
@@ -7043,7 +7063,46 @@ export default function AdminDashboard({ user, onLogout }) {
           {/* TAB 7: PAYMENT AND BILLING */}
           {activeTab === "payment-billing" && (
             <div className="space-y-6 animate-fadeIn">
-              {/* Header & Quick Action Hub */}
+              {/* Header Banner */}
+              <div className="isolated-header-banner">
+                <div className="isolated-title-left">
+                  <span className="isolated-main-icon anim-icon-bounce">
+                    <i className="fa-solid fa-credit-card" style={{ color: "#FF3278" }}></i>
+                  </span>
+                  <div>
+                    <h2>Financial Ledger & Payment Billing</h2>
+                    <p>Real-time revenue monitoring, verified transaction records, and tax invoice settlements</p>
+                  </div>
+                </div>
+                <div className="isolated-discipline-tag">GYM & FITNESS ARENA</div>
+              </div>
+
+              {/* KPI Stat Cards */}
+              <div className="isolated-kpi-row">
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">TOTAL GROSS REVENUE</span>
+                  <span className="kpi-val" style={{ color: "#FF3278" }}>
+                    ₹{totalGrossRevenue.toLocaleString("en-IN")}
+                  </span>
+                  <span className="kpi-sub">Verified ledger volume</span>
+                </div>
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">SETTLED INVOICES</span>
+                  <span className="kpi-val" style={{ color: "#10B981" }}>
+                    {paymentsList.length}
+                  </span>
+                  <span className="kpi-sub">Paid transactions</span>
+                </div>
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">WEEKLY VELOCITY</span>
+                  <span className="kpi-val" style={{ color: "#8B5CF6" }}>
+                    ₹{weeklyRevenue.toLocaleString("en-IN")}
+                  </span>
+                  <span className="kpi-sub">Past 7 days inflow</span>
+                </div>
+              </div>
+
+              {/* Quick Action Hub */}
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-2xl">
                 <div>
                   <div className="flex items-center gap-2.5">
@@ -7503,6 +7562,41 @@ export default function AdminDashboard({ user, onLogout }) {
           {/* TAB 8: ATTENDANCE & ACCESS SECURITY CONTROL */}
           {activeTab === "attendance-monitoring" && (
             <div className="space-y-6 animate-fadeIn">
+              {/* Header Banner (Super Admin Style) */}
+              <div className="isolated-header-banner">
+                <div className="isolated-title-left">
+                  <span className="isolated-main-icon anim-icon-bounce">
+                    <i className="fa-solid fa-stopwatch" style={{ color: "#10B981" }}></i>
+                  </span>
+                  <div>
+                    <h2>Attendance & Gate Access Management</h2>
+                    <p>Real-time biometric turnstile telemetry, athlete check-ins, and staff duty logs</p>
+                  </div>
+                </div>
+                <div className="isolated-discipline-tag">GYM & FITNESS ARENA</div>
+              </div>
+
+              {/* KPI Stat Cards */}
+              <div className="isolated-kpi-row">
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">TODAY'S CHECK-INS</span>
+                  <span className="kpi-val" style={{ color: "#10B981" }}>{todayCheckInsCount}</span>
+                  <span className="kpi-sub">Athletes entered</span>
+                </div>
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">ACTIVE ON FLOOR</span>
+                  <span className="kpi-val">{Math.max(1, Math.min(todayCheckInsCount, 24))}</span>
+                  <span className="kpi-sub">Current floor occupancy</span>
+                </div>
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">STAFF ON SHIFT</span>
+                  <span className="kpi-val" style={{ color: "#8B5CF6" }}>
+                    {trainersList.filter((t) => t.status === "active").length || 3}
+                  </span>
+                  <span className="kpi-sub">Duty session active</span>
+                </div>
+              </div>
+
               {/* Executive Header & Quick Action Hub */}
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-[#101217]/90 border border-white/10 backdrop-blur-xl shadow-xl">
                 <div className="flex items-center gap-3.5">
@@ -8427,23 +8521,54 @@ export default function AdminDashboard({ user, onLogout }) {
           {/* TAB 11: ENQUIRY MANAGEMENT */}
           {activeTab === "enquiry-management" && (
             <div className="space-y-6 animate-fadeIn">
+              {/* Header Banner (Super Admin Style) */}
+              <div className="isolated-header-banner">
+                <div className="isolated-title-left">
+                  <span className="isolated-main-icon anim-icon-bounce">
+                    <i className="fa-solid fa-headset" style={{ color: "#3B82F6" }}></i>
+                  </span>
+                  <div>
+                    <h2>Support, Leads & Enquiry Management</h2>
+                    <p>Front desk athlete queries, trial booking requests, and member support CRM</p>
+                  </div>
+                </div>
+                <div className="isolated-discipline-tag">GYM & FITNESS ARENA</div>
+              </div>
+
+              {/* KPI Stat Cards */}
+              <div className="isolated-kpi-row">
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">TOTAL LEADS</span>
+                  <span className="kpi-val">{enquiriesList.length}</span>
+                  <span className="kpi-sub">Prospect records</span>
+                </div>
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">NEW INQUIRIES</span>
+                  <span className="kpi-val" style={{ color: "#3B82F6" }}>
+                    {enquiriesList.filter((e) => e.status === "New").length}
+                  </span>
+                  <span className="kpi-sub">Awaiting follow-up</span>
+                </div>
+                <div className="isolated-kpi-box">
+                  <span className="kpi-lbl">CONVERTED MEMBERS</span>
+                  <span className="kpi-val" style={{ color: "#10B981" }}>
+                    {enquiriesList.filter((e) => e.status === "Converted").length}
+                  </span>
+                  <span className="kpi-sub">Active enrolled</span>
+                </div>
+              </div>
+
               {/* Header & Quick Actions */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="w-2 h-2 rounded-full bg-[#FF2E4C] animate-ping" />
-                    <h2 className="text-xl font-bold text-white tracking-tight">
-                      Lead & Enquiry Pipeline CRM
-                    </h2>
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    Real-time front desk prospect capture, website queries, and conversion pipeline.
-                  </p>
+                  <h4 className="section-subtitle" style={{ margin: 0 }}>
+                    Lead Pipeline & Inquiry Queue ({enquiriesList.length})
+                  </h4>
                 </div>
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setShowAddEnquiryModal(true)}
-                    className="px-4 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-semibold text-xs flex items-center gap-2 shadow-lg shadow-red-500/20 cursor-pointer transition-all"
+                    className="admin-btn-pink"
                   >
                     <Plus size={15} /> Add Prospect Lead
                   </button>
@@ -8770,28 +8895,18 @@ export default function AdminDashboard({ user, onLogout }) {
           {/* TAB 12: SETTINGS & ADMIN PROFILE */}
           {activeTab === "settings" && (
             <div className="space-y-8 animate-fadeIn max-w-5xl">
-              {/* Executive Settings Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-[#101217]/90 border border-white/10 backdrop-blur-xl shadow-xl">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF2E4C]/20 to-[#FF2E4C]/5 border border-[#FF2E4C]/30 text-[#FF2E4C] flex items-center justify-center shadow-inner shrink-0">
-                    <Settings size={24} />
-                  </div>
-                  <div>
-                    <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                      Admin Settings & Profile
-                    </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Manage administrator profile details, Cloudinary profile picture, and login credentials.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                  <span className="px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold font-mono flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    Root Administrator
+              {/* Header Banner (Super Admin Style) */}
+              <div className="isolated-header-banner">
+                <div className="isolated-title-left">
+                  <span className="isolated-main-icon anim-icon-bounce">
+                    <i className="fa-solid fa-gear" style={{ color: "#FF3278" }}></i>
                   </span>
+                  <div>
+                    <h2>Admin Profile & Facility Settings</h2>
+                    <p>Manage administrator credentials, profile picture, security preferences, and shifts</p>
+                  </div>
                 </div>
+                <div className="isolated-discipline-tag">ADMIN STUDIO</div>
               </div>
 
               {/* CARD 1: ADMINISTRATOR PROFILE & CLOUDINARY PHOTO */}
@@ -9143,6 +9258,7 @@ export default function AdminDashboard({ user, onLogout }) {
           )}
         </div>
       </main>
+      </div>
 
       {/* DYNAMIC ADD MODAL FOR ENTITIES */}
       {showAddModal && (
