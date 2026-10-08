@@ -184,10 +184,10 @@ export default function AuthModal({
           <div className="form-container sign-up-container">
             <form onSubmit={handleSignUpSubmit}>
               <div className="flex items-center gap-2 mb-1">
-                <Activity className="text-[#FF2E4C]" size={24} />
+                <Activity className="text-[#FF3278]" size={24} />
                 <h2>Sign Up</h2>
               </div>
-              <span>Join TITAN PULSE 3D Gym Ecosystem</span>
+              <span>Join PAMS Fitness & Sports Ecosystem</span>
 
               <div className="social-container">
                 <button
@@ -503,7 +503,7 @@ export default function AuthModal({
                 </h1>
                 <p className="text-xs text-white/80 leading-relaxed mb-4">
                   Enter your details and begin your transformative journey with
-                  TITAN PULSE 3D Fitness Engine.
+                  PAMS Fitness & Sports Engine.
                 </p>
                 <button
                   className="auth-btn-ghost flex items-center gap-2"

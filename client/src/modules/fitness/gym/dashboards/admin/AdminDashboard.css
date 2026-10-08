@@ -18,11 +18,11 @@
   --pams-pink-subtle: rgba(255, 50, 120, 0.08);
   --pams-pink-glow: rgba(255, 50, 120, 0.25);
 
-  /* Typography Colors */
-  --pams-text-heading: #1E2024;
-  --pams-text-body: #2B2F38;
-  --pams-text-muted: #7E8494;
-  --pams-text-dim: #9EA5B5;
+  /* Typography Colors - Dark Navy & Charcoal rather than pure black */
+  --pams-text-heading: #0F172A;
+  --pams-text-body: #1E293B;
+  --pams-text-muted: #64748B;
+  --pams-text-dim: #94A3B8;
 
   /* Status Colors */
   --pams-green: #10B981;
@@ -46,7 +46,7 @@
   width: 100vw !important;
   background-color: var(--pams-canvas-bg) !important;
   color: var(--pams-text-body) !important;
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, sans-serif !important;
   overflow: hidden !important;
   -webkit-font-smoothing: antialiased !important;
 }

@@ -148,7 +148,7 @@ const PamsProPage = ({
         </div>
       </section>
 
-      {/* PAMS PRO Smart Telemetry & App Ecosystem Bento Grid (Cult.fit Smart App Reference) */}
+      {/* PAMS PRO Smart Telemetry & App Ecosystem Bento Grid (PAMS Smart App Reference) */}
       <PamsProTelemetryBento
         onExplorePrograms={scrollToPricing}
         onOpenPricing={scrollToPricing}

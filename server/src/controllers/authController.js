@@ -2,9 +2,19 @@ const jwt = require('jsonwebtoken');
 const { User, ActivityLog } = require('../models');
 
 // Generate JWT Token helper
-const generateToken = (id) => {
+const generateToken = (userOrId) => {
+  const id = typeof userOrId === 'object' && userOrId ? (userOrId._id || userOrId.id) : userOrId;
+  const email = typeof userOrId === 'object' && userOrId ? userOrId.email : undefined;
+  const role = typeof userOrId === 'object' && userOrId ? userOrId.role : undefined;
+  const name = typeof userOrId === 'object' && userOrId ? userOrId.name : undefined;
+
   return jwt.sign(
-    { id },
+    {
+      id: id ? id.toString() : id,
+      email,
+      role: role || 'customer',
+      name,
+    },
     process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure',
     {
       expiresIn: process.env.JWT_EXPIRES_IN || '7d',
@@ -56,9 +66,11 @@ const formatUserPayload = (user) => {
 const login = async (req, res) => {
   try {
     const { email, emailOrPhone, password } = req.body;
-    const searchIdentifier = (email || emailOrPhone || '').toLowerCase().trim();
+    const rawIdentifier = (email || emailOrPhone || '').trim();
+    const searchIdentifier = rawIdentifier.toLowerCase();
+    const cleanPassword = (password || '').trim();
 
-    if (!searchIdentifier || !password) {
+    if (!rawIdentifier || !cleanPassword) {
       return res.status(400).json({
         success: false,
         status: 'error',
@@ -66,9 +78,17 @@ const login = async (req, res) => {
       });
     }
 
-    // Find user by email or phone
+    // Find user by email or phone (case-insensitive email & digits-aware phone)
+    const digitsOnly = searchIdentifier.replace(/\D/g, '');
     const user = await User.findOne({
-      $or: [{ email: searchIdentifier }, { phone: searchIdentifier }],
+      $or: [
+        { email: searchIdentifier },
+        { email: rawIdentifier },
+        { email: { $regex: `^${searchIdentifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' } },
+        { phone: searchIdentifier },
+        { phone: rawIdentifier },
+        ...(digitsOnly.length >= 7 ? [{ phone: { $regex: digitsOnly, $options: 'i' } }] : []),
+      ],
     });
 
     if (!user) {
@@ -87,7 +107,7 @@ const login = async (req, res) => {
       });
     }
 
-    const isMatch = await user.matchPassword(password);
+    const isMatch = await user.matchPassword(cleanPassword);
     if (!isMatch) {
       return res.status(401).json({
         success: false,
@@ -112,7 +132,7 @@ const login = async (req, res) => {
       }).catch(() => {});
     }
 
-    const token = generateToken(user._id);
+    const token = generateToken(user);
     const formattedUser = formatUserPayload(user);
 
     return res.status(200).json({

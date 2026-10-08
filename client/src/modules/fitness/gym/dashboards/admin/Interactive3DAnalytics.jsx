@@ -318,11 +318,11 @@ export default function Interactive3DAnalytics({
         planKey: "pro",
       },
       {
-        name: "Titan Elite VIP",
+        name: "PAMS Elite VIP",
         value: eliteRev,
         percentage: Math.round((eliteRev / total) * 100),
         subscribers: eliteCount,
-        color: "#FF2E4C",
+        color: "#FF3278",
         planKey: "elite",
       },
       {

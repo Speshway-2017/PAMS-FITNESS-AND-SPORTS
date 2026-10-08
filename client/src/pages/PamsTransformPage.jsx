@@ -197,7 +197,7 @@ const PamsTransformPage = ({ onBackToHome, onBookConsultation }) => {
       {/* Main Container */}
       <div className="transform-page-content-wrap">
         {/* ============================================================
-            1. HERO HEADLINE & SHOWCASE CARD (Cult Transform Reference)
+            1. HERO HEADLINE & SHOWCASE CARD (PAMS Transform Reference)
             ============================================================ */}
         <section className="transform-hero-showcase-section">
           <div className="pams-section-container">
@@ -208,7 +208,7 @@ const PamsTransformPage = ({ onBackToHome, onBookConsultation }) => {
               </h1>
             </div>
 
-            {/* Giant Cult Transform Style Hero Banner Card */}
+            {/* Giant PAMS Transform Style Hero Banner Card */}
             <div className="transform-hero-banner-card">
               <div className="transform-hero-bg-wrapper">
                 <img

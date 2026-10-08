@@ -410,7 +410,7 @@ export default function SuperAdminDashboard({ user: propUser, onLogout }) {
                   <div className="text-3xl font-heading font-black text-white">{metrics.activePasses}</div>
                   <div className="text-xs text-amber-400 flex items-center gap-1 mt-1">
                     <CheckCircle2 size={12} />
-                    <span>Titan Dual & Single Passes</span>
+                    <span>PAMS Dual & Single Passes</span>
                   </div>
                 </div>
               </div>

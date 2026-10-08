@@ -18,7 +18,7 @@ import { Calendar } from "@/components/ui/calendar";
 // ---------------------------------------------------------------------------
 const gymFiles = [
   {
-    name: "Titan_Pass_Elite.pdf",
+    name: "PAMS_Pass_Elite.pdf",
     type: "VIP Pass",
     size: "1.4 MB",
     body: "Annual 12-Month Membership pass with 24/7 biometric RFID turnstile access & cryotherapy suite inclusion.",
@@ -75,7 +75,7 @@ const liveActivityNotifications = [
   },
   {
     name: "Pass Order Settled",
-    description: "₹11,546 received for 12-Month Titan Elite Pass",
+    description: "₹11,546 received for 12-Month PAMS Elite Pass",
     time: "2m ago",
     icon: "💳",
     color: "#10B981",

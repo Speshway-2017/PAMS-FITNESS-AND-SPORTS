@@ -136,10 +136,13 @@ export const AuthProvider = ({ children }) => {
   // Login handler
   const login = async (email, password) => {
     try {
+      const cleanEmail = (email || "").toLowerCase().trim();
+      const cleanPass = (password || "").trim();
+
       const res = await api.post("/api/auth/login", {
-        email: email.toLowerCase().trim(),
-        emailOrPhone: email.toLowerCase().trim(),
-        password: password.trim(),
+        email: cleanEmail,
+        emailOrPhone: cleanEmail,
+        password: cleanPass,
       });
 
       const loggedInUser = res.data?.data?.user || res.data?.user;
@@ -164,31 +167,45 @@ export const AuthProvider = ({ children }) => {
         };
       }
     } catch (error) {
-      const cleanEmail = (email || '').toLowerCase().trim();
-      const cleanPass = (password || '').trim();
-      if (!error.response && cleanPass === 'Abhinani@4154') {
-        let fallbackRole = 'customer';
-        let fallbackName = 'Alex Mercer';
-        if (cleanEmail === 'abhigangamolla@gmail.com' || cleanEmail === 'abhinani@gmail.com') {
-          fallbackRole = 'superadmin';
-          fallbackName = 'Abhishek G (Super Admin)';
-        } else if (cleanEmail === 'gymadmin@titangym.com') {
-          fallbackRole = 'admin';
-          fallbackName = 'Gym Admin Vikram';
-        } else if (cleanEmail === 'receptionist@titangym.com') {
-          fallbackRole = 'receptionist';
-          fallbackName = 'Priya Sharma (Receptionist)';
+      const cleanEmail = (email || "").toLowerCase().trim();
+      const cleanPass = (password || "").trim();
+
+      // Offline / network fallback for standard demo accounts if backend unreachable
+      if (!error.response && cleanPass === "Abhinani@4154") {
+        let fallbackRole = "customer";
+        let fallbackName = "Alex Mercer";
+        if (
+          cleanEmail === "abhigangamolla@gmail.com" ||
+          cleanEmail === "abhinani@gmail.com"
+        ) {
+          fallbackRole = "superadmin";
+          fallbackName = "Abhishek G (Super Admin)";
+        } else if (
+          cleanEmail === "gymadmin@titangym.com" ||
+          cleanEmail === "admin@titangym.com"
+        ) {
+          fallbackRole = "admin";
+          fallbackName = "Gym Admin Vikram";
+        } else if (cleanEmail === "receptionist@titangym.com") {
+          fallbackRole = "receptionist";
+          fallbackName = "Priya Sharma (Receptionist)";
+        } else if (cleanEmail === "trainer@titangym.com") {
+          fallbackRole = "trainer";
+          fallbackName = "Coach Marcus Vance";
+        } else if (cleanEmail === "customer@titangym.com") {
+          fallbackRole = "customer";
+          fallbackName = "Alex Mercer";
         }
         const fallbackUser = {
-          _id: 'offline_' + fallbackRole,
+          _id: "offline_" + fallbackRole,
           name: fallbackName,
           email: cleanEmail,
           role: fallbackRole,
-          membershipStatus: 'vip',
-          currentPlan: 'Active Plan',
-          status: 'active',
+          membershipStatus: "vip",
+          currentPlan: "Active Plan",
+          status: "active",
         };
-        const fallbackToken = 'offline-jwt-token-' + fallbackRole;
+        const fallbackToken = "offline-jwt-token-" + fallbackRole;
         localStorage.setItem("titan_token", fallbackToken);
         localStorage.setItem("pams_auth_token", fallbackToken);
         localStorage.setItem("titan_user", JSON.stringify(fallbackUser));
@@ -201,7 +218,9 @@ export const AuthProvider = ({ children }) => {
 
       const errorMsg =
         error.response?.data?.message ||
-        "Unable to connect to login server. Please try again.";
+        (error.response?.status === 401
+          ? "Invalid email or password. Please verify your credentials."
+          : "Unable to connect to login server. Please try again.");
       return { success: false, message: errorMsg };
     }
   };
