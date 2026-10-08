@@ -468,7 +468,7 @@ const AstroBotAuthMascot = forwardRef(function AstroBotAuthMascot(
       };
 
       astroAudio.playBleep(740);
-      say("Welcome to Titan Pulse! 👋", 2400);
+      say("Welcome to PAMS! 👋", 2400);
 
       let count = 0;
       const interval = setInterval(() => {

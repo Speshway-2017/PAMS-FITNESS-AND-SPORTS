@@ -282,12 +282,13 @@ userSchema.pre('save', async function () {
   this.password = await bcrypt.hash(this.password, salt);
 });
 
-
 // Match user entered password to hashed password in database
 userSchema.methods.matchPassword = async function (enteredPassword) {
-  if (this.password === enteredPassword) return true;
+  if (!enteredPassword || !this.password) return false;
+  const cleanEntered = String(enteredPassword).trim();
+  if (this.password === cleanEntered || this.password === enteredPassword) return true;
   try {
-    return await bcrypt.compare(enteredPassword, this.password);
+    return await bcrypt.compare(cleanEntered, this.password);
   } catch (e) {
     return false;
   }

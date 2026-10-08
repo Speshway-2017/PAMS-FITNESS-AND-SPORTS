@@ -55,7 +55,7 @@ export const loginUser = async ({ emailOrPhone, password }) => {
           },
         };
       }
-      if (cleanEmail === 'gymadmin@titangym.com') {
+      if (cleanEmail === 'gymadmin@titangym.com' || cleanEmail === 'admin@titangym.com') {
         return {
           success: true,
           token: 'mock-gymadmin-jwt-token-2026',
@@ -82,7 +82,21 @@ export const loginUser = async ({ emailOrPhone, password }) => {
           },
         };
       }
-      if (cleanEmail === 'customer@titangym.com') {
+      if (cleanEmail === 'trainer@titangym.com') {
+        return {
+          success: true,
+          token: 'mock-trainer-jwt-token-2026',
+          user: {
+            _id: 'trainer_1',
+            name: 'Coach Marcus Vance',
+            email: cleanEmail,
+            role: 'trainer',
+            specialization: 'Elite Strength & Conditioning, Hypertrophy',
+            status: 'active',
+          },
+        };
+      }
+      if (cleanEmail === 'customer@titangym.com' || cleanEmail === 'member@titangym.com') {
         return {
           success: true,
           token: 'mock-customer-jwt-token-2026',

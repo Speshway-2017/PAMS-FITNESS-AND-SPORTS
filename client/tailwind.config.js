@@ -23,10 +23,11 @@ export default {
         pureWhite: "#FFFFFF",
       },
       fontFamily: {
-        sans: ["Inter", "Plus Jakarta Sans", "Outfit", "sans-serif"],
-        heading: ["Outfit", "Inter", "sans-serif"],
+        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+        heading: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+        body: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
         serifItalic: ["Playfair Display", "serif"],
-        mono: ["Space Mono", "monospace"],
+        mono: ["Space Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
       },
       animation: {
         marquee: "marquee 25s linear infinite",

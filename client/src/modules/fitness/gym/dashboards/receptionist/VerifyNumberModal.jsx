@@ -1123,7 +1123,7 @@ export default function VerifyNumberModal({
                         <span>ID: #{verifiedRecord?.customerId || customer?.id || "CUST-001"}</span>
                         <span>•</span>
                         <span className="text-[#00ffba] font-semibold">
-                          {verifiedRecord?.plan || customer?.plan || "TITAN PRO ANNUAL PASS"}
+                          {verifiedRecord?.plan || customer?.plan || "PAMS PRO ANNUAL PASS"}
                         </span>
                       </div>
                     </div>

@@ -665,15 +665,16 @@ const BookingPage = ({
                     type="button"
                     className="btn-book-slot-submit"
                     style={{
-                      background: 'linear-gradient(135deg, #FF202B, #E60000)',
+                      background: 'linear-gradient(135deg, #FF3278, #E02467)',
                       color: '#FFFFFF',
                       fontWeight: 800,
                       fontSize: '0.95rem',
-                      boxShadow: '0 8px 24px rgba(255, 32, 43, 0.45)',
+                      boxShadow: '0 8px 24px rgba(255, 50, 120, 0.45)',
                       padding: '12px 18px',
                       borderRadius: 10,
                       border: 'none',
                       cursor: 'pointer',
+                      fontFamily: "'Outfit', sans-serif",
                     }}
                     onClick={() => {
                       if (onOpenGymDashboard) {
@@ -688,7 +689,7 @@ const BookingPage = ({
                       }
                     }}
                   >
-                    🚀 Go to My Gym Dashboard →
+                    🚀 Go to My PAMS Dashboard →
                   </button>
 
                   <button
@@ -707,7 +708,7 @@ const BookingPage = ({
                   <div className="service-icon-glyph">{activeActivityObj?.icon || '⚡'}</div>
                   <div className="service-details-wrap">
                     <div className="service-name-text">
-                      {bookingType === 'day' ? selectedActivity : `${selectedCategory === 'gym' ? 'Gym' : 'Sports'} ${membershipTier} Pass`}
+                      {bookingType === 'day' ? selectedActivity : `PAMS ${membershipTier} Pass`}
                     </div>
                     <span className="service-cat-pill">
                       {selectedCategory === 'gym' ? 'Gym & Fitness' : 'Sports Arena'}

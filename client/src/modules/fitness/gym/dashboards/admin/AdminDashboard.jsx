@@ -38,6 +38,7 @@ import {
   UserPlus,
   FileText,
   Lock,
+  Key,
   Smartphone,
   Check,
   RefreshCw,
@@ -1531,7 +1532,7 @@ export default function AdminDashboard({
             id: "PLN-1",
             tierKey: "pro",
             name: "PRO MEMBERSHIP",
-            badge: "TITAN ALL-ACCESS PASS",
+            badge: "PAMS ALL-ACCESS PASS",
             subBadge: "BIOMETRIC UNLOCKED • 24/7 ACCESS",
             price: 2499,
             quarterlyPrice: 6999,
@@ -1790,7 +1791,7 @@ export default function AdminDashboard({
                 id: "PLN-1",
                 tierKey: "pro",
                 name: "PRO MEMBERSHIP",
-                badge: "TITAN ALL-ACCESS PASS",
+                badge: "PAMS ALL-ACCESS PASS",
                 subBadge: "BIOMETRIC UNLOCKED • 24/7 ACCESS",
                 price: 2499,
                 quarterlyPrice: 6999,
@@ -4344,23 +4345,23 @@ export default function AdminDashboard({
 
           {/* TAB: CUSTOMER MANAGEMENT */}
           {activeTab === "customer-mgmt" && (
-            <div className="space-y-6 animate-fadeIn">
+            <div className="space-y-6 animate-fadeIn font-['Outfit',sans-serif]">
               {/* Header Banner (Exact Super Admin style) */}
-              <div className="isolated-header-banner">
+              <div className="isolated-header-banner font-['Outfit',sans-serif]">
                 <div className="isolated-title-left">
                   <span className="isolated-main-icon anim-icon-bounce">
                     <i className="fa-solid fa-users" style={{ color: "#0284C7" }}></i>
                   </span>
                   <div>
-                    <h2>User & Athlete Management (Gym & Fitness)</h2>
-                    <p>Enrolled athletes directory, subscription package status, and membership records</p>
+                    <h2 className="font-['Outfit',sans-serif] font-bold">User & Athlete Management (Gym & Fitness)</h2>
+                    <p className="font-['Outfit',sans-serif]">Enrolled athletes directory, subscription package status, and membership records</p>
                   </div>
                 </div>
-                <div className="isolated-discipline-tag">GYM & FITNESS ARENA</div>
+                <div className="isolated-discipline-tag font-['Outfit',sans-serif]">GYM & FITNESS ARENA</div>
               </div>
 
               {/* KPI Stat Cards */}
-              <div className="isolated-kpi-row">
+              <div className="isolated-kpi-row font-['Outfit',sans-serif]">
                 <div className="isolated-kpi-box">
                   <span className="kpi-lbl">TOTAL REGISTERED MEMBERS</span>
                   <span className="kpi-val">{customersList.length}</span>
@@ -4382,9 +4383,9 @@ export default function AdminDashboard({
                 </div>
               </div>
 
-              <div className="rounded-3xl bg-[#12161A] border border-white/10 overflow-hidden shadow-xl">
-                <div className="p-5 border-b border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <h4 className="section-subtitle" style={{ margin: 0 }}>
+              <div className="rounded-2xl bg-white border border-slate-200/80 overflow-hidden shadow-sm font-['Outfit',sans-serif]">
+                <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white">
+                  <h4 className="section-subtitle font-['Outfit',sans-serif] font-bold" style={{ margin: 0 }}>
                     Enrolled Athletes Directory ({customersList.length})
                   </h4>
                   <input
@@ -4392,13 +4393,13 @@ export default function AdminDashboard({
                     placeholder="Search members by name, phone, or email..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="acc-search-input"
+                    className="acc-search-input font-['Outfit',sans-serif]"
                     style={{ width: "320px" }}
                   />
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-[#0c1014] text-slate-400 uppercase font-semibold text-[11px] tracking-wider border-b border-white/10">
+                  <table className="w-full text-left text-xs font-['Outfit',sans-serif]">
+                    <thead className="bg-slate-50/80 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200/80">
                       <tr>
                         <th className="p-4">Customer ID</th>
                         <th className="p-4">Customer Name</th>
@@ -4410,12 +4411,12 @@ export default function AdminDashboard({
                         <th className="p-4 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5 text-slate-200">
+                    <tbody className="divide-y divide-slate-100 text-slate-700 bg-white">
                       {customersList.length === 0 ? (
                         <tr>
                           <td
                             colSpan="8"
-                            className="p-8 text-center text-slate-400"
+                            className="p-10 text-center text-slate-500 font-medium"
                           >
                             No registered customers found in database.
                           </td>
@@ -4438,14 +4439,14 @@ export default function AdminDashboard({
                             <tr
                               key={c.id || c.userId}
                               onClick={() => handleSelectCustomer(c)}
-                              className="hover:bg-white/[0.06] transition-all cursor-pointer group"
+                              className="hover:bg-slate-50/80 transition-all cursor-pointer group font-['Outfit',sans-serif]"
                             >
-                              <td className="p-4 font-mono text-[#00F0FF] text-[11px] font-semibold whitespace-nowrap">
+                              <td className="p-4 text-indigo-600 text-[11px] font-bold whitespace-nowrap">
                                 <span className="group-hover:underline flex items-center gap-1.5">
                                   {c.id}
                                 </span>
                               </td>
-                              <td className="p-4 font-semibold text-white">
+                              <td className="p-4 font-semibold text-slate-900">
                                 <div className="flex items-center gap-3">
                                   {c.avatar && c.avatar.trim() && (c.avatar.startsWith('http') || c.avatar.startsWith('data:image')) ? (
                                     <div className="relative w-9 h-9 shrink-0">
@@ -4458,70 +4459,70 @@ export default function AdminDashboard({
                                             e.currentTarget.nextElementSibling.style.display = 'flex';
                                           }
                                         }}
-                                        className="w-9 h-9 rounded-xl object-cover border border-white/10 shadow-sm"
+                                        className="w-9 h-9 rounded-xl object-cover border border-slate-200 shadow-sm"
                                       />
                                       <div
                                         style={{ display: 'none' }}
-                                        className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF1E27] to-[#B30D14] text-white font-black text-xs items-center justify-center shadow-md uppercase font-outfit"
+                                        className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3278] to-[#E02467] text-white font-black text-xs items-center justify-center shadow-md uppercase font-['Outfit',sans-serif]"
                                       >
                                         {(c.name || 'M').charAt(0).toUpperCase()}
                                       </div>
                                     </div>
                                   ) : (
-                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF1E27] to-[#B30D14] text-white font-black text-xs flex items-center justify-center shadow-md uppercase font-outfit shrink-0">
+                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3278] to-[#E02467] text-white font-black text-xs flex items-center justify-center shadow-md uppercase font-['Outfit',sans-serif] shrink-0">
                                       {(c.name || 'M').charAt(0).toUpperCase()}
                                     </div>
                                   )}
                                   <div>
-                                    <span className="text-white font-bold group-hover:text-[#FF2E4C] transition-colors block font-outfit">
+                                    <span className="text-slate-900 font-bold group-hover:text-[#FF3278] transition-colors block font-['Outfit',sans-serif]">
                                       {c.name}
                                     </span>
-                                    <span className="text-[10px] text-slate-400 font-mono">
+                                    <span className="text-[10px] text-slate-500">
                                       {c.gender ? c.gender : "Member"}{c.dob ? ` • ${c.dob}` : ""}
                                     </span>
                                   </div>
                                 </div>
                               </td>
-                              <td className="p-4 text-slate-400">
-                                <div className="text-slate-300">{c.email}</div>
-                                <div className="text-[11px] text-slate-500 font-mono">
+                              <td className="p-4 text-slate-600">
+                                <div className="text-slate-900 font-medium">{c.email}</div>
+                                <div className="text-[11px] text-slate-500">
                                   {c.phone}
                                 </div>
                               </td>
                               <td className="p-4">
                                 {c.plan === "No Active Plan" ? (
-                                  <span className="text-slate-500 font-mono text-xs italic">
+                                  <span className="text-slate-400 text-xs italic">
                                     No Active Plan
                                   </span>
                                 ) : (
-                                  <span className="px-2.5 py-1 rounded-lg bg-[#FF2E4C]/10 border border-[#FF2E4C]/30 text-[#FF2E4C] font-semibold text-xs whitespace-nowrap">
+                                  <span className="px-2.5 py-1 rounded-lg bg-[#FF3278]/10 border border-[#FF3278]/30 text-[#FF3278] font-bold text-xs whitespace-nowrap">
                                     {c.plan}
                                   </span>
                                 )}
                               </td>
-                              <td className="p-4 text-slate-400 font-mono text-xs whitespace-nowrap">
+                              <td className="p-4 text-slate-700 text-xs whitespace-nowrap font-medium">
                                 {c.expiry}
                               </td>
                               <td className="p-4">
                                 {c.assignedTrainerName ? (
-                                  <span className="px-2.5 py-1 rounded-lg bg-purple-950/60 border border-purple-800/60 text-purple-300 font-semibold text-[11px] flex items-center gap-1.5 w-fit">
-                                    <Dumbbell size={12} className="text-purple-400" />
+                                  <span className="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 font-bold text-[11px] flex items-center gap-1.5 w-fit">
+                                    <Dumbbell size={12} className="text-purple-600" />
                                     {c.assignedTrainerName}
                                   </span>
                                 ) : (
-                                  <span className="text-slate-500 font-mono text-[11px] italic">
+                                  <span className="text-slate-400 text-[11px] italic">
                                     Unassigned
                                   </span>
                                 )}
                               </td>
                               <td className="p-4">
                                 <span
-                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
+                                  className={`px-2.5 py-0.5 rounded-full text-[11px] whitespace-nowrap font-bold ${
                                     c.status === "Active"
-                                      ? "bg-emerald-950/60 text-emerald-400 border border-emerald-800"
+                                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                       : c.status === "Due Soon"
-                                        ? "bg-amber-950/60 text-amber-400 border border-amber-800"
-                                        : "bg-slate-800/80 text-slate-400 border border-slate-700"
+                                        ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                        : "bg-slate-100 text-slate-600 border border-slate-200"
                                   }`}
                                 >
                                   ● {c.status}
@@ -4533,7 +4534,7 @@ export default function AdminDashboard({
                                     e.stopPropagation();
                                     handleSelectCustomer(c);
                                   }}
-                                  className="px-3 py-1.5 rounded-lg bg-[#FF2E4C] hover:brightness-110 text-white text-xs font-semibold transition-all inline-flex items-center gap-1.5 shadow-md shadow-[#FF2E4C]/20"
+                                  className="px-3 py-1.5 rounded-lg bg-[#FF3278] hover:brightness-110 text-white text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-sm shadow-[#FF3278]/20 font-['Outfit',sans-serif]"
                                   title="View Full Customer Details"
                                 >
                                   <Eye size={13} /> View Details
@@ -4544,7 +4545,7 @@ export default function AdminDashboard({
                                     setSelectedCustomer(c);
                                     handleOpenCustomerPlanModal();
                                   }}
-                                  className="px-3 py-1.5 rounded-lg bg-[#090C0E] border border-white/10 text-slate-300 text-xs font-medium hover:border-[#FF2E4C] hover:text-white transition-all"
+                                  className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:border-[#FF3278] hover:text-[#FF3278] hover:bg-rose-50/50 transition-all shadow-sm font-['Outfit',sans-serif]"
                                 >
                                   Extend Pass
                                 </button>
@@ -4561,80 +4562,22 @@ export default function AdminDashboard({
 
           {/* TAB: DEDICATED CUSTOMER DETAILS PAGE */}
           {activeTab === "customer-details" && selectedCustomer && (
-            <div className="space-y-6 animate-fadeIn pb-16">
-              {/* Top Navigation & Breadcrumbs Bar */}
-              <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-2xl space-y-5">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <button
-                      onClick={() => setActiveTab("customer-mgmt")}
-                      className="p-2.5 rounded-xl bg-[#090C0E] border border-white/10 text-slate-300 hover:text-white hover:border-[#FF2E4C] transition-all cursor-pointer flex items-center gap-2 text-xs font-semibold"
-                    >
-                      <ArrowLeft size={16} /> Back to Customer Management
-                    </button>
-                    <div className="h-6 w-[1px] bg-white/10 hidden sm:block" />
-                    <div>
-                      <div className="flex items-center gap-2 text-xs text-slate-400 font-mono mb-1">
-                        <span>Admin Portal</span>
-                        <span>/</span>
-                        <span>Customer Management</span>
-                        <span>/</span>
-                        <span className="text-[#00F0FF] font-semibold">{selectedCustomer.id}</span>
-                      </div>
-                      <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-2.5">
-                        <span>{selectedCustomer.name}</span>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-normal ${
-                            selectedCustomer.status === "Active"
-                              ? "bg-emerald-950/70 text-emerald-400 border border-emerald-800"
-                              : selectedCustomer.status === "Due Soon"
-                                ? "bg-amber-950/70 text-amber-400 border border-amber-800"
-                                : "bg-slate-800 text-slate-400 border border-slate-700"
-                          }`}
-                        >
-                          ● {selectedCustomer.status || "Active"}
-                        </span>
-                      </h2>
-                    </div>
-                  </div>
-
-                  {/* Action Toolbar */}
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <button
-                      onClick={() => handleOpenEditCustomer(selectedCustomer)}
-                      className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <Edit size={14} className="text-blue-400" /> Edit Profile
-                    </button>
-                    <button
-                      onClick={handleOpenCustomerPlanModal}
-                      className="px-3.5 py-2 rounded-xl bg-[#FF2E4C]/15 hover:bg-[#FF2E4C]/25 border border-[#FF2E4C]/40 text-[#FF2E4C] font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <ShieldCheck size={14} /> Change Plan
-                    </button>
-                    <button
-                      onClick={() => {
-                        setCustomerAssignTrainerForm({
-                          trainerId: selectedCustomer.assignedTrainer || "",
-                          trainerName: selectedCustomer.assignedTrainerName || "",
-                        });
-                        setShowCustomerAssignTrainerModal(true);
-                      }}
-                      className="px-3.5 py-2 rounded-xl bg-purple-950/40 hover:bg-purple-950/60 border border-purple-700/40 text-purple-300 font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <Dumbbell size={14} /> Assign Coach
-                    </button>
-                    <button
-                      onClick={() => setShowCustomerDeleteModal(true)}
-                      className="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
+            <div className="space-y-6 animate-fadeIn pb-16 font-['Outfit',sans-serif]">
+              {/* Athlete Identity Card & 4x Summary KPI Row with Clean Back Button */}
+              <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-2xl space-y-4 font-['Outfit',sans-serif]">
+                <div className="flex items-center justify-between pb-3 border-b border-white/5">
+                  <button
+                    onClick={() => setActiveTab("customer-mgmt")}
+                    className="px-4 py-2 rounded-xl bg-[#090C0E] border border-white/10 text-slate-300 hover:text-white hover:border-[#FF3278] transition-all cursor-pointer flex items-center gap-2 text-xs font-bold font-['Outfit',sans-serif]"
+                  >
+                    <ArrowLeft size={16} /> Back to Customer Management
+                  </button>
+                  <span className="text-xs font-mono font-semibold text-[#FF3278] bg-[#FF3278]/10 px-3 py-1 rounded-full border border-[#FF3278]/20 font-['Outfit',sans-serif]">
+                    ID: {selectedCustomer.id}
+                  </span>
                 </div>
 
-                {/* Athlete Identity Card & 4x Summary KPI Row */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-white/5">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-1 font-['Outfit',sans-serif]">
                   {/* Left Column: Avatar & Contact Overview (5 Columns) */}
                   <div className="md:col-span-5 flex items-center gap-4 p-4 rounded-2xl bg-[#090C0E] border border-white/5">
                     {selectedCustomer.avatar && selectedCustomer.avatar.trim() && (selectedCustomer.avatar.startsWith('http') || selectedCustomer.avatar.startsWith('data:image')) ? (
@@ -4652,65 +4595,65 @@ export default function AdminDashboard({
                         />
                         <div
                           style={{ display: 'none' }}
-                          className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FF1E27] to-[#B30D14] text-white font-black text-2xl items-center justify-center shadow-[0_0_20px_rgba(255,30,39,0.4)] uppercase font-outfit"
+                          className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FF3278] to-[#E02467] text-white font-black text-2xl items-center justify-center shadow-[0_0_20px_rgba(255,50,120,0.4)] uppercase font-['Outfit',sans-serif]"
                         >
                           {(selectedCustomer.name || 'M').charAt(0).toUpperCase()}
                         </div>
                       </div>
                     ) : (
-                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FF1E27] to-[#B30D14] text-white font-black text-2xl flex items-center justify-center shadow-[0_0_20px_rgba(255,30,39,0.4)] shrink-0 uppercase font-outfit">
+                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FF3278] to-[#E02467] text-white font-black text-2xl flex items-center justify-center shadow-[0_0_20px_rgba(255,50,120,0.4)] shrink-0 uppercase font-['Outfit',sans-serif]">
                         {(selectedCustomer.name || 'M').charAt(0).toUpperCase()}
                       </div>
                     )}
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-base font-bold text-white truncate">
+                        <h3 className="text-base font-bold text-white truncate font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                           {selectedCustomer.name}
                         </h3>
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-[#00F0FF]">
                           {selectedCustomer.id}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-300 truncate flex items-center gap-1.5 font-mono">
-                        <Mail size={12} className="text-[#FF2E4C]" /> {selectedCustomer.email}
+                      <p className="text-xs text-slate-300 truncate flex items-center gap-1.5 font-['Outfit',sans-serif]">
+                        <Mail size={12} className="text-[#FF3278]" /> {selectedCustomer.email}
                       </p>
-                      <p className="text-xs text-slate-400 truncate flex items-center gap-1.5 font-mono">
-                        <Phone size={12} className="text-emerald-400" /> {selectedCustomer.phone || "+91 98765 43210"}
+                      <p className="text-xs text-slate-400 truncate flex items-center gap-1.5 font-['Outfit',sans-serif]">
+                        <Phone size={12} className="text-[#00F0FF]" /> {selectedCustomer.phone || "N/A"}
                       </p>
                     </div>
                   </div>
 
                   {/* Right Columns: 3x Key Telemetry Cards (7 Columns) */}
-                  <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5 font-['Outfit',sans-serif]">
                     <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-mono uppercase tracking-wider block">
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold font-['Outfit',sans-serif]">
                         MEMBERSHIP TIER
                       </span>
-                      <h4 className="text-sm font-bold text-[#FF2E4C] truncate">
+                      <h4 className="text-sm font-bold text-[#FF3278] truncate font-['Outfit',sans-serif]" style={{ color: '#FF3278' }}>
                         {selectedCustomer.plan || "No Active Plan"}
                       </h4>
-                      <span className="text-[10px] text-slate-400 block">
+                      <span className="text-[10px] text-slate-400 block font-['Outfit',sans-serif]">
                         Expires: {selectedCustomer.expiry}
                       </span>
                     </div>
 
                     <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-mono uppercase tracking-wider block">
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold font-['Outfit',sans-serif]">
                         ASSIGNED COACH
                       </span>
-                      <h4 className="text-sm font-bold text-purple-400 truncate">
+                      <h4 className="text-sm font-bold text-purple-400 truncate font-['Outfit',sans-serif]" style={{ color: '#C084FC' }}>
                         {selectedCustomer.assignedTrainerName || "No Coach Assigned"}
                       </h4>
-                      <span className="text-[10px] text-slate-400 block">
+                      <span className="text-[10px] text-slate-400 block font-['Outfit',sans-serif]">
                         {selectedCustomer.assignedTrainerName ? "Active 1-on-1 Protocol" : "Self-Guided"}
                       </span>
                     </div>
 
                     <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                      <span className="text-[10px] text-slate-400 font-mono uppercase tracking-wider block">
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold font-['Outfit',sans-serif]">
                         LIFETIME PAID
                       </span>
-                      <h4 className="text-base font-black text-emerald-400 font-mono">
+                      <h4 className="text-base font-black text-emerald-400 font-['Outfit',sans-serif]" style={{ color: '#34D399' }}>
                         ₹
                         {(
                           paymentsList
@@ -4727,8 +4670,8 @@ export default function AdminDashboard({
                           Number(selectedCustomer.amountPaid || 0)
                         ).toLocaleString("en-IN")}
                       </h4>
-                      <span className="text-[10px] text-slate-400 block">
-                        {selectedCustomer.paymentMethod || "Online Card"}
+                      <span className="text-[10px] text-slate-400 block font-['Outfit',sans-serif]">
+                        {selectedCustomer.paymentMethod || "Online Payment (Prepaid)"}
                       </span>
                     </div>
                   </div>
@@ -4736,7 +4679,7 @@ export default function AdminDashboard({
               </div>
 
               {/* Sub-Tab Navigation Bar */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-white/10">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-white/10 font-['Outfit',sans-serif]">
                 {[
                   { id: "overview", label: "Overview & Bio", icon: Activity },
                   { id: "membership", label: "Membership & Perks", icon: ShieldCheck },
@@ -4750,7 +4693,7 @@ export default function AdminDashboard({
                     <button
                       key={tab.id}
                       onClick={() => setCustomerDetailsTab(tab.id)}
-                      className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                      className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer font-['Outfit',sans-serif] ${
                         isActive
                           ? "bg-[#FF2E4C] text-white shadow-[0_0_15px_rgba(255,46,76,0.4)]"
                           : "bg-[#141419] border border-white/10 text-slate-400 hover:text-white hover:border-white/20"
@@ -4765,7 +4708,7 @@ export default function AdminDashboard({
 
               {/* SUB-VIEW 1: OVERVIEW & BIO TELEMETRY */}
               {customerDetailsTab === "overview" && (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 font-['Outfit',sans-serif]">
                   {/* Personal Demographics & Physical Telemetry (7 Columns) */}
                   <div className="lg:col-span-7 space-y-6">
                     <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-5">
@@ -4775,56 +4718,56 @@ export default function AdminDashboard({
                             <User size={20} />
                           </div>
                           <div>
-                            <h3 className="text-base font-bold text-white tracking-tight">
+                            <h3 className="text-base font-bold text-white tracking-tight font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                               Athlete Profile & Biometric Telemetry
                             </h3>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-slate-400 font-['Outfit',sans-serif]">
                               Personal information, biometrics, and physical composition.
                             </p>
                           </div>
                         </div>
                         <button
                           onClick={() => handleOpenEditCustomer(selectedCustomer)}
-                          className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-xs font-medium flex items-center gap-1.5 transition-all"
+                          className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-xs font-medium flex items-center gap-1.5 transition-all font-['Outfit',sans-serif]"
                         >
                           <Edit size={13} className="text-blue-400" /> Edit Bio
                         </button>
                       </div>
 
                       {/* 2-Column Specs Grid */}
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 font-['Outfit',sans-serif]">
                         <div className="p-3.5 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
                           <span className="text-[10px] text-slate-400 font-mono block">GENDER</span>
-                          <span className="text-xs font-bold text-white">{selectedCustomer.gender || "--"}</span>
+                          <span className="text-xs font-bold text-white font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>{selectedCustomer.gender || "--"}</span>
                         </div>
                         <div className="p-3.5 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
                           <span className="text-[10px] text-slate-400 font-mono block">DATE OF BIRTH</span>
-                          <span className="text-xs font-bold text-white">{selectedCustomer.dob || "--"}</span>
+                          <span className="text-xs font-bold text-white font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>{selectedCustomer.dob || "--"}</span>
                         </div>
                         <div className="p-3.5 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
                           <span className="text-[10px] text-slate-400 font-mono block">BLOOD GROUP</span>
-                          <span className="text-xs font-bold text-[#FF2E4C]">{selectedCustomer.bloodGroup || "--"}</span>
+                          <span className="text-xs font-bold text-[#FF2E4C] font-['Outfit',sans-serif]" style={{ color: '#FF2E4C' }}>{selectedCustomer.bloodGroup || "--"}</span>
                         </div>
                         <div className="p-3.5 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
                           <span className="text-[10px] text-slate-400 font-mono block">HEIGHT</span>
-                          <span className="text-xs font-bold text-white">{selectedCustomer.height || "--"}</span>
+                          <span className="text-xs font-bold text-white font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>{selectedCustomer.height || "--"}</span>
                         </div>
                         <div className="p-3.5 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
                           <span className="text-[10px] text-slate-400 font-mono block">WEIGHT</span>
-                          <span className="text-xs font-bold text-white">{selectedCustomer.weight || "--"}</span>
+                          <span className="text-xs font-bold text-white font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>{selectedCustomer.weight || "--"}</span>
                         </div>
                         <div className="p-3.5 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
                           <span className="text-[10px] text-slate-400 font-mono block">BODY FAT %</span>
-                          <span className="text-xs font-bold text-emerald-400">{selectedCustomer.bodyFat || "--"}</span>
+                          <span className="text-xs font-bold text-emerald-400 font-['Outfit',sans-serif]" style={{ color: '#34D399' }}>{selectedCustomer.bodyFat || "--"}</span>
                         </div>
                       </div>
 
                       {/* Address Card */}
-                      <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-2">
+                      <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-2 font-['Outfit',sans-serif]">
                         <span className="text-[10px] text-slate-400 font-mono flex items-center gap-1.5 uppercase">
                           <MapPin size={13} className="text-[#FF2E4C]" /> Registered Residential Address
                         </span>
-                        <p className="text-xs text-slate-200 leading-relaxed">
+                        <p className="text-xs text-slate-200 leading-relaxed font-['Outfit',sans-serif]">
                           {selectedCustomer.address?.street ? (
                             <>
                               {selectedCustomer.address.street}
@@ -4840,32 +4783,32 @@ export default function AdminDashboard({
                     </div>
 
                     {/* Assigned Trainer & Routine Quick Snapshot */}
-                    <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-4">
+                    <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-4 font-['Outfit',sans-serif]">
                       <div className="flex items-center justify-between border-b border-white/10 pb-3">
                         <div className="flex items-center gap-2.5">
                           <Dumbbell size={18} className="text-purple-400" />
-                          <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                          <h3 className="text-sm font-bold text-white uppercase tracking-wider font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                             Assigned Master Coach & Split
                           </h3>
                         </div>
                         <button
                           onClick={() => setCustomerDetailsTab("coaching")}
-                          className="text-xs text-purple-400 hover:underline flex items-center gap-1 font-semibold"
+                          className="text-xs text-purple-400 hover:underline flex items-center gap-1 font-semibold font-['Outfit',sans-serif]"
                         >
                           View Full Protocol <ChevronRight size={14} />
                         </button>
                       </div>
 
-                      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-[#090C0E] border border-purple-500/20">
+                      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-[#090C0E] border border-purple-500/20 font-['Outfit',sans-serif]">
                         <div className="flex items-center gap-3.5">
-                          <div className="w-12 h-12 rounded-xl bg-purple-950/60 border border-purple-700/50 flex items-center justify-center text-purple-300 font-black text-lg">
+                          <div className="w-12 h-12 rounded-xl bg-purple-950/60 border border-purple-700/50 flex items-center justify-center text-purple-300 font-black text-lg font-['Outfit',sans-serif]">
                             {selectedCustomer.assignedTrainerName ? selectedCustomer.assignedTrainerName.charAt(0) : "C"}
                           </div>
                           <div>
-                            <span className="text-xs font-bold text-white block">
+                            <span className="text-xs font-bold text-white block font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                               {selectedCustomer.assignedTrainerName || "No Dedicated Coach Assigned"}
                             </span>
-                            <span className="text-[11px] text-purple-300">
+                            <span className="text-[11px] text-purple-300 font-['Outfit',sans-serif]">
                               {selectedCustomer.workoutPlan?.split || "Self-guided routine (No split assigned)"}
                             </span>
                           </div>
@@ -4879,75 +4822,78 @@ export default function AdminDashboard({
                   </div>
 
                   {/* Membership & Security Snapshot (5 Columns) */}
-                  <div className="lg:col-span-5 space-y-6">
-                    <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-5">
+                  <div className="lg:col-span-5 space-y-6 font-['Outfit',sans-serif]">
+                    <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-5 font-['Outfit',sans-serif]">
                       <div className="flex items-center justify-between border-b border-white/10 pb-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl bg-[#201416] border border-[#FF2E4C]/30 flex items-center justify-center text-[#FF2E4C]">
                             <ShieldCheck size={20} />
                           </div>
                           <div>
-                            <h3 className="text-base font-bold text-white tracking-tight">
+                            <h3 className="text-base font-bold text-white tracking-tight font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                               Membership Snapshot
                             </h3>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-slate-400 font-['Outfit',sans-serif]">
                               Current tier privileges & expiration telemetry.
                             </p>
                           </div>
                         </div>
                         <button
                           onClick={handleOpenCustomerPlanModal}
-                          className="px-3 py-1 rounded-lg bg-[#FF2E4C] text-white font-bold text-[11px] shadow-sm hover:brightness-110"
+                          className="px-3 py-1 rounded-lg bg-[#FF2E4C] text-white font-bold text-[11px] shadow-sm hover:brightness-110 font-['Outfit',sans-serif]"
                         >
                           Upgrade
                         </button>
                       </div>
 
-                      {/* Glowing Membership Tier Badge */}
-                      <div className="p-5 rounded-2xl bg-gradient-to-br from-[#12161A] to-[#090C0E] border border-[#FF2E4C]/40 space-y-3 shadow-[0_0_20px_rgba(255,46,76,0.15)]">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-mono font-bold text-[#FF2E4C] uppercase tracking-wider">
-                            TITAN ACCESS PASS
+                      {/* Glowing Membership Tier Badge (3rd Image Card) */}
+                      <div className="p-5 rounded-2xl bg-gradient-to-br from-[#12161A] to-[#090C0E] border border-[#FF2E4C]/40 space-y-3 shadow-[0_0_20px_rgba(255,46,76,0.15)] font-['Outfit',sans-serif]">
+                        <div className="flex items-center justify-between font-['Outfit',sans-serif]">
+                          <span className="text-[11px] font-mono font-bold text-[#FF3278] uppercase tracking-wider">
+                            PAMS PASS
                           </span>
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${selectedCustomer.status === "Active" ? "bg-emerald-950 text-emerald-400 border-emerald-800" : "bg-slate-800 text-slate-400 border-slate-700"}`}>
                             ● {selectedCustomer.status || "Active"}
                           </span>
                         </div>
-                        <h4 className="text-xl font-black text-white uppercase tracking-tight">
+                        <h4 className="text-xl font-black uppercase tracking-tight font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                           {selectedCustomer.plan || "No Active Plan"}
                         </h4>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-2xl font-black text-white font-mono">
+                        <div className="flex items-baseline gap-2 font-['Outfit',sans-serif]">
+                          <span className="text-2xl font-black font-mono" style={{ color: '#FFFFFF' }}>
                             ₹{Number(selectedCustomer.amountPaid || 0).toLocaleString("en-IN")}
                           </span>
-                          <span className="text-xs text-slate-400 font-normal">
+                          <span className="text-xs font-normal" style={{ color: 'rgba(255, 255, 255, 0.85)' }}>
                             / {selectedCustomer.membershipDuration || "Monthly"}
                           </span>
                         </div>
 
                         {/* Progress Bar for Expiry */}
-                        <div className="space-y-1.5 pt-2 border-t border-white/10">
-                          <div className="flex justify-between text-[11px] text-slate-400 font-mono">
-                            <span>Valid Until: {selectedCustomer.expiry}</span>
-                            <span className={selectedCustomer.status === "Active" ? "text-emerald-400 font-bold" : "text-slate-400"}>
+                        <div className="space-y-1.5 pt-2 border-t border-white/10 font-['Outfit',sans-serif]">
+                          <div className="flex justify-between text-[11px] font-mono" style={{ color: '#FFFFFF' }}>
+                            <span style={{ color: '#FFFFFF' }}>Valid Until: {selectedCustomer.expiry}</span>
+                            <span className={selectedCustomer.status === "Active" ? "text-emerald-400 font-bold" : "text-slate-400"} style={{ color: selectedCustomer.status === "Active" ? '#34D399' : '#94A3B8' }}>
                               {selectedCustomer.status || "Active"}
                             </span>
                           </div>
                           <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-                            <div className="h-full w-[{`${activeFloorPercent}%`}] bg-gradient-to-r from-[#FF2E4C] to-emerald-400 rounded-full" />
+                            <div
+                              className="h-full bg-gradient-to-r from-[#FF2E4C] to-emerald-400 rounded-full"
+                              style={{ width: `${activeFloorPercent || 100}%` }}
+                            />
                           </div>
                         </div>
                       </div>
 
                       {/* Key Strength PRs Card */}
-                      <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-3">
-                        <span className="text-xs font-bold text-white block uppercase tracking-wider flex items-center gap-1.5">
+                      <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-3 font-['Outfit',sans-serif]">
+                        <span className="text-xs font-bold text-white block uppercase tracking-wider flex items-center gap-1.5 font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                           <Award size={14} className="text-amber-400" /> Core Strength PRs
                         </span>
-                        <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="grid grid-cols-3 gap-2 text-center font-['Outfit',sans-serif]">
                           <div className="p-2.5 rounded-xl bg-[#141419] border border-white/5">
                             <span className="text-[10px] text-slate-400 block font-mono">BENCH</span>
-                            <strong className="text-xs font-bold text-white font-mono">
+                            <strong className="text-xs font-bold font-mono" style={{ color: '#FFFFFF' }}>
                               {selectedCustomer.progress?.benchPressPR || "--"}
                             </strong>
                           </div>
@@ -4972,100 +4918,199 @@ export default function AdminDashboard({
 
               {/* SUB-VIEW 2: MEMBERSHIP & PERKS */}
               {customerDetailsTab === "membership" && (
-                <div className="space-y-6 animate-fadeIn">
-                  <div className="p-7 sm:p-8 rounded-3xl bg-[#141419] border border-[#202028] shadow-2xl space-y-6">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
+                <div className="space-y-6 animate-fadeIn font-['Outfit',sans-serif]">
+                  <div className="p-6 sm:p-8 rounded-3xl bg-white border-2 border-slate-200 shadow-sm space-y-6 font-['Outfit',sans-serif]">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="px-3 py-0.5 rounded-full bg-[#FF2E4C]/10 border border-[#FF2E4C]/30 text-[#FF2E4C] text-[11px] font-bold font-mono">
+                          <span className="px-3 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-bold font-mono">
                             TIER CONTRACT
                           </span>
-                          <span className="text-xs text-slate-400 font-mono">
+                          <span className="text-xs text-slate-500 font-mono">
                             {selectedCustomer.membershipDuration || "Monthly"} Cycle
                           </span>
                         </div>
-                        <h3 className="text-2xl font-black text-white uppercase mt-1">
+                        <h3 className="text-2xl font-black uppercase mt-1 text-slate-900" style={{ color: '#0F172A' }}>
                           {selectedCustomer.plan || "No Plan Selected"}
                         </h3>
                       </div>
 
                       <button
                         onClick={handleOpenCustomerPlanModal}
-                        className="px-5 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-bold text-xs flex items-center gap-2 shadow-[0_0_15px_rgba(255,46,76,0.4)] transition-all cursor-pointer"
+                        className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer font-['Outfit',sans-serif]"
                       >
                         <ShieldCheck size={16} /> Upgrade / Change Membership Plan
                       </button>
                     </div>
 
                     {/* 4-Box Key Contract Specs */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                        <span className="text-[10px] text-slate-400 font-mono block uppercase">SUBSCRIPTION RATE</span>
-                        <h4 className="text-xl font-bold text-white font-mono">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 font-['Outfit',sans-serif]">
+                      <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-1">
+                        <span className="text-[10px] text-slate-500 font-mono block uppercase font-bold">SUBSCRIPTION RATE</span>
+                        <h4 className="text-xl font-bold font-mono text-slate-900" style={{ color: '#0F172A' }}>
                           ₹{Number(selectedCustomer.amountPaid || 0).toLocaleString("en-IN")}
                         </h4>
                       </div>
-                      <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                        <span className="text-[10px] text-slate-400 font-mono block uppercase">BILLING CADENCE</span>
-                        <h4 className="text-base font-bold text-purple-400">
+                      <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-1">
+                        <span className="text-[10px] text-slate-500 font-mono block uppercase font-bold">BILLING CADENCE</span>
+                        <h4 className="text-base font-bold text-purple-700 font-['Outfit',sans-serif]">
                           {selectedCustomer.membershipDuration || "Monthly"}
                         </h4>
                       </div>
-                      <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                        <span className="text-[10px] text-slate-400 font-mono block uppercase">ACTIVATION DATE</span>
-                        <h4 className="text-base font-bold text-slate-200 font-mono">
+                      <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-1">
+                        <span className="text-[10px] text-slate-500 font-mono block uppercase font-bold">ACTIVATION DATE</span>
+                        <h4 className="text-base font-bold text-slate-800 font-mono font-['Outfit',sans-serif]">
                           {selectedCustomer.membershipStartDate || selectedCustomer.joined || "--"}
                         </h4>
                       </div>
-                      <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                        <span className="text-[10px] text-slate-400 font-mono block uppercase">EXPIRATION DATE</span>
-                        <h4 className="text-base font-bold text-[#FF2E4C] font-mono">
+                      <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-1">
+                        <span className="text-[10px] text-slate-500 font-mono block uppercase font-bold">EXPIRATION DATE</span>
+                        <h4 className="text-base font-bold text-rose-600 font-mono font-['Outfit',sans-serif]">
                           {selectedCustomer.expiry || "--"}
                         </h4>
                       </div>
                     </div>
 
                     {/* Included Services & Facility Privileges Grid */}
-                    <div className="space-y-3 pt-2">
-                      <h4 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                        <CheckCircle2 size={16} className="text-emerald-400" /> Included Services & Biometric Privileges
-                      </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <div className="space-y-4 pt-3 font-['Outfit',sans-serif]">
+                      {/* Professional Section Header Bar - Clean White Theme */}
+                      <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-10 h-10 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-600 flex items-center justify-center shadow-sm shrink-0">
+                            <ShieldCheck size={20} />
+                          </div>
+                          <div>
+                            <h4 className="text-base font-bold tracking-tight text-slate-900" style={{ color: '#0F172A' }}>
+                              Included Services & Biometric Privileges
+                            </h4>
+                            <p className="text-xs text-slate-500">
+                              Active tier privileges, facility access entitlements, and biometric integrations.
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Active Privileges Counter Pill */}
+                        {(() => {
+                          const services = [
+                            { name: "All-Access Strength Arena & Cardio Decks", cat: "Facility Access", desc: "Unrestricted entry across all primary workout zones & cardio decks", icon: Dumbbell, inc: true },
+                            { name: "Biometric Smart Locker Key Activation", cat: "Amenities", desc: "RFID turnstile & automated secure smart locker pairing", icon: Key, inc: true },
+                            { name: "3D Body Composition Bio-Scan & Telemetry", cat: "Technology", desc: "Monthly InBody 770 composition scan & biometric progress telemetry", icon: Activity, inc: true },
+                            { name: "Sub-Zero Cryotherapy Chambers", cat: "Wellness", desc: "Cryo-recovery protocol for muscular inflammation & tissue repair", icon: Sparkles, inc: selectedCustomer.plan?.toLowerCase().includes("elite") || selectedCustomer.plan?.toLowerCase().includes("pt") },
+                            { name: "Hydro-Massage Therapy Suites", cat: "Wellness", desc: "Hydro-kinetic muscular tension relief & thermal therapy suites", icon: Droplets, inc: selectedCustomer.plan?.toLowerCase().includes("elite") || selectedCustomer.plan?.toLowerCase().includes("pt") },
+                            { name: "Dedicated 1-on-1 Master Fitness Coach", cat: "Coaching", desc: "Custom hypertrophy & periodized strength training management", icon: UserCheck, inc: selectedCustomer.plan?.toLowerCase().includes("pt") },
+                            { name: "Custom Daily Macro & Meal Matrix", cat: "Nutrition", desc: "Targeted daily macronutrient breakdown & nutrition protocol", icon: Flame, inc: selectedCustomer.plan?.toLowerCase().includes("pt") },
+                            { name: "Complimentary Pre-Workout & Intra-Fuel Shakes", cat: "Nutrition", desc: "Premium intra-workout electrolyte and pre-workout shake allocation", icon: Zap, inc: selectedCustomer.plan?.toLowerCase().includes("pt") },
+                            { name: "Unlimited Guest Privileges (2 Passes/mo)", cat: "Privileges", desc: "Complimentary monthly guest passes with full arena roaming", icon: Users, inc: selectedCustomer.plan?.toLowerCase().includes("elite") || selectedCustomer.plan?.toLowerCase().includes("pt") },
+                          ];
+                          const activeCount = services.filter((s) => s.inc).length;
+                          return (
+                            <div className="flex items-center gap-2">
+                              <span className="px-3.5 py-1.5 rounded-full bg-emerald-50 border-2 border-emerald-300 text-emerald-800 text-xs font-mono font-bold flex items-center gap-2 shadow-sm">
+                                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                                {activeCount} of {services.length} ACTIVE
+                              </span>
+                            </div>
+                          );
+                        })()}
+                      </div>
+
+                      {/* 3-Column Structured Layout - Pure White Cards with High-Contrast Status Differences */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {[
-                          { name: "All-Access Strength Arena & Cardio Decks", cat: "Facility Access", inc: true },
-                          { name: "Biometric Smart Locker Key Activation", cat: "Amenities", inc: true },
-                          { name: "3D Body Composition Bio-Scan & Telemetry", cat: "Technology", inc: true },
-                          { name: "Sub-Zero Cryotherapy Chambers", cat: "Wellness", inc: selectedCustomer.plan?.toLowerCase().includes("elite") || selectedCustomer.plan?.toLowerCase().includes("pt") },
-                          { name: "Hydro-Massage Therapy Suites", cat: "Wellness", inc: selectedCustomer.plan?.toLowerCase().includes("elite") || selectedCustomer.plan?.toLowerCase().includes("pt") },
-                          { name: "Dedicated 1-on-1 Master Fitness Coach", cat: "Coaching", inc: selectedCustomer.plan?.toLowerCase().includes("pt") },
-                          { name: "Custom Daily Macro & Meal Matrix", cat: "Nutrition", inc: selectedCustomer.plan?.toLowerCase().includes("pt") },
-                          { name: "Complimentary Pre-Workout & Intra-Fuel Shakes", cat: "Nutrition", inc: selectedCustomer.plan?.toLowerCase().includes("pt") },
-                          { name: "Unlimited Guest Privileges (2 Passes/mo)", cat: "Privileges", inc: selectedCustomer.plan?.toLowerCase().includes("elite") },
-                        ].map((srv, idx) => (
-                          <div
-                            key={idx}
-                            className={`p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
-                              srv.inc
-                                ? "bg-[#090C0E] border-emerald-500/30 text-white"
-                                : "bg-[#090C0E]/40 border-white/5 text-slate-500 line-through opacity-50"
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5">
-                              {srv.inc ? (
-                                <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
-                              ) : (
-                                <X size={16} className="text-slate-600 shrink-0" />
-                              )}
-                              <div>
-                                <span className="text-xs font-semibold block">{srv.name}</span>
-                                <span className="text-[10px] text-slate-400 font-mono">{srv.cat}</span>
+                          { name: "All-Access Strength Arena & Cardio Decks", cat: "Facility Access", desc: "Unrestricted entry across all primary workout zones & cardio decks", icon: Dumbbell, inc: true },
+                          { name: "Biometric Smart Locker Key Activation", cat: "Amenities", desc: "RFID turnstile & automated secure smart locker pairing", icon: Key, inc: true },
+                          { name: "3D Body Composition Bio-Scan & Telemetry", cat: "Technology", desc: "Monthly InBody 770 composition scan & biometric progress telemetry", icon: Activity, inc: true },
+                          { name: "Sub-Zero Cryotherapy Chambers", cat: "Wellness", desc: "Cryo-recovery protocol for muscular inflammation & tissue repair", icon: Sparkles, inc: selectedCustomer.plan?.toLowerCase().includes("elite") || selectedCustomer.plan?.toLowerCase().includes("pt") },
+                          { name: "Hydro-Massage Therapy Suites", cat: "Wellness", desc: "Hydro-kinetic muscular tension relief & thermal therapy suites", icon: Droplets, inc: selectedCustomer.plan?.toLowerCase().includes("elite") || selectedCustomer.plan?.toLowerCase().includes("pt") },
+                          { name: "Dedicated 1-on-1 Master Fitness Coach", cat: "Coaching", desc: "Custom hypertrophy & periodized strength training management", icon: UserCheck, inc: selectedCustomer.plan?.toLowerCase().includes("pt") },
+                          { name: "Custom Daily Macro & Meal Matrix", cat: "Nutrition", desc: "Targeted daily macronutrient breakdown & nutrition protocol", icon: Flame, inc: selectedCustomer.plan?.toLowerCase().includes("pt") },
+                          { name: "Complimentary Pre-Workout & Intra-Fuel Shakes", cat: "Nutrition", desc: "Premium intra-workout electrolyte and pre-workout shake allocation", icon: Zap, inc: selectedCustomer.plan?.toLowerCase().includes("pt") },
+                          { name: "Unlimited Guest Privileges (2 Passes/mo)", cat: "Privileges", desc: "Complimentary monthly guest passes with full arena roaming", icon: Users, inc: selectedCustomer.plan?.toLowerCase().includes("elite") || selectedCustomer.plan?.toLowerCase().includes("pt") },
+                        ].map((srv, idx) => {
+                          const Icon = srv.icon;
+                          return (
+                            <div
+                              key={idx}
+                              className={`p-4 sm:p-5 rounded-2xl bg-white border-2 transition-all flex flex-col justify-between gap-3.5 relative overflow-hidden group shadow-sm hover:shadow-md ${
+                                srv.inc
+                                  ? "border-emerald-500 border-l-[6px] border-l-emerald-600 ring-1 ring-emerald-400/20"
+                                  : "border-slate-300 border-l-[6px] border-l-slate-400 bg-slate-50/70"
+                              }`}
+                            >
+                              {/* Top Bar: Icon + Category + Status Badge */}
+                              <div className="flex items-start justify-between gap-2.5">
+                                <div className="flex items-start gap-3 min-w-0">
+                                  <div
+                                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm mt-0.5 ${
+                                      srv.inc
+                                        ? "bg-emerald-600 text-white shadow-emerald-500/20"
+                                        : "bg-slate-100 border-2 border-slate-300 text-slate-400"
+                                    }`}
+                                  >
+                                    <Icon size={19} />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span
+                                      className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border w-fit block ${
+                                        srv.inc
+                                          ? "text-emerald-800 bg-emerald-100/80 border-emerald-300"
+                                          : "text-slate-600 bg-slate-200/80 border-slate-300"
+                                      }`}
+                                    >
+                                      {srv.cat}
+                                    </span>
+                                    <h5
+                                      className={`text-[13px] sm:text-sm font-bold leading-snug mt-1.5 tracking-tight ${
+                                        srv.inc ? "text-slate-900" : "text-slate-700"
+                                      }`}
+                                      style={{ color: srv.inc ? "#0F172A" : "#334155" }}
+                                    >
+                                      {srv.name}
+                                    </h5>
+                                  </div>
+                                </div>
+
+                                <span
+                                  className={`text-[10px] font-mono px-2.5 py-1 rounded-full font-bold border shrink-0 flex items-center gap-1.5 shadow-sm ${
+                                    srv.inc
+                                      ? "bg-emerald-600 text-white border-emerald-600"
+                                      : "bg-slate-200 text-slate-700 border-slate-300"
+                                  }`}
+                                >
+                                  {srv.inc ? (
+                                    <>
+                                      <CheckCircle2 size={12} className="text-white" /> ENABLED
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Lock size={11} className="text-slate-500" /> LOCKED
+                                    </>
+                                  )}
+                                </span>
+                              </div>
+
+                              {/* Bottom Description & Entitlement Sub-line */}
+                              <div className={`pt-2.5 border-t text-xs flex flex-col gap-1.5 ${srv.inc ? "border-emerald-100" : "border-slate-200"}`}>
+                                <p className={srv.inc ? "text-slate-600 font-normal leading-relaxed" : "text-slate-500 font-normal leading-relaxed"}>
+                                  {srv.desc}
+                                </p>
+                                <div className="flex items-center justify-between pt-0.5 text-[11px]">
+                                  {srv.inc ? (
+                                    <span className="font-semibold text-emerald-700 flex items-center gap-1.5">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                                      Active In Plan Entitlement
+                                    </span>
+                                  ) : (
+                                    <span className="font-medium text-slate-400 italic flex items-center gap-1.5">
+                                      <Lock size={10} className="text-slate-400" />
+                                      Upgrade Tier to Unlock
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                            <span className={`text-[9px] font-mono px-2 py-0.5 rounded-md font-bold ${srv.inc ? "bg-emerald-950 text-emerald-400 border border-emerald-800" : "bg-white/5 text-slate-600"}`}>
-                              {srv.inc ? "ENABLED" : "LOCKED"}
-                            </span>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -5074,7 +5119,7 @@ export default function AdminDashboard({
 
               {/* SUB-VIEW 3: BILLING & PAYMENT RECORDS */}
               {customerDetailsTab === "payments" && (
-                <div className="space-y-6 animate-fadeIn">
+                <div className="space-y-6 animate-fadeIn font-['Outfit',sans-serif]">
                   {/* Financial Metrics Summary */}
                   {(() => {
                     const userTransactions = paymentsList.filter(
@@ -5094,40 +5139,40 @@ export default function AdminDashboard({
 
                     return (
                       <>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                          <div className="p-5 rounded-3xl bg-[#12161A] border border-white/10 shadow-md space-y-1">
-                            <span className="text-xs font-medium text-slate-400">Total Amount Invested</span>
-                            <div className="text-2xl font-black text-white font-mono">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-['Outfit',sans-serif]">
+                          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1">
+                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider font-['Outfit',sans-serif]">Total Amount Invested</span>
+                            <div className="text-2xl font-black text-slate-900 font-mono">
                               ₹{totalInvested.toLocaleString("en-IN")}
                             </div>
-                            <span className="text-[11px] text-emerald-400 font-mono">
+                            <span className="text-[11px] text-emerald-600 font-semibold font-mono">
                               ● {userTransactions.length > 0 ? "Ledger Verified" : "Database Synchronized"}
                             </span>
                           </div>
 
-                          <div className="p-5 rounded-3xl bg-[#12161A] border border-white/10 shadow-md space-y-1">
-                            <span className="text-xs font-medium text-slate-400">Total Invoices & Transactions</span>
-                            <div className="text-2xl font-black text-white font-mono">
+                          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1">
+                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider font-['Outfit',sans-serif]">Total Invoices & Transactions</span>
+                            <div className="text-2xl font-black text-slate-900 font-mono">
                               {userTransactions.length} Invoices
                             </div>
-                            <span className="text-[11px] text-purple-400 font-mono">
+                            <span className="text-[11px] text-purple-600 font-semibold font-mono">
                               {userTransactions.length > 0 ? "Tax Invoices Available" : "No Invoice History"}
                             </span>
                           </div>
 
-                          <div className="p-5 rounded-3xl bg-[#12161A] border border-white/10 shadow-md space-y-1">
-                            <span className="text-xs font-medium text-slate-400">Primary Payment Mode</span>
-                            <div className="text-2xl font-black text-white">
+                          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1">
+                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider font-['Outfit',sans-serif]">Primary Payment Mode</span>
+                            <div className="text-2xl font-black text-slate-900 font-['Outfit',sans-serif]">
                               {selectedCustomer.paymentMethod || "--"}
                             </div>
-                            <span className="text-[11px] text-slate-400 font-mono">Payment Gateway Record</span>
+                            <span className="text-[11px] text-slate-500 font-mono">Payment Gateway Record</span>
                           </div>
                         </div>
 
                         {/* Payments Table */}
-                        <div className="rounded-3xl bg-[#12161A] border border-white/10 overflow-hidden shadow-xl">
-                          <div className="p-5 border-b border-white/10 flex items-center justify-between">
-                            <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
+                        <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm font-['Outfit',sans-serif]">
+                          <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-white">
+                            <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2 font-['Outfit',sans-serif]">
                               <CreditCard size={18} className="text-[#FF2E4C]" /> Transaction Ledger for {selectedCustomer.name}
                             </h3>
                             <button
@@ -5135,15 +5180,15 @@ export default function AdminDashboard({
                                 fetchPayments();
                                 showToast("Refreshed payment records!");
                               }}
-                              className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-all"
+                              className="px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm font-['Outfit',sans-serif]"
                             >
                               <RefreshCw size={12} /> Sync
                             </button>
                           </div>
 
-                          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#090A0F] shadow-inner">
-                            <table className="w-full text-left text-xs min-w-[720px]">
-                              <thead className="bg-[#12141C] text-slate-400 uppercase font-semibold text-[10px] tracking-wider border-b border-white/10 select-none">
+                          <div className="overflow-x-auto rounded-xl border-t border-slate-100 bg-white">
+                            <table className="w-full text-left text-xs min-w-[720px] font-['Outfit',sans-serif]">
+                              <thead className="bg-slate-50 text-slate-600 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200 select-none">
                                 <tr>
                                   <th className="py-3.5 px-4 whitespace-nowrap">Invoice ID</th>
                                   <th className="py-3.5 px-4 whitespace-nowrap">Item / Plan</th>
@@ -5154,7 +5199,7 @@ export default function AdminDashboard({
                                   <th className="py-3.5 px-4 whitespace-nowrap text-right pr-5">Actions</th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-white/5 text-slate-200">
+                              <tbody className="divide-y divide-slate-100 text-slate-700 bg-white">
                                 {userTransactions.length === 0 ? (
                                   <tr>
                                     <td colSpan={7} className="p-8 text-center text-slate-500 italic">
@@ -5163,28 +5208,28 @@ export default function AdminDashboard({
                                   </tr>
                                 ) : (
                                   userTransactions.map((pay) => (
-                                    <tr key={pay.id || pay.invoiceId || pay._id} className="hover:bg-white/[0.04] transition-colors border-b border-white/[0.04] last:border-0">
-                                      <td className="py-3.5 px-4 whitespace-nowrap font-mono font-bold text-[#00F0FF] text-[11px]">
+                                    <tr key={pay.id || pay.invoiceId || pay._id} className="hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0 font-['Outfit',sans-serif]">
+                                      <td className="py-3.5 px-4 whitespace-nowrap font-mono font-bold text-indigo-600 text-[11px]">
                                         {pay.id || pay.invoiceId || (pay._id ? `INV-${String(pay._id).slice(-6).toUpperCase()}` : "--")}
                                       </td>
-                                      <td className="py-3.5 px-4 whitespace-nowrap font-semibold text-white">
+                                      <td className="py-3.5 px-4 whitespace-nowrap font-semibold text-slate-900 font-['Outfit',sans-serif]">
                                         {pay.plan || pay.planOrItem || selectedCustomer.plan || "Membership Access"}
                                       </td>
-                                      <td className="py-3.5 px-4 whitespace-nowrap font-bold text-white font-mono text-sm">
+                                      <td className="py-3.5 px-4 whitespace-nowrap font-bold text-slate-900 font-mono text-sm">
                                         ₹{Number(pay.amount || 0).toLocaleString("en-IN")}
                                       </td>
-                                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-300">
-                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/5 text-xs">
+                                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-600">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium font-['Outfit',sans-serif]">
                                           <CreditCard size={12} className="text-[#FF2E4C] shrink-0" />
                                           <span>{pay.method || selectedCustomer.paymentMethod || "Cash"}</span>
                                         </span>
                                       </td>
-                                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-400 font-mono text-xs">
+                                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-600 font-mono text-xs">
                                         {pay.date || (pay.createdAt ? new Date(pay.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "--")}
                                       </td>
                                       <td className="py-3.5 px-4 whitespace-nowrap text-center">
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[11px] font-semibold whitespace-nowrap">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold whitespace-nowrap font-['Outfit',sans-serif]">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                           {pay.status || "Paid"}
                                         </span>
                                       </td>
@@ -5193,7 +5238,7 @@ export default function AdminDashboard({
                                           <button
                                             onClick={() => handleDownloadInvoice(pay, selectedCustomer)}
                                             title="Download Official Tax Invoice (HTML/PDF)"
-                                            className="px-2.5 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 hover:border-emerald-400 hover:bg-emerald-900/50 text-emerald-300 hover:text-emerald-200 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-sm font-['Outfit',sans-serif]"
                                           >
                                             <Download size={12} />
                                             <span>Download</span>
@@ -5228,7 +5273,7 @@ export default function AdminDashboard({
                                                 cashier: "Admin Billing Controller",
                                               });
                                             }}
-                                            className="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-[#FF2E4C]/50 hover:bg-[#FF2E4C]/10 text-slate-300 hover:text-white text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                                            className="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-[#FF2E4C]/50 hover:bg-[#FF2E4C]/10 text-slate-300 hover:text-white text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-sm font-['Outfit',sans-serif]"
                                           >
                                             <Printer size={12} className="text-[#FF2E4C]" />
                                             <span>Receipt</span>
@@ -5250,30 +5295,30 @@ export default function AdminDashboard({
 
               {/* SUB-VIEW 4: ASSIGNED TRAINER & WORKOUT/DIET PLANS */}
               {customerDetailsTab === "coaching" && (
-                <div className="space-y-6 animate-fadeIn">
+                <div className="space-y-6 animate-fadeIn font-['Outfit',sans-serif]">
                   {/* Master Coach Profile Card */}
-                  <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-5">
+                  <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-5 font-['Outfit',sans-serif]">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
                       <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white font-black text-xl flex items-center justify-center shadow-lg">
+                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white font-black text-xl flex items-center justify-center shadow-lg font-['Outfit',sans-serif]">
                           {selectedCustomer.assignedTrainerName ? selectedCustomer.assignedTrainerName.charAt(0) : "T"}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <h3 className="text-lg font-bold text-white">
+                            <h3 className="text-lg font-bold font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                               {selectedCustomer.assignedTrainerName || "No Dedicated Coach Assigned"}
                             </h3>
-                            <span className="px-2.5 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-bold">
+                            <span className="px-2.5 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-bold font-['Outfit',sans-serif]">
                               MASTER COACH
                             </span>
                           </div>
-                          <p className="text-xs text-slate-400">
+                          <p className="text-xs text-slate-400 font-['Outfit',sans-serif]">
                             {selectedCustomer.assignedTrainerName ? "Supervising athletic programming, periodization, and recovery." : "Assign a coach to manage custom hypertrophy and nutrition protocols."}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2.5 font-['Outfit',sans-serif]">
                         <button
                           onClick={() => {
                             setCustomerAssignTrainerForm({
@@ -5282,7 +5327,7 @@ export default function AdminDashboard({
                             });
                             setShowCustomerAssignTrainerModal(true);
                           }}
-                          className="px-4 py-2 rounded-xl bg-purple-950/80 hover:bg-purple-900 border border-purple-700/50 text-purple-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                          className="px-4 py-2 rounded-xl bg-purple-950/80 hover:bg-purple-900 border border-purple-700/50 text-purple-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer font-['Outfit',sans-serif]"
                         >
                           <Dumbbell size={14} /> Reassign Coach
                         </button>
@@ -5309,7 +5354,7 @@ export default function AdminDashboard({
                             });
                             setShowEditCoachingModal(true);
                           }}
-                          className="px-4 py-2 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
+                          className="px-4 py-2 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md font-['Outfit',sans-serif]"
                         >
                           <Edit size={14} /> Update Workout & Diet Matrix
                         </button>
@@ -5318,11 +5363,11 @@ export default function AdminDashboard({
                   </div>
 
                   {/* 2-Column Workout & Diet Protocols Grid */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 font-['Outfit',sans-serif]">
                     {/* Card A: Workout Protocol & Split */}
-                    <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-4">
+                    <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-4 font-['Outfit',sans-serif]">
                       <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                        <h4 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <h4 className="text-sm font-bold uppercase tracking-wider flex items-center gap-2 font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                           <Flame size={16} className="text-[#FF2E4C]" /> Resistance & Conditioning Matrix
                         </h4>
                         <span className="text-[10px] font-mono text-slate-400">
@@ -5330,34 +5375,34 @@ export default function AdminDashboard({
                         </span>
                       </div>
 
-                      <div className="space-y-3 text-xs">
+                      <div className="space-y-3 text-xs font-['Outfit',sans-serif]">
                         <div className="p-3 rounded-xl bg-[#090C0E] border border-white/5 flex justify-between items-center">
                           <span className="text-slate-400">Training Split:</span>
-                          <strong className="text-white font-semibold">
+                          <strong className="font-semibold font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                             {selectedCustomer.workoutPlan?.split || "Not Assigned"}
                           </strong>
                         </div>
                         <div className="p-3 rounded-xl bg-[#090C0E] border border-white/5 flex justify-between items-center">
                           <span className="text-slate-400">Weekly Frequency:</span>
-                          <strong className="text-purple-400 font-semibold">
+                          <strong className="text-purple-400 font-semibold font-['Outfit',sans-serif]" style={{ color: '#C084FC' }}>
                             {selectedCustomer.workoutPlan?.frequency || "--"}
                           </strong>
                         </div>
                         <div className="p-3 rounded-xl bg-[#090C0E] border border-white/5 flex justify-between items-center">
                           <span className="text-slate-400">Target Intensity:</span>
-                          <strong className="text-emerald-400 font-semibold">
+                          <strong className="text-emerald-400 font-semibold font-['Outfit',sans-serif]" style={{ color: '#34D399' }}>
                             {selectedCustomer.workoutPlan?.intensity || "--"}
                           </strong>
                         </div>
                         <div className="p-3 rounded-xl bg-[#090C0E] border border-white/5 flex justify-between items-center">
                           <span className="text-slate-400">Cardio Protocol:</span>
-                          <strong className="text-slate-200 font-semibold">
+                          <strong className="text-slate-200 font-semibold font-['Outfit',sans-serif]">
                             {selectedCustomer.workoutPlan?.cardioProtocol || "--"}
                           </strong>
                         </div>
                         <div className="p-3.5 rounded-xl bg-[#090C0E] border border-white/5 space-y-1">
                           <span className="text-[10px] text-slate-400 uppercase font-mono block">Coach Cadence Notes:</span>
-                          <p className="text-xs text-slate-300 italic">
+                          <p className="text-xs text-slate-300 italic font-['Outfit',sans-serif]">
                             {selectedCustomer.workoutPlan?.customNotes ? `"${selectedCustomer.workoutPlan.customNotes}"` : "No specific workout notes recorded."}
                           </p>
                         </div>
@@ -5365,9 +5410,9 @@ export default function AdminDashboard({
                     </div>
 
                     {/* Card B: Nutrition & Dietary Matrix */}
-                    <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-4">
+                    <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-4 font-['Outfit',sans-serif]">
                       <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                        <h4 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <h4 className="text-sm font-bold uppercase tracking-wider flex items-center gap-2 font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                           <Droplets size={16} className="text-emerald-400" /> Nutrition & Macronutrient Matrix
                         </h4>
                         <span className="text-[10px] font-mono text-slate-400">
@@ -5376,10 +5421,10 @@ export default function AdminDashboard({
                       </div>
 
                       {/* 4 Macros Badges */}
-                      <div className="grid grid-cols-4 gap-2 text-center">
+                      <div className="grid grid-cols-4 gap-2 text-center font-['Outfit',sans-serif]">
                         <div className="p-2.5 rounded-xl bg-[#090C0E] border border-white/5">
                           <span className="text-[9px] text-slate-400 block font-mono">CALORIES</span>
-                          <strong className="text-xs font-bold text-white font-mono">
+                          <strong className="text-xs font-bold font-mono" style={{ color: '#FFFFFF' }}>
                             {selectedCustomer.dietPlan?.dailyCalories || "--"}
                           </strong>
                         </div>
@@ -5403,7 +5448,7 @@ export default function AdminDashboard({
                         </div>
                       </div>
 
-                      <div className="space-y-3 text-xs">
+                      <div className="space-y-3 text-xs font-['Outfit',sans-serif]">
                         <div className="p-3 rounded-xl bg-[#090C0E] border border-white/5 flex justify-between items-center">
                           <span className="text-slate-400">Hydration Target:</span>
                           <strong className="text-blue-400 font-mono font-semibold">
@@ -5412,21 +5457,21 @@ export default function AdminDashboard({
                         </div>
                         <div className="p-3 rounded-xl bg-[#090C0E] border border-white/5 space-y-1">
                           <span className="text-slate-400 block">Meal Timing Protocol:</span>
-                          <p className="text-slate-200 font-semibold">
+                          <p className="text-slate-200 font-semibold font-['Outfit',sans-serif]">
                             {selectedCustomer.dietPlan?.mealProtocol || "No specific meal protocol assigned."}
                           </p>
                         </div>
                         <div className="p-3 rounded-xl bg-[#090C0E] border border-white/5 space-y-1.5">
                           <span className="text-slate-400 block text-[11px]">Daily Supplement Stack:</span>
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap gap-1.5 font-['Outfit',sans-serif]">
                             {(Array.isArray(selectedCustomer.dietPlan?.supplements) && selectedCustomer.dietPlan.supplements.length > 0) ? (
                               selectedCustomer.dietPlan.supplements.map((sup, idx) => (
-                                <span key={idx} className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-slate-300">
+                                <span key={idx} className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-slate-300 font-['Outfit',sans-serif]">
                                   ✓ {sup}
                                 </span>
                               ))
                             ) : (
-                              <span className="text-slate-500 italic text-[11px]">No supplements prescribed.</span>
+                              <span className="text-slate-500 italic text-[11px] font-['Outfit',sans-serif]">No supplements prescribed.</span>
                             )}
                           </div>
                         </div>
@@ -5435,25 +5480,25 @@ export default function AdminDashboard({
                   </div>
 
                   {/* Coach Notes Timeline Card */}
-                  <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-4">
-                    <h4 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                  <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-4 font-['Outfit',sans-serif]">
+                    <h4 className="text-sm font-bold uppercase tracking-wider flex items-center gap-2 font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                       <FileText size={16} className="text-[#FF2E4C]" /> Coach Audit Logs & Progression Notes
                     </h4>
-                    <div className="space-y-3">
+                    <div className="space-y-3 font-['Outfit',sans-serif]">
                       {(selectedCustomer.trainerNotes || []).length === 0 ? (
-                        <p className="text-xs text-slate-400 italic p-4 rounded-xl bg-[#090C0E] border border-white/5">
+                        <p className="text-xs text-slate-400 italic p-4 rounded-xl bg-[#090C0E] border border-white/5 font-['Outfit',sans-serif]">
                           No notes recorded yet. Click "Update Workout & Diet Matrix" to add coach notes.
                         </p>
                       ) : (
                         selectedCustomer.trainerNotes.map((note, idx) => (
-                          <div key={idx} className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1.5">
+                          <div key={idx} className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1.5 font-['Outfit',sans-serif]">
                             <div className="flex justify-between items-center text-xs">
-                              <span className="font-bold text-white flex items-center gap-1.5">
+                              <span className="font-bold flex items-center gap-1.5 font-['Outfit',sans-serif]" style={{ color: '#FFFFFF' }}>
                                 <Award size={13} className="text-amber-400" /> {note.author || "Master Coach"}
                               </span>
                               <span className="text-[10px] text-slate-400 font-mono">{note.date}</span>
                             </div>
-                            <p className="text-xs text-slate-300 leading-relaxed">
+                            <p className="text-xs text-slate-300 leading-relaxed font-['Outfit',sans-serif]">
                               {note.note}
                             </p>
                           </div>
@@ -5466,16 +5511,16 @@ export default function AdminDashboard({
 
               {/* SUB-VIEW 5: ATTENDANCE LOGS */}
               {customerDetailsTab === "attendance" && (
-                <div className="rounded-3xl bg-[#12161A] border border-white/10 overflow-hidden shadow-xl animate-fadeIn">
-                  <div className="p-5 border-b border-white/10 flex items-center justify-between">
-                    <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
-                      <CalendarCheck size={18} className="text-emerald-400" /> Attendance Check-in Logs for {selectedCustomer.name}
+                <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm animate-fadeIn font-['Outfit',sans-serif]">
+                  <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-white">
+                    <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                      <CalendarCheck size={18} className="text-emerald-500" /> Attendance Check-in Logs for {selectedCustomer.name}
                     </h3>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs text-slate-400 font-mono">
+                      <span className="text-xs text-slate-500 font-mono">
                         Total Logs: {(selectedCustomer.attendanceLogs || []).length}
                       </span>
-                      <span className="px-3 py-1 rounded-full bg-emerald-950/80 text-emerald-400 text-xs font-bold font-mono">
+                      <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold font-mono">
                         Gate Scanner: Online
                       </span>
                     </div>
@@ -5483,7 +5528,7 @@ export default function AdminDashboard({
 
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[#0c1014] text-slate-400 uppercase font-semibold text-[11px] tracking-wider border-b border-white/10">
+                      <thead className="bg-slate-50 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
                         <tr>
                           <th className="p-4">Date</th>
                           <th className="p-4">Session Log ID</th>
@@ -5495,10 +5540,10 @@ export default function AdminDashboard({
                           <th className="p-4">Verification</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/5 text-slate-200">
+                      <tbody className="divide-y divide-slate-100 text-slate-700 bg-white">
                         {(selectedCustomer.attendanceLogs || []).length === 0 ? (
                           <tr>
-                            <td colSpan={8} className="p-8 text-center text-slate-500 italic">
+                            <td colSpan={8} className="p-10 text-center text-slate-500 italic">
                               No biometric turnstile check-in logs recorded for this athlete.
                             </td>
                           </tr>
@@ -5507,28 +5552,28 @@ export default function AdminDashboard({
                             const isInside = log.status === "Active Inside";
                             const logDate = log.date || (log.createdAt ? new Date(log.createdAt).toISOString().slice(0, 10) : "Today");
                             return (
-                              <tr key={log.id || log.logId} className="hover:bg-white/5 transition-colors">
+                              <tr key={log.id || log.logId} className="hover:bg-slate-50 transition-colors">
                                 <td className="p-4 whitespace-nowrap">
-                                  <span className="px-2.5 py-1 rounded-md bg-blue-950/70 text-blue-300 font-mono text-xs font-semibold border border-blue-800/40 inline-flex items-center gap-1.5">
-                                    <CalendarCheck size={12} className="text-blue-400" />
+                                  <span className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-mono text-xs font-semibold border border-blue-200 inline-flex items-center gap-1.5">
+                                    <CalendarCheck size={12} className="text-blue-500" />
                                     {logDate}
                                   </span>
                                 </td>
-                                <td className="p-4 font-mono font-semibold text-[#00F0FF] whitespace-nowrap">{log.id || log.logId}</td>
-                                <td className="p-4 text-purple-400 font-medium whitespace-nowrap">{log.gate || log.terminal || "Gate Terminal Alpha-1"}</td>
-                                <td className="p-4 font-mono text-emerald-400 font-semibold whitespace-nowrap">{log.timeIn || log.in || "--"}</td>
-                                <td className="p-4 font-mono text-slate-400 whitespace-nowrap">{log.timeOut || log.out || "--"}</td>
+                                <td className="p-4 font-mono font-semibold text-indigo-600 whitespace-nowrap">{log.id || log.logId}</td>
+                                <td className="p-4 text-purple-700 font-medium whitespace-nowrap">{log.gate || log.terminal || "Gate Terminal Alpha-1"}</td>
+                                <td className="p-4 font-mono text-emerald-600 font-semibold whitespace-nowrap">{log.timeIn || log.in || "--"}</td>
+                                <td className="p-4 font-mono text-slate-500 whitespace-nowrap">{log.timeOut || log.out || "--"}</td>
                                 <td className="p-4 whitespace-nowrap">
                                   <span
                                     className={`px-2.5 py-1 rounded-full text-[11px] font-medium border inline-flex items-center gap-1.5 ${
                                       isInside
-                                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                                        : "bg-slate-800/40 text-slate-400 border-white/5"
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold"
+                                        : "bg-slate-100 text-slate-600 border-slate-200"
                                     }`}
                                   >
                                     <span
                                       className={`w-1.5 h-1.5 rounded-full ${
-                                        isInside ? "bg-emerald-400 animate-pulse" : "bg-slate-500"
+                                        isInside ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
                                       }`}
                                     />
                                     {log.status || (log.out && log.out !== "--" ? "Checked Out" : "Session Ended")}
@@ -5536,7 +5581,7 @@ export default function AdminDashboard({
                                 </td>
                                 <td className="p-4 text-[#FF2E4C] font-semibold whitespace-nowrap">{log.plan || selectedCustomer.plan || "Active Pass"}</td>
                                 <td className="p-4 whitespace-nowrap">
-                                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-950/70 text-emerald-400 border border-emerald-800 text-[11px] font-medium">
+                                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
                                     {log.verification || "✓ Verified Turnstile Pass"}
                                   </span>
                                 </td>
@@ -6111,10 +6156,10 @@ export default function AdminDashboard({
 
                 {/* SUB-VIEW A: ACTIVE CLIENTS */}
                 {coachClientTab === "active" && (
-                  <div className="rounded-3xl bg-[#141419] border border-[#202028] overflow-hidden shadow-xl">
+                  <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs min-w-[700px]">
-                        <thead className="bg-[#0c1014] text-slate-400 uppercase font-semibold text-[11px] tracking-wider border-b border-white/10">
+                        <thead className="bg-slate-50 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
                           <tr>
                             <th className="p-4">Athlete ID</th>
                             <th className="p-4">Athlete Member</th>
@@ -6124,18 +6169,18 @@ export default function AdminDashboard({
                             <th className="p-4">Coaching Status</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5 text-slate-200">
+                        <tbody className="divide-y divide-slate-100 text-slate-700 bg-white">
                           {coachClients.active.length === 0 ? (
                             <tr>
                               <td
                                 colSpan="6"
-                                className="p-10 text-center text-slate-400"
+                                className="p-10 text-center text-slate-500"
                               >
                                 <div className="space-y-1.5">
-                                  <p className="text-sm font-semibold text-slate-300">
+                                  <p className="text-sm font-semibold text-slate-700">
                                     No active athletes currently assigned to this coach.
                                   </p>
-                                  <p className="text-xs text-slate-500 font-mono">
+                                  <p className="text-xs text-slate-400 font-mono">
                                     Athlete allocations and coach assignments are managed by Front Desk Reception.
                                   </p>
                                 </div>
@@ -6145,31 +6190,31 @@ export default function AdminDashboard({
                             coachClients.active.map((client) => (
                               <tr
                                 key={client.id}
-                                className="hover:bg-white/5 transition-colors"
+                                className="hover:bg-slate-50 transition-colors"
                               >
-                                <td className="p-4 font-mono text-[#00F0FF] font-semibold whitespace-nowrap">
+                                <td className="p-4 font-mono text-indigo-600 font-semibold whitespace-nowrap">
                                   {client.id}
                                 </td>
                                 <td className="p-4 whitespace-nowrap">
-                                  <span className="font-bold text-white block">
+                                  <span className="font-bold text-slate-900 block">
                                     {client.name}
                                   </span>
-                                  <span className="text-[11px] text-slate-400 font-mono">
+                                  <span className="text-[11px] text-slate-500 font-mono">
                                     {client.email} {client.phone ? `• ${client.phone}` : ""}
                                   </span>
                                 </td>
                                 <td className="p-4 font-semibold text-[#FF2E4C] whitespace-nowrap">
                                   {client.program}
                                 </td>
-                                <td className="p-4 text-slate-300">
+                                <td className="p-4 text-slate-600">
                                   {client.goal}
                                 </td>
-                                <td className="p-4 text-purple-400 font-mono whitespace-nowrap">
+                                <td className="p-4 text-purple-700 font-mono font-medium whitespace-nowrap">
                                   {client.slot}
                                 </td>
                                 <td className="p-4 whitespace-nowrap">
-                                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[11px] font-semibold inline-flex items-center gap-1.5">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold inline-flex items-center gap-1.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                     Assigned & Active
                                   </span>
                                 </td>
@@ -6184,10 +6229,10 @@ export default function AdminDashboard({
 
                 {/* SUB-VIEW B: PAST CLIENTS */}
                 {coachClientTab === "past" && (
-                  <div className="rounded-3xl bg-[#141419] border border-[#202028] overflow-hidden shadow-xl">
+                  <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-[#0c1014] text-slate-400 uppercase font-semibold text-[11px] tracking-wider border-b border-white/10">
+                        <thead className="bg-slate-50 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
                           <tr>
                             <th className="p-4">Record ID</th>
                             <th className="p-4">Athlete Name</th>
@@ -6197,12 +6242,12 @@ export default function AdminDashboard({
                             <th className="p-4">Rating</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5 text-slate-200">
+                        <tbody className="divide-y divide-slate-100 text-slate-700 bg-white">
                           {coachClients.past.length === 0 ? (
                             <tr>
                               <td
                                 colSpan="6"
-                                className="p-8 text-center text-slate-400"
+                                className="p-8 text-center text-slate-500"
                               >
                                 No past graduated athletes in record yet.
                               </td>
@@ -6211,27 +6256,27 @@ export default function AdminDashboard({
                             coachClients.past.map((client) => (
                               <tr
                                 key={client.id}
-                                className="hover:bg-white/5 transition-colors"
+                                className="hover:bg-slate-50 transition-colors"
                               >
-                                <td className="p-4 font-mono text-slate-400 font-semibold">
+                                <td className="p-4 font-mono text-slate-600 font-semibold">
                                   {client.id}
                                 </td>
-                                <td className="p-4 font-bold text-white">
+                                <td className="p-4 font-bold text-slate-900">
                                   {client.name}
-                                  <span className="text-[11px] text-slate-400 font-mono block">
+                                  <span className="text-[11px] text-slate-500 font-mono block font-normal">
                                     {client.email}
                                   </span>
                                 </td>
-                                <td className="p-4 font-semibold text-slate-300">
+                                <td className="p-4 font-semibold text-slate-700">
                                   {client.program}
                                 </td>
-                                <td className="p-4 text-emerald-400 font-medium">
+                                <td className="p-4 text-emerald-700 font-medium">
                                   {client.result}
                                 </td>
-                                <td className="p-4 font-mono text-slate-400">
+                                <td className="p-4 font-mono text-slate-600">
                                   {client.completionDate}
                                 </td>
-                                <td className="p-4 text-amber-400 font-bold">
+                                <td className="p-4 text-amber-600 font-bold">
                                   {client.rating}
                                 </td>
                               </tr>
@@ -8097,7 +8142,7 @@ export default function AdminDashboard({
                                         total: `₹${Number(pay.amount || 0).toLocaleString("en-IN")}`,
                                         items: [
                                           {
-                                            name: pay.plan || "Titan Membership Access Pass",
+                                            name: pay.plan || "PAMS Membership Access Pass",
                                             qty: 1,
                                             price: `₹${Number(pay.amount || 0).toLocaleString("en-IN")}`,
                                             total: `₹${Number(pay.amount || 0).toLocaleString("en-IN")}`,
@@ -8105,7 +8150,7 @@ export default function AdminDashboard({
                                         ],
                                         membershipTier: pay.plan,
                                         turnstileStatus: "Biometric Turnstile Active",
-                                        gymBranch: "Titan Pulse HQ - High Performance Arena",
+                                        gymBranch: "PAMS Fitness & Sports Arena",
                                         cashier: "System Billing Controller",
                                       });
                                     }}
@@ -9205,16 +9250,16 @@ export default function AdminDashboard({
                     value={enquirySearch}
                     onChange={(e) => setEnquirySearch(e.target.value)}
                     placeholder="Search prospect name, phone, goal..."
-                    className="w-full pl-9 pr-3 py-2 bg-[#090C0E] border border-white/10 rounded-xl text-xs text-white outline-none focus:border-[#FF2E4C]"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 outline-none focus:bg-white focus:border-[#FF2E4C]"
                   />
                 </div>
               </div>
 
               {/* Pipeline Leads Ledger */}
-              <div className="rounded-2xl bg-[#121318] border border-[#202028] overflow-hidden shadow-xl">
+              <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#0c1014] text-slate-400 uppercase font-semibold text-[10px] tracking-wider border-b border-[#202028]">
+                    <thead className="bg-slate-50 text-slate-600 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
                       <tr>
                         <th className="p-4">Lead ID</th>
                         <th className="p-4">Prospect Name</th>
@@ -9226,7 +9271,7 @@ export default function AdminDashboard({
                         <th className="p-4 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5 text-slate-200">
+                    <tbody className="divide-y divide-slate-100 text-slate-700 bg-white">
                       {enquiriesList
                         .filter((enq) => {
                           if (enquiryFilter !== "all" && enq.status !== enquiryFilter) return false;
@@ -9243,34 +9288,34 @@ export default function AdminDashboard({
                           return true;
                         })
                         .map((enq) => (
-                          <tr key={enq.id || enq._id} className="hover:bg-white/[0.02] transition-colors">
-                            <td className="p-4 font-mono text-slate-400 text-[11px]">
+                          <tr key={enq.id || enq._id} className="hover:bg-slate-50 transition-colors">
+                            <td className="p-4 font-mono text-slate-600 text-[11px]">
                               {enq.id || enq.enquiryId}
                             </td>
                             <td className="p-4">
-                              <div className="font-semibold text-white">{enq.name}</div>
+                              <div className="font-semibold text-slate-900">{enq.name}</div>
                               {enq.notes && (
-                                <div className="text-[10px] text-slate-400 mt-0.5 line-clamp-1 italic">
+                                <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1 italic">
                                   "{enq.notes}"
                                 </div>
                               )}
                             </td>
                             <td className="p-4">
-                              <div className="text-white font-mono text-[11px]">{enq.phone}</div>
-                              <div className="text-[10px] text-slate-400">{enq.email}</div>
+                              <div className="text-slate-900 font-mono text-[11px] font-medium">{enq.phone}</div>
+                              <div className="text-[10px] text-slate-500">{enq.email}</div>
                             </td>
                             <td className="p-4 text-[#FF2E4C] font-semibold">
                               {enq.goal}
                             </td>
                             <td className="p-4">
-                              <span className="px-2 py-0.5 rounded bg-white/[0.05] border border-white/10 text-[10px] text-slate-300">
+                              <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] text-slate-700 font-medium">
                                 {enq.source || "Walk-in Visitor"}
                               </span>
-                              <div className="text-[9px] text-slate-400 mt-0.5">
+                              <div className="text-[9px] text-slate-500 mt-0.5">
                                 by {enq.capturedBy || "Reception Desk"}
                               </div>
                             </td>
-                            <td className="p-4 text-slate-400 font-mono text-[11px]">
+                            <td className="p-4 text-slate-600 font-mono text-[11px]">
                               {enq.date}
                             </td>
                             <td className="p-4">
@@ -9279,14 +9324,14 @@ export default function AdminDashboard({
                                 onChange={(e) => handleUpdateEnquiryStatus(enq.id || enq._id, e.target.value)}
                                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border outline-none cursor-pointer transition-all ${
                                   enq.status === "New Lead"
-                                    ? "bg-blue-500/10 text-blue-400 border-blue-500/30"
+                                    ? "bg-blue-50 text-blue-700 border-blue-200"
                                     : enq.status === "Followed Up"
-                                    ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                                    ? "bg-amber-50 text-amber-700 border-amber-200"
                                     : enq.status === "Trial Booked"
-                                    ? "bg-purple-500/10 text-purple-400 border-purple-500/30"
+                                    ? "bg-purple-50 text-purple-700 border-purple-200"
                                     : enq.status === "Converted"
-                                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                                    : "bg-slate-500/10 text-slate-400 border-slate-500/30"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : "bg-slate-100 text-slate-700 border-slate-200"
                                 }`}
                               >
                                 <option value="New Lead">New Lead</option>
@@ -9304,14 +9349,14 @@ export default function AdminDashboard({
                                       handleUpdateEnquiryStatus(enq.id || enq._id, "Converted");
                                       showToast(`✓ Marked ${enq.name} as Converted member!`);
                                     }}
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold hover:bg-emerald-500/30 transition-all cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold hover:bg-emerald-100 transition-all cursor-pointer shadow-sm"
                                   >
                                     Convert
                                   </button>
                                 )}
                                 <button
                                   onClick={() => handleDeleteEnquiry(enq.id || enq._id, enq.name)}
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                                   title="Delete lead"
                                 >
                                   <Trash2 size={13} />

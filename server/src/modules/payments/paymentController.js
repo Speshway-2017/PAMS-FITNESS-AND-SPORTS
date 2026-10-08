@@ -5,17 +5,48 @@ try {
   Razorpay = null;
 }
 const crypto = require('crypto');
+const path = require('path');
+const dotenv = require('dotenv');
 const Payment = require('../../models/Payment');
 const User = require('../../models/User');
 
-const cleanKey = (k) => (k ? String(k).trim().replace(/^['"]|['"]$/g, '') : '');
+const cleanKey = (k) => (k ? String(k).trim().replace(/^['"\s]+|['"\s]+$/g, '').replace(/[\r\n]+/g, '') : '');
+
+const reloadEnvKeys = () => {
+  try {
+    dotenv.config({ path: path.resolve(__dirname, '../../../.env'), override: true });
+  } catch (e) {}
+};
 
 const getRazorpayKeyId = () => {
-  return cleanKey(process.env.RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY || process.env.VITE_RAZORPAY_KEY_ID || process.env.RAZORPAY_API_KEY);
+  reloadEnvKeys();
+  return cleanKey(
+    process.env.RAZORPAY_KEY_ID ||
+    process.env.RAZORPAY_KEY ||
+    process.env.RAZORPAY_ID ||
+    process.env.RAZORPAY_API_KEY ||
+    process.env.RAZOR_PAY_KEY_ID ||
+    process.env.RAZOR_PAY_KEY ||
+    process.env.RZP_KEY_ID ||
+    process.env.RZP_KEY ||
+    process.env.VITE_RAZORPAY_KEY_ID ||
+    process.env.VITE_RAZORPAY_KEY ||
+    process.env.KEY_ID
+  );
 };
 
 const getRazorpayKeySecret = () => {
-  return cleanKey(process.env.RAZORPAY_KEY_SECRET || process.env.RAZORPAY_SECRET || process.env.RAZORPAY_API_SECRET);
+  reloadEnvKeys();
+  return cleanKey(
+    process.env.RAZORPAY_KEY_SECRET ||
+    process.env.RAZORPAY_SECRET ||
+    process.env.RAZORPAY_API_SECRET ||
+    process.env.RAZOR_PAY_KEY_SECRET ||
+    process.env.RAZOR_PAY_SECRET ||
+    process.env.RZP_KEY_SECRET ||
+    process.env.RZP_SECRET ||
+    process.env.KEY_SECRET
+  );
 };
 
 const getRazorpayInstance = () => {
@@ -40,9 +71,11 @@ const getRazorpayInstance = () => {
 // GET /api/payments/razorpay-key - Retrieve public Razorpay Key ID
 const getRazorpayKey = (req, res) => {
   const key = getRazorpayKeyId() || 'rzp_test_placeholder';
+  const isConfigured = Boolean(key && key !== 'rzp_test_placeholder' && key.startsWith('rzp_'));
   res.status(200).json({
     status: 'success',
     key: key,
+    isConfigured: isConfigured,
   });
 };
 
