@@ -80,7 +80,7 @@ function App() {
         }
       }
 
-      // If user is logged in, default to their respective dashboard (Staff -> Staff Dashboard, Customers -> Home Landing Page)
+      // If user is logged in as staff, default to staff dashboard
       if (parsedUser && parsedUser.role) {
         const role = (parsedUser.role || '').toLowerCase();
         const rawSvc = (parsedUser.assignedService || parsedUser.adminDomain || parsedUser.department || '').toLowerCase();
@@ -101,7 +101,6 @@ function App() {
         if (role === 'admin') return 'gym-admin';
         if (role === 'receptionist') return 'receptionist-dashboard';
         if (role === 'trainer') return 'trainer-dashboard';
-        if (role === 'customer' || role === 'member' || role === 'athlete' || role === 'user') return 'home';
       }
     } catch (e) {
       console.warn('Error determining initial view state:', e);
@@ -319,36 +318,45 @@ function App() {
   };
 
   const handleMembershipPurchased = (bookingData) => {
-    if (currentUser) {
-      const planTier = bookingData?.membershipTier || 'Pro';
-      const cycle = bookingData?.membershipCycle || 'monthly';
-      const daysValid = cycle === 'yearly' ? 365 : cycle === 'half-yearly' || cycle === 'halfYearly' ? 180 : cycle === 'quarterly' ? 90 : 30;
-      const expDate = new Date(Date.now() + daysValid * 24 * 60 * 60 * 1000);
+    const userToUpdate = currentUser || JSON.parse(localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user') || '{}');
+    if (userToUpdate && Object.keys(userToUpdate).length > 0) {
+      const planTier = (bookingData?.tier || bookingData?.membershipTier || 'ELITE').toUpperCase();
+      const months = Number(bookingData?.months) || (bookingData?.membershipCycle === 'yearly' ? 12 : bookingData?.membershipCycle === 'halfYearly' ? 6 : bookingData?.membershipCycle === 'quarterly' ? 3 : 12);
+      const cycle = months === 12 ? 'yearly' : months === 6 ? 'halfYearly' : months === 3 ? 'quarterly' : 'monthly';
+      const expDate = new Date();
+      expDate.setMonth(expDate.getMonth() + months);
       const expDateStr = expDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const startDateStr = bookingData?.startDate || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const priceNum = Number(bookingData?.price || bookingData?.amount) || 10999;
+      const planTitle = bookingData?.title || `PAMS Pass ${planTier} (${months} Months)`;
 
       const updatedUser = {
-        ...currentUser,
+        ...userToUpdate,
         hasActiveMembership: true,
         membershipStatus: 'Active',
-        membershipPlan: `PAMS ${planTier} Plan (${cycle === 'yearly' ? '12 Months' : cycle === 'halfYearly' ? '6 Months' : cycle === 'quarterly' ? '3 Months' : 'Monthly'})`,
+        membershipPlan: planTitle,
         membershipStartDate: new Date().toISOString().split('T')[0],
         membershipExpiry: expDate.toISOString().split('T')[0],
-        amountPaid: bookingData?.amount || 2499,
-        paymentMethod: 'Online / Card',
+        amountPaid: priceNum,
+        paymentMethod: 'Online / Razorpay',
         membership: {
           status: 'Active',
-          plan: planTier,
+          plan: planTitle,
           tier: planTier,
           cycle: cycle,
-          amount: bookingData?.amount || 2499,
-          passId: bookingData?.bookingId || 'PAMS-' + Math.floor(100000 + Math.random() * 900000),
+          months: months,
+          amount: priceNum,
+          passId: bookingData?.paymentId || bookingData?.orderId || bookingData?.bookingId || 'PAMS-' + Math.floor(100000 + Math.random() * 900000),
+          startDate: startDateStr,
           validTill: expDateStr,
         },
       };
       setCurrentUser(updatedUser);
       if (setAuthUser) setAuthUser(updatedUser);
-      localStorage.setItem('pams_current_user', JSON.stringify(updatedUser));
-      localStorage.setItem('titan_user', JSON.stringify(updatedUser));
+      try {
+        localStorage.setItem('pams_current_user', JSON.stringify(updatedUser));
+        localStorage.setItem('titan_user', JSON.stringify(updatedUser));
+      } catch (e) {}
     }
   };
 
@@ -415,6 +423,7 @@ function App() {
       setIsBookingPreConfirmed(true);
       targetView = 'booking-page';
     } else {
+      // For all customers / athletes / members / regular logins: Go to LANDING PAGE ('home')
       targetView = 'home';
       setActiveTab('home');
     }
@@ -994,7 +1003,7 @@ function App() {
             />
           </div>
 
-          {/* 3e. Fifth Section: Pass Duration & Pricing Section (Cult.fit Inspired 12 / 6 / 3 Months Plans) */}
+          {/* 3e. Fifth Section: Pass Duration & Pricing Section (PAMS 12 / 6 / 3 Months Plans) */}
           <div id="pass-pricing">
             <PamsPassPricingSection
               onBuyNow={(plan) => handleOpenPackDetail(plan)}

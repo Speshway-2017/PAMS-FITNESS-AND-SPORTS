@@ -11,6 +11,8 @@ const SUPER_ADMIN_CREDENTIALS = [
     password: 'Abhinani@4154',
     phone: '+91 98765 43210',
     role: 'superadmin',
+    adminDomain: 'all',
+    assignedService: 'all',
     membershipStatus: 'vip',
     currentPlan: 'Super Admin Lifetime Access',
     status: 'active',
@@ -239,43 +241,51 @@ const INITIAL_BOOKINGS = [
 
 const seedSuperAdmin = async () => {
   try {
-    console.log('--- Starting Super Admin & Initial System Seeding ---');
+    console.log('--- Starting Master Super Admin Seeding ---');
 
-    // 1. Seed or Update Super Admins
+    // Remove any previously seeded dummy titangym demo accounts
+    await User.deleteMany({
+      email: {
+        $in: [
+          'gymadmin@titangym.com',
+          'receptionist@titangym.com',
+          'trainer@titangym.com',
+          'customer@titangym.com',
+        ],
+      },
+    });
+
+    // Seed or Update Master Super Admin Only
     for (const adminData of SUPER_ADMIN_CREDENTIALS) {
-      let user = await User.findOne({ email: adminData.email.toLowerCase() });
+      const email = adminData.email.toLowerCase().trim();
+      let user = await User.findOne({ email });
       if (!user) {
         user = new User(adminData);
         await user.save();
-        console.log(`[SEED] Created Super Admin: ${adminData.email}`);
+        console.log(`[SEED] Created Master Super Admin: ${email}`);
       } else {
-        user.name = adminData.name;
-        user.password = adminData.password;
-        user.role = 'superadmin';
-        user.status = 'active';
-        user.membershipStatus = 'vip';
-        await user.save();
-        console.log(`[SEED] Updated existing Super Admin credentials: ${adminData.email}`);
+        let isModified = false;
+        if (user.role !== 'superadmin') {
+          user.role = 'superadmin';
+          isModified = true;
+        }
+        if (user.status !== 'active') {
+          user.status = 'active';
+          isModified = true;
+        }
+        const isMatch = await user.matchPassword(adminData.password);
+        if (!isMatch) {
+          user.password = adminData.password;
+          isModified = true;
+        }
+        if (isModified) {
+          await user.save();
+          console.log(`[SEED] Verified Master Super Admin: ${email}`);
+        }
       }
     }
 
-    // 2. Seed Trainers if empty
-    const trainerCount = await Trainer.countDocuments();
-    if (trainerCount === 0) {
-      await Trainer.insertMany(INITIAL_TRAINERS);
-      console.log(`[SEED] Inserted ${INITIAL_TRAINERS.length} Elite Trainers.`);
-    }
-
-    // 3. Seed Membership Plans if empty
-    const planCount = await Plan.countDocuments();
-    if (planCount === 0) {
-      await Plan.insertMany(INITIAL_PLANS);
-      console.log(`[SEED] Inserted ${INITIAL_PLANS.length} Membership Plans.`);
-    }
-
-    // 4. Sample Bookings & Activity Logs intentionally left clean for production use
-
-    console.log('--- Seeding Completed Successfully ---');
+    console.log('--- Super Admin Seeding Completed Successfully ---');
     return true;
   } catch (error) {
     console.error('Error seeding Super Admin:', error.message);

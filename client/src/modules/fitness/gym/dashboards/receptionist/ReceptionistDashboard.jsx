@@ -1270,7 +1270,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
         quarterlyPrice: 6999,
         annualPrice: 24999,
         duration: "Monthly",
-        badge: "TITAN ALL-ACCESS PASS",
+        badge: "PAMS ALL-ACCESS PASS",
         perks:
           "All-Access Gym Floor & Cardio Zone, Biometric Smart Locker Activation, 3D Body Composition Bio-Scan, Sauna & Recovery Lounge",
       },

@@ -31,9 +31,16 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response ? error.response.status : null;
+    const requestUrl = error.config ? error.config.url || '' : '';
 
-    if (status === 401) {
-      // Clear token and user storage upon real session expiration
+    // Ignore 401 on login/signup/register endpoints (normal bad credentials error on form submit)
+    const isAuthEndpoint =
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/signup') ||
+      requestUrl.includes('/auth/register');
+
+    if (status === 401 && !isAuthEndpoint) {
+      // Clear token and user storage upon real session expiration on protected resources
       try {
         const token = localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token");
         if (token && !token.startsWith("mock-") && !token.startsWith("offline-")) {
@@ -48,7 +55,6 @@ api.interceptors.response.use(
         console.error("Error handling 401 interceptor:", e);
       }
     } else if (status === 403) {
-
       console.warn(
         "403 Forbidden: User does not have access permission to this resource.",
       );

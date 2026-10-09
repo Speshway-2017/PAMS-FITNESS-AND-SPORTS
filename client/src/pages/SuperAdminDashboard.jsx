@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   fetchAdminUsers,
   createAdminUser,
+  resendAdminUserCredentials,
   updateAdminUser,
   deleteAdminUser,
   fetchAdminServices,
@@ -292,6 +293,20 @@ const SuperAdminDashboard = ({
 
   const [copiedPassword, setCopiedPassword] = useState(false);
 
+  // Edit Administrator Modal States
+  const [isEditAdminModalOpen, setIsEditAdminModalOpen] = useState(false);
+  const [editingAdminUser, setEditingAdminUser] = useState(null);
+  const [editAdminForm, setEditAdminForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    role: 'admin',
+    assignedService: 'fitness',
+    password: '',
+    sendEmail: true,
+    status: 'active',
+  });
+
   const handleCopyPassword = () => {
     if (newUserForm.password) {
       navigator.clipboard.writeText(newUserForm.password);
@@ -396,7 +411,16 @@ const SuperAdminDashboard = ({
       }
 
       if (usersRes?.data) {
-        setUsers(usersRes.data);
+        const nonSuperAdmins = usersRes.data.filter((u) => {
+          if (!u) return false;
+          const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
+          return (
+            roleLower !== 'superadmin' &&
+            u.email !== 'abhigangamolla@gmail.com' &&
+            !(u.name && u.name.toLowerCase().includes('super admin'))
+          );
+        });
+        setUsers(nonSuperAdmins);
       }
     } catch (err) {
       console.error('Error loading dashboard data:', err);
@@ -587,8 +611,6 @@ const SuperAdminDashboard = ({
     }
   };
 
-<<<<<<< Updated upstream
-=======
   const handleOpenEditAdmin = (user) => {
     setEditingAdminUser(user);
     setEditAdminForm({
@@ -657,7 +679,6 @@ const SuperAdminDashboard = ({
     }
   };
 
->>>>>>> Stashed changes
   const handleCycleService = async (user) => {
     const cycleMap = {
       gym: 'sports',
@@ -1387,8 +1408,6 @@ const SuperAdminDashboard = ({
                               <button
                                 type="button"
                                 className="btn-tbl-tool"
-<<<<<<< Updated upstream
-=======
                                 title="Edit Administrator Details (Fix Email Spelling & Resend)"
                                 onClick={() => handleOpenEditAdmin(user)}
                               >
@@ -1406,7 +1425,6 @@ const SuperAdminDashboard = ({
                                 type="button"
                                 className="btn-tbl-tool"
                                 title="Cycle Service (Gym & Fitness <-> Sports Arenas)"
->>>>>>> Stashed changes
                                 title="Cycle Service (Gym <-> Sports)"
                                 onClick={() => handleCycleService(user)}
                               >
@@ -1734,8 +1752,6 @@ const SuperAdminDashboard = ({
           </div>
         </div>
       )}
-<<<<<<< Updated upstream
-=======
 
       {/* ===================================================================
           MODAL: EDIT ADMINISTRATOR (FIX EMAIL / NAME / RESEND)
@@ -1863,7 +1879,6 @@ const SuperAdminDashboard = ({
           </div>
         </div>
       )}
->>>>>>> Stashed changes
     </div>
   );
 };

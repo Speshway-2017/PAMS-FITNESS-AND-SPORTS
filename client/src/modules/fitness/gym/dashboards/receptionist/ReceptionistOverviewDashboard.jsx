@@ -332,7 +332,7 @@ export default function ReceptionistOverviewDashboard({
             <div className="space-y-3">
               <div>
                 <div className="flex justify-between text-xs mb-1 font-medium">
-                  <span className="text-slate-300">Titan Pro All-Access</span>
+                  <span className="text-slate-300">PAMS Pro All-Access</span>
                   <span className="text-white font-mono">{proCount} Members</span>
                 </div>
                 <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">

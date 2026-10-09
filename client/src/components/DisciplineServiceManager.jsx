@@ -133,7 +133,19 @@ export default function DisciplineServiceManager({
 
   // Legacy dummy data filter helpers
   const cleanLegacyDummyUsers = (list) => Array.isArray(list) ? list.filter(u => !['u1', 'u2', 'u3', 'u4'].includes(u?.id)) : [];
-  const cleanLegacyDummyStaff = (list) => Array.isArray(list) ? list.filter(s => !['s1', 's2'].includes(s?.id)) : [];
+  const cleanLegacyDummyStaff = (list) =>
+    Array.isArray(list)
+      ? list.filter(
+          (s) =>
+            s &&
+            !['s1', 's2'].includes(s?.id) &&
+            (s.role || '').toLowerCase().replace(/[\s_-]/g, '') !== 'superadmin' &&
+            (s.role || '').toLowerCase().replace(/[\s_-]/g, '') !== 'admin' &&
+            (s.role || '') !== 'Arena Administrator' &&
+            s.email !== 'abhigangamolla@gmail.com' &&
+            !(s.name && s.name.toLowerCase().includes('super admin'))
+        )
+      : [];
   const cleanLegacyDummyBookings = (list) => Array.isArray(list) ? list.filter(b => !['#3820149870', '#3820149871', '#3820149872'].includes(b?.id)) : [];
   const cleanLegacyDummyDayPasses = (list) => Array.isArray(list) ? list.filter(p => !['DP-901', 'DP-902'].includes(p?.id)) : [];
   const cleanLegacyDummyAttendance = (list) => Array.isArray(list) ? list.filter(a => !['att-1', 'att-2', 'att-3'].includes(a?.id)) : [];
@@ -156,7 +168,7 @@ export default function DisciplineServiceManager({
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserPlan, setNewUserPlan] = useState('Standard Monthly');
 
-  // 2. Staff Management State (Synchronized with Admins & Coaches)
+  // 2. Staff Management State (Dedicated Coach & Trainer Roster)
   const [staffList, setStaffList] = useState(() => {
     try {
       const stored = localStorage.getItem(STAFF_KEY);
@@ -173,8 +185,18 @@ export default function DisciplineServiceManager({
         }
       }
 
-      const matchedAdmins = (adminList || [])
-        .filter((u) => u && u.role !== 'superadmin' && u.email !== 'abhigangamolla@gmail.com' && (u.role === 'admin' || u.role === 'staff' || u.role === 'trainer'))
+      const matchedStaffUsers = (adminList || [])
+        .filter((u) => {
+          if (!u) return false;
+          const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
+          return (
+            roleLower !== 'superadmin' &&
+            roleLower !== 'admin' &&
+            u.email !== 'abhigangamolla@gmail.com' &&
+            !(u.name && u.name.toLowerCase().includes('super admin')) &&
+            (u.role === 'staff' || u.role === 'trainer' || u.role === 'coach')
+          );
+        })
         .filter((u) => {
           const srv = (u.assignedService || 'fitness').toLowerCase();
           const current = currentDiscipline.toLowerCase();
@@ -184,16 +206,16 @@ export default function DisciplineServiceManager({
           return srv === current;
         })
         .map((u) => ({
-          id: u._id || `admin_${u.email || Date.now()}`,
+          id: u._id || `staff_${u.email || Date.now()}`,
           name: u.name,
-          role: u.role === 'admin' ? 'Arena Administrator' : (u.specialty || 'Fitness Coach'),
-          shift: u.shift || '06:00 AM - 02:00 PM',
-          phone: u.phone || u.email || '+91 98765 43210',
+          role: u.specialty || (u.role === 'trainer' ? 'Certified Fitness Trainer' : 'Fitness Coach'),
+          shift: u.shift || '06:00 AM - 02:00 PM (Morning)',
+          phone: u.phone || '+91 98765 43210',
           rating: '5.0 ★',
           email: u.email,
         }));
 
-      const combined = [...matchedAdmins];
+      const combined = [...matchedStaffUsers];
       customStaff.forEach((s) => {
         if (!combined.some((c) => c.id === s.id || (s.email && c.email === s.email) || (s.name && c.name === s.name))) {
           combined.push(s);
@@ -205,7 +227,7 @@ export default function DisciplineServiceManager({
   });
 
   useEffect(() => {
-    const loadStaffAndAdmins = async () => {
+    const loadStaffAndTrainers = async () => {
       try {
         const stored = localStorage.getItem(STAFF_KEY);
         const customStaff = stored ? cleanLegacyDummyStaff(JSON.parse(stored)) : [];
@@ -230,8 +252,18 @@ export default function DisciplineServiceManager({
           }
         } catch (e) {}
 
-        const matchedAdmins = (adminList || [])
-          .filter((u) => u && u.role !== 'superadmin' && u.email !== 'abhigangamolla@gmail.com' && (u.role === 'admin' || u.role === 'staff' || u.role === 'trainer'))
+        const matchedStaffUsers = (adminList || [])
+          .filter((u) => {
+            if (!u) return false;
+            const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
+            return (
+              roleLower !== 'superadmin' &&
+              roleLower !== 'admin' &&
+              u.email !== 'abhigangamolla@gmail.com' &&
+              !(u.name && u.name.toLowerCase().includes('super admin')) &&
+              (u.role === 'staff' || u.role === 'trainer' || u.role === 'coach')
+            );
+          })
           .filter((u) => {
             const srv = (u.assignedService || 'fitness').toLowerCase();
             const current = currentDiscipline.toLowerCase();
@@ -241,16 +273,16 @@ export default function DisciplineServiceManager({
             return srv === current;
           })
           .map((u) => ({
-            id: u._id || `admin_${u.email || Date.now()}`,
+            id: u._id || `staff_${u.email || Date.now()}`,
             name: u.name,
-            role: u.role === 'admin' ? 'Arena Administrator' : (u.specialty || 'Fitness Coach'),
-            shift: u.shift || '06:00 AM - 02:00 PM',
-            phone: u.phone || u.email || '+91 98765 43210',
+            role: u.specialty || (u.role === 'trainer' ? 'Certified Fitness Trainer' : 'Fitness Coach'),
+            shift: u.shift || '06:00 AM - 02:00 PM (Morning)',
+            phone: u.phone || '+91 98765 43210',
             rating: '5.0 ★',
             email: u.email,
           }));
 
-        const combined = [...matchedAdmins];
+        const combined = [...matchedStaffUsers];
         customStaff.forEach((s) => {
           if (!combined.some((c) => c.id === s.id || (s.email && c.email === s.email) || (s.name && c.name === s.name))) {
             combined.push(s);
@@ -258,19 +290,23 @@ export default function DisciplineServiceManager({
         });
         setStaffList(combined);
       } catch (e) {
-        console.error('Error loading staff and admins:', e);
+        console.error('Error loading staff:', e);
       }
     };
 
-    loadStaffAndAdmins();
+    loadStaffAndTrainers();
   }, [currentDiscipline, discipline]);
 
   const [staffSearch, setStaffSearch] = useState('');
   const [showStaffForm, setShowStaffForm] = useState(false);
+  const [editingStaff, setEditingStaff] = useState(null);
+  const [staffShiftFilter, setStaffShiftFilter] = useState('ALL');
   const [newStaffName, setNewStaffName] = useState('');
-  const [newStaffRole, setNewStaffRole] = useState('');
-  const [newStaffShift, setNewStaffShift] = useState('06:00 AM - 02:00 PM');
+  const [newStaffRole, setNewStaffRole] = useState('Senior Fitness Coach');
+  const [newStaffShift, setNewStaffShift] = useState('06:00 AM - 02:00 PM (Morning)');
   const [newStaffPhone, setNewStaffPhone] = useState('');
+  const [newStaffEmail, setNewStaffEmail] = useState('');
+  const [newStaffRating, setNewStaffRating] = useState('5.0 ★');
 
   // 3. Instant Booking State
   const [bookingSearch, setBookingSearch] = useState('');
@@ -383,28 +419,43 @@ export default function DisciplineServiceManager({
   const handleAddStaff = (e) => {
     e.preventDefault();
     if (!newStaffName.trim() || !newStaffRole.trim()) {
-      if (showToast) showToast('Please enter staff name and coaching role', 'error');
+      if (showToast) showToast('Please enter coach name and coaching role', 'error');
       return;
     }
     const newStaff = {
-      id: `s-${Date.now()}`,
+      id: `coach-${Date.now()}`,
       name: newStaffName.trim(),
       role: newStaffRole.trim(),
       shift: newStaffShift,
-      phone: newStaffPhone.trim() || '+91 98765 00000',
-      rating: '5.0 ★',
+      phone: newStaffPhone.trim() || '+91 98765 43210',
+      email: newStaffEmail.trim() || '',
+      rating: newStaffRating || '5.0 ★',
+      discipline: currentDiscipline,
     };
     saveStaff([...staffList, newStaff]);
     setNewStaffName('');
-    setNewStaffRole('');
+    setNewStaffRole('Senior Fitness Coach');
     setNewStaffPhone('');
+    setNewStaffEmail('');
     setShowStaffForm(false);
-    if (showToast) showToast(`Coach ${newStaff.name} added to ${config.shortName} staff!`);
+    if (showToast) showToast(`Coach ${newStaff.name} added to ${config.shortName} staff roster!`);
+  };
+
+  const handleSaveEditStaff = (e) => {
+    e.preventDefault();
+    if (!editingStaff.name.trim() || !editingStaff.role.trim()) {
+      if (showToast) showToast('Please enter coach name and specialty', 'error');
+      return;
+    }
+    const updatedList = staffList.map((s) => (s.id === editingStaff.id ? editingStaff : s));
+    saveStaff(updatedList);
+    if (showToast) showToast(`Coach ${editingStaff.name} updated successfully!`);
+    setEditingStaff(null);
   };
 
   const handleDeleteStaff = (id) => {
     saveStaff(staffList.filter((s) => s.id !== id));
-    if (showToast) showToast('Staff member removed.');
+    if (showToast) showToast('Coach removed from roster.');
   };
 
   // 3. Book Session Handlers
@@ -581,12 +632,24 @@ export default function DisciplineServiceManager({
       u.email.toLowerCase().includes(userSearch.toLowerCase())
   );
 
-  const filteredStaff = staffList.filter(
-    (s) =>
-      s.name.toLowerCase().includes(staffSearch.toLowerCase()) ||
-      s.role.toLowerCase().includes(staffSearch.toLowerCase()) ||
-      s.phone.includes(staffSearch)
-  );
+  const filteredStaff = staffList.filter((s) => {
+    if (!s) return false;
+    const nameMatch = (s.name || '').toLowerCase().includes(staffSearch.toLowerCase());
+    const roleMatch = (s.role || '').toLowerCase().includes(staffSearch.toLowerCase());
+    const phoneMatch = (s.phone || '').includes(staffSearch);
+    const emailMatch = (s.email || '').toLowerCase().includes(staffSearch.toLowerCase());
+    const matchesSearch = nameMatch || roleMatch || phoneMatch || emailMatch;
+    if (!matchesSearch) return false;
+
+    if (staffShiftFilter === 'ALL') return true;
+    if (staffShiftFilter === 'MORNING') {
+      return (s.shift || '').toLowerCase().includes('06:00') || (s.shift || '').toLowerCase().includes('morning') || (s.shift || '').toLowerCase().includes('07:00');
+    }
+    if (staffShiftFilter === 'EVENING') {
+      return (s.shift || '').toLowerCase().includes('02:00') || (s.shift || '').toLowerCase().includes('evening') || (s.shift || '').toLowerCase().includes('10:00');
+    }
+    return true;
+  });
 
   const filteredBookings = bookingsList.filter(
     (b) =>
@@ -597,102 +660,453 @@ export default function DisciplineServiceManager({
   );
 
   // =========================================================================
-  // ISOLATED VIEW 1: STAFF ONLY
+  // ISOLATED VIEW 1: STAFF ONLY (RESTRUCTURED SIMPLE, NEAT & CLEAR LAYOUT)
   // =========================================================================
   if (singleSection === 'staff') {
+    const morningCount = staffList.filter((s) => (s.shift || '').toLowerCase().includes('06:00') || (s.shift || '').toLowerCase().includes('morning') || (s.shift || '').toLowerCase().includes('07:00')).length;
+    const eveningCount = staffList.filter((s) => (s.shift || '').toLowerCase().includes('02:00') || (s.shift || '').toLowerCase().includes('evening') || (s.shift || '').toLowerCase().includes('10:00') || (s.shift || '').toLowerCase().includes('09:00')).length;
+
     return (
       <div className="discipline-manager-wrapper">
         <div className="isolated-module-card">
-          {/* Header Banner */}
+          {/* 1. Header Banner */}
           <div className="isolated-header-banner">
             <div className="isolated-title-left">
-              <span className="isolated-main-icon anim-icon-pulse"><i className="fa-solid fa-user-ninja" style={{ color: '#FF3278' }}></i></span>
-              <div>
-                <h2>Staff & Coach Roster ({config.shortName})</h2>
-                <p>Manage trainers, assigned shift allocations, and coaching credentials</p>
+              <div className="staff-header-avatar-box">
+                <i className="fa-solid fa-users-gear" style={{ color: '#FF3278', fontSize: '1.4rem' }}></i>
               </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <h2>Staff & Coach Roster</h2>
+                  <span className="isolated-discipline-tag">{config.shortName}</span>
+                </div>
+                <p>Manage on-floor trainers, assigned shift allocations, and coaching credentials</p>
+              </div>
+            </div>
+            
+            <div className="isolated-header-actions">
+              <button
+                type="button"
+                className="btn-acc-primary"
+                onClick={() => {
+                  setShowStaffForm(!showStaffForm);
+                  setEditingStaff(null);
+                }}
+              >
+                {showStaffForm ? '✕ Close Form' : '＋ Add New Coach'}
+              </button>
             </div>
           </div>
 
-          {/* KPI Stat Cards */}
+          {/* 2. Add Coach Collapsible Form */}
+          {showStaffForm && (
+            <div className="isolated-section-box highlight-box" style={{ animation: 'accFade 0.2s ease-out' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <h4 className="section-subtitle">
+                  <i className="fa-solid fa-user-plus" style={{ color: '#FF3278', marginRight: 8 }}></i>
+                  Add New Coach / Instructor ({config.shortName})
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setShowStaffForm(false)}
+                  style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '1rem', fontWeight: 700 }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form className="acc-booking-form-grid" onSubmit={handleAddStaff}>
+                <div className="form-group">
+                  <label>Coach Full Name *</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Rahul Sharma"
+                    value={newStaffName}
+                    onChange={(e) => setNewStaffName(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Coaching Role / Specialty *</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Strength & Conditioning Coach"
+                    value={newStaffRole}
+                    onChange={(e) => setNewStaffRole(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Assigned Shift Timing</label>
+                  <select
+                    value={newStaffShift}
+                    onChange={(e) => setNewStaffShift(e.target.value)}
+                  >
+                    <option value="06:00 AM - 02:00 PM (Morning)">06:00 AM - 02:00 PM (Morning Prime)</option>
+                    <option value="02:00 PM - 10:00 PM (Evening)">02:00 PM - 10:00 PM (Evening Prime)</option>
+                    <option value="09:00 AM - 05:00 PM (General)">09:00 AM - 05:00 PM (General Shift)</option>
+                    <option value="06:00 AM - 10:00 PM (Full Day)">06:00 AM - 10:00 PM (Full Day / Split)</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Contact Phone Number *</label>
+                  <input
+                    type="text"
+                    placeholder="+91 98765 43210"
+                    value={newStaffPhone}
+                    onChange={(e) => setNewStaffPhone(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Email Address (Optional)</label>
+                  <input
+                    type="email"
+                    placeholder="coach@pamsfitness.com"
+                    value={newStaffEmail}
+                    onChange={(e) => setNewStaffEmail(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Initial Rating</label>
+                  <select
+                    value={newStaffRating}
+                    onChange={(e) => setNewStaffRating(e.target.value)}
+                  >
+                    <option value="5.0 ★">5.0 ★ (Excellent)</option>
+                    <option value="4.9 ★">4.9 ★ (Outstanding)</option>
+                    <option value="4.8 ★">4.8 ★ (Highly Rated)</option>
+                    <option value="4.5 ★">4.5 ★ (Certified)</option>
+                  </select>
+                </div>
+
+                <div className="form-group full-width" style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 6 }}>
+                  <button
+                    type="button"
+                    className="btn-acc-secondary"
+                    onClick={() => setShowStaffForm(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn-acc-primary">
+                    ✓ Save & Enlist Coach
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* 3. Balanced KPI Stat Row (3 Uniform Cards) */}
           <div className="isolated-kpi-row">
             <div className="isolated-kpi-box">
-<<<<<<< Updated upstream
-              <span className="kpi-lbl">TOTAL COACHES ON DUTY</span>
-=======
               <div className="kpi-header-row">
                 <span className="kpi-lbl">TOTAL COACHES ON DUTY</span>
                 <span className="kpi-icon-pill" style={{ background: currentDiscipline === 'sports' ? '#ECFDF5' : '#FFF0F5', color: currentDiscipline === 'sports' ? '#10B981' : '#FF3278' }}>
                   <i className="fa-solid fa-users"></i>
                 </span>
               </div>
->>>>>>> Stashed changes
+              <div className="kpi-header-row">
+                <span className="kpi-lbl">TOTAL COACHES ON DUTY</span>
+                <span className="kpi-icon-pill" style={{ background: '#FFF0F5', color: '#FF3278' }}>
+                  <i className="fa-solid fa-users"></i>
+                </span>
+              </div>
               <span className="kpi-val">{staffList.length}</span>
-              <span className="kpi-sub">Certified instructors</span>
+              <span className="kpi-sub">Certified instructors on roster</span>
             </div>
+
             <div className="isolated-kpi-box">
-              <span className="kpi-lbl">MORNING SHIFTS</span>
-              <span className="kpi-val">{staffList.filter((s) => s.shift.includes('06:00') || s.shift.includes('07:00')).length}</span>
-              <span className="kpi-sub">Early prime slots</span>
+              <div className="kpi-header-row">
+                <span className="kpi-lbl">MORNING PRIME SHIFTS</span>
+                <span className="kpi-icon-pill" style={{ background: '#FEF3C7', color: '#D97706' }}>
+                  <i className="fa-solid fa-sun"></i>
+                </span>
+              </div>
+              <span className="kpi-val">{morningCount}</span>
+              <span className="kpi-sub">06:00 AM – 02:00 PM slot</span>
             </div>
+
             <div className="isolated-kpi-box">
-              <span className="kpi-lbl">AVERAGE RATING</span>
-              <span className="kpi-val" style={{ color: '#F59E0B' }}>4.9 ★</span>
-              <span className="kpi-sub">Member satisfaction</span>
+              <div className="kpi-header-row">
+                <span className="kpi-lbl">EVENING & OTHER SHIFTS</span>
+                <span className="kpi-icon-pill" style={{ background: '#EEF2FF', color: '#4F46E5' }}>
+                  <i className="fa-solid fa-moon"></i>
+                </span>
+              </div>
+              <span className="kpi-val">{eveningCount}</span>
+              <span className="kpi-sub">02:00 PM – 10:00 PM slot</span>
             </div>
           </div>
 
-          {/* Staff Roster Search & Grid */}
+          {/* 4. Active Roster Section */}
           <div className="isolated-section-box">
+            {/* Toolbar */}
             <div className="isolated-toolbar-row">
-              <h4 className="section-subtitle" style={{ margin: 0 }}>Active Coaches Roster ({filteredStaff.length})</h4>
-              <input
-                type="text"
-                placeholder="Search staff by name or role..."
-                value={staffSearch}
-                onChange={(e) => setStaffSearch(e.target.value)}
-                className="acc-search-input"
-                style={{ width: '280px' }}
-              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <h4 className="section-subtitle" style={{ margin: 0 }}>
+                  Active Coaches Roster
+                </h4>
+                <span className="count-pill-badge">{filteredStaff.length} Active</span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                {/* Shift Filter */}
+                <div className="staff-filter-tabs">
+                  <button
+                    type="button"
+                    className={`staff-filter-btn ${staffShiftFilter === 'ALL' ? 'active' : ''}`}
+                    onClick={() => setStaffShiftFilter('ALL')}
+                  >
+                    All Shifts
+                  </button>
+                  <button
+                    type="button"
+                    className={`staff-filter-btn ${staffShiftFilter === 'MORNING' ? 'active' : ''}`}
+                    onClick={() => setStaffShiftFilter('MORNING')}
+                  >
+                    Morning
+                  </button>
+                  <button
+                    type="button"
+                    className={`staff-filter-btn ${staffShiftFilter === 'EVENING' ? 'active' : ''}`}
+                    onClick={() => setStaffShiftFilter('EVENING')}
+                  >
+                    Evening
+                  </button>
+                </div>
+
+                {/* Search Bar */}
+                <div className="staff-search-box">
+                  <i className="fa-solid fa-magnifying-glass search-icon"></i>
+                  <input
+                    type="text"
+                    placeholder="Search by name, role, phone..."
+                    value={staffSearch}
+                    onChange={(e) => setStaffSearch(e.target.value)}
+                    className="staff-search-input"
+                  />
+                  {staffSearch && (
+                    <button
+                      type="button"
+                      className="search-clear-btn"
+                      onClick={() => setStaffSearch('')}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
+            {/* Coach Cards Grid */}
             <div className="staff-cards-grid">
               {filteredStaff.length === 0 ? (
-                <div style={{ gridColumn: '1 / -1', padding: '36px 20px', textAlign: 'center', color: '#94A3B8', background: '#F8FAFC', borderRadius: 10, border: '1px dashed #CBD5E1' }}>
-                  <i className="fa-solid fa-user-ninja" style={{ fontSize: '2rem', color: '#CBD5E1', marginBottom: 10, display: 'block' }}></i>
-                  No administrators or staff assigned to {config.name} yet.
+                <div className="staff-empty-state">
+                  <div className="empty-icon-circle">
+                    <i className="fa-solid fa-user-ninja"></i>
+                  </div>
+                  <h3>No Coaches Found</h3>
+                  <p>
+                    {staffSearch || staffShiftFilter !== 'ALL'
+                      ? 'No coaches match your search criteria. Try adjusting filters.'
+                      : `No coaches or instructors assigned to ${config.name} yet.`}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-acc-primary"
+                    onClick={() => {
+                      setStaffSearch('');
+                      setStaffShiftFilter('ALL');
+                      setShowStaffForm(true);
+                    }}
+                  >
+                    ＋ Add New Coach
+                  </button>
                 </div>
               ) : (
-                filteredStaff.map((s) => (
-                  <div key={s.id} className="staff-roster-card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span className="staff-badge">{s.role}</span>
-                      <button
-                        type="button"
-                        className="btn-acc-danger-sm"
-                        onClick={() => handleDeleteStaff(s.id)}
-                        title="Remove Staff"
-                      >
-                        ✕
-                      </button>
+                filteredStaff.map((s) => {
+                  const initials = (s.name || 'C')
+                    .split(' ')
+                    .map((n) => n[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase();
+
+                  return (
+                    <div key={s.id} className="staff-roster-card">
+                      {/* Top Row: Avatar + Name/Role + Action Icons */}
+                      <div className="staff-card-header">
+                        <div className="staff-card-avatar-wrap">
+                          <div className="staff-initials-avatar">{initials}</div>
+                          <span className="staff-online-dot" title="Active on duty"></span>
+                        </div>
+
+                        <div className="staff-card-title-box">
+                          <h4 className="staff-card-name">{s.name}</h4>
+                          <span className="staff-role-chip">{s.role}</span>
+                        </div>
+
+                        <div className="staff-card-actions">
+                          <button
+                            type="button"
+                            className="btn-staff-icon-edit"
+                            onClick={() => setEditingStaff(s)}
+                            title="Edit Coach Details"
+                          >
+                            <i className="fa-solid fa-pen-to-square"></i>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-staff-icon-delete"
+                            onClick={() => handleDeleteStaff(s.id)}
+                            title="Remove Coach"
+                          >
+                            <i className="fa-solid fa-trash-can"></i>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Middle Details Grid */}
+                      <div className="staff-card-details-grid">
+                        <div className="staff-detail-item">
+                          <i className="fa-regular fa-clock" style={{ color: '#F59E0B' }}></i>
+                          <span><strong>Shift:</strong> {s.shift}</span>
+                        </div>
+                        <div className="staff-detail-item">
+                          <i className="fa-solid fa-phone" style={{ color: '#3B82F6' }}></i>
+                          <span><strong>Phone:</strong> {s.phone}</span>
+                        </div>
+                        {s.email && (
+                          <div className="staff-detail-item full">
+                            <i className="fa-regular fa-envelope" style={{ color: '#8B5CF6' }}></i>
+                            <span><strong>Email:</strong> {s.email}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Bottom Footer: Rating + Status Badge */}
+                      <div className="staff-card-footer">
+                        <div className="staff-rating-pill">
+                          <i className="fa-solid fa-star"></i>
+                          <span>{s.rating || '5.0 ★'}</span>
+                        </div>
+                        <span className="staff-status-pill">
+                          <span className="dot-pulse"></span>
+                          On Duty
+                        </span>
+                      </div>
                     </div>
-                    <h4>{s.name}</h4>
-                    <p style={{ margin: '6px 0 2px 0', fontSize: '0.82rem', color: '#64748B' }}>
-                      <i className="fa-solid fa-clock anim-icon-spin-slow" style={{ color: '#F59E0B', marginRight: 5 }}></i> <strong>Shift:</strong> {s.shift}
-                    </p>
-                    <p style={{ margin: '2px 0 0 0', fontSize: '0.82rem', color: '#64748B' }}>
-                      <i className="fa-solid fa-phone anim-icon-pulse" style={{ color: '#3B82F6', marginRight: 5 }}></i> <strong>Phone:</strong> {s.phone}
-                    </p>
-                    <div style={{ marginTop: 10, fontSize: '0.85rem', color: '#F59E0B', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <i className="fa-solid fa-star anim-icon-sparkle"></i> Rating: {s.rating}
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
-<<<<<<< Updated upstream
-=======
+
+          {/* Edit Coach Modal */}
+          {editingStaff && (
+            <div className="pams-modal-overlay" onClick={() => setEditingStaff(null)}>
+              <div className="pams-modal-card" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-header-banner" style={{ background: '#15171C' }}>
+                  <div className="modal-header-left">
+                    <span className="modal-avatar-circle" style={{ background: '#FF3278' }}>
+                      <i className="fa-solid fa-user-pen" style={{ color: '#FFFFFF' }}></i>
+                    </span>
+                    <div>
+                      <h3 className="modal-user-name">Edit Coach Profile</h3>
+                      <span className="modal-user-sub">{editingStaff.name} ({config.shortName})</span>
+                    </div>
+                  </div>
+                  <button type="button" className="modal-close-x" onClick={() => setEditingStaff(null)}>
+                    ✕
+                  </button>
+                </div>
+
+                <form className="modal-form-content" onSubmit={handleSaveEditStaff}>
+                  <div className="form-group-custom">
+                    <label>Coach Full Name</label>
+                    <input
+                      type="text"
+                      value={editingStaff.name}
+                      onChange={(e) => setEditingStaff({ ...editingStaff, name: e.target.value })}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group-custom">
+                    <label>Coaching Role / Specialty</label>
+                    <input
+                      type="text"
+                      value={editingStaff.role}
+                      onChange={(e) => setEditingStaff({ ...editingStaff, role: e.target.value })}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-row-2">
+                    <div className="form-group-custom">
+                      <label>Shift Timing</label>
+                      <select
+                        value={editingStaff.shift}
+                        onChange={(e) => setEditingStaff({ ...editingStaff, shift: e.target.value })}
+                      >
+                        <option value="06:00 AM - 02:00 PM (Morning)">06:00 AM - 02:00 PM (Morning)</option>
+                        <option value="02:00 PM - 10:00 PM (Evening)">02:00 PM - 10:00 PM (Evening)</option>
+                        <option value="09:00 AM - 05:00 PM (General)">09:00 AM - 05:00 PM (General)</option>
+                        <option value="06:00 AM - 10:00 PM (Full Day)">06:00 AM - 10:00 PM (Full Day)</option>
+                      </select>
+                    </div>
+                    <div className="form-group-custom">
+                      <label>Rating</label>
+                      <select
+                        value={editingStaff.rating || '5.0 ★'}
+                        onChange={(e) => setEditingStaff({ ...editingStaff, rating: e.target.value })}
+                      >
+                        <option value="5.0 ★">5.0 ★</option>
+                        <option value="4.9 ★">4.9 ★</option>
+                        <option value="4.8 ★">4.8 ★</option>
+                        <option value="4.5 ★">4.5 ★</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="form-row-2">
+                    <div className="form-group-custom">
+                      <label>Phone Number</label>
+                      <input
+                        type="text"
+                        value={editingStaff.phone}
+                        onChange={(e) => setEditingStaff({ ...editingStaff, phone: e.target.value })}
+                      />
+                    </div>
+                    <div className="form-group-custom">
+                      <label>Email Address</label>
+                      <input
+                        type="email"
+                        value={editingStaff.email || ''}
+                        onChange={(e) => setEditingStaff({ ...editingStaff, email: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="modal-actions-footer">
+                    <button
+                      type="button"
+                      className="btn-acc-secondary"
+                      onClick={() => setEditingStaff(null)}
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" className="btn-acc-primary">
+                      ✓ Save Changes
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
 
           {/* Edit Coach Modal */}
           {editingStaff && (
@@ -796,7 +1210,7 @@ export default function DisciplineServiceManager({
               </div>
             </div>
           )}
->>>>>>> Stashed changes
+          )}
         </div>
       </div>
     );
@@ -1556,37 +1970,97 @@ export default function DisciplineServiceManager({
           {activeAccordion === 'staff' && (
             <div className="accordion-body">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#334155' }}>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1E2024' }}>
                   Assigned Coaches Roster ({staffList.length})
                 </span>
+                <button
+                  type="button"
+                  className="btn-acc-primary"
+                  onClick={() => {
+                    setShowStaffForm(true);
+                    setActiveAccordion('');
+                  }}
+                  style={{ fontSize: '0.78rem', padding: '6px 12px' }}
+                >
+                  ＋ Add Coach
+                </button>
               </div>
 
               <div className="staff-cards-grid">
                 {staffList.length === 0 ? (
-                  <div style={{ gridColumn: '1 / -1', padding: '28px 20px', textAlign: 'center', color: '#94A3B8', background: '#F8FAFC', borderRadius: 10, border: '1px dashed #CBD5E1' }}>
-                    No assigned coaches on duty.
+                  <div className="staff-empty-state" style={{ padding: '32px 20px' }}>
+                    <div className="empty-icon-circle" style={{ width: 44, height: 44, fontSize: '1.2rem' }}>
+                      <i className="fa-solid fa-user-ninja"></i>
+                    </div>
+                    <h3 style={{ fontSize: '1rem' }}>No Coaches Assigned</h3>
+                    <p style={{ fontSize: '0.8rem', marginBottom: 8 }}>
+                      No coaches currently on duty for {config.name}.
+                    </p>
                   </div>
                 ) : (
-                  staffList.map((s) => (
-                    <div key={s.id} className="staff-roster-card">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span className="staff-badge">{s.role}</span>
-                        <button
-                          type="button"
-                          className="btn-acc-danger-sm"
-                          onClick={() => handleDeleteStaff(s.id)}
-                        >
-                          ✕
-                        </button>
+                  staffList.map((s) => {
+                    const initials = (s.name || 'C')
+                      .split(' ')
+                      .map((n) => n[0])
+                      .slice(0, 2)
+                      .join('')
+                      .toUpperCase();
+
+                    return (
+                      <div key={s.id} className="staff-roster-card">
+                        <div className="staff-card-header">
+                          <div className="staff-card-avatar-wrap">
+                            <div className="staff-initials-avatar">{initials}</div>
+                            <span className="staff-online-dot"></span>
+                          </div>
+                          <div className="staff-card-title-box">
+                            <h4 className="staff-card-name">{s.name}</h4>
+                            <span className="staff-role-chip">{s.role}</span>
+                          </div>
+                          <div className="staff-card-actions">
+                            <button
+                              type="button"
+                              className="btn-staff-icon-edit"
+                              onClick={() => setEditingStaff(s)}
+                              title="Edit Coach Details"
+                            >
+                              <i className="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-staff-icon-delete"
+                              onClick={() => handleDeleteStaff(s.id)}
+                              title="Remove Coach"
+                            >
+                              <i className="fa-solid fa-trash-can"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="staff-card-details-grid">
+                          <div className="staff-detail-item">
+                            <i className="fa-regular fa-clock" style={{ color: '#F59E0B' }}></i>
+                            <span><strong>Shift:</strong> {s.shift}</span>
+                          </div>
+                          <div className="staff-detail-item">
+                            <i className="fa-solid fa-phone" style={{ color: '#3B82F6' }}></i>
+                            <span><strong>Phone:</strong> {s.phone}</span>
+                          </div>
+                        </div>
+
+                        <div className="staff-card-footer">
+                          <div className="staff-rating-pill">
+                            <i className="fa-solid fa-star"></i>
+                            <span>{s.rating || '5.0 ★'}</span>
+                          </div>
+                          <span className="staff-status-pill">
+                            <span className="dot-pulse"></span>
+                            On Duty
+                          </span>
+                        </div>
                       </div>
-                      <h4>{s.name}</h4>
-                      <p style={{ margin: '4px 0', fontSize: '0.8rem', color: '#94A3B8' }}>🕒 Shift: {s.shift}</p>
-                      <p style={{ margin: 0, fontSize: '0.8rem', color: '#94A3B8' }}>📞 Phone: {s.phone}</p>
-                      <div style={{ marginTop: 8, fontSize: '0.8rem', color: '#F59E0B', fontWeight: 700 }}>
-                        Rating: {s.rating}
-                      </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>

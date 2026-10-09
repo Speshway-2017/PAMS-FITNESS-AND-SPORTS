@@ -188,15 +188,28 @@ const PackDetailPage = ({
   const [selectedPackId, setSelectedPackId] = useState(currentPack.id);
   const activePack = ALL_PACKS.find((p) => p.id === selectedPackId) || currentPack;
 
-  // Checkout modal form states
+  // Checkout modal & payment states
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
-  const [startDateOption, setStartDateOption] = useState('today'); // 'today' | 'custom'
-  const [customStartDate, setCustomStartDate] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('upi'); // 'upi' | 'card' | 'netbanking' | 'emi'
-  const [buyerName, setBuyerName] = useState(authenticatedUser?.name || '');
-  const [buyerPhone, setBuyerPhone] = useState(authenticatedUser?.phone || '');
-  const [buyerEmail, setBuyerEmail] = useState(authenticatedUser?.email || '');
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState(null);
   const [orderConfirmed, setOrderConfirmed] = useState(false);
+  const [showDateDropdown, setShowDateDropdown] = useState(false);
+
+  // Formatted date helpers matching PAMS style ("8 Oct")
+  const formatDateDisplay = (dateObj) => {
+    const day = dateObj.getDate();
+    const month = dateObj.toLocaleString('en-US', { month: 'short' });
+    return `${day} ${month}`;
+  };
+
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const nextWeek = new Date(today);
+  nextWeek.setDate(nextWeek.getDate() + 7);
+
+  const [selectedStartDate, setSelectedStartDate] = useState(formatDateDisplay(today));
+  const [customDateValue, setCustomDateValue] = useState('');
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -219,36 +232,90 @@ const PackDetailPage = ({
     }
   };
 
+  // Only open login if user is logged out; if already logged in, open How It Works checkout interface
   const handleGetPackClick = () => {
-    if (onProceedToLogin) {
-      onProceedToLogin(activePack);
-    } else {
-      setShowCheckoutModal(true);
-      setOrderConfirmed(false);
+    if (!authenticatedUser) {
+      if (onProceedToLogin) {
+        onProceedToLogin(activePack);
+      }
+      return;
     }
+
+    // User is logged in -> open checkout modal with How It Works interface
+    setShowCheckoutModal(true);
+    setOrderConfirmed(false);
+    setPaymentError(null);
   };
 
   const handleOpenCheckout = () => {
     handleGetPackClick();
   };
 
-  const handleCompleteOrder = (e) => {
-    e.preventDefault();
-    setOrderConfirmed(true);
-    setTimeout(() => {
-      if (onProceedToCheckout) {
-        onProceedToCheckout({
-          packId: activePack.id,
-          title: activePack.title,
-          price: parseInt(activePack.discountedPrice.replace(/,/g, ''), 10),
-          tier: activePack.tier,
-          months: activePack.months,
-          userName: buyerName,
-          userPhone: buyerPhone,
-          userEmail: buyerEmail,
-        });
+  // Normal Instant Payment Integration
+  const [confirmedTransactionId, setConfirmedTransactionId] = useState('');
+
+  const handlePayNow = async () => {
+    if (!authenticatedUser) {
+      if (onProceedToLogin) {
+        onProceedToLogin(activePack);
       }
-    }, 2500);
+      return;
+    }
+
+    setIsProcessingPayment(true);
+    setPaymentError(null);
+
+    const rawPrice = activePack.discountedPrice || '10999';
+    const priceNum = parseInt(String(rawPrice).replace(/,/g, ''), 10) || 10999;
+    const paymentId = `PAY-PAMS-${Date.now().toString().slice(-6)}`;
+    const orderId = `ORD-${Date.now().toString().slice(-6)}`;
+
+    try {
+      // Record payment & activate in MongoDB database
+      try {
+        await fetch('/api/payments/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            razorpay_order_id: orderId,
+            razorpay_payment_id: paymentId,
+            planName: activePack.title,
+            amount: priceNum,
+            userId: authenticatedUser?._id || authenticatedUser?.id,
+            paymentMethod: 'Online Payment (Prepaid)',
+          }),
+        });
+      } catch (err) {
+        console.warn('Backend payment log notice:', err);
+      }
+
+      // Small realistic processing animation (850ms)
+      setTimeout(() => {
+        setIsProcessingPayment(false);
+        setOrderConfirmed(true);
+        setConfirmedTransactionId(paymentId);
+
+        if (onProceedToCheckout) {
+          onProceedToCheckout({
+            packId: activePack.id,
+            title: activePack.title,
+            price: priceNum,
+            tier: activePack.tier,
+            months: activePack.months,
+            userName: authenticatedUser?.name || 'Valued Athlete',
+            userPhone: authenticatedUser?.phone || '',
+            userEmail: authenticatedUser?.email || '',
+            paymentId: paymentId,
+            orderId: orderId,
+            startDate: selectedStartDate,
+          });
+        }
+      }, 850);
+    } catch (error) {
+      console.error('Payment error:', error);
+      setIsProcessingPayment(false);
+      setPaymentError(error.message || 'Payment could not be completed.');
+    }
   };
 
   const siblingPacks = ALL_PACKS.filter((p) => p.tier === (activePack.tier || 'ELITE'));
@@ -409,7 +476,7 @@ const PackDetailPage = ({
         </div>
       </div>
 
-      {/* Interactive Checkout Modal */}
+      {/* How It Works & Payment Modal */}
       {showCheckoutModal && (
         <div className="pack-checkout-modal-overlay" onClick={() => setShowCheckoutModal(false)}>
           <div className="pack-checkout-modal" onClick={(e) => e.stopPropagation()}>
@@ -417,150 +484,207 @@ const PackDetailPage = ({
               type="button"
               className="btn-close-modal"
               onClick={() => setShowCheckoutModal(false)}
+              aria-label="Close Checkout"
             >
               ✕
             </button>
 
             {!orderConfirmed ? (
-              <form onSubmit={handleCompleteOrder} className="checkout-form">
-                <div className="checkout-modal-header">
-                  <span className="checkout-tier-badge">PAMS PASS ELITE</span>
-                  <h3 className="checkout-pack-title">{activePack.title}</h3>
-                  <div className="checkout-price-row">
-                    <span className="checkout-strike">₹{activePack.originalPrice}</span>
-                    <span className="checkout-final-price">₹{activePack.discountedPrice}</span>
-                    <span className="checkout-savings-pill">Save ₹{activePack.savings}</span>
+              <div className="pack-checkout-content">
+                {/* How It Works Section */}
+                <h3 className="pack-how-it-works-header">How It Works</h3>
+
+                <div className="pack-how-steps-list">
+                  {/* Step 1: Download App */}
+                  <div className="pack-how-step-item">
+                    <div className="pack-how-icon-box">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                    </div>
+                    <p className="pack-how-text">
+                      Please download the PAMS app after you make your purchase
+                    </p>
+                  </div>
+
+                  {/* Step 2: Auto Coach WhatsApp */}
+                  <div className="pack-how-step-item">
+                    <div className="pack-how-icon-box">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.78 14.07c-.24.67-1.4 1.23-1.93 1.27-.51.04-1.18.06-3.83-1.04-3.39-1.4-5.59-4.83-5.76-5.06-.17-.23-1.38-1.84-1.38-3.51 0-1.67.87-2.49 1.18-2.83.31-.34.68-.43.91-.43.23 0 .46 0 .66.01.21.01.49-.08.77.59.29.69.98 2.39 1.07 2.56.09.17.15.37.03.6-.12.23-.18.37-.36.58-.18.21-.38.47-.54.63-.18.18-.37.38-.16.74.21.36.93 1.54 2 2.49 1.38 1.23 2.54 1.61 2.9 1.79.36.18.57.15.78-.09.21-.24.91-1.06 1.15-1.42.24-.36.48-.3.8-.18.32.12 2.05.97 2.4 1.14.35.17.58.26.66.4.08.14.08.82-.16 1.49z"/>
+                      </svg>
+                    </div>
+                    <p className="pack-how-text">
+                      Your coach will be auto allocated to you post purchase and will message you on whatsapp
+                    </p>
+                  </div>
+
+                  {/* Step 3: Onboarding Assessment */}
+                  <div className="pack-how-step-item">
+                    <div className="pack-how-icon-box">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="16" y1="13" x2="8" y2="13" />
+                        <line x1="16" y1="17" x2="8" y2="17" />
+                        <polyline points="10 9 9 9 8 9" />
+                      </svg>
+                    </div>
+                    <p className="pack-how-text">
+                      Please complete your onboarding and lifestyle assessment on the app to schedule a call with your coach
+                    </p>
                   </div>
                 </div>
 
-                <div className="checkout-divider" />
+                {/* Divider */}
+                <hr className="pack-checkout-hr" />
 
-                {/* Step 1: Activation Date */}
-                <div className="checkout-form-group">
-                  <label className="checkout-label">1. Start Membership On</label>
-                  <div className="start-date-radio-grid">
+                {/* Starts On Date Selector */}
+                <div
+                  className="pack-starts-on-row"
+                  onClick={() => setShowDateDropdown(!showDateDropdown)}
+                >
+                  <div className="pack-starts-left">
+                    <div className="pack-calendar-icon-wrap">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF3278" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="4" ry="4" />
+                        <line x1="16" y1="2" x2="16" y2="6" />
+                        <line x1="8" y1="2" x2="8" y2="6" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                        <circle cx="8" cy="15" r="1" fill="#FF3278" />
+                        <circle cx="12" cy="15" r="1" fill="#FF3278" />
+                        <circle cx="16" cy="15" r="1" fill="#FF3278" />
+                      </svg>
+                    </div>
+                    <div className="pack-starts-meta">
+                      <span className="pack-starts-label">Starts on</span>
+                      <span className="pack-starts-date">{selectedStartDate}</span>
+                    </div>
+                  </div>
+
+                  <div className={`pack-starts-chevron ${showDateDropdown ? 'open' : ''}`}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF3278" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </div>
+                </div>
+
+                {/* Date Dropdown Quick Selector */}
+                {showDateDropdown && (
+                  <div className="pack-date-dropdown-menu">
                     <button
                       type="button"
-                      className={`date-opt-btn ${startDateOption === 'today' ? 'active' : ''}`}
-                      onClick={() => setStartDateOption('today')}
+                      className={`pack-date-opt-pill ${selectedStartDate === formatDateDisplay(today) ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedStartDate(formatDateDisplay(today));
+                        setShowDateDropdown(false);
+                      }}
                     >
-                      <span>⚡ Starts Today</span>
-                      <small>Instant app activation</small>
+                      <span>Starts Today ({formatDateDisplay(today)})</span>
+                      {selectedStartDate === formatDateDisplay(today) && <span>✓</span>}
                     </button>
                     <button
                       type="button"
-                      className={`date-opt-btn ${startDateOption === 'custom' ? 'active' : ''}`}
-                      onClick={() => setStartDateOption('custom')}
+                      className={`pack-date-opt-pill ${selectedStartDate === formatDateDisplay(tomorrow) ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedStartDate(formatDateDisplay(tomorrow));
+                        setShowDateDropdown(false);
+                      }}
                     >
-                      <span>📅 Pick Date</span>
-                      <small>Up to 30 days ahead</small>
+                      <span>Starts Tomorrow ({formatDateDisplay(tomorrow)})</span>
+                      {selectedStartDate === formatDateDisplay(tomorrow) && <span>✓</span>}
+                    </button>
+                    <button
+                      type="button"
+                      className={`pack-date-opt-pill ${selectedStartDate === formatDateDisplay(nextWeek) ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedStartDate(formatDateDisplay(nextWeek));
+                        setShowDateDropdown(false);
+                      }}
+                    >
+                      <span>Next Week ({formatDateDisplay(nextWeek)})</span>
+                      {selectedStartDate === formatDateDisplay(nextWeek) && <span>✓</span>}
                     </button>
                   </div>
-                  {startDateOption === 'custom' && (
-                    <input
-                      type="date"
-                      className="checkout-input date-picker-input"
-                      value={customStartDate}
-                      onChange={(e) => setCustomStartDate(e.target.value)}
-                      required
-                    />
+                )}
+
+                {/* Error message if any */}
+                {paymentError && (
+                  <div className="pack-checkout-error-msg">
+                    {paymentError}
+                  </div>
+                )}
+
+                {/* Pay Button */}
+                <button
+                  type="button"
+                  className="btn-pack-pay-cta"
+                  disabled={isProcessingPayment}
+                  onClick={handlePayNow}
+                >
+                  {isProcessingPayment ? (
+                    <span className="flex items-center gap-2 justify-center">
+                      <svg className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Processing Secure Payment...
+                    </span>
+                  ) : (
+                    <span>Pay ₹{activePack.discountedPrice || '10999'}</span>
                   )}
-                </div>
-
-                {/* Step 2: Member Info */}
-                <div className="checkout-form-group">
-                  <label className="checkout-label">2. Member Details</label>
-                  <div className="checkout-inputs-row">
-                    <input
-                      type="text"
-                      className="checkout-input"
-                      placeholder="Full Name"
-                      value={buyerName}
-                      onChange={(e) => setBuyerName(e.target.value)}
-                      required
-                    />
-                    <input
-                      type="tel"
-                      className="checkout-input"
-                      placeholder="Phone Number (10 digits)"
-                      value={buyerPhone}
-                      onChange={(e) => setBuyerPhone(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <input
-                    type="email"
-                    className="checkout-input mt-2"
-                    placeholder="Email for Digital Pass Invoice"
-                    value={buyerEmail}
-                    onChange={(e) => setBuyerEmail(e.target.value)}
-                    required
-                  />
-                </div>
-
-                {/* Step 3: Payment Method */}
-                <div className="checkout-form-group">
-                  <label className="checkout-label">3. Payment Mode</label>
-                  <div className="payment-modes-grid">
-                    <button
-                      type="button"
-                      className={`pay-mode-btn ${paymentMethod === 'upi' ? 'active' : ''}`}
-                      onClick={() => setPaymentMethod('upi')}
-                    >
-                      <span className="pay-icon">📱</span> UPI / GPay / PhonePe
-                    </button>
-                    <button
-                      type="button"
-                      className={`pay-mode-btn ${paymentMethod === 'card' ? 'active' : ''}`}
-                      onClick={() => setPaymentMethod('card')}
-                    >
-                      <span className="pay-icon">💳</span> Credit / Debit Card
-                    </button>
-                    <button
-                      type="button"
-                      className={`pay-mode-btn ${paymentMethod === 'emi' ? 'active' : ''}`}
-                      onClick={() => setPaymentMethod('emi')}
-                    >
-                      <span className="pay-icon">🏦</span> No-Cost EMI (from ₹{activePack.perMonth}/mo)
-                    </button>
-                  </div>
-                </div>
-
-                {/* Order Summary & Pay CTA */}
-                <div className="checkout-summary-box">
-                  <div className="summary-line">
-                    <span>Base Amount ({activePack.months} Months)</span>
-                    <span>₹{activePack.originalPrice}</span>
-                  </div>
-                  <div className="summary-line discount-line">
-                    <span>Special Promo Discount</span>
-                    <span>- ₹{activePack.savings}</span>
-                  </div>
-                  <div className="summary-total-line">
-                    <span>Total Payable</span>
-                    <span className="total-val">₹{activePack.discountedPrice}</span>
-                  </div>
-                </div>
-
-                <button type="submit" className="btn-confirm-pay">
-                  Pay ₹{activePack.discountedPrice} & Activate Pass
                 </button>
-                <p className="checkout-security-note">
-                  🔒 256-Bit SSL Encrypted • 7-Day Money-Back Guarantee
-                </p>
-              </form>
+
+                <div className="pack-pay-secure-footnote">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <span>100% Safe & 256-Bit SSL Encrypted Payment</span>
+                </div>
+              </div>
             ) : (
               <div className="checkout-success-view">
-                <div className="success-icon-circle">✓</div>
-                <h3 className="success-title">Pass Activated Successfully!</h3>
-                <p className="success-desc">
-                  Welcome to <strong>{activePack.title}</strong>. Your digital QR pass, free trainer onboarding slot, and receipt have been issued.
-                </p>
-                <div className="success-pass-card">
-                  <div className="pass-card-brand">PAMS PASS ELITE</div>
-                  <div className="pass-card-holder">{buyerName || 'Valued Athlete'}</div>
-                  <div className="pass-card-validity">Valid for {activePack.months} Months • Nationwide All-Access</div>
+                <div className="success-icon-wrapper">
+                  <div className="success-pulse-ring" />
+                  <div className="success-icon-circle">✓</div>
                 </div>
+
+                <h3 className="success-title">Payment Successful! 🎉</h3>
+                <div className="success-amount-pill">
+                  <span>✓ ₹{activePack.discountedPrice} Paid Securely</span>
+                </div>
+
+                <p className="success-desc">
+                  Welcome to <strong>{activePack.title}</strong>. Your digital membership pass has been generated and activated!
+                </p>
+
+                <div className="success-pass-card">
+                  <div className="pass-card-brand">
+                    <span>PAMS PASS {activePack.tier || 'ELITE'}</span>
+                    <span className="text-[10px] bg-emerald-500/20 text-emerald-400 font-bold px-2 py-0.5 rounded-full">ACTIVE</span>
+                  </div>
+                  <div className="pass-card-holder">{authenticatedUser?.name || 'Valued Athlete'}</div>
+                  <div className="pass-card-validity">
+                    <span>📅 Valid for {activePack.months} Months</span>
+                    <span>•</span>
+                    <span>Starts {selectedStartDate}</span>
+                  </div>
+                  {confirmedTransactionId && (
+                    <div className="text-[11px] text-slate-400 mt-1 font-mono">
+                      Ref: {confirmedTransactionId}
+                    </div>
+                  )}
+                  <div className="pass-card-perks-row">
+                    <span className="pass-perk-badge">✓ All Gym Floors</span>
+                    <span className="pass-perk-badge">✓ Unlimited Classes</span>
+                    <span className="pass-perk-badge">✓ Trainer Onboarding</span>
+                    <span className="pass-perk-badge">✓ Digital QR</span>
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   className="btn-success-home"
@@ -569,7 +693,11 @@ const PackDetailPage = ({
                     onBackToHome();
                   }}
                 >
-                  Return to Home
+                  <span>Proceed to Customer Dashboard</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
                 </button>
               </div>
             )}

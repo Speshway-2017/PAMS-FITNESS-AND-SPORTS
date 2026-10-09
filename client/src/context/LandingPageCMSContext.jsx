@@ -68,7 +68,7 @@ const defaultLandingData = {
     ],
   },
   supplements: {
-    title: "TITAN SUPPLEVATION MATRIX",
+    title: "PAMS SUPPLEVATION MATRIX",
     subtitle:
       "3D KINETIC PRE-WORKOUT & NITROGEN BOOST ENGINE • INTERACTIVE SHOWCASE",
     products: [
@@ -90,7 +90,7 @@ const defaultLandingData = {
       },
       {
         id: 2,
-        title: "TITAN ISO-WHEY GOLD",
+        title: "PAMS ISO-WHEY GOLD",
         badge: "02 • HYPERTROPHY REBUILD",
         rating: "4.92",
         image:
@@ -174,9 +174,9 @@ const defaultLandingData = {
     ],
   },
   footer: {
-    brandQuote: "DOMINATE YOUR LIMITS WITH TITAN PULSE 3D.",
-    copyright: "© 2026 TITAN PULSE 3D SYSTEM. ALL RIGHTS RESERVED.",
-    contactEmail: "contact@titanpulse.fit",
+    brandQuote: "DOMINATE YOUR LIMITS WITH PAMS FITNESS & SPORTS.",
+    copyright: "© 2026 PAMS FITNESS & SPORTS. ALL RIGHTS RESERVED.",
+    contactEmail: "contact@pamsfitness.com",
     contactPhone: "+91 98765 43210",
     address: "Cyber Arena Complex, High-Tech City, Hyderabad, IN",
     socials: {
@@ -192,7 +192,7 @@ const defaultLandingData = {
       id: "PLN-1",
       tierKey: "pro",
       name: "PRO MEMBERSHIP",
-      badge: "TITAN ALL-ACCESS PASS",
+      badge: "PAMS ALL-ACCESS PASS",
       subBadge: "BIOMETRIC UNLOCKED • 24/7 ACCESS",
       price: 2499,
       quarterlyPrice: 6999,
@@ -229,7 +229,7 @@ const defaultLandingData = {
         },
         {
           id: "srv-5",
-          name: "Titan Companion Mobile App Access",
+          name: "PAMS Companion Mobile App Access",
           category: "Technology",
           included: true,
         },
