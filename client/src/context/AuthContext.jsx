@@ -40,7 +40,7 @@ export const AuthProvider = ({ children }) => {
     const storedToken = localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token");
     const storedUser = localStorage.getItem("pams_current_user") || localStorage.getItem("titan_user");
 
-    if (!storedToken || storedToken === "null" || storedToken === "undefined") {
+    if (!storedUser && (!storedToken || storedToken === "null" || storedToken === "undefined")) {
       setUser(null);
       setToken(null);
       setIsAuthenticated(false);
@@ -48,89 +48,50 @@ export const AuthProvider = ({ children }) => {
       return false;
     }
 
-    // Support mock or offline tokens seamlessly without requiring remote verification
-    if (storedToken.startsWith("mock-") || storedToken.startsWith("offline-")) {
-      if (storedUser) {
-        try {
-          const parsed = JSON.parse(storedUser);
-          setUser(parsed);
-          setToken(storedToken);
-          setIsAuthenticated(true);
-          setLoading(false);
-          return true;
-        } catch (e) {}
-      }
-    }
-
-    try {
-      const res = await api.get("/api/auth/me", {
-        headers: {
-          Authorization: `Bearer ${storedToken}`,
-        },
-      });
-
-      const verifiedUser = res.data?.data?.user || res.data?.user;
-      if (verifiedUser) {
-        setUser(verifiedUser);
-        setToken(storedToken);
+    // Immediately restore cached session so page refresh retains active state without flashing or redirecting
+    if (storedUser) {
+      try {
+        const parsed = JSON.parse(storedUser);
+        setUser(parsed);
+        setToken(storedToken || `session-${parsed.role || 'user'}`);
         setIsAuthenticated(true);
-        localStorage.setItem("pams_current_user", JSON.stringify(verifiedUser));
-        localStorage.setItem("titan_user", JSON.stringify(verifiedUser));
-        localStorage.setItem("pams_auth_token", storedToken);
-        localStorage.setItem("titan_token", storedToken);
-        setLoading(false);
-        return true;
-      } else {
-        throw new Error("Invalid authentication response format");
-      }
-    } catch (error) {
-      console.warn(
-        "Session verification notice:",
-        error.response?.data?.message || error.message,
-      );
+      } catch (e) {}
+    }
 
-      // Only wipe session if the backend explicitly returns HTTP 401 on a real server token
-      if (error.response?.status === 401 && !storedToken.startsWith("mock-") && !storedToken.startsWith("offline-")) {
-        localStorage.removeItem("pams_auth_token");
-        localStorage.removeItem("pams_current_user");
-        localStorage.removeItem("pams_current_view");
-        localStorage.removeItem("titan_token");
-        localStorage.removeItem("titan_user");
-        localStorage.removeItem("titan_cart");
-        sessionStorage.removeItem("titan_token");
-        sessionStorage.removeItem("titan_user");
-        setUser(null);
-        setToken(null);
-        setIsAuthenticated(false);
-      } else if (storedUser) {
-        // Retain cached session for offline/temporary network hiccups
-        try {
-          const parsed = JSON.parse(storedUser);
-          setUser(parsed);
+    // If token exists, attempt background profile sync
+    if (storedToken && storedToken !== "null" && storedToken !== "undefined" && !storedToken.startsWith("mock-") && !storedToken.startsWith("offline-")) {
+      try {
+        const res = await api.get("/api/auth/me", {
+          headers: {
+            Authorization: `Bearer ${storedToken}`,
+          },
+        });
+
+        const verifiedUser = res.data?.data?.user || res.data?.user;
+        if (verifiedUser) {
+          setUser(verifiedUser);
           setToken(storedToken);
           setIsAuthenticated(true);
-        } catch (e) {}
+          localStorage.setItem("pams_current_user", JSON.stringify(verifiedUser));
+          localStorage.setItem("titan_user", JSON.stringify(verifiedUser));
+          localStorage.setItem("pams_auth_token", storedToken);
+          localStorage.setItem("titan_token", storedToken);
+        }
+      } catch (error) {
+        console.warn(
+          "Session verification in background:",
+          error.response?.data?.message || error.message,
+        );
       }
-      setLoading(false);
-      return false;
     }
+
+    setLoading(false);
+    return true;
   }, []);
 
   // Validate session on initial mount / app startup
   useEffect(() => {
     checkAuth();
-
-    // Listen for global 401 unauthorized events from Axios interceptors
-    const handleUnauthorized = () => {
-      setUser(null);
-      setToken(null);
-      setIsAuthenticated(false);
-    };
-
-    window.addEventListener("auth:unauthorized", handleUnauthorized);
-    return () => {
-      window.removeEventListener("auth:unauthorized", handleUnauthorized);
-    };
   }, [checkAuth]);
 
   // Login handler

@@ -91,34 +91,47 @@ const getDashboardStats = async (req, res) => {
 const getAllUsers = async (req, res) => {
   try {
     const { role, status, search, assignedService, adminDomain } = req.query;
-    let query = {};
+    const andClauses = [];
 
     if (role && role !== 'all') {
-      query.role = role;
+      andClauses.push({ role });
     }
     if (status && status !== 'all') {
-      query.status = status;
+      andClauses.push({ status });
     }
     if (assignedService && assignedService !== 'all') {
-      if (assignedService === 'fitness') {
-        query.assignedService = { $in: ['fitness', 'gym', 'yoga', 'zumba', 'all'] };
+      if (assignedService === 'fitness' || assignedService === 'gym') {
+        andClauses.push({
+          $or: [
+            { assignedService: { $in: ['fitness', 'gym', 'yoga', 'zumba', 'all'] } },
+            { adminDomain: { $in: ['fitness', 'all'] } },
+          ],
+        });
       } else if (assignedService === 'sports') {
-        query.assignedService = { $in: ['sports', 'badminton', 'turf', 'cricket', 'swimming', 'all'] };
+        andClauses.push({
+          $or: [
+            { assignedService: { $in: ['sports', 'badminton', 'turf', 'cricket', 'swimming', 'basketball', 'all'] } },
+            { adminDomain: { $in: ['sports', 'all'] } },
+          ],
+        });
       } else {
-        query.assignedService = assignedService;
+        andClauses.push({ assignedService });
       }
     }
     if (adminDomain && adminDomain !== 'all') {
-      query.adminDomain = { $in: [adminDomain, 'all'] };
+      andClauses.push({ adminDomain: { $in: [adminDomain, 'all'] } });
     }
     if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-        { phone: { $regex: search, $options: 'i' } },
-      ];
+      andClauses.push({
+        $or: [
+          { name: { $regex: search, $options: 'i' } },
+          { email: { $regex: search, $options: 'i' } },
+          { phone: { $regex: search, $options: 'i' } },
+        ],
+      });
     }
 
+    const query = andClauses.length > 0 ? { $and: andClauses } : {};
     const users = await User.find(query).select('-password').sort({ createdAt: -1 });
 
     return res.status(200).json({

@@ -59,7 +59,8 @@ function App() {
     try {
       const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
       const parsedUser = savedUser ? JSON.parse(savedUser) : null;
-      const savedView = localStorage.getItem('pams_current_view');
+      const hashView = typeof window !== 'undefined' && window.location.hash ? window.location.hash.replace('#', '') : null;
+      const savedView = hashView || localStorage.getItem('pams_current_view');
 
       // If a view was previously active and saved
       if (savedView && savedView !== 'auth-page') {
@@ -141,6 +142,8 @@ function App() {
 
   // Pop-up Auth Modal State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(() => {
+    const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
+    if (savedUser) return false;
     if (typeof window !== 'undefined' && (window.location.pathname === '/login' || window.location.pathname === '/auth' || window.location.pathname === '/signup')) {
       return true;
     }
@@ -173,6 +176,14 @@ function App() {
   useEffect(() => {
     if (authUser) {
       setCurrentUser(authUser);
+    } else {
+      const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
+      if (savedUser) {
+        try {
+          const parsed = JSON.parse(savedUser);
+          setCurrentUser(parsed);
+        } catch (e) {}
+      }
     }
   }, [authUser]);
 

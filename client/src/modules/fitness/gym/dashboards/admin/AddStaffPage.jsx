@@ -17,6 +17,8 @@ import {
   Building2,
   Award,
   IdCard,
+  Copy,
+  Check,
 } from "lucide-react";
 import api from "@/lib/api";
 
@@ -30,6 +32,7 @@ export default function AddStaffPage({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successResult, setSuccessResult] = useState(null);
+  const [copiedField, setCopiedField] = useState(null);
 
   // Common Form Fields
   const [formData, setFormData] = useState({
@@ -148,7 +151,7 @@ export default function AddStaffPage({
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn max-w-4xl mx-auto pb-12">
+    <div className="space-y-6 animate-fadeIn max-w-4xl mx-auto pb-12 font-['Outfit',sans-serif]">
       {/* Top Header & Back Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm">
         <div className="flex items-center gap-4">
@@ -174,18 +177,18 @@ export default function AddStaffPage({
 
       {/* Success Banner */}
       {successResult && (
-        <div className="p-6 rounded-3xl bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-4 shadow-sm animate-fadeIn">
+        <div className="p-6 rounded-3xl bg-emerald-50/90 border border-emerald-200 text-emerald-950 space-y-4 shadow-sm animate-fadeIn font-['Outfit',sans-serif]">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-sm shrink-0">
-                <CheckCircle2 size={22} />
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-md shadow-emerald-600/20 shrink-0">
+                <CheckCircle2 size={24} className="text-white" />
               </div>
               <div>
-                <h3 className="text-base font-extrabold text-emerald-900">
+                <h3 className="text-base sm:text-lg font-black text-emerald-950 tracking-tight font-['Outfit',sans-serif]">
                   {successResult.name} registered successfully as{" "}
-                  <span className="capitalize">{successResult.category}</span>!
+                  <span className="capitalize text-emerald-700 font-black">{successResult.category}</span>!
                 </h3>
-                <p className="text-xs text-emerald-700 mt-0.5">
+                <p className="text-xs text-emerald-800 font-medium mt-0.5 font-['Outfit',sans-serif]">
                   {successResult.emailSent
                     ? `✓ Official credentials email dispatched via SMTP to ${successResult.email}`
                     : `⚠️ Staff created in MongoDB. (Credentials sent: ${successResult.email})`}
@@ -194,41 +197,88 @@ export default function AddStaffPage({
             </div>
             <button
               onClick={() => setSuccessResult(null)}
-              className="text-xs text-emerald-700 hover:text-emerald-900 font-semibold px-2 py-1 rounded-lg hover:bg-emerald-100 transition-colors cursor-pointer"
+              className="text-xs text-emerald-700 hover:text-emerald-950 font-bold px-3 py-1.5 rounded-xl hover:bg-emerald-100/80 transition-colors cursor-pointer font-['Outfit',sans-serif]"
             >
               Dismiss
             </button>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-emerald-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div>
-              <span className="text-slate-500 block text-[10px] font-bold uppercase tracking-wider">Login Email</span>
-              <span className="font-mono font-bold text-slate-800 text-xs">{successResult.email}</span>
-            </div>
-            <div>
-              <span className="text-slate-500 block text-[10px] font-bold uppercase tracking-wider">Temporary Password</span>
-              <span className="font-mono font-extrabold text-[#FF3278] text-xs bg-pink-50 px-2 py-0.5 rounded-md border border-pink-100 inline-block mt-0.5">
-                {successResult.password}
+          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-emerald-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-['Outfit',sans-serif]">
+            <div className="space-y-1">
+              <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider font-['Outfit',sans-serif]">
+                Login Email
               </span>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-slate-900 text-xs sm:text-sm font-['Outfit',sans-serif] tracking-tight truncate select-all">
+                  {successResult.email}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(successResult.email);
+                    setCopiedField("email");
+                    setTimeout(() => setCopiedField(null), 2000);
+                  }}
+                  className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer shrink-0"
+                  title="Copy email"
+                >
+                  {copiedField === "email" ? (
+                    <Check size={13} className="text-emerald-600 font-bold" />
+                  ) : (
+                    <Copy size={13} />
+                  )}
+                </button>
+              </div>
             </div>
-            <div>
-              <span className="text-slate-500 block text-[10px] font-bold uppercase tracking-wider">Account Role</span>
-              <span className="font-semibold text-emerald-700 capitalize text-xs">
-                ● {successResult.category}
+            <div className="space-y-1">
+              <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider font-['Outfit',sans-serif]">
+                Temporary Password
               </span>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="font-black text-[#FF3278] text-xs sm:text-sm bg-pink-50/90 px-2.5 py-0.5 rounded-lg border border-pink-200/90 tracking-wide font-['Outfit',sans-serif] select-all shadow-2xs">
+                  {successResult.password}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(successResult.password);
+                    setCopiedField("password");
+                    setTimeout(() => setCopiedField(null), 2000);
+                  }}
+                  className="p-1 text-slate-400 hover:text-[#FF3278] hover:bg-pink-50 rounded-md transition-colors cursor-pointer shrink-0"
+                  title="Copy password"
+                >
+                  {copiedField === "password" ? (
+                    <Check size={13} className="text-emerald-600 font-bold" />
+                  ) : (
+                    <Copy size={13} />
+                  )}
+                </button>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider font-['Outfit',sans-serif]">
+                Account Role
+              </span>
+              <div className="flex items-center gap-1.5 mt-1 font-['Outfit',sans-serif]">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="font-bold text-emerald-800 capitalize text-xs sm:text-sm tracking-wide font-['Outfit',sans-serif]">
+                  {successResult.category}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               onClick={() => setSuccessResult(null)}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
+              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold transition-all shadow-sm shadow-emerald-600/25 cursor-pointer flex items-center gap-2 font-['Outfit',sans-serif]"
             >
               <Sparkles size={14} /> Register Another Staff Member
             </button>
             <button
               onClick={onBack}
-              className="px-4 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-50 text-xs font-semibold transition-all cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-white border border-emerald-300 text-emerald-950 hover:bg-emerald-50 hover:border-emerald-400 active:scale-[0.98] text-xs font-bold transition-all cursor-pointer font-['Outfit',sans-serif] shadow-2xs"
             >
               Return to Staff Roster
             </button>

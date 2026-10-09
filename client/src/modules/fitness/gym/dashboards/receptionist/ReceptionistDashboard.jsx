@@ -4591,8 +4591,12 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                           ● {selectedCoach?.status || "On Duty"}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 mt-0.5 font-mono">
-                        {selectedCoach?.id || "TRN-501"} • {selectedCoach?.spec || "Master Coach"} • {selectedCoach?.phone}
+                      <p className="text-xs text-slate-400 mt-1 font-outfit font-medium flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-slate-300">{selectedCoach?.id || "TRN-501"}</span>
+                        <span className="text-slate-600">•</span>
+                        <span className="text-[#FF2E4C] font-semibold">{selectedCoach?.spec || "Master Coach"}</span>
+                        <span className="text-slate-600">•</span>
+                        <span>{selectedCoach?.phone || selectedCoach?.email}</span>
                       </p>
                     </div>
                   </div>

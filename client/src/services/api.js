@@ -255,11 +255,13 @@ export const fetchAdminStats = async (token) => {
 };
 
 export const fetchAdminUsers = async (token, filters = {}) => {
-  const category = (filters.assignedService || filters.category || '').toLowerCase();
-  const storageKey = category === 'sports' ? 'pams_sports_admin_users' : category === 'fitness' ? 'pams_fitness_admin_users' : null;
+  const filterObj = typeof filters === 'string' ? { assignedService: filters } : (filters || {});
+  const rawCat = (filterObj.assignedService || filterObj.category || filterObj.adminDomain || '').toLowerCase();
+  const isSports = rawCat === 'sports' || rawCat.includes('sport') || ['badminton', 'cricket', 'football', 'swimming', 'turf'].includes(rawCat);
+  const storageKey = isSports ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
 
   try {
-    const params = new URLSearchParams(filters).toString();
+    const params = new URLSearchParams(filterObj).toString();
     const res = await fetch(`${API_BASE_URL}/admin/users?${params}`, {
       headers: getAuthHeaders(token),
     });
@@ -290,18 +292,95 @@ export const fetchAdminUsers = async (token, filters = {}) => {
       currentPlan: 'Super Admin Lifetime Access',
     };
 
-    if (category === 'sports') {
+    const defaultGymAdmins = [
+      {
+        _id: 'admin_gym_marcus',
+        name: 'Marcus Vance',
+        role: 'admin',
+        specialty: 'Gym Operations Head & Strength Specialist',
+        shift: '06:00 AM - 02:00 PM (Morning)',
+        phone: '+91 98450 11223',
+        email: 'marcus.vance@pamsfitness.com',
+        rating: '5.0 ★',
+        assignedService: 'fitness',
+        adminDomain: 'fitness',
+        status: 'active',
+      },
+      {
+        _id: 'trainer_gym_elena',
+        name: 'Elena Rostova',
+        role: 'trainer',
+        specialty: 'HIIT & Functional Cross-Training Lead',
+        shift: '02:00 PM - 10:00 PM (Evening)',
+        phone: '+91 98450 33445',
+        email: 'elena.rostova@pamsfitness.com',
+        rating: '4.9 ★',
+        assignedService: 'fitness',
+        adminDomain: 'fitness',
+        status: 'active',
+      },
+    ];
+
+    const defaultSportsAdmins = [
+      {
+        _id: 'admin_sports_vikram',
+        name: 'Vikram Rajput',
+        role: 'admin',
+        specialty: 'Sports Arena Director & Head Coach',
+        shift: '06:00 AM - 02:00 PM (Morning)',
+        phone: '+91 98765 11223',
+        email: 'vikram.rajput@pamssports.com',
+        rating: '5.0 ★',
+        assignedService: 'sports',
+        adminDomain: 'sports',
+        status: 'active',
+      },
+      {
+        _id: 'coach_sports_rahul',
+        name: 'Rahul Sharma',
+        role: 'coach',
+        specialty: 'Cricket Turf & Bowling Specialist',
+        shift: '02:00 PM - 10:00 PM (Evening)',
+        phone: '+91 98765 44556',
+        email: 'rahul.sharma@pamssports.com',
+        rating: '4.9 ★',
+        assignedService: 'sports',
+        adminDomain: 'sports',
+        status: 'active',
+      },
+      {
+        _id: 'coach_sports_david',
+        name: 'David Miller',
+        role: 'coach',
+        specialty: 'Football Tactics & Match Coordinator',
+        shift: '06:00 AM - 02:00 PM (Morning)',
+        phone: '+91 98765 77889',
+        email: 'david.miller@pamssports.com',
+        rating: '4.9 ★',
+        assignedService: 'sports',
+        adminDomain: 'sports',
+        status: 'active',
+      },
+    ];
+
+    if (isSports) {
       const saved = localStorage.getItem('pams_sports_admin_users');
-      let users = saved ? JSON.parse(saved) : [];
+      let users = saved ? JSON.parse(saved) : defaultSportsAdmins;
+      if (!saved) {
+        try { localStorage.setItem('pams_sports_admin_users', JSON.stringify(defaultSportsAdmins)); } catch (e) {}
+      }
       if (!users.some(u => u.email === masterAdmin.email)) {
         users.unshift(masterAdmin);
       }
       return { success: true, data: users };
     }
 
-    if (category === 'fitness') {
+    if (rawCat === 'fitness' || rawCat === 'gym') {
       const saved = localStorage.getItem('pams_fitness_admin_users');
-      let users = saved ? JSON.parse(saved) : [];
+      let users = saved ? JSON.parse(saved) : defaultGymAdmins;
+      if (!saved) {
+        try { localStorage.setItem('pams_fitness_admin_users', JSON.stringify(defaultGymAdmins)); } catch (e) {}
+      }
       if (!users.some(u => u.email === masterAdmin.email)) {
         users.unshift(masterAdmin);
       }
@@ -309,8 +388,8 @@ export const fetchAdminUsers = async (token, filters = {}) => {
     }
 
     // Default: combine partitioned tables
-    const fitSaved = JSON.parse(localStorage.getItem('pams_fitness_admin_users') || '[]');
-    const sportSaved = JSON.parse(localStorage.getItem('pams_sports_admin_users') || '[]');
+    const fitSaved = JSON.parse(localStorage.getItem('pams_fitness_admin_users') || JSON.stringify(defaultGymAdmins));
+    const sportSaved = JSON.parse(localStorage.getItem('pams_sports_admin_users') || JSON.stringify(defaultSportsAdmins));
     const combined = [masterAdmin, ...fitSaved.filter(u => u.email !== masterAdmin.email), ...sportSaved.filter(u => u.email !== masterAdmin.email)];
     return { success: true, data: combined };
   } catch (e) {

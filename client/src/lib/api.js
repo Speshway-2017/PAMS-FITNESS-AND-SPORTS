@@ -33,27 +33,8 @@ api.interceptors.response.use(
     const status = error.response ? error.response.status : null;
     const requestUrl = error.config ? error.config.url || '' : '';
 
-    // Ignore 401 on login/signup/register endpoints (normal bad credentials error on form submit)
-    const isAuthEndpoint =
-      requestUrl.includes('/auth/login') ||
-      requestUrl.includes('/auth/signup') ||
-      requestUrl.includes('/auth/register');
-
-    if (status === 401 && !isAuthEndpoint) {
-      // Clear token and user storage upon real session expiration on protected resources
-      try {
-        const token = localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token");
-        if (token && !token.startsWith("mock-") && !token.startsWith("offline-")) {
-          localStorage.removeItem("titan_token");
-          localStorage.removeItem("titan_user");
-          localStorage.removeItem("pams_auth_token");
-          localStorage.removeItem("pams_current_user");
-          localStorage.removeItem("pams_current_view");
-          window.dispatchEvent(new Event("auth:unauthorized"));
-        }
-      } catch (e) {
-        console.error("Error handling 401 interceptor:", e);
-      }
+    if (status === 401) {
+      console.warn("401 notice on:", requestUrl, "- maintaining cached session.");
     } else if (status === 403) {
       console.warn(
         "403 Forbidden: User does not have access permission to this resource.",

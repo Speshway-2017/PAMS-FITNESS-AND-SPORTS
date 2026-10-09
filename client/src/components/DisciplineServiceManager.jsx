@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { fetchAdminUsers } from '../services/api';
+import AthleteMemberProfilePage from './AthleteMemberProfilePage';
+import StaffMemberProfilePage from './StaffMemberProfilePage';
 import gymPushupsImg from '../assets/gym_pushups.jpg';
 import yogaMeditationImg from '../assets/yoga_meditation.jpg';
 import zumbaDanceImg from '../assets/zumba_dance_party.jpg';
@@ -140,8 +142,8 @@ export default function DisciplineServiceManager({
             s &&
             !['s1', 's2'].includes(s?.id) &&
             (s.role || '').toLowerCase().replace(/[\s_-]/g, '') !== 'superadmin' &&
-            (s.role || '').toLowerCase().replace(/[\s_-]/g, '') !== 'admin' &&
-            (s.role || '') !== 'Arena Administrator' &&
+            !(s.role || '').toLowerCase().includes('admin') &&
+            !(s.role || '').toLowerCase().includes('administrator') &&
             s.email !== 'abhigangamolla@gmail.com' &&
             !(s.name && s.name.toLowerCase().includes('super admin'))
         )
@@ -150,31 +152,227 @@ export default function DisciplineServiceManager({
   const cleanLegacyDummyDayPasses = (list) => Array.isArray(list) ? list.filter(p => !['DP-901', 'DP-902'].includes(p?.id)) : [];
   const cleanLegacyDummyAttendance = (list) => Array.isArray(list) ? list.filter(a => !['att-1', 'att-2', 'att-3'].includes(a?.id)) : [];
 
-  // 1. User Management State (Empty default, no dummy data)
+  // Helper to filter and map coaches and staff per discipline (EXCLUDING admins, superadmins, customers and regular members)
+  const extractAndMapStaff = (adminList = [], customStaff = [], targetDiscipline = 'gym') => {
+    const isSports = (targetDiscipline || '').toLowerCase() === 'sports';
+
+    const matchedStaffUsers = (adminList || [])
+      .filter((u) => {
+        if (!u) return false;
+        const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
+        // Exclude superadmin, admin and administrator roles (Admins are strictly managed under Admin Management table, not staff roster)
+        if (
+          roleLower === 'superadmin' ||
+          roleLower === 'admin' ||
+          roleLower === 'administrator' ||
+          roleLower.includes('admin') ||
+          roleLower.includes('administrator') ||
+          u.email === 'abhigangamolla@gmail.com' ||
+          (u.name && u.name.toLowerCase().includes('super admin'))
+        ) {
+          return false;
+        }
+
+        // CRITICAL: Customers and regular members must NEVER come under Staff Roster!
+        if (roleLower === 'customer' || roleLower === 'member' || roleLower === 'user') {
+          return false;
+        }
+
+        // Accept only coaching, trainer, receptionist and floor staff roles
+        const isStaff = ['staff', 'trainer', 'coach', 'receptionist', 'instructor', 'frontdesk', 'floorstaff'].includes(roleLower);
+        if (!isStaff) return false;
+
+        // Strict discipline isolation:
+        const srv = (u.assignedService || u.adminDomain || u.category || u.discipline || '').toLowerCase();
+        if (isSports) {
+          // In Sports Arenas: sports personnel only
+          const isSportsMatch =
+            srv === 'sports' ||
+            ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis', 'court'].some((k) =>
+              srv.includes(k)
+            );
+          const isGymSpecific = ['gym', 'fitness', 'yoga', 'zumba', 'crossfit'].includes(srv);
+          return isSportsMatch && !isGymSpecific;
+        } else {
+          // In Gym & Fitness: gym/fitness personnel only
+          const isGymMatch =
+            srv === 'fitness' ||
+            srv === 'gym' ||
+            ['fitness', 'gym', 'yoga', 'zumba', 'crossfit', 'strength', 'powerlifting'].some((k) =>
+              srv.includes(k)
+            ) ||
+            (!srv.includes('sport') &&
+              !['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some((k) =>
+                srv.includes(k)
+              ));
+          const isSportsSpecific =
+            srv === 'sports' ||
+            ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some((k) =>
+              srv.includes(k)
+            );
+          return isGymMatch && !isSportsSpecific;
+        }
+      })
+      .map((u, idx) => {
+        const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
+        let displayRole = u.specialty;
+        if (!displayRole) {
+          if (roleLower === 'trainer' || roleLower === 'coach') {
+            displayRole = isSports ? 'Sports & Arena Coach' : 'Certified Fitness Trainer';
+          } else if (roleLower === 'receptionist' || roleLower === 'frontdesk') {
+            displayRole = 'Front Desk & Receptionist';
+          } else if (roleLower === 'staff') {
+            displayRole = isSports ? 'Arena Operations Staff' : 'Floor & Equipment Staff';
+          } else {
+            displayRole = isSports ? 'Sports Coach' : 'Fitness Trainer';
+          }
+        }
+
+        return {
+          id: u._id || `staff_${u.email || Date.now()}_${idx}`,
+          name: u.name,
+          role: displayRole,
+          shift: u.shift || (idx % 2 === 0 ? '06:00 AM - 02:00 PM (Morning)' : '02:00 PM - 10:00 PM (Evening)'),
+          phone: u.phone || '+91 98765 43210',
+          rating: u.rating || '5.0 ★',
+          email: u.email || '',
+          discipline: isSports ? 'sports' : 'gym',
+        };
+      });
+
+    const combined = [...matchedStaffUsers];
+    (customStaff || []).forEach((s) => {
+      const sRoleLower = (s.role || '').toLowerCase();
+      if (sRoleLower === 'customer' || sRoleLower === 'member' || sRoleLower === 'user') return;
+      if (
+        sRoleLower === 'admin' ||
+        sRoleLower === 'administrator' ||
+        sRoleLower.includes('admin') ||
+        sRoleLower.includes('superadmin') ||
+        sRoleLower.includes('administrator')
+      ) return;
+      if (
+        !combined.some(
+          (c) =>
+            c.id === s.id ||
+            (s.email && c.email === s.email) ||
+            (s.name && c.name?.toLowerCase() === s.name?.toLowerCase())
+        )
+      ) {
+        combined.push(s);
+      }
+    });
+    return combined;
+  };
+
+  // Helper to filter and map customers/members per discipline into Users Management
+  const extractAndMapUsers = (adminList = [], customUsers = [], targetDiscipline = 'gym') => {
+    const isSports = (targetDiscipline || '').toLowerCase() === 'sports';
+
+    const matchedUsers = (adminList || [])
+      .filter((u) => {
+        if (!u) return false;
+        const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
+        // Exclude superadmins, admins and staff from regular user management list
+        if (
+          roleLower === 'superadmin' ||
+          roleLower === 'admin' ||
+          roleLower === 'trainer' ||
+          roleLower === 'coach' ||
+          roleLower === 'staff' ||
+          roleLower === 'receptionist' ||
+          roleLower === 'manager' ||
+          roleLower === 'instructor' ||
+          u.email === 'abhigangamolla@gmail.com' ||
+          (u.name && u.name.toLowerCase().includes('super admin'))
+        ) {
+          return false;
+        }
+
+        // Must be customer, member, user
+        const isCustomer = roleLower === 'customer' || roleLower === 'member' || roleLower === 'user' || !roleLower;
+        if (!isCustomer) return false;
+
+        // Strict discipline isolation
+        const srv = (u.assignedService || u.adminDomain || u.category || u.discipline || '').toLowerCase();
+        if (isSports) {
+          const isSportsMatch =
+            srv === 'sports' ||
+            ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis', 'court'].some((k) =>
+              srv.includes(k)
+            );
+          const isGymSpecific = ['gym', 'fitness', 'yoga', 'zumba', 'crossfit'].includes(srv);
+          return isSportsMatch && !isGymSpecific;
+        } else {
+          const isGymMatch =
+            srv === 'fitness' ||
+            srv === 'gym' ||
+            ['fitness', 'gym', 'yoga', 'zumba', 'crossfit', 'strength', 'powerlifting'].some((k) =>
+              srv.includes(k)
+            ) ||
+            (!srv.includes('sport') &&
+              !['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some((k) =>
+                srv.includes(k)
+              ));
+          const isSportsSpecific =
+            srv === 'sports' ||
+            ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some((k) =>
+              srv.includes(k)
+            );
+          return isGymMatch && !isSportsSpecific;
+        }
+      })
+      .map((u, idx) => ({
+        id: u._id || `u_${u.email || Date.now()}_${idx}`,
+        name: u.name || 'Member Athlete',
+        phone: u.phone || '+91 98765 43210',
+        email: u.email || 'customer@pamsfitness.com',
+        plan: u.currentPlan || u.plan || u.membershipStatus || 'Free Explorer',
+        status: u.status === 'inactive' || u.status === 'Suspended' ? 'Suspended' : 'Active',
+        joinDate: u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : (u.joinDate || '2026-10-08'),
+        emergencyContact: u.emergencyContact || '+91 94401 88992',
+        bioTag: u.bioTag || `PAMS-BIO-${(u.name || 'USR').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-941`,
+        assignedService: u.assignedService || (isSports ? 'Sports Arenas' : 'Gym & Fitness'),
+        memberships: u.memberships || [],
+        payments: u.payments || [],
+        attendance: u.attendance || [],
+        bookings: u.bookings || [],
+        raw: u,
+      }));
+
+    const combined = [...matchedUsers];
+    (customUsers || []).forEach((u) => {
+      if (!combined.some((c) => c.id === u.id || (u.email && c.email === u.email) || (u.name && c.name?.toLowerCase() === u.name?.toLowerCase()))) {
+        combined.push({
+          id: u.id || `u_custom_${Date.now()}`,
+          name: u.name || 'Member Athlete',
+          phone: u.phone || '+91 98765 43210',
+          email: u.email || 'customer@pamsfitness.com',
+          plan: u.plan || 'Standard Monthly',
+          status: u.status || 'Active',
+          joinDate: u.joinDate || '2026-10-08',
+          emergencyContact: u.emergencyContact || '+91 94401 88992',
+          bioTag: u.bioTag || `PAMS-BIO-${(u.name || 'USR').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-941`,
+          assignedService: u.assignedService || (isSports ? 'Sports Arenas' : 'Gym & Fitness'),
+          memberships: u.memberships || [],
+          payments: u.payments || [],
+          attendance: u.attendance || [],
+          bookings: u.bookings || [],
+          raw: u,
+        });
+      }
+    });
+    return combined;
+  };
+
+  // 1. User Management State (Customers / Members Roster)
   const [usersList, setUsersList] = useState(() => {
     try {
       const stored = localStorage.getItem(USERS_KEY);
-      if (stored) return cleanLegacyDummyUsers(JSON.parse(stored));
-    } catch (e) {}
-    return [];
-  });
+      const customUsers = stored ? cleanLegacyDummyUsers(JSON.parse(stored)) : [];
 
-  const [userSearch, setUserSearch] = useState('');
-  const [showUserForm, setShowUserForm] = useState(false);
-  const [viewingUser, setViewingUser] = useState(null);
-  const [editingUser, setEditingUser] = useState(null);
-  const [newUserName, setNewUserName] = useState('');
-  const [newUserPhone, setNewUserPhone] = useState('');
-  const [newUserEmail, setNewUserEmail] = useState('');
-  const [newUserPlan, setNewUserPlan] = useState('Standard Monthly');
-
-  // 2. Staff Management State (Dedicated Coach & Trainer Roster)
-  const [staffList, setStaffList] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STAFF_KEY);
-      const customStaff = stored ? cleanLegacyDummyStaff(JSON.parse(stored)) : [];
-
-      const categoryKey = currentDiscipline.toLowerCase() === 'sports' ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
+      const isSports = currentDiscipline.toLowerCase() === 'sports';
+      const categoryKey = isSports ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
       const adminStorage = localStorage.getItem(categoryKey);
       let adminList = [];
       if (adminStorage) {
@@ -185,55 +383,57 @@ export default function DisciplineServiceManager({
         }
       }
 
-      const matchedStaffUsers = (adminList || [])
-        .filter((u) => {
-          if (!u) return false;
-          const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
-          return (
-            roleLower !== 'superadmin' &&
-            roleLower !== 'admin' &&
-            u.email !== 'abhigangamolla@gmail.com' &&
-            !(u.name && u.name.toLowerCase().includes('super admin')) &&
-            (u.role === 'staff' || u.role === 'trainer' || u.role === 'coach')
-          );
-        })
-        .filter((u) => {
-          const srv = (u.assignedService || 'fitness').toLowerCase();
-          const current = currentDiscipline.toLowerCase();
-          if (srv === 'all') return true;
-          if (current === 'gym' || current === 'fitness') return srv === 'gym' || srv === 'fitness';
-          if (current === 'sports') return srv === 'sports';
-          return srv === current;
-        })
-        .map((u) => ({
-          id: u._id || `staff_${u.email || Date.now()}`,
-          name: u.name,
-          role: u.specialty || (u.role === 'trainer' ? 'Certified Fitness Trainer' : 'Fitness Coach'),
-          shift: u.shift || '06:00 AM - 02:00 PM (Morning)',
-          phone: u.phone || '+91 98765 43210',
-          rating: '5.0 ★',
-          email: u.email,
-        }));
+      return extractAndMapUsers(adminList, customUsers, currentDiscipline);
+    } catch (e) {}
+    return [];
+  });
 
-      const combined = [...matchedStaffUsers];
-      customStaff.forEach((s) => {
-        if (!combined.some((c) => c.id === s.id || (s.email && c.email === s.email) || (s.name && c.name === s.name))) {
-          combined.push(s);
+  const [userSearch, setUserSearch] = useState('');
+  const [showUserForm, setShowUserForm] = useState(false);
+  const [viewingUser, setViewingUser] = useState(null);
+  const [customerDetailTab, setCustomerDetailTab] = useState('overview');
+  const [editingUser, setEditingUser] = useState(null);
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserPhone, setNewUserPhone] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPlan, setNewUserPlan] = useState('Standard Monthly');
+
+  // 2. Staff Management State (Dedicated Coach, Admin & Trainer Roster)
+  const [staffList, setStaffList] = useState(() => {
+    try {
+      const stored = localStorage.getItem(STAFF_KEY);
+      const customStaff = stored ? cleanLegacyDummyStaff(JSON.parse(stored)) : [];
+
+      const isSports = currentDiscipline.toLowerCase() === 'sports';
+      const categoryKey = isSports ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
+      const adminStorage = localStorage.getItem(categoryKey);
+      let adminList = [];
+      if (adminStorage) {
+        try {
+          adminList = JSON.parse(adminStorage);
+        } catch (e) {
+          adminList = [];
         }
-      });
-      return combined;
+      }
+
+      return extractAndMapStaff(adminList, customStaff, currentDiscipline);
     } catch (e) {}
     return [];
   });
 
   useEffect(() => {
-    const loadStaffAndTrainers = async () => {
+    let isMounted = true;
+    const loadDisciplineData = async () => {
       try {
-        const stored = localStorage.getItem(STAFF_KEY);
-        const customStaff = stored ? cleanLegacyDummyStaff(JSON.parse(stored)) : [];
+        const storedStaff = localStorage.getItem(STAFF_KEY);
+        const customStaff = storedStaff ? cleanLegacyDummyStaff(JSON.parse(storedStaff)) : [];
+
+        const storedUsers = localStorage.getItem(USERS_KEY);
+        const customUsers = storedUsers ? cleanLegacyDummyUsers(JSON.parse(storedUsers)) : [];
 
         let adminList = [];
-        const categoryKey = currentDiscipline.toLowerCase() === 'sports' ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
+        const isSports = currentDiscipline.toLowerCase() === 'sports';
+        const categoryKey = isSports ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
         const adminStorage = localStorage.getItem(categoryKey);
         if (adminStorage) {
           try {
@@ -243,62 +443,36 @@ export default function DisciplineServiceManager({
           }
         }
 
-        const token = localStorage.getItem('pams_auth_token') || 'token';
+        const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
         try {
-          const cat = currentDiscipline.toLowerCase() === 'sports' ? 'sports' : 'fitness';
-          const res = await fetchAdminUsers(token, cat);
+          const cat = isSports ? 'sports' : 'fitness';
+          const res = await fetchAdminUsers(token, { assignedService: cat });
           if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
             adminList = res.data;
           }
         } catch (e) {}
 
-        const matchedStaffUsers = (adminList || [])
-          .filter((u) => {
-            if (!u) return false;
-            const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
-            return (
-              roleLower !== 'superadmin' &&
-              roleLower !== 'admin' &&
-              u.email !== 'abhigangamolla@gmail.com' &&
-              !(u.name && u.name.toLowerCase().includes('super admin')) &&
-              (u.role === 'staff' || u.role === 'trainer' || u.role === 'coach')
-            );
-          })
-          .filter((u) => {
-            const srv = (u.assignedService || 'fitness').toLowerCase();
-            const current = currentDiscipline.toLowerCase();
-            if (srv === 'all') return true;
-            if (current === 'gym' || current === 'fitness') return srv === 'gym' || srv === 'fitness';
-            if (current === 'sports') return srv === 'sports';
-            return srv === current;
-          })
-          .map((u) => ({
-            id: u._id || `staff_${u.email || Date.now()}`,
-            name: u.name,
-            role: u.specialty || (u.role === 'trainer' ? 'Certified Fitness Trainer' : 'Fitness Coach'),
-            shift: u.shift || '06:00 AM - 02:00 PM (Morning)',
-            phone: u.phone || '+91 98765 43210',
-            rating: '5.0 ★',
-            email: u.email,
-          }));
+        if (isMounted) {
+          const finalStaff = extractAndMapStaff(adminList, customStaff, currentDiscipline);
+          setStaffList(finalStaff);
 
-        const combined = [...matchedStaffUsers];
-        customStaff.forEach((s) => {
-          if (!combined.some((c) => c.id === s.id || (s.email && c.email === s.email) || (s.name && c.name === s.name))) {
-            combined.push(s);
-          }
-        });
-        setStaffList(combined);
+          const finalUsers = extractAndMapUsers(adminList, customUsers, currentDiscipline);
+          setUsersList(finalUsers);
+        }
       } catch (e) {
-        console.error('Error loading staff:', e);
+        console.error('Error loading discipline data:', e);
       }
     };
 
-    loadStaffAndTrainers();
+    loadDisciplineData();
+    return () => {
+      isMounted = false;
+    };
   }, [currentDiscipline, discipline]);
 
   const [staffSearch, setStaffSearch] = useState('');
   const [showStaffForm, setShowStaffForm] = useState(false);
+  const [viewingStaff, setViewingStaff] = useState(null);
   const [editingStaff, setEditingStaff] = useState(null);
   const [staffShiftFilter, setStaffShiftFilter] = useState('ALL');
   const [newStaffName, setNewStaffName] = useState('');
@@ -406,12 +580,18 @@ export default function DisciplineServiceManager({
     }
     const updatedList = usersList.map((u) => (u.id === editingUser.id ? editingUser : u));
     saveUsers(updatedList);
+    if (viewingUser && (viewingUser.id === editingUser.id || viewingUser._id === editingUser._id)) {
+      setViewingUser({ ...editingUser });
+    }
     if (showToast) showToast(`Member ${editingUser.name} updated successfully!`);
     setEditingUser(null);
   };
 
   const handleDeleteUser = (id) => {
     saveUsers(usersList.filter((u) => u.id !== id));
+    if (viewingUser && (viewingUser.id === id || viewingUser._id === id)) {
+      setViewingUser(null);
+    }
     if (showToast) showToast('Member removed from roster.');
   };
 
@@ -449,12 +629,18 @@ export default function DisciplineServiceManager({
     }
     const updatedList = staffList.map((s) => (s.id === editingStaff.id ? editingStaff : s));
     saveStaff(updatedList);
+    if (viewingStaff && (viewingStaff.id === editingStaff.id || viewingStaff._id === editingStaff._id)) {
+      setViewingStaff({ ...editingStaff });
+    }
     if (showToast) showToast(`Coach ${editingStaff.name} updated successfully!`);
     setEditingStaff(null);
   };
 
   const handleDeleteStaff = (id) => {
     saveStaff(staffList.filter((s) => s.id !== id));
+    if (viewingStaff && (viewingStaff.id === id || viewingStaff._id === id)) {
+      setViewingStaff(null);
+    }
     if (showToast) showToast('Coach removed from roster.');
   };
 
@@ -660,6 +846,253 @@ export default function DisciplineServiceManager({
   );
 
   // =========================================================================
+  // ATHLETE / CUSTOMER 360° PROFILE (NOW RENDERED AS FULL PAGE VIEW)
+  // =========================================================================
+
+  // =========================================================================
+  // MODAL RENDERER: EDIT USER / MEMBER
+  // =========================================================================
+  const renderEditUserModal = () => {
+    if (!editingUser) return null;
+
+    return (
+      <div className="pams-modal-overlay" onClick={() => setEditingUser(null)}>
+        <div className="pams-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div className={`modal-header-pink ${config.accentClass || ''}`}>
+            <div className="modal-title-box">
+              <span className="modal-icon-badge">✏️</span>
+              <div>
+                <h3>Edit Member Details</h3>
+                <span className="modal-user-sub">Update profile and subscription settings</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="modal-close-x"
+              onClick={() => setEditingUser(null)}
+            >
+              ✕
+            </button>
+          </div>
+
+          <form onSubmit={handleSaveEditUser} className="modal-form-content">
+            <div className="form-group-custom">
+              <label>Athlete Full Name *</label>
+              <input
+                type="text"
+                value={editingUser.name}
+                onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="form-row-2">
+              <div className="form-group-custom">
+                <label>Contact Phone *</label>
+                <input
+                  type="text"
+                  value={editingUser.phone}
+                  onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="form-group-custom">
+                <label>Email Address</label>
+                <input
+                  type="email"
+                  value={editingUser.email}
+                  onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="form-row-2">
+              <div className="form-group-custom">
+                <label>Subscription Tier</label>
+                <select
+                  value={editingUser.plan}
+                  onChange={(e) => setEditingUser({ ...editingUser, plan: e.target.value })}
+                >
+                  <option value="Free Explorer">Free Explorer</option>
+                  <option value="Basic Monthly">Basic Monthly</option>
+                  <option value="Standard Monthly">Standard Monthly</option>
+                  <option value="Standard 3-Month">Standard 3-Month</option>
+                  <option value="Premium Annual">Premium Annual</option>
+                  <option value="Day Pass Member">Day Pass Member</option>
+                </select>
+              </div>
+              <div className="form-group-custom">
+                <label>Membership Status</label>
+                <select
+                  value={editingUser.status}
+                  onChange={(e) => setEditingUser({ ...editingUser, status: e.target.value })}
+                >
+                  <option value="Active">Active</option>
+                  <option value="Expiring">Expiring</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Suspended">Suspended</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="modal-actions-footer">
+              <button
+                type="button"
+                className="btn-acc-secondary"
+                onClick={() => setEditingUser(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn-acc-primary"
+              >
+                ✓ Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  };
+
+  // =========================================================================
+  // ATHLETE / MEMBER 360° PROFILE PAGE (DEDICATED FULL PAGE VIEW)
+  // =========================================================================
+  if (viewingUser) {
+    return (
+      <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
+        <AthleteMemberProfilePage
+          user={viewingUser}
+          disciplineConfig={config}
+          currentDiscipline={currentDiscipline}
+          onBack={() => setViewingUser(null)}
+          onEdit={(target) => setEditingUser({ ...target })}
+          onCheckIn={(target) => {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const newEntry = {
+              id: `att-${Date.now()}`,
+              name: target.name,
+              plan: target.plan || 'Standard Athlete Pass',
+              time: timeStr,
+              date: 'Today',
+              gate: 'Main Turnstile Gate 1',
+              zone: currentDiscipline === 'sports' ? 'Badminton Court Floor' : 'Weight Floor & Cardio Area',
+              method: 'Biometric RFID Scan',
+              status: 'Present',
+            };
+            saveAttendance([newEntry, ...attendanceLog]);
+            if (showToast) showToast(`✓ Biometric Check-in verified for ${target.name} at ${timeStr}!`);
+          }}
+          showToast={showToast}
+        />
+        {renderEditUserModal()}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // STAFF / COACH 360° PROFILE PAGE (DEDICATED FULL PAGE VIEW)
+  // =========================================================================
+  if (viewingStaff) {
+    return (
+      <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
+        <StaffMemberProfilePage
+          staff={viewingStaff}
+          disciplineConfig={config}
+          currentDiscipline={currentDiscipline}
+          onBack={() => setViewingStaff(null)}
+          onEdit={(target) => setEditingStaff({ ...target })}
+          showToast={showToast}
+        />
+        {editingStaff && (
+          <div className="pams-modal-overlay" onClick={() => setEditingStaff(null)}>
+            <div className="pams-modal-card" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header-banner" style={{ background: '#15171C' }}>
+                <div className="modal-header-left">
+                  <span className="modal-avatar-circle" style={{ background: currentDiscipline === 'sports' ? '#10B981' : '#FF3278' }}>
+                    <i className="fa-solid fa-user-pen" style={{ color: '#FFFFFF' }}></i>
+                  </span>
+                  <div>
+                    <h3 className="modal-user-name">Edit Coach Profile</h3>
+                    <span className="modal-user-sub">{editingStaff.name} ({config.shortName})</span>
+                  </div>
+                </div>
+                <button type="button" className="modal-close-x" onClick={() => setEditingStaff(null)}>
+                  ✕
+                </button>
+              </div>
+
+              <form className="modal-form-content" onSubmit={handleSaveEditStaff}>
+                <div className="form-group-custom">
+                  <label>Coach Full Name</label>
+                  <input
+                    type="text"
+                    value={editingStaff.name}
+                    onChange={(e) => setEditingStaff({ ...editingStaff, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-row-2">
+                  <div className="form-group-custom">
+                    <label>Designation / Role</label>
+                    <input
+                      type="text"
+                      value={editingStaff.role}
+                      onChange={(e) => setEditingStaff({ ...editingStaff, role: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="form-group-custom">
+                    <label>Shift Timing</label>
+                    <select
+                      value={editingStaff.shift}
+                      onChange={(e) => setEditingStaff({ ...editingStaff, shift: e.target.value })}
+                    >
+                      <option value="06:00 AM - 02:00 PM">Morning (06:00 AM - 02:00 PM)</option>
+                      <option value="02:00 PM - 10:00 PM">Evening (02:00 PM - 10:00 PM)</option>
+                      <option value="07:00 AM - 03:00 PM">Early Shift (07:00 AM - 03:00 PM)</option>
+                      <option value="General (09:00 AM - 06:00 PM)">General (09:00 AM - 06:00 PM)</option>
+                      <option value="Full Day (06:00 AM - 09:00 PM)">Full Day (06:00 AM - 09:00 PM)</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="form-row-2">
+                  <div className="form-group-custom">
+                    <label>Contact Phone</label>
+                    <input
+                      type="text"
+                      value={editingStaff.phone}
+                      onChange={(e) => setEditingStaff({ ...editingStaff, phone: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-group-custom">
+                    <label>Email Address</label>
+                    <input
+                      type="email"
+                      value={editingStaff.email || ''}
+                      onChange={(e) => setEditingStaff({ ...editingStaff, email: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="modal-actions-footer">
+                  <button type="button" className="btn-acc-secondary" onClick={() => setEditingStaff(null)}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn-acc-primary">
+                    ✓ Save Changes
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // =========================================================================
   // ISOLATED VIEW 1: STAFF ONLY (RESTRUCTURED SIMPLE, NEAT & CLEAR LAYOUT)
   // =========================================================================
   if (singleSection === 'staff') {
@@ -682,19 +1115,6 @@ export default function DisciplineServiceManager({
                 </div>
                 <p>Manage on-floor trainers, assigned shift allocations, and coaching credentials</p>
               </div>
-            </div>
-            
-            <div className="isolated-header-actions">
-              <button
-                type="button"
-                className="btn-acc-primary"
-                onClick={() => {
-                  setShowStaffForm(!showStaffForm);
-                  setEditingStaff(null);
-                }}
-              >
-                {showStaffForm ? '✕ Close Form' : '＋ Add New Coach'}
-              </button>
             </div>
           </div>
 
@@ -806,12 +1226,6 @@ export default function DisciplineServiceManager({
               <div className="kpi-header-row">
                 <span className="kpi-lbl">TOTAL COACHES ON DUTY</span>
                 <span className="kpi-icon-pill" style={{ background: currentDiscipline === 'sports' ? '#ECFDF5' : '#FFF0F5', color: currentDiscipline === 'sports' ? '#10B981' : '#FF3278' }}>
-                  <i className="fa-solid fa-users"></i>
-                </span>
-              </div>
-              <div className="kpi-header-row">
-                <span className="kpi-lbl">TOTAL COACHES ON DUTY</span>
-                <span className="kpi-icon-pill" style={{ background: '#FFF0F5', color: '#FF3278' }}>
                   <i className="fa-solid fa-users"></i>
                 </span>
               </div>
@@ -937,7 +1351,12 @@ export default function DisciplineServiceManager({
                     .toUpperCase();
 
                   return (
-                    <div key={s.id} className="staff-roster-card">
+                    <div
+                      key={s.id}
+                      className="staff-roster-card"
+                      onClick={() => setViewingStaff(s)}
+                      title="Click to view complete 360° staff dossier"
+                    >
                       {/* Top Row: Avatar + Name/Role + Action Icons */}
                       <div className="staff-card-header">
                         <div className="staff-card-avatar-wrap">
@@ -954,16 +1373,36 @@ export default function DisciplineServiceManager({
                           <button
                             type="button"
                             className="btn-staff-icon-edit"
-                            onClick={() => setEditingStaff(s)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewingStaff(s);
+                            }}
+                            title="View Complete Staff 360° Dossier"
+                            aria-label="View Complete Staff 360° Dossier"
+                          >
+                            <i className="fa-solid fa-eye"></i>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-staff-icon-edit"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingStaff(s);
+                            }}
                             title="Edit Coach Details"
+                            aria-label="Edit Coach Details"
                           >
                             <i className="fa-solid fa-pen-to-square"></i>
                           </button>
                           <button
                             type="button"
                             className="btn-staff-icon-delete"
-                            onClick={() => handleDeleteStaff(s.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteStaff(s.id);
+                            }}
                             title="Remove Coach"
+                            aria-label="Remove Coach"
                           >
                             <i className="fa-solid fa-trash-can"></i>
                           </button>
@@ -1005,108 +1444,6 @@ export default function DisciplineServiceManager({
               )}
             </div>
           </div>
-
-          {/* Edit Coach Modal */}
-          {editingStaff && (
-            <div className="pams-modal-overlay" onClick={() => setEditingStaff(null)}>
-              <div className="pams-modal-card" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-header-banner" style={{ background: '#15171C' }}>
-                  <div className="modal-header-left">
-                    <span className="modal-avatar-circle" style={{ background: '#FF3278' }}>
-                      <i className="fa-solid fa-user-pen" style={{ color: '#FFFFFF' }}></i>
-                    </span>
-                    <div>
-                      <h3 className="modal-user-name">Edit Coach Profile</h3>
-                      <span className="modal-user-sub">{editingStaff.name} ({config.shortName})</span>
-                    </div>
-                  </div>
-                  <button type="button" className="modal-close-x" onClick={() => setEditingStaff(null)}>
-                    ✕
-                  </button>
-                </div>
-
-                <form className="modal-form-content" onSubmit={handleSaveEditStaff}>
-                  <div className="form-group-custom">
-                    <label>Coach Full Name</label>
-                    <input
-                      type="text"
-                      value={editingStaff.name}
-                      onChange={(e) => setEditingStaff({ ...editingStaff, name: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-group-custom">
-                    <label>Coaching Role / Specialty</label>
-                    <input
-                      type="text"
-                      value={editingStaff.role}
-                      onChange={(e) => setEditingStaff({ ...editingStaff, role: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-row-2">
-                    <div className="form-group-custom">
-                      <label>Shift Timing</label>
-                      <select
-                        value={editingStaff.shift}
-                        onChange={(e) => setEditingStaff({ ...editingStaff, shift: e.target.value })}
-                      >
-                        <option value="06:00 AM - 02:00 PM (Morning)">06:00 AM - 02:00 PM (Morning)</option>
-                        <option value="02:00 PM - 10:00 PM (Evening)">02:00 PM - 10:00 PM (Evening)</option>
-                        <option value="09:00 AM - 05:00 PM (General)">09:00 AM - 05:00 PM (General)</option>
-                        <option value="06:00 AM - 10:00 PM (Full Day)">06:00 AM - 10:00 PM (Full Day)</option>
-                      </select>
-                    </div>
-                    <div className="form-group-custom">
-                      <label>Rating</label>
-                      <select
-                        value={editingStaff.rating || '5.0 ★'}
-                        onChange={(e) => setEditingStaff({ ...editingStaff, rating: e.target.value })}
-                      >
-                        <option value="5.0 ★">5.0 ★</option>
-                        <option value="4.9 ★">4.9 ★</option>
-                        <option value="4.8 ★">4.8 ★</option>
-                        <option value="4.5 ★">4.5 ★</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="form-row-2">
-                    <div className="form-group-custom">
-                      <label>Phone Number</label>
-                      <input
-                        type="text"
-                        value={editingStaff.phone}
-                        onChange={(e) => setEditingStaff({ ...editingStaff, phone: e.target.value })}
-                      />
-                    </div>
-                    <div className="form-group-custom">
-                      <label>Email Address</label>
-                      <input
-                        type="email"
-                        value={editingStaff.email || ''}
-                        onChange={(e) => setEditingStaff({ ...editingStaff, email: e.target.value })}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="modal-actions-footer">
-                    <button
-                      type="button"
-                      className="btn-acc-secondary"
-                      onClick={() => setEditingStaff(null)}
-                    >
-                      Cancel
-                    </button>
-                    <button type="submit" className="btn-acc-primary">
-                      ✓ Save Changes
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
 
           {/* Edit Coach Modal */}
           {editingStaff && (
@@ -1209,7 +1546,6 @@ export default function DisciplineServiceManager({
                 </form>
               </div>
             </div>
-          )}
           )}
         </div>
       </div>
@@ -1503,9 +1839,14 @@ export default function DisciplineServiceManager({
                     </tr>
                   ) : (
                     filteredUsers.map((u) => (
-                      <tr key={u.id}>
-                        <td>
-                          <strong>{u.name}</strong>
+                      <tr key={u.id} className="clickable-athlete-row">
+                        <td onClick={() => { setViewingUser(u); setCustomerDetailTab('overview'); }} style={{ cursor: 'pointer' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <div className="table-user-avatar" style={{ width: 32, height: 32, fontSize: '0.8rem', background: currentDiscipline === 'sports' ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : '#FF3278' }}>
+                              {u.name ? u.name.charAt(0).toUpperCase() : 'A'}
+                            </div>
+                            <strong style={{ color: '#1E293B', cursor: 'pointer' }}>{u.name}</strong>
+                          </div>
                         </td>
                         <td>
                           <div>{u.phone}</div>
@@ -1523,9 +1864,9 @@ export default function DisciplineServiceManager({
                             <button
                               type="button"
                               className="btn-table-action view"
-                              onClick={() => setViewingUser(u)}
-                              title="View Athlete Details"
-                              aria-label="View Athlete Details"
+                              onClick={() => { setViewingUser(u); setCustomerDetailTab('overview'); }}
+                              title="View Complete Athlete 360° Dossier"
+                              aria-label="View Complete Athlete 360° Dossier"
                             >
                               <i className="fa-solid fa-eye"></i>
                             </button>
@@ -1557,181 +1898,8 @@ export default function DisciplineServiceManager({
             </div>
           </div>
 
-          {/* VIEW MEMBER MODAL */}
-          {viewingUser && (
-            <div className="pams-modal-overlay" onClick={() => setViewingUser(null)}>
-              <div className="pams-modal-card" onClick={(e) => e.stopPropagation()}>
-                <div className={`modal-header-pink ${config.accentClass || ''}`}>
-                  <div className="modal-title-box">
-                    <span className="modal-avatar-circle" style={{ background: currentDiscipline === 'sports' ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : undefined }}>
-                      {viewingUser.name ? viewingUser.name.charAt(0).toUpperCase() : 'U'}
-                    </span>
-                    <div>
-                      <h3>{viewingUser.name}</h3>
-                      <span className="modal-user-sub">Member ID: {viewingUser.id}</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="modal-close-x"
-                    onClick={() => setViewingUser(null)}
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <div className="modal-body-content">
-                  <div className="member-detail-grid">
-                    <div className="detail-pill">
-                      <span className="detail-lbl">PHONE</span>
-                      <strong>{viewingUser.phone}</strong>
-                    </div>
-                    <div className="detail-pill">
-                      <span className="detail-lbl">EMAIL</span>
-                      <strong>{viewingUser.email}</strong>
-                    </div>
-                    <div className="detail-pill">
-                      <span className="detail-lbl">SUBSCRIPTION PLAN</span>
-                      <span className="badge-plan-tier">{viewingUser.plan}</span>
-                    </div>
-                    <div className="detail-pill">
-                      <span className="detail-lbl">MEMBERSHIP STATUS</span>
-                      <span className={`badge-status-pill ${viewingUser.status.toLowerCase()}`}>{viewingUser.status}</span>
-                    </div>
-                    <div className="detail-pill">
-                      <span className="detail-lbl">JOIN DATE</span>
-                      <strong>{viewingUser.joinDate}</strong>
-                    </div>
-                    <div className="detail-pill">
-                      <span className="detail-lbl">DISCIPLINE ARENA</span>
-                      <strong>{config.name}</strong>
-                    </div>
-                  </div>
-
-                  <div className="modal-actions-footer">
-                    <button
-                      type="button"
-                      className="btn-acc-secondary"
-                      onClick={() => {
-                        const target = viewingUser;
-                        setViewingUser(null);
-                        setEditingUser({ ...target });
-                      }}
-                    >
-                      <i className="fa-solid fa-pen-to-square"></i> Edit Profile
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-acc-primary"
-                      onClick={() => setViewingUser(null)}
-                    >
-                      Done
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* EDIT MEMBER MODAL */}
-          {editingUser && (
-            <div className="pams-modal-overlay" onClick={() => setEditingUser(null)}>
-              <div className="pams-modal-card" onClick={(e) => e.stopPropagation()}>
-                <div className={`modal-header-pink ${config.accentClass || ''}`}>
-                  <div className="modal-title-box">
-                    <span className="modal-icon-badge">✏️</span>
-                    <div>
-                      <h3>Edit Member Details</h3>
-                      <span className="modal-user-sub">Update profile and subscription settings</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="modal-close-x"
-                    onClick={() => setEditingUser(null)}
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <form onSubmit={handleSaveEditUser} className="modal-form-content">
-                  <div className="form-group-custom">
-                    <label>Athlete Full Name *</label>
-                    <input
-                      type="text"
-                      value={editingUser.name}
-                      onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-row-2">
-                    <div className="form-group-custom">
-                      <label>Contact Phone *</label>
-                      <input
-                        type="text"
-                        value={editingUser.phone}
-                        onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <div className="form-group-custom">
-                      <label>Email Address</label>
-                      <input
-                        type="email"
-                        value={editingUser.email}
-                        onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="form-row-2">
-                    <div className="form-group-custom">
-                      <label>Subscription Tier</label>
-                      <select
-                        value={editingUser.plan}
-                        onChange={(e) => setEditingUser({ ...editingUser, plan: e.target.value })}
-                      >
-                        <option value="Basic Monthly">Basic Monthly</option>
-                        <option value="Standard Monthly">Standard Monthly</option>
-                        <option value="Standard 3-Month">Standard 3-Month</option>
-                        <option value="Premium Annual">Premium Annual</option>
-                        <option value="Day Pass Member">Day Pass Member</option>
-                      </select>
-                    </div>
-                    <div className="form-group-custom">
-                      <label>Membership Status</label>
-                      <select
-                        value={editingUser.status}
-                        onChange={(e) => setEditingUser({ ...editingUser, status: e.target.value })}
-                      >
-                        <option value="Active">Active</option>
-                        <option value="Expiring">Expiring</option>
-                        <option value="Pending">Pending</option>
-                        <option value="Suspended">Suspended</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="modal-actions-footer">
-                    <button
-                      type="button"
-                      className="btn-acc-secondary"
-                      onClick={() => setEditingUser(null)}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="btn-acc-primary"
-                    >
-                      ✓ Save Changes
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
+          {/* MODAL RENDERERS */}
+          {renderEditUserModal()}
         </div>
       </div>
     );
@@ -1904,46 +2072,91 @@ export default function DisciplineServiceManager({
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredUsers.map((u) => (
-                      <tr key={u.id}>
-                        <td><strong>{u.name}</strong></td>
-                        <td><div>{u.phone}</div><small style={{ color: '#94A3B8' }}>{u.email}</small></td>
-                        <td><span className="badge-plan-tier">{u.plan}</span></td>
-                        <td>{u.joinDate}</td>
-                        <td><span className={`badge-status-pill ${u.status.toLowerCase()}`}>{u.status}</span></td>
-                        <td>
-                          <div className="table-action-btn-group">
-                            <button
-                              type="button"
-                              className="btn-table-action view"
-                              onClick={() => setViewingUser(u)}
-                              title="View Athlete Details"
-                              aria-label="View Athlete Details"
-                            >
-                              <i className="fa-solid fa-eye"></i>
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-table-action edit"
-                              onClick={() => setEditingUser({ ...u })}
-                              title="Edit Member"
-                              aria-label="Edit Member"
-                            >
-                              <i className="fa-solid fa-pen-to-square"></i>
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-table-action delete"
-                              onClick={() => handleDeleteUser(u.id)}
-                              title="Delete Member"
-                              aria-label="Delete Member"
-                            >
-                              <i className="fa-solid fa-trash-can"></i>
-                            </button>
-                          </div>
+                    {filteredUsers.length === 0 ? (
+                      <tr>
+                        <td colSpan="6" style={{ textAlign: 'center', padding: '32px 20px', color: '#94A3B8' }}>
+                          <i className="fa-solid fa-users" style={{ fontSize: '1.6rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
+                          No registered athletes in {config.name}.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      filteredUsers.map((u) => (
+                        <tr
+                          key={u.id}
+                          className="clickable-athlete-row"
+                          onClick={() => {
+                            setViewingUser(u);
+                            setCustomerDetailTab('overview');
+                          }}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <td>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                              <div
+                                className="table-user-avatar"
+                                style={{
+                                  width: 32,
+                                  height: 32,
+                                  fontSize: '0.8rem',
+                                  background: currentDiscipline === 'sports' ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : '#FF3278',
+                                }}
+                              >
+                                {u.name ? u.name.charAt(0).toUpperCase() : 'A'}
+                              </div>
+                              <strong style={{ color: '#1E293B', cursor: 'pointer' }}>{u.name}</strong>
+                            </div>
+                          </td>
+                          <td>
+                            <div>{u.phone}</div>
+                            <small style={{ color: '#94A3B8' }}>{u.email}</small>
+                          </td>
+                          <td><span className="badge-plan-tier">{u.plan}</span></td>
+                          <td>{u.joinDate}</td>
+                          <td><span className={`badge-status-pill ${u.status.toLowerCase()}`}>{u.status}</span></td>
+                          <td>
+                            <div className="table-action-btn-group" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                className="btn-table-action view"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setViewingUser(u);
+                                  setCustomerDetailTab('overview');
+                                }}
+                                title="View Complete Athlete 360° Dossier"
+                                aria-label="View Complete Athlete 360° Dossier"
+                              >
+                                <i className="fa-solid fa-eye"></i>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-table-action edit"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingUser({ ...u });
+                                }}
+                                title="Edit Member"
+                                aria-label="Edit Member"
+                              >
+                                <i className="fa-solid fa-pen-to-square"></i>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-table-action delete"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteUser(u.id);
+                                }}
+                                title="Delete Member"
+                                aria-label="Delete Member"
+                              >
+                                <i className="fa-solid fa-trash-can"></i>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -2007,7 +2220,12 @@ export default function DisciplineServiceManager({
                       .toUpperCase();
 
                     return (
-                      <div key={s.id} className="staff-roster-card">
+                      <div
+                        key={s.id}
+                        className="staff-roster-card"
+                        onClick={() => setViewingStaff(s)}
+                        title="Click to view complete 360° staff dossier"
+                      >
                         <div className="staff-card-header">
                           <div className="staff-card-avatar-wrap">
                             <div className="staff-initials-avatar">{initials}</div>
@@ -2021,16 +2239,36 @@ export default function DisciplineServiceManager({
                             <button
                               type="button"
                               className="btn-staff-icon-edit"
-                              onClick={() => setEditingStaff(s)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setViewingStaff(s);
+                              }}
+                              title="View Complete Staff 360° Dossier"
+                              aria-label="View Complete Staff 360° Dossier"
+                            >
+                              <i className="fa-solid fa-eye"></i>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-staff-icon-edit"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingStaff(s);
+                              }}
                               title="Edit Coach Details"
+                              aria-label="Edit Coach Details"
                             >
                               <i className="fa-solid fa-pen-to-square"></i>
                             </button>
                             <button
                               type="button"
                               className="btn-staff-icon-delete"
-                              onClick={() => handleDeleteStaff(s.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteStaff(s.id);
+                              }}
                               title="Remove Coach"
+                              aria-label="Remove Coach"
                             >
                               <i className="fa-solid fa-trash-can"></i>
                             </button>
@@ -2351,6 +2589,9 @@ export default function DisciplineServiceManager({
           )}
         </div>
       </div>
+
+      {/* 8. MODAL RENDERERS */}
+      {renderEditUserModal()}
     </div>
   );
 }

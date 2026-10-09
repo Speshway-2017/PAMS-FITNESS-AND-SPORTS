@@ -73,6 +73,7 @@ import {
   ArrowUpRight,
   Pin,
   Star,
+  Receipt,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import GooeySearch from "@/components/ui/GooeySearch";
@@ -81,6 +82,7 @@ import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/Therm
 import Interactive3DAnalytics from "./Interactive3DAnalytics";
 import AdminNotificationsHub from "./AdminNotificationsHub";
 import GymBentoCommandCenter from "@/components/magicui/GymBentoCommandCenter";
+import AthleteMemberProfilePage from "@/components/AthleteMemberProfilePage";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
@@ -541,6 +543,28 @@ export default function AdminDashboard({
     duration: "Monthly",
     amount: 2499,
     paymentMethod: "Card (Online)",
+  });
+
+  // Bookings & Active Pass Orders Management States
+  const [bookingsList, setBookingsList] = useState([]);
+  const [bookingFilterTab, setBookingFilterTab] = useState("all"); // 'all' | 'memberships' | 'trainers'
+  const [bookingSearchQuery, setBookingSearchQuery] = useState("");
+  const [bookingStatusFilter, setBookingStatusFilter] = useState("all"); // 'all' | 'confirmed' | 'pending' | 'completed' | 'cancelled'
+  const [selectedBookingDetails, setSelectedBookingDetails] = useState(null);
+  const [showNewBookingModal, setShowNewBookingModal] = useState(false);
+  const [newBookingForm, setNewBookingForm] = useState({
+    bookingType: "membership", // 'membership' | 'trainer'
+    athleteName: "",
+    athleteEmail: "",
+    athletePhone: "",
+    planOrProgram: "12 Months PAMS Pass PRO",
+    trainerAssigned: "None",
+    date: new Date().toISOString().slice(0, 10),
+    timeSlot: "06:00 AM - 07:30 AM",
+    amount: 11546,
+    paymentMethod: "UPI / Online",
+    status: "confirmed",
+    notes: "",
   });
   const [showCustomerAssignTrainerModal, setShowCustomerAssignTrainerModal] =
     useState(false);
@@ -1280,6 +1304,113 @@ export default function AdminDashboard({
             };
           })
         );
+
+        // 5. Populate Bookings List (Membership Pass Orders & Personal Trainer Sessions)
+        try {
+          let rawBackendBookings = [];
+          try {
+            const bookingsRes = await api.get("/api/admin/bookings");
+            if (bookingsRes.data?.data && Array.isArray(bookingsRes.data.data)) {
+              rawBackendBookings = bookingsRes.data.data;
+            }
+          } catch (e) {}
+
+          const membershipBookings = liveCustomers
+            .filter((c) => c.plan && c.plan !== "No Active Plan")
+            .map((c, idx) => ({
+              id: `BK-MBR-${8000 + idx}`,
+              bookingId: `BK-MBR-${8000 + idx}`,
+              bookingType: "membership",
+              categoryLabel: "Membership Pass",
+              athleteName: c.name,
+              athleteEmail: c.email,
+              athletePhone: c.phone || "+91 98765 43210",
+              athleteAvatar: c.avatar || "",
+              planOrProgram: c.plan || c.membershipPlan || "12 Months PAMS Pass PRO",
+              trainerAssigned: c.assignedTrainerName || "Floor Access",
+              date: c.joinDate || new Date().toISOString().slice(0, 10),
+              timeSlot: "All-Day Arena Access",
+              amount: c.amountPaid || (c.plan?.includes("12") ? 11546 : c.plan?.includes("6") ? 8499 : 4999),
+              paymentStatus: "paid",
+              paymentMethod: c.paymentMethod || "UPI / Online",
+              status: c.status === "Active" ? "confirmed" : "pending",
+              mrp: 24130,
+              discount: 12584,
+              basePrice: 9666,
+            }));
+
+          const trainerBookings = liveCustomers
+            .filter((c) => c.assignedTrainer || c.assignedTrainerName)
+            .map((c, idx) => ({
+              id: `BK-TRN-${9000 + idx}`,
+              bookingId: `BK-TRN-${9000 + idx}`,
+              bookingType: "trainer",
+              categoryLabel: "Personal Coaching",
+              athleteName: c.name,
+              athleteEmail: c.email,
+              athletePhone: c.phone || "+91 98765 43210",
+              athleteAvatar: c.avatar || "",
+              planOrProgram: `${c.program || "1-on-1 Personal Training"} w/ ${c.assignedTrainerName || "Coach"}`,
+              trainerAssigned: c.assignedTrainerName || "Assigned Coach",
+              date: new Date().toISOString().slice(0, 10),
+              timeSlot: c.slot || "06:00 AM - 07:30 AM",
+              amount: 3500,
+              paymentStatus: "paid",
+              paymentMethod: "UPI / Online",
+              status: "confirmed",
+              mrp: 5000,
+              discount: 1500,
+              basePrice: 2966,
+            }));
+
+          const formattedRaw = rawBackendBookings.map((b, idx) => {
+            const isTrainer =
+              (b.activity || "").toLowerCase().includes("trainer") ||
+              (b.activity || "").toLowerCase().includes("coach") ||
+              (b.trainerAssigned && b.trainerAssigned !== "None");
+            return {
+              id: b._id || b.bookingId || `BK-ORD-${7000 + idx}`,
+              bookingId: b.bookingId || `BK-ORD-${7000 + idx}`,
+              bookingType: isTrainer ? "trainer" : "membership",
+              categoryLabel: isTrainer ? "Personal Coaching" : "Membership Pass",
+              athleteName: b.customerName,
+              athleteEmail: b.customerEmail,
+              athletePhone: b.customerPhone || "+91 98765 00000",
+              athleteAvatar: "",
+              planOrProgram: b.activity,
+              trainerAssigned: b.trainerAssigned || "None",
+              date: b.date || new Date().toISOString().slice(0, 10),
+              timeSlot: b.timeSlot || "06:00 AM - 07:30 AM",
+              amount: b.amount || 11546,
+              paymentStatus: b.paymentStatus || "paid",
+              paymentMethod: b.paymentMethod || "UPI / Online",
+              status: b.status || "confirmed",
+              mrp: (b.amount || 11546) * 1.5,
+              discount: (b.amount || 11546) * 0.3,
+              basePrice: (b.amount || 11546) * 0.85,
+            };
+          });
+
+          const combined = [
+            ...formattedRaw,
+            ...membershipBookings.filter(
+              (mb) =>
+                !formattedRaw.some(
+                  (r) => r.athleteEmail === mb.athleteEmail && r.bookingType === "membership"
+                )
+            ),
+            ...trainerBookings.filter(
+              (tb) =>
+                !formattedRaw.some(
+                  (r) => r.athleteEmail === tb.athleteEmail && r.bookingType === "trainer"
+                )
+            ),
+          ];
+
+          setBookingsList(combined);
+        } catch (bkErr) {
+          console.warn("Bookings sync error:", bkErr);
+        }
       }
     } catch (err) {
       console.log("Error fetching data from database:", err);
@@ -1449,6 +1580,177 @@ export default function AdminDashboard({
     URL.revokeObjectURL(url);
     showToast(`✓ Downloaded Tax Invoice for ${custName} (${invId})`);
   };
+
+  // Booking Management Actions & Filtering
+  const handleCreateNewBooking = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!newBookingForm.athleteName.trim()) {
+      showToast("Please enter the athlete full name");
+      return;
+    }
+
+    const isTrainer = newBookingForm.bookingType === "trainer";
+    const prefix = isTrainer ? "BK-TRN" : "BK-MBR";
+    const newId = `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const newBookingItem = {
+      id: newId,
+      bookingId: newId,
+      bookingType: newBookingForm.bookingType,
+      categoryLabel: isTrainer ? "Personal Coaching" : "Membership Pass",
+      athleteName: newBookingForm.athleteName.trim(),
+      athleteEmail: newBookingForm.athleteEmail.trim() || `${newBookingForm.athleteName.toLowerCase().replace(/\s+/g, '')}@example.com`,
+      athletePhone: newBookingForm.athletePhone.trim() || "+91 98765 00000",
+      athleteAvatar: "",
+      planOrProgram: isTrainer
+        ? `${newBookingForm.planOrProgram} w/ ${newBookingForm.trainerAssigned || "Coach"}`
+        : newBookingForm.planOrProgram,
+      trainerAssigned: newBookingForm.trainerAssigned || "None",
+      date: newBookingForm.date || new Date().toISOString().slice(0, 10),
+      timeSlot: newBookingForm.timeSlot || (isTrainer ? "06:00 AM - 07:30 AM" : "All-Day Arena Access"),
+      amount: Number(newBookingForm.amount) || 11546,
+      paymentStatus: "paid",
+      paymentMethod: newBookingForm.paymentMethod || "UPI / Online",
+      status: newBookingForm.status || "confirmed",
+      mrp: (Number(newBookingForm.amount) || 11546) * 1.5,
+      discount: (Number(newBookingForm.amount) || 11546) * 0.3,
+      basePrice: (Number(newBookingForm.amount) || 11546) * 0.85,
+      notes: newBookingForm.notes || "",
+    };
+
+    setBookingsList((prev) => [newBookingItem, ...prev]);
+    setShowNewBookingModal(false);
+    showToast(`✓ New ${isTrainer ? "Trainer Coaching Session" : "Membership Pass"} booked for ${newBookingForm.athleteName}!`);
+
+    // Reset Form
+    setNewBookingForm({
+      bookingType: "membership",
+      athleteName: "",
+      athleteEmail: "",
+      athletePhone: "",
+      planOrProgram: "12 Months PAMS Pass PRO",
+      trainerAssigned: "None",
+      date: new Date().toISOString().slice(0, 10),
+      timeSlot: "06:00 AM - 07:30 AM",
+      amount: 11546,
+      paymentMethod: "UPI / Online",
+      status: "confirmed",
+      notes: "",
+    });
+
+    try {
+      await api.post("/api/admin/bookings", {
+        customerName: newBookingItem.athleteName,
+        customerEmail: newBookingItem.athleteEmail,
+        customerPhone: newBookingItem.athletePhone,
+        activity: newBookingItem.planOrProgram,
+        trainerAssigned: newBookingItem.trainerAssigned,
+        date: newBookingItem.date,
+        timeSlot: newBookingItem.timeSlot,
+        amount: newBookingItem.amount,
+        paymentStatus: newBookingItem.paymentStatus,
+        paymentMethod: newBookingItem.paymentMethod,
+        status: newBookingItem.status,
+        bookingId: newId,
+      });
+    } catch (err) {
+      console.warn("Backend booking creation notice:", err.message);
+    }
+  };
+
+  const handleUpdateBookingStatus = async (bookingId, newStatus) => {
+    setBookingsList((prev) =>
+      prev.map((b) => (b.id === bookingId || b.bookingId === bookingId ? { ...b, status: newStatus } : b))
+    );
+    showToast(`✓ Booking #${bookingId} status updated to ${newStatus.toUpperCase()}`);
+
+    try {
+      await api.put(`/api/admin/bookings/${bookingId}/status`, { status: newStatus });
+    } catch (e) {}
+  };
+
+  const handleDeleteBooking = (bookingId) => {
+    if (!window.confirm("Are you sure you want to cancel and remove this booking record?")) return;
+    setBookingsList((prev) => prev.filter((b) => b.id !== bookingId && b.bookingId !== bookingId));
+    showToast(`✓ Booking record #${bookingId} removed.`);
+  };
+
+  const exportBookingsCSV = () => {
+    const listToExport = filteredBookingsList;
+    if (listToExport.length === 0) {
+      showToast("No bookings to export.");
+      return;
+    }
+
+    const headers = [
+      "Booking ID",
+      "Athlete Name",
+      "Email",
+      "Phone",
+      "Category",
+      "Plan / Session",
+      "Trainer Assigned",
+      "Date",
+      "Slot",
+      "Amount (INR)",
+      "Payment Method",
+      "Payment Status",
+      "Status",
+    ];
+    const rows = listToExport.map((b) => [
+      b.bookingId || b.id,
+      `"${(b.athleteName || "").replace(/"/g, '""')}"`,
+      b.athleteEmail || "",
+      b.athletePhone || "",
+      b.categoryLabel || (b.bookingType === "trainer" ? "Personal Coaching" : "Membership Pass"),
+      `"${(b.planOrProgram || "").replace(/"/g, '""')}"`,
+      b.trainerAssigned || "None",
+      b.date || "",
+      `"${(b.timeSlot || "").replace(/"/g, '""')}"`,
+      b.amount || 0,
+      b.paymentMethod || "UPI / Online",
+      b.paymentStatus || "paid",
+      b.status || "confirmed",
+    ]);
+
+    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `PAMS_Gym_Bookings_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast("✓ Exported Bookings CSV successfully!");
+  };
+
+  const filteredBookingsList = useMemo(() => {
+    return bookingsList.filter((b) => {
+      if (bookingFilterTab === "memberships" && b.bookingType !== "membership") return false;
+      if (bookingFilterTab === "trainers" && b.bookingType !== "trainer") return false;
+
+      if (bookingStatusFilter !== "all" && (b.status || "").toLowerCase() !== bookingStatusFilter.toLowerCase()) {
+        return false;
+      }
+
+      if (bookingSearchQuery.trim()) {
+        const q = bookingSearchQuery.toLowerCase().trim();
+        const matchesName = (b.athleteName || "").toLowerCase().includes(q);
+        const matchesEmail = (b.athleteEmail || "").toLowerCase().includes(q);
+        const matchesPhone = (b.athletePhone || "").toLowerCase().includes(q);
+        const matchesId = (b.bookingId || b.id || "").toLowerCase().includes(q);
+        const matchesPlan = (b.planOrProgram || "").toLowerCase().includes(q);
+        const matchesTrainer = (b.trainerAssigned || "").toLowerCase().includes(q);
+        if (!matchesName && !matchesEmail && !matchesPhone && !matchesId && !matchesPlan && !matchesTrainer) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [bookingsList, bookingFilterTab, bookingStatusFilter, bookingSearchQuery]);
 
   useEffect(() => {
     fetchUsers();
@@ -3456,13 +3758,8 @@ export default function AdminDashboard({
 
             {/* 5. Bookings */}
             <button
-              className={`pams-sidebar-item ${activeTab === "coach-schedule" || activeTab === "bookings" ? "active" : ""}`}
-              onClick={() => {
-                if (!selectedCoach && trainersList.length > 0) {
-                  setSelectedCoach(trainersList[0]);
-                }
-                setActiveTab("coach-schedule");
-              }}
+              className={`pams-sidebar-item ${activeTab === "bookings" ? "active" : ""}`}
+              onClick={() => setActiveTab("bookings")}
             >
               <div className="sidebar-item-left">
                 <i className="fa-solid fa-calendar-days sidebar-fa-icon"></i>
@@ -3799,8 +4096,8 @@ export default function AdminDashboard({
                           {/* Crimson Neon Line Glow Filter */}
                           <filter
                             id="crimsonGlow"
-                            x="-{`${tierBreakdown.standard}%`}"
-                            y="-{`${tierBreakdown.standard}%`}"
+                            x="-20%"
+                            y="-20%"
                             width="140%"
                             height="140%"
                           >
@@ -4583,8 +4880,74 @@ export default function AdminDashboard({
             </div>
           )}
 
-          {/* TAB: DEDICATED CUSTOMER DETAILS PAGE */}
+          {/* TAB: DEDICATED CUSTOMER 360° PROFILE PAGE (MATCHING SUPER ADMIN VIEW) */}
           {activeTab === "customer-details" && selectedCustomer && (
+            <div className="animate-fadeIn font-['Outfit',sans-serif]">
+              <AthleteMemberProfilePage
+                user={{
+                  ...selectedCustomer,
+                  id: selectedCustomer.id || `USR-${String(selectedCustomer._id || selectedCustomer.userId || '104').slice(-4)}`,
+                  name: selectedCustomer.name || 'Member Athlete',
+                  email: selectedCustomer.email || 'customer@pamsfitness.com',
+                  phone: selectedCustomer.phone || '+91 98765 43210',
+                  plan: selectedCustomer.plan || selectedCustomer.membershipPlan || 'Standard Monthly Plan',
+                  membershipPlan: selectedCustomer.membershipPlan || selectedCustomer.plan || 'Standard Monthly Plan',
+                  status: selectedCustomer.status || 'Active',
+                  joinDate: selectedCustomer.joinDate || (selectedCustomer.createdAt ? new Date(selectedCustomer.createdAt).toISOString().split('T')[0] : '2026-01-15'),
+                  membershipStartDate: selectedCustomer.membershipStartDate || '2026-01-15',
+                  membershipExpiry: selectedCustomer.expiry || selectedCustomer.membershipExpiry || '2027-10-08',
+                  assignedTrainerName: selectedCustomer.assignedTrainerName,
+                  avatar: selectedCustomer.avatar,
+                  bloodGroup: selectedCustomer.bloodGroup || 'O+',
+                  dob: selectedCustomer.dob || '1998-05-14',
+                  gender: selectedCustomer.gender || 'Male',
+                  emergencyContact: selectedCustomer.emergencyContact || selectedCustomer.phone || '+91 98765 43210',
+                  attendanceLogs: selectedCustomer.attendanceLogs,
+                  bookings: selectedCustomer.bookings,
+                  payments: selectedCustomer.payments,
+                }}
+                disciplineConfig={{
+                  name: 'Gym & Strength Operations',
+                  shortName: 'Gym & Fitness',
+                  tagline: 'Hypertrophy, Powerlifting & Cardio Zone',
+                  accentColor: '#FF3278',
+                  accentClass: 'gym',
+                }}
+                currentDiscipline="gym"
+                onBack={() => setActiveTab("customer-mgmt")}
+                onEdit={(target) => {
+                  setSelectedCustomer(target);
+                  handleOpenCustomerPlanModal();
+                }}
+                onCheckIn={(target) => {
+                  const now = new Date();
+                  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                  const newEntry = {
+                    id: `att-${Date.now()}`,
+                    logId: `ATT-${Date.now()}`,
+                    name: target.name,
+                    userName: target.name,
+                    plan: target.plan || 'Standard Athlete Pass',
+                    time: timeStr,
+                    checkInTime: timeStr,
+                    date: 'Today',
+                    gate: 'Main Turnstile Gate 1',
+                    zone: 'Weight Floor & Cardio Area',
+                    method: 'Biometric RFID Scan',
+                    status: 'Present',
+                  };
+                  setSelectedCustomer((prev) => ({
+                    ...prev,
+                    attendanceLogs: [newEntry, ...(prev?.attendanceLogs || [])],
+                  }));
+                  showToast(`✓ Check-in Turnstile Scan recorded for ${target.name}!`);
+                }}
+                showToast={(msg) => showToast(msg)}
+              />
+            </div>
+          )}
+
+          {false && activeTab === "customer-details" && selectedCustomer && (
             <div className="space-y-6 animate-fadeIn pb-16 font-['Outfit',sans-serif]">
               {/* Athlete Identity Card & 4x Summary KPI Row with Clean Back Button */}
               <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-2xl space-y-4 font-['Outfit',sans-serif]">
@@ -6000,67 +6363,69 @@ export default function AdminDashboard({
 
           {/* TAB 4.5: DEDICATED COACH SCHEDULE & CLIENT MANAGEMENT VIEW */}
           {activeTab === "coach-schedule" && (
-            <div className="space-y-6 animate-fadeIn pb-16">
+            <div className="space-y-6 animate-fadeIn pb-16 font-['Outfit',sans-serif]">
               {/* Back Navigation & Coach Overview Card */}
-              <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-2xl space-y-5">
+              <div className="p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm space-y-5">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <button
                       onClick={() => setActiveTab("trainer-mgmt")}
-                      className="p-2.5 rounded-xl bg-[#090C0E] border border-white/10 text-slate-300 hover:text-white hover:border-[#FF2E4C] transition-all cursor-pointer flex items-center gap-2 text-xs font-semibold"
+                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#FF3278] hover:bg-slate-100 hover:border-slate-300 transition-all cursor-pointer flex items-center gap-2 text-xs font-bold shadow-2xs font-['Outfit',sans-serif]"
                     >
                       <ArrowLeft size={16} /> Back to Trainers
                     </button>
-                    <div className="h-6 w-[1px] bg-white/10 hidden sm:block" />
+                    <div className="h-6 w-[1px] bg-slate-200 hidden sm:block" />
                     <div>
                       <div className="flex items-center gap-2.5">
-                        <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
+                        <h2 className="text-xl sm:text-2xl font-black text-[#0F172A] uppercase tracking-tight font-['Outfit',sans-serif]">
                           {selectedCoach?.name || "Coach"}
                         </h2>
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-950/60 text-emerald-400 border border-emerald-800 text-[11px] font-bold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold font-['Outfit',sans-serif]">
                           ● {selectedCoach?.status || "On Duty"}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 mt-0.5 font-mono">
-                        {selectedCoach?.id || "TRN-501"} •{" "}
-                        {selectedCoach?.email} •{" "}
-                        {selectedCoach?.spec || "Master Coach"}
+                      <p className="text-xs text-slate-500 mt-1 font-medium font-['Outfit',sans-serif] flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-slate-700">{selectedCoach?.id || "TRN-501"}</span>
+                        <span className="text-slate-300">•</span>
+                        <span>{selectedCoach?.email}</span>
+                        <span className="text-slate-300">•</span>
+                        <span className="text-[#FF3278] font-bold">{selectedCoach?.spec || "Master Coach"}</span>
                       </p>
                     </div>
                   </div>
                 </div>
 
                 {/* KPI Metrics Row */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 border-t border-white/5">
-                  <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                    <span className="text-[11px] text-slate-400 font-mono block">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-slate-100">
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Outfit',sans-serif]">
                       ASSIGNED SHIFT
                     </span>
-                    <h4 className="text-base sm:text-lg font-bold text-purple-400">
+                    <h4 className="text-base sm:text-lg font-black text-purple-600 font-['Outfit',sans-serif] tracking-tight">
                       {coachShiftForm.shift}
                     </h4>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                    <span className="text-[11px] text-slate-400 font-mono block">
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Outfit',sans-serif]">
                       ACTIVE ATHLETES
                     </span>
-                    <h4 className="text-base sm:text-lg font-bold text-emerald-400">
+                    <h4 className="text-base sm:text-lg font-black text-emerald-600 font-['Outfit',sans-serif] tracking-tight">
                       {coachClients.active.length} Athletes
                     </h4>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                    <span className="text-[11px] text-slate-400 font-mono block">
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Outfit',sans-serif]">
                       GRADUATED / PAST
                     </span>
-                    <h4 className="text-base sm:text-lg font-bold text-amber-400">
+                    <h4 className="text-base sm:text-lg font-black text-amber-600 font-['Outfit',sans-serif] tracking-tight">
                       {coachClients.past.length} Completed
                     </h4>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1">
-                    <span className="text-[11px] text-slate-400 font-mono block">
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Outfit',sans-serif]">
                       COACH RATING
                     </span>
-                    <h4 className="text-base sm:text-lg font-bold text-yellow-400">
+                    <h4 className="text-base sm:text-lg font-black text-amber-500 font-['Outfit',sans-serif] tracking-tight">
                       {selectedCoach?.rating || "5.0 ★"}
                     </h4>
                   </div>
@@ -6068,64 +6433,64 @@ export default function AdminDashboard({
               </div>
 
               {/* 1. SHIFT TIMINGS & ZONE OVERVIEW (READ-ONLY DISPLAY CONFIGURED BY RECEPTIONIST) */}
-              <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-5">
+              <div className="p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-purple-950/60 border border-purple-800/50 flex items-center justify-center text-purple-400">
-                      <Clock size={20} />
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 border border-purple-200/80 flex items-center justify-center shrink-0">
+                      <Clock size={22} />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-white tracking-tight">
+                      <h3 className="text-base font-extrabold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
                         Shift Timings & Operational Zone
                       </h3>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-500 font-medium">
                         Assigned schedule, working hours, and designated gym zone.
                       </p>
                     </div>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs font-semibold font-mono self-start sm:self-auto">
+                  <span className="px-3 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold self-start sm:self-auto font-['Outfit',sans-serif]">
                     ● Managed by Reception Desk
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {/* Shift Timing Window */}
-                  <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1.5">
-                    <span className="text-[11px] font-semibold text-slate-400 block uppercase font-mono">
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1.5">
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider font-['Outfit',sans-serif]">
                       Shift Timing Window
                     </span>
-                    <div className="text-sm font-bold text-white flex items-center gap-2">
-                      <Clock size={14} className="text-[#FF2E4C] shrink-0" />
+                    <div className="text-sm font-bold text-[#0F172A] flex items-center gap-2 font-['Outfit',sans-serif]">
+                      <Clock size={15} className="text-[#FF3278] shrink-0" />
                       <span>{selectedCoach?.shift || coachShiftForm.shift || "06:00 AM - 02:00 PM"}</span>
                     </div>
                   </div>
 
                   {/* Designated Area */}
-                  <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1.5">
-                    <span className="text-[11px] font-semibold text-slate-400 block uppercase font-mono">
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1.5">
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider font-['Outfit',sans-serif]">
                       Assigned Arena / Zone
                     </span>
-                    <div className="text-sm font-bold text-white flex items-center gap-2">
-                      <Dumbbell size={14} className="text-purple-400 shrink-0" />
-                      <span>{selectedCoach?.room || coachShiftForm.room || "Main Strength & Conditioning Arena"}</span>
+                    <div className="text-sm font-bold text-[#0F172A] flex items-center gap-2 font-['Outfit',sans-serif]">
+                      <Dumbbell size={15} className="text-purple-600 shrink-0" />
+                      <span className="truncate">{selectedCoach?.room || coachShiftForm.room || "Main Strength & Conditioning Arena"}</span>
                     </div>
                   </div>
 
                   {/* Rest / Break Slot */}
-                  <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/5 space-y-1.5">
-                    <span className="text-[11px] font-semibold text-slate-400 block uppercase font-mono">
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1.5">
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider font-['Outfit',sans-serif]">
                       Scheduled Break Time
                     </span>
-                    <div className="text-sm font-bold text-white flex items-center gap-2">
-                      <Activity size={14} className="text-amber-400 shrink-0" />
+                    <div className="text-sm font-bold text-[#0F172A] flex items-center gap-2 font-['Outfit',sans-serif]">
+                      <Activity size={15} className="text-amber-500 shrink-0" />
                       <span>{selectedCoach?.breakTime || coachShiftForm.breakTime || "11:00 AM - 11:30 AM"}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Working Days Badges (Read-Only) */}
-                <div className="space-y-2 pt-3 border-t border-white/5">
-                  <span className="text-xs font-semibold text-slate-300 block">
+                <div className="space-y-2.5 pt-4 border-t border-slate-100">
+                  <span className="text-xs font-bold text-slate-700 block font-['Outfit',sans-serif]">
                     Weekly Working Days
                   </span>
                   <div className="flex flex-wrap gap-2">
@@ -6134,10 +6499,10 @@ export default function AdminDashboard({
                       return (
                         <span
                           key={day}
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all font-['Outfit',sans-serif] ${
                             isWorkingDay
-                              ? "bg-purple-950/80 border border-purple-700/60 text-purple-300 shadow-sm"
-                              : "bg-[#090C0E] border border-white/5 text-slate-600"
+                              ? "bg-purple-600 text-white shadow-xs"
+                              : "bg-slate-100 border border-slate-200 text-slate-400"
                           }`}
                         >
                           {day}
@@ -6150,14 +6515,14 @@ export default function AdminDashboard({
 
               {/* 2. CLIENT MANAGEMENT & SCHEDULE MATRIX TABS */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setCoachClientTab("active")}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer font-['Outfit',sans-serif] ${
                         coachClientTab === "active"
-                          ? "bg-[#FF2E4C] text-white shadow-md"
-                          : "bg-[#141419] border border-white/10 text-slate-400 hover:text-white"
+                          ? "bg-[#FF3278] text-white shadow-xs"
+                          : "bg-white border border-slate-200 text-slate-600 hover:text-[#0F172A] hover:bg-slate-50"
                       }`}
                     >
                       <UserCheck size={15} /> Active Clients (
@@ -6165,10 +6530,10 @@ export default function AdminDashboard({
                     </button>
                     <button
                       onClick={() => setCoachClientTab("past")}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer font-['Outfit',sans-serif] ${
                         coachClientTab === "past"
-                          ? "bg-[#FF2E4C] text-white shadow-md"
-                          : "bg-[#141419] border border-white/10 text-slate-400 hover:text-white"
+                          ? "bg-[#FF3278] text-white shadow-xs"
+                          : "bg-white border border-slate-200 text-slate-600 hover:text-[#0F172A] hover:bg-slate-50"
                       }`}
                     >
                       <History size={15} /> Past Clients (
@@ -6181,7 +6546,7 @@ export default function AdminDashboard({
                 {coachClientTab === "active" && (
                   <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs min-w-[700px]">
+                      <table className="w-full text-left text-xs min-w-[700px] font-['Outfit',sans-serif]">
                         <thead className="bg-slate-50 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
                           <tr>
                             <th className="p-4">Athlete ID</th>
@@ -6200,10 +6565,10 @@ export default function AdminDashboard({
                                 className="p-10 text-center text-slate-500"
                               >
                                 <div className="space-y-1.5">
-                                  <p className="text-sm font-semibold text-slate-700">
+                                  <p className="text-sm font-bold text-slate-700 font-['Outfit',sans-serif]">
                                     No active athletes currently assigned to this coach.
                                   </p>
-                                  <p className="text-xs text-slate-400 font-mono">
+                                  <p className="text-xs text-slate-400 font-medium font-['Outfit',sans-serif]">
                                     Athlete allocations and coach assignments are managed by Front Desk Reception.
                                   </p>
                                 </div>
@@ -6215,28 +6580,28 @@ export default function AdminDashboard({
                                 key={client.id}
                                 className="hover:bg-slate-50 transition-colors"
                               >
-                                <td className="p-4 font-mono text-indigo-600 font-semibold whitespace-nowrap">
+                                <td className="p-4 font-bold text-indigo-600 whitespace-nowrap">
                                   {client.id}
                                 </td>
                                 <td className="p-4 whitespace-nowrap">
                                   <span className="font-bold text-slate-900 block">
                                     {client.name}
                                   </span>
-                                  <span className="text-[11px] text-slate-500 font-mono">
+                                  <span className="text-[11px] text-slate-500 font-medium">
                                     {client.email} {client.phone ? `• ${client.phone}` : ""}
                                   </span>
                                 </td>
-                                <td className="p-4 font-semibold text-[#FF2E4C] whitespace-nowrap">
+                                <td className="p-4 font-bold text-[#FF3278] whitespace-nowrap">
                                   {client.program}
                                 </td>
-                                <td className="p-4 text-slate-600">
+                                <td className="p-4 text-slate-600 font-medium">
                                   {client.goal}
                                 </td>
-                                <td className="p-4 text-purple-700 font-mono font-medium whitespace-nowrap">
+                                <td className="p-4 text-purple-700 font-bold whitespace-nowrap">
                                   {client.slot}
                                 </td>
                                 <td className="p-4 whitespace-nowrap">
-                                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold inline-flex items-center gap-1.5">
+                                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1.5">
                                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                     Assigned & Active
                                   </span>
@@ -6254,7 +6619,7 @@ export default function AdminDashboard({
                 {coachClientTab === "past" && (
                   <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
+                      <table className="w-full text-left text-xs font-['Outfit',sans-serif]">
                         <thead className="bg-slate-50 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
                           <tr>
                             <th className="p-4">Record ID</th>
@@ -6270,7 +6635,7 @@ export default function AdminDashboard({
                             <tr>
                               <td
                                 colSpan="6"
-                                className="p-8 text-center text-slate-500"
+                                className="p-8 text-center text-slate-500 font-medium font-['Outfit',sans-serif]"
                               >
                                 No past graduated athletes in record yet.
                               </td>
@@ -6281,25 +6646,25 @@ export default function AdminDashboard({
                                 key={client.id}
                                 className="hover:bg-slate-50 transition-colors"
                               >
-                                <td className="p-4 font-mono text-slate-600 font-semibold">
+                                <td className="p-4 font-bold text-slate-600">
                                   {client.id}
                                 </td>
                                 <td className="p-4 font-bold text-slate-900">
                                   {client.name}
-                                  <span className="text-[11px] text-slate-500 font-mono block font-normal">
+                                  <span className="text-[11px] text-slate-500 block font-medium">
                                     {client.email}
                                   </span>
                                 </td>
-                                <td className="p-4 font-semibold text-slate-700">
+                                <td className="p-4 font-bold text-slate-700">
                                   {client.program}
                                 </td>
-                                <td className="p-4 text-emerald-700 font-medium">
+                                <td className="p-4 text-emerald-700 font-bold">
                                   {client.result}
                                 </td>
-                                <td className="p-4 font-mono text-slate-600">
+                                <td className="p-4 font-medium text-slate-600">
                                   {client.completionDate}
                                 </td>
-                                <td className="p-4 text-amber-600 font-bold">
+                                <td className="p-4 text-amber-600 font-black">
                                   {client.rating}
                                 </td>
                               </tr>
@@ -6311,6 +6676,722 @@ export default function AdminDashboard({
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* TAB 4.8: BOOKINGS & ORDERS MANAGEMENT VIEW */}
+          {activeTab === "bookings" && (
+            <div className="space-y-6 animate-fadeIn pb-16 font-['Outfit',sans-serif]">
+              {/* Top Header Card */}
+              <div className="p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-2xl bg-pink-50 text-[#FF3278] border border-pink-200/80 flex items-center justify-center font-bold shadow-sm shrink-0">
+                      <Calendar size={24} />
+                    </div>
+                    <div>
+                      <h1 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
+                        Bookings & Passes Management
+                      </h1>
+                      <p className="text-xs text-slate-500 font-medium">
+                        Manage active membership plan subscriptions, personal trainer session bookings, and pass orders.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={exportBookingsCSV}
+                      className="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#0F172A] hover:bg-slate-100 hover:border-slate-300 transition-all cursor-pointer flex items-center gap-2 text-xs font-bold shadow-2xs font-['Outfit',sans-serif]"
+                    >
+                      <Download size={14} /> Export CSV
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowNewBookingModal(true)}
+                      className="px-5 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] active:scale-[0.98] text-white text-xs font-bold transition-all shadow-sm shadow-[#FF3278]/25 cursor-pointer flex items-center gap-2 font-['Outfit',sans-serif]"
+                    >
+                      <Plus size={15} /> + New Booking / Order
+                    </button>
+                  </div>
+                </div>
+
+                {/* KPI Metrics Row */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-100">
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Outfit',sans-serif]">
+                      TOTAL BOOKINGS
+                    </span>
+                    <h4 className="text-xl font-black text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
+                      {bookingsList.length}
+                    </h4>
+                    <span className="text-[11px] text-slate-500 font-medium block">
+                      All orders & passes
+                    </span>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Outfit',sans-serif]">
+                      MEMBERSHIP PASSES
+                    </span>
+                    <h4 className="text-xl font-black text-[#FF3278] font-['Outfit',sans-serif] tracking-tight">
+                      {bookingsList.filter((b) => b.bookingType === "membership").length}
+                    </h4>
+                    <span className="text-[11px] text-slate-500 font-medium block">
+                      Active gym subscriptions
+                    </span>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Outfit',sans-serif]">
+                      TRAINER SESSIONS
+                    </span>
+                    <h4 className="text-xl font-black text-purple-600 font-['Outfit',sans-serif] tracking-tight">
+                      {bookingsList.filter((b) => b.bookingType === "trainer").length}
+                    </h4>
+                    <span className="text-[11px] text-slate-500 font-medium block">
+                      1-on-1 coach bookings
+                    </span>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Outfit',sans-serif]">
+                      CONFIRMED REVENUE
+                    </span>
+                    <h4 className="text-xl font-black text-emerald-600 font-['Outfit',sans-serif] tracking-tight">
+                      ₹
+                      {bookingsList
+                        .filter((b) => b.paymentStatus === "paid")
+                        .reduce((sum, b) => sum + (Number(b.amount) || 0), 0)
+                        .toLocaleString("en-IN")}
+                    </h4>
+                    <span className="text-[11px] text-slate-500 font-medium block">
+                      Paid transactions
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sub-Tabs & Filter Toolbar Card */}
+              <div className="p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm space-y-5">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-100">
+                  {/* Navigation Tabs (Memberships vs Trainers vs All) */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setBookingFilterTab("all")}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer font-['Outfit',sans-serif] ${
+                        bookingFilterTab === "all"
+                          ? "bg-[#0F172A] text-white shadow-xs"
+                          : "bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#0F172A] hover:bg-slate-100"
+                      }`}
+                    >
+                      <Layers size={15} /> All Bookings ({bookingsList.length})
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setBookingFilterTab("memberships")}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer font-['Outfit',sans-serif] ${
+                        bookingFilterTab === "memberships"
+                          ? "bg-[#FF3278] text-white shadow-xs"
+                          : "bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#0F172A] hover:bg-slate-100"
+                      }`}
+                    >
+                      <CreditCard size={15} /> Membership Bookings (
+                      {bookingsList.filter((b) => b.bookingType === "membership").length})
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setBookingFilterTab("trainers")}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer font-['Outfit',sans-serif] ${
+                        bookingFilterTab === "trainers"
+                          ? "bg-purple-600 text-white shadow-xs"
+                          : "bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#0F172A] hover:bg-slate-100"
+                      }`}
+                    >
+                      <Dumbbell size={15} /> Trainer Bookings (
+                      {bookingsList.filter((b) => b.bookingType === "trainer").length})
+                    </button>
+                  </div>
+
+                  {/* Search & Status Filters */}
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <div className="relative">
+                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        placeholder="Search athlete, email, plan, ID..."
+                        value={bookingSearchQuery}
+                        onChange={(e) => setBookingSearchQuery(e.target.value)}
+                        className="pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#FF3278] focus:bg-white transition-all w-64"
+                      />
+                      {bookingSearchQuery && (
+                        <button
+                          onClick={() => setBookingSearchQuery("")}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+
+                    <select
+                      value={bookingStatusFilter}
+                      onChange={(e) => setBookingStatusFilter(e.target.value)}
+                      className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#FF3278]"
+                    >
+                      <option value="all">All Statuses</option>
+                      <option value="confirmed">Confirmed</option>
+                      <option value="pending">Pending</option>
+                      <option value="completed">Completed</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Data Table */}
+                <div className="rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs w-full bg-white">
+                  <div className="w-full overflow-hidden">
+                    <table className="w-full text-left text-xs font-['Outfit',sans-serif] table-fixed">
+                      <thead className="bg-slate-50 text-slate-600 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+                        <tr>
+                          <th className="py-3 px-3.5 w-[24%]">Athlete & ID</th>
+                          <th className="py-3 px-3 w-[26%]">Category & Plan</th>
+                          <th className="py-3 px-3 w-[18%]">Date & Slot</th>
+                          <th className="py-3 px-3 w-[15%]">Amount & Payment</th>
+                          <th className="py-3 px-3 w-[11%]">Status</th>
+                          <th className="py-3 px-3 w-[6%] text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-slate-700 bg-white">
+                        {filteredBookingsList.length === 0 ? (
+                          <tr>
+                            <td colSpan="6" className="p-12 text-center text-slate-400">
+                              <div className="space-y-2 max-w-sm mx-auto">
+                                <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                                  <Calendar size={22} />
+                                </div>
+                                <p className="text-sm font-bold text-slate-700 font-['Outfit',sans-serif]">
+                                  No bookings found
+                                </p>
+                                <p className="text-xs text-slate-400 font-medium font-['Outfit',sans-serif]">
+                                  {bookingSearchQuery || bookingStatusFilter !== "all" || bookingFilterTab !== "all"
+                                    ? "No booking records match your filter criteria. Try clearing search filters."
+                                    : "No active membership or trainer bookings in record yet."}
+                                </p>
+                              </div>
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredBookingsList.map((b) => (
+                            <tr key={b.id || b.bookingId} className="hover:bg-slate-50/80 transition-colors">
+                              {/* 1. Athlete & ID */}
+                              <td className="py-3 px-3.5 overflow-hidden">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-700 shrink-0">
+                                    {b.athleteName ? b.athleteName[0].toUpperCase() : "A"}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 flex-nowrap">
+                                      <span className="font-bold text-slate-900 truncate block">
+                                        {b.athleteName}
+                                      </span>
+                                      <span className="text-[9px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded shrink-0">
+                                        {b.bookingId || b.id}
+                                      </span>
+                                    </div>
+                                    <span className="text-[11px] text-slate-500 font-medium block truncate">
+                                      {b.athleteEmail} {b.athletePhone && b.athletePhone !== "N/A" ? `• ${b.athletePhone}` : ""}
+                                    </span>
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* 2. Category & Plan */}
+                              <td className="py-3 px-3 overflow-hidden">
+                                <div className="space-y-0.5 min-w-0">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    {b.bookingType === "trainer" ? (
+                                      <span className="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold inline-flex items-center gap-1 shrink-0">
+                                        <Dumbbell size={11} /> Coaching
+                                      </span>
+                                    ) : (
+                                      <span className="px-2 py-0.5 rounded-full bg-pink-50 text-[#FF3278] border border-pink-200 text-[10px] font-bold inline-flex items-center gap-1 shrink-0">
+                                        <CreditCard size={11} /> Pass
+                                      </span>
+                                    )}
+                                    <span className="font-bold text-slate-900 truncate block text-xs">
+                                      {b.planOrProgram}
+                                    </span>
+                                  </div>
+                                  <span className="text-[11px] text-slate-500 font-medium block truncate">
+                                    Assigned: <strong className="text-slate-700">{b.trainerAssigned || "Floor Access"}</strong>
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* 3. Date & Slot */}
+                              <td className="py-3 px-3 overflow-hidden">
+                                <div className="space-y-0.5 min-w-0">
+                                  <span className="font-bold text-slate-800 block text-xs truncate">
+                                    {b.date}
+                                  </span>
+                                  <span className="text-[11px] text-slate-500 font-medium flex items-center gap-1 truncate">
+                                    <Clock size={11} className="text-slate-400 shrink-0" /> {b.timeSlot}
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* 4. Amount & Payment */}
+                              <td className="py-3 px-3 overflow-hidden">
+                                <div className="space-y-0.5 min-w-0">
+                                  <span className="font-extrabold text-slate-900 text-xs block truncate">
+                                    ₹{Number(b.amount || 0).toLocaleString("en-IN")}
+                                  </span>
+                                  <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 inline-block truncate">
+                                    ● {b.paymentStatus || "PAID"} ({b.paymentMethod || "UPI"})
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* 5. Status Selector */}
+                              <td className="py-3 px-3 overflow-hidden">
+                                <select
+                                  value={b.status || "confirmed"}
+                                  onChange={(e) => handleUpdateBookingStatus(b.bookingId || b.id, e.target.value)}
+                                  className={`w-full px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer focus:outline-none transition-all ${
+                                    b.status === "confirmed"
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                      : b.status === "completed"
+                                      ? "bg-blue-50 text-blue-700 border-blue-200"
+                                      : b.status === "cancelled"
+                                      ? "bg-red-50 text-red-700 border-red-200"
+                                      : "bg-amber-50 text-amber-700 border-amber-200"
+                                  }`}
+                                >
+                                  <option value="confirmed">Confirmed</option>
+                                  <option value="pending">Pending</option>
+                                  <option value="completed">Completed</option>
+                                  <option value="cancelled">Cancelled</option>
+                                </select>
+                              </td>
+
+                              {/* 6. Actions */}
+                              <td className="py-3 px-3 text-right overflow-hidden">
+                                <div className="flex items-center justify-end gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedBookingDetails(b)}
+                                    className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#FF3278] hover:bg-pink-50 hover:border-pink-200 transition-colors cursor-pointer"
+                                    title="View Invoice & Receipt"
+                                  >
+                                    <Eye size={13} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteBooking(b.bookingId || b.id)}
+                                    className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors cursor-pointer"
+                                    title="Cancel & Remove Booking"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal: View Booking Details & Tax Invoice */}
+              {selectedBookingDetails && (
+                <div
+                  className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn"
+                  onClick={() => setSelectedBookingDetails(null)}
+                >
+                  <div
+                    className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 relative max-h-[90vh] overflow-y-auto font-['Outfit',sans-serif]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      onClick={() => setSelectedBookingDetails(null)}
+                      className="absolute top-6 right-6 text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer font-bold"
+                    >
+                      ✕
+                    </button>
+
+                    <div className="flex items-center gap-3.5 border-b border-slate-100 pb-5">
+                      <div className="w-12 h-12 rounded-2xl bg-pink-50 text-[#FF3278] border border-pink-200/80 flex items-center justify-center font-bold">
+                        <Receipt size={24} />
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                          Official Booking Receipt
+                        </span>
+                        <h3 className="text-lg font-black text-[#0F172A] tracking-tight">
+                          {selectedBookingDetails.bookingId || selectedBookingDetails.id}
+                        </h3>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4 text-xs font-['Outfit',sans-serif]">
+                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                        <div className="flex justify-between">
+                          <span className="text-slate-500 font-bold">Athlete Member:</span>
+                          <span className="font-extrabold text-slate-900">{selectedBookingDetails.athleteName}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500 font-bold">Email / Phone:</span>
+                          <span className="font-medium text-slate-700">{selectedBookingDetails.athleteEmail}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500 font-bold">Booking Category:</span>
+                          <span className="font-bold text-[#FF3278] capitalize">
+                            {selectedBookingDetails.categoryLabel || (selectedBookingDetails.bookingType === "trainer" ? "Personal Coaching" : "Membership Pass")}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500 font-bold">Plan / Session:</span>
+                          <span className="font-extrabold text-slate-900">{selectedBookingDetails.planOrProgram}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500 font-bold">Trainer Assigned:</span>
+                          <span className="font-bold text-purple-700">{selectedBookingDetails.trainerAssigned || "None"}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500 font-bold">Date & Time Slot:</span>
+                          <span className="font-medium text-slate-800">
+                            {selectedBookingDetails.date} • {selectedBookingDetails.timeSlot}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-slate-500 font-medium">Base Price:</span>
+                          <span className="font-medium text-slate-700">
+                            ₹{Number(selectedBookingDetails.basePrice || selectedBookingDetails.amount * 0.85).toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500 font-medium">GST (18% Included):</span>
+                          <span className="font-medium text-slate-700">
+                            ₹{Number(selectedBookingDetails.amount * 0.15).toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <div className="flex justify-between pt-2 border-t border-slate-200">
+                          <span className="font-bold text-slate-900 text-sm">Total Paid:</span>
+                          <span className="font-black text-emerald-600 text-base">
+                            ₹{Number(selectedBookingDetails.amount || 0).toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleDownloadInvoice({
+                            invoiceId: selectedBookingDetails.bookingId || selectedBookingDetails.id,
+                            customer: selectedBookingDetails.athleteName,
+                            customerEmail: selectedBookingDetails.athleteEmail,
+                            customerPhone: selectedBookingDetails.athletePhone,
+                            plan: selectedBookingDetails.planOrProgram,
+                            amount: selectedBookingDetails.amount,
+                            date: selectedBookingDetails.date,
+                            method: selectedBookingDetails.paymentMethod || "UPI / Online",
+                          });
+                        }}
+                        className="flex-1 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm shadow-[#FF3278]/25"
+                      >
+                        <Download size={14} /> Download Tax Invoice
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBookingDetails(null)}
+                        className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Modal: Create New Booking */}
+              {showNewBookingModal && (
+                <div
+                  className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn"
+                  onClick={() => setShowNewBookingModal(false)}
+                >
+                  <div
+                    className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5 relative max-h-[90vh] overflow-y-auto font-['Outfit',sans-serif]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      onClick={() => setShowNewBookingModal(false)}
+                      className="absolute top-6 right-6 text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer font-bold"
+                    >
+                      ✕
+                    </button>
+
+                    <div className="flex items-center gap-3.5 border-b border-slate-100 pb-4">
+                      <div className="w-11 h-11 rounded-2xl bg-pink-50 text-[#FF3278] border border-pink-200/80 flex items-center justify-center font-bold">
+                        <Plus size={22} />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-black text-[#0F172A] tracking-tight">
+                          Create New Booking / Pass Order
+                        </h3>
+                        <p className="text-xs text-slate-500 font-medium">
+                          Issue a new membership pass or schedule a 1-on-1 personal trainer coaching session.
+                        </p>
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleCreateNewBooking} className="space-y-4 text-xs">
+                      {/* Booking Type Toggle */}
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                          Booking Type *
+                        </label>
+                        <div className="grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNewBookingForm((prev) => ({
+                                ...prev,
+                                bookingType: "membership",
+                                planOrProgram: "12 Months PAMS Pass PRO",
+                                amount: 11546,
+                              }))
+                            }
+                            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                              newBookingForm.bookingType === "membership"
+                                ? "bg-pink-50/80 border-[#FF3278] text-[#FF3278] shadow-xs"
+                                : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                            }`}
+                          >
+                            <CreditCard size={16} />
+                            <div>
+                              <span className="font-bold text-xs block">Membership Pass</span>
+                              <span className="text-[10px] opacity-75">Gym subscription</span>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNewBookingForm((prev) => ({
+                                ...prev,
+                                bookingType: "trainer",
+                                planOrProgram: "Personal Training Session",
+                                amount: 3500,
+                                trainerAssigned: trainersList[0]?.name || "Coach Vishnu",
+                              }))
+                            }
+                            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                              newBookingForm.bookingType === "trainer"
+                                ? "bg-purple-50/80 border-purple-600 text-purple-700 shadow-xs"
+                                : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                            }`}
+                          >
+                            <Dumbbell size={16} />
+                            <div>
+                              <span className="font-bold text-xs block">Trainer Session</span>
+                              <span className="text-[10px] opacity-75">1-on-1 coaching</span>
+                            </div>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Athlete Information */}
+                      <div className="space-y-3 pt-1">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                            Athlete Full Name *
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Rahul Sharma"
+                            value={newBookingForm.athleteName}
+                            onChange={(e) =>
+                              setNewBookingForm((prev) => ({ ...prev, athleteName: e.target.value }))
+                            }
+                            required
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#FF3278] focus:bg-white"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                              Email Address
+                            </label>
+                            <input
+                              type="email"
+                              placeholder="athlete@example.com"
+                              value={newBookingForm.athleteEmail}
+                              onChange={(e) =>
+                                setNewBookingForm((prev) => ({ ...prev, athleteEmail: e.target.value }))
+                              }
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#FF3278] focus:bg-white"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                              Phone Number
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="+91 98765 00000"
+                              value={newBookingForm.athletePhone}
+                              onChange={(e) =>
+                                setNewBookingForm((prev) => ({ ...prev, athletePhone: e.target.value }))
+                              }
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#FF3278] focus:bg-white"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Plan or Trainer Selection */}
+                        {newBookingForm.bookingType === "membership" ? (
+                          <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                              Membership Plan Package *
+                            </label>
+                            <select
+                              value={newBookingForm.planOrProgram}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const amt = val.includes("12")
+                                  ? 11546
+                                  : val.includes("6")
+                                  ? 8499
+                                  : val.includes("3")
+                                  ? 4999
+                                  : 2499;
+                                setNewBookingForm((prev) => ({ ...prev, planOrProgram: val, amount: amt }));
+                              }}
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#FF3278] cursor-pointer"
+                            >
+                              <option value="12 Months PAMS Pass PRO">12 Months PAMS Pass PRO (₹ 11,546)</option>
+                              <option value="6 Months PAMS Pass ELITE">6 Months PAMS Pass ELITE (₹ 8,499)</option>
+                              <option value="3 Months Studio Pass">3 Months Studio Pass (₹ 4,999)</option>
+                              <option value="1 Month Starter Access">1 Month Starter Access (₹ 2,499)</option>
+                            </select>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                                Assigned Coach / Trainer *
+                              </label>
+                              <select
+                                value={newBookingForm.trainerAssigned}
+                                onChange={(e) =>
+                                  setNewBookingForm((prev) => ({ ...prev, trainerAssigned: e.target.value }))
+                                }
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#FF3278] cursor-pointer"
+                              >
+                                {trainersList.length > 0 ? (
+                                  trainersList.map((t) => (
+                                    <option key={t.id || t.name} value={t.name}>
+                                      {t.name} ({t.spec || "Coach"})
+                                    </option>
+                                  ))
+                                ) : (
+                                  <>
+                                    <option value="Coach Vishnu">Coach Vishnu (Hypertrophy & Strength)</option>
+                                    <option value="Coach Sneha">Coach Sneha (Athletic Conditioning)</option>
+                                    <option value="Coach Rohit">Coach Rohit (Olympic Powerlifting)</option>
+                                  </>
+                                )}
+                              </select>
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                                Training Slot Timing *
+                              </label>
+                              <select
+                                value={newBookingForm.timeSlot}
+                                onChange={(e) =>
+                                  setNewBookingForm((prev) => ({ ...prev, timeSlot: e.target.value }))
+                                }
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#FF3278] cursor-pointer"
+                              >
+                                <option value="06:00 AM - 07:30 AM">06:00 AM - 07:30 AM (Morning Slot A)</option>
+                                <option value="07:30 AM - 09:00 AM">07:30 AM - 09:00 AM (Morning Slot B)</option>
+                                <option value="05:00 PM - 06:30 PM">05:00 PM - 06:30 PM (Evening Slot A)</option>
+                                <option value="06:30 PM - 08:00 PM">06:30 PM - 08:00 PM (Evening Slot B)</option>
+                              </select>
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                              Total Fee (₹ INR)
+                            </label>
+                            <input
+                              type="number"
+                              value={newBookingForm.amount}
+                              onChange={(e) =>
+                                setNewBookingForm((prev) => ({ ...prev, amount: Number(e.target.value) }))
+                              }
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#FF3278]"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                              Payment Mode
+                            </label>
+                            <select
+                              value={newBookingForm.paymentMethod}
+                              onChange={(e) =>
+                                setNewBookingForm((prev) => ({ ...prev, paymentMethod: e.target.value }))
+                              }
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#FF3278] cursor-pointer"
+                            >
+                              <option value="UPI / Online">UPI / QR Code</option>
+                              <option value="Credit / Debit Card">Credit / Debit Card</option>
+                              <option value="Cash at Front Desk">Cash at Front Desk</option>
+                              <option value="Net Banking">Net Banking</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-3 pt-3 border-t border-slate-100">
+                        <button
+                          type="submit"
+                          className="flex-1 py-3 rounded-xl bg-[#FF3278] hover:bg-[#E02467] active:scale-[0.98] text-white text-xs font-bold transition-all cursor-pointer shadow-sm shadow-[#FF3278]/25"
+                        >
+                          ✓ Confirm & Issue Booking
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowNewBookingModal(false)}
+                          className="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

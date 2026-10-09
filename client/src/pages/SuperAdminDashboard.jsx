@@ -790,8 +790,18 @@ const SuperAdminDashboard = ({
   });
 
   const categoryAdmins = users.filter((u) => {
-    if (u.role === 'superadmin') return true;
-    const srv = (u.assignedService || 'fitness').toLowerCase();
+    if (!u) return false;
+    const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
+
+    // Strictly Administrators only in Administrator Authority management table
+    const isAdmin = roleLower === 'admin' || roleLower === 'administrator';
+    if (!isAdmin) return false;
+
+    if (u.email === 'abhigangamolla@gmail.com' || (u.name && u.name.toLowerCase().includes('super admin'))) {
+      return false;
+    }
+
+    const srv = (u.assignedService || u.adminDomain || 'fitness').toLowerCase();
     if (activeCategory === 'sports') {
       return (
         srv === 'sports' ||

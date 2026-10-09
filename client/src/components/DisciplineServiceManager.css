@@ -1191,8 +1191,8 @@
 
 .isolated-kpi-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
 }
 
 @media (max-width: 860px) {
@@ -1204,38 +1204,38 @@
 .isolated-kpi-box {
   background: #FFFFFF;
   border: 1px solid #ECEEF2;
-  border-radius: 14px;
-  padding: 18px 20px;
+  border-radius: 12px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  gap: 3px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
   transition: all 0.2s ease;
 }
 
 .isolated-kpi-box:hover {
   border-color: #CBD5E1;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   transform: translateY(-2px);
 }
 
 .isolated-kpi-box .kpi-lbl {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 800;
   color: #64748B;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   text-transform: uppercase;
 }
 
 .isolated-kpi-box .kpi-val {
-  font-size: 1.85rem;
-  font-weight: 900;
+  font-size: 1.45rem;
+  font-weight: 800;
   color: #0F172A;
   line-height: 1.15;
 }
 
 .isolated-kpi-box .kpi-sub {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: #94A3B8;
   font-weight: 500;
 }
@@ -1609,6 +1609,489 @@
   background: rgba(16, 185, 129, 0.15);
   border-color: #10B981;
   color: #059669;
+}
+
+/* ==========================================================================
+   PREMIUM CUSTOMER 360° PROFILE MODAL STYLES
+   ========================================================================== */
+.pams-customer-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 12, 16, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  padding: 20px;
+  animation: modalFadeIn 0.22s ease-out;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.pams-customer-modal-card {
+  background: #FFFFFF;
+  border-radius: 18px;
+  width: 100%;
+  max-width: 820px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 25px 65px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  animation: cardSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes cardSlideUp {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Hero Header */
+.customer-hero-header {
+  background: #111317;
+  color: #FFFFFF;
+  padding: 22px 26px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  position: relative;
+}
+
+.customer-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.customer-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.customer-avatar-large {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #FF3278 0%, #E62065 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(255, 50, 120, 0.35);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.customer-avatar-large.sports {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+}
+
+.customer-hero-title h3 {
+  margin: 0 0 4px 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.3px;
+}
+
+.customer-hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.customer-id-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #94A3B8;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.customer-plan-pill {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #FF3278;
+  background: rgba(255, 50, 120, 0.15);
+  border: 1px solid rgba(255, 50, 120, 0.3);
+  padding: 2px 10px;
+  border-radius: 6px;
+}
+
+.customer-plan-pill.sports {
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.customer-status-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.15);
+  padding: 2px 8px;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.customer-status-badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10B981;
+  box-shadow: 0 0 8px #10B981;
+}
+
+.customer-close-x {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #94A3B8;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.customer-close-x:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+}
+
+/* Quick KPI Grid */
+.customer-hero-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.customer-kpi-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.customer-kpi-chip .kpi-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.customer-kpi-chip .kpi-number {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #F8FAFC;
+}
+
+.customer-kpi-chip .kpi-subtext {
+  font-size: 0.68rem;
+  color: #94A3B8;
+}
+
+/* Modal Tabs Navigation */
+.customer-modal-nav-bar {
+  display: flex;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
+  padding: 6px 16px 0 16px;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.customer-nav-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: #64748B;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 10px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+  font-family: inherit;
+}
+
+.customer-nav-tab:hover {
+  color: #1E293B;
+}
+
+.customer-nav-tab.active {
+  color: #FF3278;
+  border-bottom-color: #FF3278;
+  font-weight: 800;
+}
+
+.customer-nav-tab.active.sports {
+  color: #10B981;
+  border-bottom-color: #10B981;
+}
+
+.customer-tab-badge {
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 12px;
+  background: #E2E8F0;
+  color: #475569;
+}
+
+.customer-nav-tab.active .customer-tab-badge {
+  background: rgba(255, 50, 120, 0.12);
+  color: #FF3278;
+}
+
+.customer-nav-tab.active.sports .customer-tab-badge {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10B981;
+}
+
+/* Modal Body Content */
+.customer-modal-body {
+  padding: 22px 26px;
+  overflow-y: auto;
+  max-height: calc(90vh - 220px);
+  background: #FFFFFF;
+}
+
+/* Info Grid Layouts */
+.customer-bento-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.customer-info-card {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.customer-info-card.full-width {
+  grid-column: 1 / -1;
+}
+
+.customer-card-header-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.customer-card-value {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #1E293B;
+}
+
+.customer-card-sub {
+  font-size: 0.76rem;
+  color: #64748B;
+}
+
+/* Plan Feature Cards */
+.customer-plan-highlight-box {
+  background: linear-gradient(135deg, #FFF5F8 0%, #FFFFFF 100%);
+  border: 1.5px solid #FF3278;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.customer-plan-highlight-box.sports {
+  background: linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%);
+  border-color: #10B981;
+}
+
+.customer-plan-box-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.customer-plan-price-tag {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #1E293B;
+}
+
+.customer-perks-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  margin-top: 14px;
+}
+
+.customer-perk-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.customer-perk-item i {
+  color: #10B981;
+  font-size: 0.85rem;
+}
+
+/* Data Tables inside Modal */
+.customer-mini-data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.82rem;
+}
+
+.customer-mini-data-table th {
+  background: #F1F5F9;
+  color: #475569;
+  font-weight: 800;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 10px 14px;
+  text-align: left;
+  border-top: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.customer-mini-data-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #F1F5F9;
+  color: #1E293B;
+  vertical-align: middle;
+}
+
+.customer-mini-data-table tr:hover td {
+  background: #F8FAFC;
+}
+
+.invoice-badge-paid {
+  background: #ECFDF5;
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.attendance-badge-present {
+  background: #EFF6FF;
+  color: #2563EB;
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-receipt-download {
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  color: #334155;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.btn-receipt-download:hover {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+/* Modal Footer */
+.customer-modal-footer {
+  padding: 16px 26px;
+  background: #F8FAFC;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Clickable Athlete Table Rows & Hover Polish */
+.clickable-athlete-row {
+  cursor: pointer;
+  transition: all 0.18s ease-in-out;
+}
+
+.clickable-athlete-row:hover td {
+  background-color: #F8FAFC !important;
+}
+
+.clickable-athlete-row:hover .table-user-avatar {
+  transform: scale(1.08);
+  box-shadow: 0 4px 12px rgba(255, 50, 120, 0.25);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.clickable-athlete-row:hover strong {
+  color: #FF3278 !important;
+  transition: color 0.15s ease;
+}
+
+.discipline-manager-wrapper.sports .clickable-athlete-row:hover strong {
+  color: #10B981 !important;
+}
+
+@media (max-width: 680px) {
+  .customer-hero-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .customer-bento-grid,
+  .customer-perks-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 
