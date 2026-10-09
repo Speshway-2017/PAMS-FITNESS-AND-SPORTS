@@ -950,16 +950,27 @@ export default function AdminDashboard({
       if (res.data?.status === "success" && res.data?.data) {
         const allUsers = res.data.data;
 
-        // 1. Genuine Registered Customers (Complete Profile & Telemetry Mapping)
+        // 1. Genuine Registered Customers (Complete Profile & Telemetry Mapping - Fitness Scoped)
         const liveCustomers = allUsers
           .filter((u) => {
             const r = (u.role || "").toUpperCase().trim();
-            return (
+            const isCust = (
               r === "CUSTOMER" ||
               r === "MEMBER" ||
               r === "ATHLETE" ||
               u.role === "customer"
             );
+            if (!isCust) return false;
+            const assignedSvc = (u.assignedService || u.department || u.domain || "").toLowerCase();
+            const planStr = (u.membershipPlan || u.plan || "").toLowerCase();
+            const isSportsSpecific = assignedSvc === "sports" || 
+              planStr.includes("sports pass") || 
+              planStr.includes("court pass") || 
+              planStr.includes("turf pass") || 
+              planStr.includes("sports elite") ||
+              planStr.includes("badminton pass") ||
+              planStr.includes("swimming pass");
+            return !isSportsSpecific;
           })
           .map((u, idx) => {
             const hasPlan =
@@ -1018,15 +1029,27 @@ export default function AdminDashboard({
           }
         }
 
-        // 2. Genuine Registered Trainers / Coaches (Exclude dummy test seeds)
+        // 2. Genuine Registered Trainers / Coaches (Exclude dummy test seeds - Fitness Scoped)
         const liveTrainers = allUsers
           .filter((u) => {
             const r = (u.role || "").toUpperCase().trim();
-            return (
+            const isTrainer = (
               (r === "TRAINER" || r === "COACH" || u.role === "trainer") &&
               u.email !== "trainer@titangym.com" &&
               !u.name?.toLowerCase().includes("marcus vance")
             );
+            if (!isTrainer) return false;
+            const assignedSvc = (u.assignedService || u.department || u.domain || "").toLowerCase();
+            const specStr = (u.spec || u.specialization || "").toLowerCase();
+            const isSportsCoach = assignedSvc === "sports" || 
+              specStr.includes("badminton") || 
+              specStr.includes("turf") || 
+              specStr.includes("football") || 
+              specStr.includes("cricket") || 
+              specStr.includes("court coach") || 
+              specStr.includes("swimming coach") || 
+              specStr.includes("pickleball");
+            return !isSportsCoach;
           })
           .map((u, idx) => {
             const dutyRec = getTodayStaffDutyRecord(

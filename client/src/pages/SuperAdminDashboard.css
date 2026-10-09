@@ -1521,3 +1521,186 @@
 .pams-toast-bar.error {
   border-left-color: #EF4444;
 }
+
+/* ==========================================================================
+   SPORTS MODE DEDICATED THEME OVERRIDES (GREEN / EMERALD PALETTE)
+   ========================================================================== */
+.pams-modern-superadmin.sports-mode {
+  --pams-pink: #10B981 !important;
+  --pams-pink-hover: #059669 !important;
+  --pams-pink-subtle: rgba(16, 185, 129, 0.1) !important;
+  --pams-pink-glow: rgba(16, 185, 129, 0.3) !important;
+}
+
+/* Topbar in Sports Mode */
+.pams-modern-superadmin.sports-mode .brand-accent-dot {
+  color: #10B981 !important;
+}
+
+.pams-modern-superadmin.sports-mode .brand-role-tag {
+  color: #10B981 !important;
+}
+
+.pams-modern-superadmin.sports-mode .topbar-nav-link.active {
+  color: #10B981 !important;
+}
+
+.pams-modern-superadmin.sports-mode .topbar-nav-link.active::after {
+  background: #10B981 !important;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6) !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-topbar-pink {
+  background: #10B981 !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3) !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-topbar-pink:hover {
+  background: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-topbar-logout:hover {
+  color: #10B981 !important;
+}
+
+/* Sidebar in Sports Mode */
+.pams-modern-superadmin.sports-mode .sidebar-user-role-pink {
+  color: #10B981 !important;
+}
+
+.pams-modern-superadmin.sports-mode .pams-sidebar-item:hover .sidebar-fa-icon {
+  color: #10B981 !important;
+}
+
+.pams-modern-superadmin.sports-mode .pams-sidebar-item.active {
+  color: #059669 !important;
+  background: #ECFDF5 !important;
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.1) !important;
+}
+
+.pams-modern-superadmin.sports-mode .pams-sidebar-item.active .sidebar-fa-icon {
+  color: #10B981 !important;
+  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.35)) !important;
+}
+
+.pams-modern-superadmin.sports-mode .pams-sidebar-item.active .sidebar-item-label {
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .subtier-head-btn.active {
+  background: rgba(16, 185, 129, 0.1) !important;
+  border-color: rgba(16, 185, 129, 0.25) !important;
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .subtier-link.active {
+  background: rgba(16, 185, 129, 0.1) !important;
+  color: #059669 !important;
+}
+
+/* Canvas & Cards in Sports Mode */
+.pams-modern-superadmin.sports-mode .preview-link-pink {
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .preview-link-pink:hover {
+  color: #10B981 !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-download-invoice-pink {
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .modern-kpi-card.pink-accent {
+  border-top: 3px solid #10B981 !important;
+}
+
+.pams-modern-superadmin.sports-mode .kpi-pill-pink {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-manage-hub-pink {
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-manage-hub-pink:hover {
+  color: #10B981 !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-breadcrumb-back-pink {
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-breadcrumb-back-pink:hover {
+  color: #10B981 !important;
+}
+
+.pams-modern-superadmin.sports-mode .table-user-avatar {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
+  color: #FFFFFF !important;
+}
+
+.pams-modern-superadmin.sports-mode .table-role-chip.superadmin {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #059669 !important;
+  border: 1px solid rgba(16, 185, 129, 0.25) !important;
+}
+
+.pams-modern-superadmin.sports-mode .clean-form-group input:focus,
+.pams-modern-superadmin.sports-mode .clean-form-group select:focus {
+  border-color: #10B981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15) !important;
+}
+
+.pams-modern-superadmin.sports-mode .password-raw-code {
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-regenerate-pink {
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-regenerate-pink:hover {
+  color: #10B981 !important;
+}
+
+.pams-modern-superadmin.sports-mode .modal-tag-pink {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .picker-choice-card.selected {
+  border-color: #10B981 !important;
+  background: rgba(16, 185, 129, 0.08) !important;
+  color: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-save-pink,
+.pams-modern-superadmin.sports-mode .btn-action-pink,
+.pams-modern-superadmin.sports-mode .btn-primary-action {
+  background: #10B981 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3) !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-save-pink:hover,
+.pams-modern-superadmin.sports-mode .btn-action-pink:hover,
+.pams-modern-superadmin.sports-mode .btn-primary-action:hover {
+  background: #059669 !important;
+}
+
+.pams-modern-superadmin.sports-mode .kpi-growth-badge,
+.pams-modern-superadmin.sports-mode .badge-status.paid,
+.pams-modern-superadmin.sports-mode .badge-status.confirmed {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #059669 !important;
+  border: 1px solid rgba(16, 185, 129, 0.25) !important;
+}
+
+.pams-modern-superadmin.sports-mode .btn-action-icon:hover {
+  background: rgba(16, 185, 129, 0.15) !important;
+  color: #059669 !important;
+}
+
+

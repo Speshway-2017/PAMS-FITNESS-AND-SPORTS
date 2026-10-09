@@ -342,7 +342,8 @@
   flex: 1 !important;
 }
 
-.pams-sidebar-item {
+/* Sidebar items scoped to admin portal */
+.admin-portal-wrapper .pams-sidebar-item {
   display: flex !important;
   align-items: center !important;
   justify-content: flex-start !important;
@@ -362,14 +363,14 @@
   font-family: inherit !important;
 }
 
-.sidebar-item-left {
+.admin-portal-wrapper .sidebar-item-left {
   display: flex !important;
   align-items: center !important;
   gap: 14px !important;
   width: 100% !important;
 }
 
-.sidebar-fa-icon {
+.admin-portal-wrapper .sidebar-fa-icon {
   width: 22px !important;
   font-size: 1.12rem !important;
   line-height: 1 !important;
@@ -381,43 +382,43 @@
   transition: all 0.2s ease !important;
 }
 
-.pams-sidebar-item:hover .sidebar-fa-icon {
+.admin-portal-wrapper .pams-sidebar-item:hover .sidebar-fa-icon {
   color: var(--pams-pink) !important;
   transform: scale(1.12) !important;
 }
 
-.sidebar-item-label {
+.admin-portal-wrapper .sidebar-item-label {
   flex: 1 !important;
   letter-spacing: -0.1px !important;
 }
 
-.pams-sidebar-item:hover {
+.admin-portal-wrapper .pams-sidebar-item:hover {
   background: #F4F6F8 !important;
   color: #1E2024 !important;
   transform: translateX(2px) !important;
 }
 
 /* ACTIVE STATE: Vibrant Soft Pink Pill & Pink Text */
-.pams-sidebar-item.active {
+.admin-portal-wrapper .pams-sidebar-item.active {
   color: var(--pams-pink) !important;
   font-weight: 800 !important;
   background: #FFF0F5 !important;
   box-shadow: 0 2px 10px rgba(255, 50, 120, 0.08) !important;
 }
 
-.pams-sidebar-item.active .sidebar-fa-icon {
+.admin-portal-wrapper .pams-sidebar-item.active .sidebar-fa-icon {
   color: var(--pams-pink) !important;
   transform: scale(1.1) !important;
   filter: drop-shadow(0 0 4px rgba(255, 50, 120, 0.35)) !important;
 }
 
-.pams-sidebar-item.active .sidebar-item-label {
+.admin-portal-wrapper .pams-sidebar-item.active .sidebar-item-label {
   color: var(--pams-pink) !important;
   font-weight: 800 !important;
 }
 
 /* Logout Button at bottom */
-.pams-sidebar-item.logout-btn {
+.admin-portal-wrapper .pams-sidebar-item.logout-btn {
   margin-top: 14px !important;
   border-top: 1px solid var(--pams-border-subtle) !important;
   padding-top: 14px !important;
@@ -429,12 +430,12 @@
   color: #64748B !important;
 }
 
-.pams-sidebar-item.logout-btn:hover {
+.admin-portal-wrapper .pams-sidebar-item.logout-btn:hover {
   background: #FFF1F2 !important;
   color: #E11D48 !important;
 }
 
-.pams-sidebar-item.logout-btn:hover .sidebar-fa-icon {
+.admin-portal-wrapper .pams-sidebar-item.logout-btn:hover .sidebar-fa-icon {
   color: #E11D48 !important;
 }
 
@@ -871,3 +872,315 @@
   border-color: var(--pams-pink) !important;
   box-shadow: 0 0 0 3px rgba(255, 50, 120, 0.12) !important;
 }
+<<<<<<< Updated upstream
+=======
+
+/* ==========================================================================
+   MAGIC UI MARQUEE & BENTO GRID ANIMATIONS
+   ========================================================================== */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% - var(--gap, 1rem)));
+  }
+}
+
+@keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-100% - var(--gap, 1rem)));
+  }
+}
+
+.animate-marquee {
+  animation: marquee var(--duration, 25s) linear infinite;
+}
+
+.animate-marquee-vertical {
+  animation: marquee-vertical var(--duration, 25s) linear infinite;
+}
+
+/* ==========================================================================
+   STAFF & ADMINISTRATOR MODERN WHITE DATA TABLE (MATCHING DESIGN - IMAGE 1)
+   ========================================================================== */
+.pams-modern-table-card {
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2 !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04) !important;
+}
+
+.pams-clean-data-table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  text-align: left !important;
+}
+
+.admin-portal-wrapper .pams-clean-data-table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  text-align: left !important;
+}
+
+.admin-portal-wrapper .pams-clean-data-table thead th {
+  background: #F9FAFB !important;
+  padding: 14px 20px !important;
+  font-size: 0.75rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.6px !important;
+  text-transform: uppercase !important;
+  color: #7E8494 !important;
+  border-bottom: 1px solid #ECEEF2 !important;
+}
+
+.admin-portal-wrapper .pams-clean-data-table tbody td {
+  padding: 16px 20px !important;
+  border-bottom: 1px solid #ECEEF2 !important;
+  font-size: 0.88rem !important;
+  vertical-align: middle !important;
+  background: #FFFFFF !important;
+}
+
+.admin-portal-wrapper .pams-clean-data-table tbody tr {
+  cursor: pointer !important;
+  transition: background-color 0.15s ease !important;
+}
+
+.admin-portal-wrapper .pams-clean-data-table tbody tr:hover td {
+  background: #F8FAFC !important;
+}
+
+.admin-portal-wrapper .pams-clean-data-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+.admin-portal-wrapper .table-user-cell {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.admin-portal-wrapper .table-user-avatar {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  background: #FF3278 !important;
+  color: #FFFFFF !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0.85rem !important;
+  font-weight: 800 !important;
+  flex-shrink: 0 !important;
+}
+
+.admin-portal-wrapper .table-user-avatar.amber {
+  background: #F59E0B !important;
+}
+
+.admin-portal-wrapper .table-user-avatar.pink {
+  background: #FF3278 !important;
+}
+
+.admin-portal-wrapper .table-user-name {
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  color: #1E2024 !important;
+}
+
+.admin-portal-wrapper .table-email-text {
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  color: #2B2F38 !important;
+}
+
+.admin-portal-wrapper .table-phone-text {
+  font-size: 0.75rem !important;
+  color: #7E8494 !important;
+  margin-top: 2px !important;
+}
+
+.admin-portal-wrapper .table-role-chip {
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  padding: 3px 9px !important;
+  border-radius: 6px !important;
+  display: inline-block !important;
+  letter-spacing: 0.5px !important;
+  text-transform: uppercase !important;
+}
+
+.admin-portal-wrapper .table-role-chip.admin {
+  background: rgba(245, 158, 11, 0.12) !important;
+  color: #D97706 !important;
+  border: 1px solid rgba(245, 158, 11, 0.25) !important;
+}
+
+.admin-portal-wrapper .table-role-chip.trainer {
+  background: rgba(255, 50, 120, 0.1) !important;
+  color: #FF3278 !important;
+  border: 1px solid rgba(255, 50, 120, 0.25) !important;
+}
+
+.admin-portal-wrapper .table-role-chip.receptionist {
+  background: rgba(245, 158, 11, 0.12) !important;
+  color: #D97706 !important;
+  border: 1px solid rgba(245, 158, 11, 0.25) !important;
+}
+
+.admin-portal-wrapper .table-service-pill {
+  background: #F4F5F7 !important;
+  border: 1px solid #ECEEF2 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  color: #2B2F38 !important;
+  display: inline-block !important;
+}
+
+.admin-portal-wrapper .table-status-pill.active {
+  color: #10B981 !important;
+  font-weight: 800 !important;
+  font-size: 0.76rem !important;
+  letter-spacing: 0.5px !important;
+  text-transform: uppercase !important;
+}
+
+.admin-portal-wrapper .table-actions-cell {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+}
+
+.admin-portal-wrapper .btn-tbl-tool {
+  background: #F4F5F7 !important;
+  border: 1px solid #ECEEF2 !important;
+  border-radius: 8px !important;
+  padding: 6px 8px !important;
+  cursor: pointer !important;
+  font-size: 0.8rem !important;
+  color: #64748B !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.15s ease !important;
+}
+
+.admin-portal-wrapper .btn-tbl-tool:hover {
+  background: #EAEBED !important;
+  transform: translateY(-1px) !important;
+}
+
+/* ==========================================================================
+   STAFF DETAILS MODAL (IMAGE 2 DESIGN)
+   ========================================================================== */
+.staff-detail-dark-card {
+  background: #111418 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 28px !important;
+  padding: 26px !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85) !important;
+  width: 100% !important;
+  max-width: 420px !important;
+  color: #FFFFFF !important;
+  position: relative !important;
+}
+
+.staff-detail-dark-card * {
+  box-sizing: border-box !important;
+}
+
+.staff-detail-dark-card .sd-name {
+  color: #FFFFFF !important;
+  font-size: 1.5rem !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  margin-top: 14px !important;
+  letter-spacing: -0.02em !important;
+}
+
+.staff-detail-dark-card .sd-title {
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  margin-top: 4px !important;
+}
+
+.staff-detail-dark-card .sd-title.amber {
+  color: #F59E0B !important;
+}
+
+.staff-detail-dark-card .sd-title.pink {
+  color: #FF3278 !important;
+}
+
+.staff-detail-dark-card .sd-contact {
+  color: #8E96A4 !important;
+  font-size: 0.78rem !important;
+  font-family: inherit !important;
+  margin-top: 4px !important;
+}
+
+.staff-detail-white-box {
+  background: #FFFFFF !important;
+  border-radius: 20px !important;
+  padding: 18px 20px !important;
+  color: #1E2024 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12) !important;
+  margin-top: 18px !important;
+}
+
+.staff-detail-white-box .sd-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  font-size: 0.82rem !important;
+  padding: 5px 0 !important;
+}
+
+.staff-detail-white-box .sd-row-label {
+  color: #7E8494 !important;
+  font-weight: 600 !important;
+}
+
+.staff-detail-white-box .sd-row-val {
+  color: #1E2024 !important;
+  font-weight: 700 !important;
+  text-align: right !important;
+  max-width: 220px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.staff-detail-bottom-btn {
+  background: #FFFFFF !important;
+  color: #1E2024 !important;
+  border-radius: 30px !important;
+  padding: 14px 20px !important;
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  border: none !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08) !important;
+  margin-top: 18px !important;
+  transition: all 0.15s ease !important;
+}
+
+.staff-detail-bottom-btn:hover {
+  background: #F1F5F9 !important;
+  transform: translateY(-1px) !important;
+}
+
+>>>>>>> Stashed changes

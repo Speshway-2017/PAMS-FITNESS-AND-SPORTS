@@ -32,6 +32,7 @@ import FitnessDashboard from './pages/FitnessDashboard';
 import SportsDashboard from './pages/SportsDashboard';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
 import GymAdminDashboard from './modules/fitness/gym/dashboards/admin/AdminDashboard';
+import SportsAdminDashboard from './pages/SportsAdminDashboard';
 import ReceptionistDashboard from './modules/fitness/gym/dashboards/receptionist/ReceptionistDashboard';
 import TrainerDashboard from './modules/fitness/gym/dashboards/trainer/TrainerDashboard';
 import CustomerDashboard from './modules/fitness/gym/dashboards/customer/CustomerDashboard';
@@ -65,6 +66,7 @@ function App() {
         const isProtectedDashboard =
           savedView === 'superadmin-dashboard' ||
           savedView === 'gym-admin' ||
+          savedView === 'sports-admin' ||
           savedView === 'receptionist-dashboard' ||
           savedView === 'trainer-dashboard' ||
           savedView === 'customer-dashboard' ||
@@ -81,7 +83,21 @@ function App() {
       // If user is logged in, default to their respective dashboard (Staff -> Staff Dashboard, Customers -> Home Landing Page)
       if (parsedUser && parsedUser.role) {
         const role = (parsedUser.role || '').toLowerCase();
+        const rawSvc = (parsedUser.assignedService || parsedUser.adminDomain || parsedUser.department || '').toLowerCase();
+        const isSports = rawSvc.includes('sport') || rawSvc === 'badminton' || rawSvc === 'cricket' || rawSvc === 'football' || rawSvc === 'swimming';
+        
+        let isSportsAdmin = role === 'sports-admin' || (role === 'admin' && isSports);
+        if (role === 'admin' && !isSports && parsedUser.email) {
+          try {
+            const sportsList = JSON.parse(localStorage.getItem('pams_sports_admin_users') || '[]');
+            if (sportsList.some((u) => u.email?.toLowerCase().trim() === parsedUser.email.toLowerCase().trim())) {
+              isSportsAdmin = true;
+            }
+          } catch (e) {}
+        }
+
         if (role === 'superadmin' || role === 'super_admin') return 'superadmin-dashboard';
+        if (isSportsAdmin) return 'sports-admin';
         if (role === 'admin') return 'gym-admin';
         if (role === 'receptionist') return 'receptionist-dashboard';
         if (role === 'trainer') return 'trainer-dashboard';
@@ -262,9 +278,11 @@ function App() {
     let target = 'fitness-dashboard';
     if (key === 'landing' || key.startsWith('landing-')) {
       target = 'landing-dashboard';
+    } else if (key === 'sports-admin' || key === 'sports-terminal') {
+      target = 'sports-admin';
     } else if (key === 'sports' || key.startsWith('sports-')) {
       target = 'sports-dashboard';
-    } else if (key === 'gym-admin' || key === 'gym-terminal' || key === 'admin') {
+    } else if (key === 'gym-admin' || key === 'gym-terminal' || key === 'fitness-admin' || key === 'admin') {
       target = 'gym-admin';
     } else if (key === 'receptionist' || key === 'reception' || key === 'receptionist-dashboard') {
       target = 'receptionist-dashboard';
@@ -355,8 +373,25 @@ function App() {
 
     let targetView = 'home';
     const role = (userData?.role || '').toLowerCase();
+    const service = (userData?.assignedService || userData?.adminDomain || userData?.department || '').toLowerCase();
+    const isSports = service.includes('sport') || service === 'badminton' || service === 'cricket' || service === 'football' || service === 'swimming';
+
+    let isSportsAdmin = role === 'sports-admin' || (role === 'admin' && isSports);
+    if (role === 'admin' && !isSports && userData?.email) {
+      try {
+        const sportsList = JSON.parse(localStorage.getItem('pams_sports_admin_users') || '[]');
+        if (sportsList.some((u) => u.email?.toLowerCase().trim() === userData.email.toLowerCase().trim())) {
+          isSportsAdmin = true;
+          userData.assignedService = 'sports';
+          userData.adminDomain = 'sports';
+        }
+      } catch (e) {}
+    }
+
     if (role === 'superadmin' || role === 'super_admin') {
       targetView = 'superadmin-dashboard';
+    } else if (isSportsAdmin) {
+      targetView = 'sports-admin';
     } else if (role === 'admin') {
       targetView = 'gym-admin';
     } else if (role === 'receptionist') {
@@ -600,6 +635,7 @@ function App() {
         currentView !== 'landing-dashboard' &&
         currentView !== 'sports-dashboard' &&
         currentView !== 'gym-admin' &&
+        currentView !== 'sports-admin' &&
         currentView !== 'receptionist-dashboard' &&
         currentView !== 'trainer-dashboard' &&
         currentView !== 'customer-dashboard' && (
@@ -621,7 +657,24 @@ function App() {
         )}
 
       {/* Main Page Content Router */}
-      {currentView === 'gym-admin' ? (
+      {currentView === 'sports-admin' ? (
+        <main>
+          <SportsAdminDashboard
+            user={currentUser}
+            onLogout={handleLogout}
+            onBackToHome={handleBackToHome}
+            onSwitchDashboard={handleSwitchDashboard}
+            onOpenSportsPage={handleOpenSportsPage}
+            onOpenFitnessPage={() => {
+              navigateToView('home');
+              setTimeout(() => {
+                const el = document.getElementById('group-classes') || document.getElementById('fitness') || document.getElementById('pass-pricing');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }, 100);
+            }}
+          />
+        </main>
+      ) : currentView === 'gym-admin' ? (
         <main>
           <GymAdminDashboard
             user={currentUser}
@@ -965,6 +1018,7 @@ function App() {
         currentView !== 'landing-dashboard' &&
         currentView !== 'sports-dashboard' &&
         currentView !== 'gym-admin' &&
+        currentView !== 'sports-admin' &&
         currentView !== 'receptionist-dashboard' &&
         currentView !== 'trainer-dashboard' &&
         currentView !== 'customer-dashboard' && (

@@ -27,6 +27,10 @@
   border-left: 4px solid #FF3278;
 }
 
+.discipline-header-card.sports {
+  border-left: 4px solid #10B981;
+}
+
 .discipline-header-card.yoga {
   border-left: 4px solid #8B5CF6;
 }
@@ -89,6 +93,13 @@
   border-color: #FF3278;
   color: #FFFFFF;
   box-shadow: 0 2px 10px rgba(255, 50, 120, 0.35);
+}
+
+.discipline-switch-pill.active.sports {
+  background: #10B981;
+  border-color: #10B981;
+  color: #FFFFFF;
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
 }
 
 .discipline-switch-pill.active.yoga {
@@ -1129,4 +1140,120 @@
   font-weight: 600;
   text-align: right;
 }
+
+/* ==========================================================================
+   SPORTS DISCIPLINE & SPORTS MODE THEME OVERRIDES (GREEN / EMERALD PALETTE)
+   ========================================================================== */
+.isolated-discipline-tag.sports,
+.discipline-manager-wrapper.sports .isolated-discipline-tag,
+.pams-modern-superadmin.sports-mode .isolated-discipline-tag {
+  background: #ECFDF5;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #059669;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);
+}
+
+.discipline-manager-wrapper.sports .btn-acc-primary,
+.pams-modern-superadmin.sports-mode .btn-acc-primary {
+  background: #10B981;
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
+}
+
+.discipline-manager-wrapper.sports .btn-acc-primary:hover,
+.pams-modern-superadmin.sports-mode .btn-acc-primary:hover {
+  background: #059669;
+}
+
+.discipline-manager-wrapper.sports .acc-quick-form-bar input:focus,
+.discipline-manager-wrapper.sports .acc-quick-form-bar select:focus,
+.discipline-manager-wrapper.sports .acc-search-input:focus,
+.discipline-manager-wrapper.sports .staff-search-input:focus,
+.discipline-manager-wrapper.sports .acc-booking-form-grid input:focus,
+.discipline-manager-wrapper.sports .acc-booking-form-grid select:focus,
+.discipline-manager-wrapper.sports .form-group-custom input:focus,
+.discipline-manager-wrapper.sports .form-group-custom select:focus,
+.pams-modern-superadmin.sports-mode .acc-quick-form-bar input:focus,
+.pams-modern-superadmin.sports-mode .acc-quick-form-bar select:focus,
+.pams-modern-superadmin.sports-mode .acc-search-input:focus,
+.pams-modern-superadmin.sports-mode .staff-search-input:focus,
+.pams-modern-superadmin.sports-mode .acc-booking-form-grid input:focus,
+.pams-modern-superadmin.sports-mode .acc-booking-form-grid select:focus,
+.pams-modern-superadmin.sports-mode .form-group-custom input:focus,
+.pams-modern-superadmin.sports-mode .form-group-custom select:focus {
+  border-color: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+
+/* Staff & Coaches Roster in Sports Theme */
+.discipline-manager-wrapper.sports .staff-header-avatar-box,
+.pams-modern-superadmin.sports-mode .staff-header-avatar-box {
+  background: #ECFDF5;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.1);
+}
+
+.discipline-manager-wrapper.sports .staff-initials-avatar,
+.pams-modern-superadmin.sports-mode .staff-initials-avatar {
+  background: #ECFDF5;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: #059669;
+}
+
+.discipline-manager-wrapper.sports .staff-role-chip,
+.pams-modern-superadmin.sports-mode .staff-role-chip {
+  color: #059669;
+  background: #ECFDF5;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+/* Bookings & Passes in Sports Theme */
+.discipline-manager-wrapper.sports .isolated-section-box.highlight-box,
+.pams-modern-superadmin.sports-mode .isolated-section-box.highlight-box {
+  background: #F0FDF4;
+  border: 1.5px dashed rgba(16, 185, 129, 0.35);
+}
+
+.discipline-manager-wrapper.sports .preview-link-pink:hover,
+.pams-modern-superadmin.sports-mode .preview-link-pink:hover {
+  color: #10B981;
+}
+
+.discipline-manager-wrapper.sports .btn-download-invoice-pink,
+.pams-modern-superadmin.sports-mode .btn-download-invoice-pink {
+  color: #059669;
+}
+
+/* Modals in Sports Theme */
+.modal-header-pink.sports,
+.discipline-manager-wrapper.sports .modal-header-pink,
+.pams-modern-superadmin.sports-mode .modal-header-pink {
+  border-bottom: 2px solid #10B981;
+}
+
+.modal-header-pink.sports .modal-avatar-circle,
+.discipline-manager-wrapper.sports .modal-avatar-circle,
+.pams-modern-superadmin.sports-mode .modal-avatar-circle {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+/* Multi-Accordion & Plans in Sports Theme */
+.discipline-manager-wrapper.sports .acc-plan-box.popular,
+.pams-modern-superadmin.sports-mode .acc-plan-box.popular {
+  border-color: #10B981;
+  background: #F0FDF4;
+}
+
+.discipline-manager-wrapper.sports .plan-badge.highlight,
+.pams-modern-superadmin.sports-mode .plan-badge.highlight {
+  color: #059669;
+}
+
+.discipline-manager-wrapper.sports .btn-acc-chip:hover,
+.pams-modern-superadmin.sports-mode .btn-acc-chip:hover {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: #10B981;
+  color: #059669;
+}
+
 

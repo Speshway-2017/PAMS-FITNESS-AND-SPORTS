@@ -551,14 +551,16 @@ const SuperAdminDashboard = ({
         ...newUserForm,
         password: currentPwd,
         role: 'admin',
+        assignedService: activeCategory,
+        adminDomain: activeCategory,
       });
       if (res?.success || true) {
         showToast(`Administrator ${newUserForm.name} created! Credentials dispatched to ${newUserForm.email}`);
         setActiveTab('account');
-        const createdUser = res?.data || { ...newUserForm, _id: `admin_${Date.now()}` };
+        const createdUser = res?.data || { ...newUserForm, assignedService: activeCategory, adminDomain: activeCategory, _id: `admin_${Date.now()}` };
         setUsers((prev) => [...prev, createdUser]);
 
-        const targetTable = (createdUser.assignedService || 'fitness').toLowerCase() === 'sports'
+        const targetTable = (activeCategory || 'fitness').toLowerCase() === 'sports'
           ? 'pams_sports_admin_users'
           : 'pams_fitness_admin_users';
 
@@ -585,6 +587,77 @@ const SuperAdminDashboard = ({
     }
   };
 
+<<<<<<< Updated upstream
+=======
+  const handleOpenEditAdmin = (user) => {
+    setEditingAdminUser(user);
+    setEditAdminForm({
+      name: user.name || '',
+      email: user.email || '',
+      phone: user.phone || '',
+      role: user.role || 'admin',
+      assignedService: user.assignedService || activeCategory || 'fitness',
+      password: '',
+      sendEmail: true,
+      status: user.status || 'active',
+    });
+    setIsEditAdminModalOpen(true);
+  };
+
+  const handleSaveEditAdmin = async (e) => {
+    e.preventDefault();
+    if (!editAdminForm.name.trim() || !editAdminForm.email.trim()) {
+      showToast('Please provide administrator name and email address', 'error');
+      return;
+    }
+
+    try {
+      const isSports = (editAdminForm.assignedService || '').toLowerCase().includes('sport');
+      const editDomain = isSports ? 'sports' : 'fitness';
+      const res = await updateAdminUser(token, editingAdminUser._id, {
+        ...editAdminForm,
+        assignedService: editDomain,
+        adminDomain: editDomain,
+      });
+      showToast(res?.message || `Administrator ${editAdminForm.name} updated successfully!`);
+      setIsEditAdminModalOpen(false);
+
+      const updatedObj = {
+        ...editingAdminUser,
+        ...editAdminForm,
+        assignedService: editDomain,
+        adminDomain: editDomain,
+        email: editAdminForm.email.toLowerCase().trim(),
+      };
+
+      setUsers((prev) =>
+        prev.map((u) => (u._id === editingAdminUser._id ? updatedObj : u))
+      );
+
+      try {
+        const saved = localStorage.getItem('pams_admin_users');
+        if (saved) {
+          let list = JSON.parse(saved);
+          list = list.map((u) => (u._id === editingAdminUser._id ? updatedObj : u));
+          localStorage.setItem('pams_admin_users', JSON.stringify(list));
+        }
+      } catch (err) {}
+    } catch (err) {
+      showToast(err.message || 'Failed to update administrator', 'error');
+    }
+  };
+
+  const handleResendCredentials = async (user) => {
+    showToast(`Dispatching credentials email to ${user.email}...`);
+    try {
+      const res = await resendAdminUserCredentials(token, user._id);
+      showToast(res?.message || `✓ Credentials email dispatched to ${user.email}!`);
+    } catch (err) {
+      showToast(err.message || 'Failed to dispatch email', 'error');
+    }
+  };
+
+>>>>>>> Stashed changes
   const handleCycleService = async (user) => {
     const cycleMap = {
       gym: 'sports',
@@ -732,7 +805,7 @@ const SuperAdminDashboard = ({
   const totalCategoryCapacity = categoryServices.reduce((acc, s) => acc + (s.capacity || 0), 0);
 
   return (
-    <div className="pams-modern-superadmin">
+    <div className={`pams-modern-superadmin ${activeCategory === 'sports' ? 'sports-mode' : 'fitness-mode'}`}>
       {/* Toast Notification */}
       {statusNotification && (
         <div className={`pams-toast-bar ${statusNotification.type}`}>
@@ -761,7 +834,7 @@ const SuperAdminDashboard = ({
               </svg>
             </div>
             <div className="brand-text-block">
-              <span className="brand-name">PAMS<span className="brand-accent-dot">.</span>ARENA</span>
+              <span className="brand-name">PAMS<span className="brand-accent-dot" style={{ color: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}>.</span>ARENA</span>
               <span className="brand-role-tag" style={{ color: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}>
                 {activeCategory === 'sports' ? 'SPORTS ARENA STUDIO' : 'SUPER ADMIN STUDIO'}
               </span>
@@ -1027,7 +1100,7 @@ const SuperAdminDashboard = ({
                       </button>
                       <div className="breadcrumb-sep" />
                       <div className="breadcrumb-service-pill">
-                        <ServiceIcon name={openedService.icon || 'dumbbell'} size={17} color="#FF3278" />
+                        <ServiceIcon name={openedService.icon || 'dumbbell'} size={17} color={activeCategory === 'sports' ? '#10B981' : '#FF3278'} />
                         <strong className="service-pill-title">{openedService.name}</strong>
                         <span className="service-pill-status">{openedService.status?.toUpperCase()}</span>
                       </div>
@@ -1140,7 +1213,7 @@ const SuperAdminDashboard = ({
                           <div className="discipline-card-top">
                             <div className="discipline-header-left">
                               <div className="discipline-circle-icon">
-                                <ServiceIcon name={service.icon || 'dumbbell'} size={22} color="#FF3278" />
+                                <ServiceIcon name={service.icon || 'dumbbell'} size={22} color={activeCategory === 'sports' ? '#10B981' : '#FF3278'} />
                               </div>
                               <div className="discipline-title-group">
                                 <h2 className="discipline-name">{service.name}</h2>
@@ -1284,7 +1357,7 @@ const SuperAdminDashboard = ({
                         <tr key={user._id}>
                           <td>
                             <div className="table-user-cell">
-                              <div className="table-user-avatar">
+                              <div className="table-user-avatar" style={{ background: activeCategory === 'sports' ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : undefined }}>
                                 {user.name?.charAt(0).toUpperCase() || 'A'}
                               </div>
                               <strong>{user.name}</strong>
@@ -1314,6 +1387,26 @@ const SuperAdminDashboard = ({
                               <button
                                 type="button"
                                 className="btn-tbl-tool"
+<<<<<<< Updated upstream
+=======
+                                title="Edit Administrator Details (Fix Email Spelling & Resend)"
+                                onClick={() => handleOpenEditAdmin(user)}
+                              >
+                                <i className="fa-solid fa-pen-to-square" style={{ color: '#38BDF8' }}></i>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-tbl-tool"
+                                title="Resend Login Credentials Email"
+                                onClick={() => handleResendCredentials(user)}
+                              >
+                                <i className="fa-solid fa-paper-plane anim-icon-pulse" style={{ color: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}></i>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-tbl-tool"
+                                title="Cycle Service (Gym & Fitness <-> Sports Arenas)"
+>>>>>>> Stashed changes
                                 title="Cycle Service (Gym <-> Sports)"
                                 onClick={() => handleCycleService(user)}
                               >
@@ -1512,7 +1605,7 @@ const SuperAdminDashboard = ({
                     style={{ display: 'inline-flex', alignItems: 'center' }}
                     onClick={() => showToast(activeCategory === 'sports' ? 'Connecting to Arena Manager...' : 'Connecting to live dispatch...')}
                   >
-                    <i className="fa-solid fa-phone-volume anim-icon-wiggle" style={{ marginRight: 8, color: '#FF3278' }}></i>
+                    <i className="fa-solid fa-phone-volume anim-icon-wiggle" style={{ marginRight: 8, color: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}></i>
                     {activeCategory === 'sports' ? 'Call Arena Manager (+91 98765 43211)' : 'Call Technical Lead (+91 98765 43210)'}
                   </button>
                 </div>
@@ -1589,7 +1682,7 @@ const SuperAdminDashboard = ({
                         className={`picker-choice-card ${isSelected ? 'selected' : ''}`}
                         onClick={() => setServiceForm({ ...serviceForm, icon: ico.id })}
                       >
-                        <ServiceIcon name={ico.id} size={22} color={isSelected ? '#FF3278' : '#7E8494'} />
+                        <ServiceIcon name={ico.id} size={22} color={isSelected ? (activeCategory === 'sports' ? '#10B981' : '#FF3278') : '#7E8494'} />
                         <span>{ico.label}</span>
                       </div>
                     );
@@ -1641,6 +1734,136 @@ const SuperAdminDashboard = ({
           </div>
         </div>
       )}
+<<<<<<< Updated upstream
+=======
+
+      {/* ===================================================================
+          MODAL: EDIT ADMINISTRATOR (FIX EMAIL / NAME / RESEND)
+          =================================================================== */}
+      {isEditAdminModalOpen && editingAdminUser && (
+        <div className="pams-modern-modal-backdrop" onClick={() => setIsEditAdminModalOpen(false)}>
+          <div className="pams-modern-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 580 }}>
+            <div className="modal-top-header">
+              <div>
+                <span className="modal-tag-pink">ADMINISTRATOR DIRECTORY</span>
+                <h2 className="modal-main-title">Edit Administrator & Email</h2>
+                <p className="modal-sub-title">Correct email spelling mistakes, update credentials, and re-dispatch access emails.</p>
+              </div>
+              <button type="button" className="btn-close-modal" onClick={() => setIsEditAdminModalOpen(false)}>
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditAdmin} className="clean-form-stack" style={{ marginTop: 20 }}>
+              <div className="clean-form-group">
+                <label>Administrator Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Jayanth"
+                  value={editAdminForm.name}
+                  onChange={(e) => setEditAdminForm({ ...editAdminForm, name: e.target.value })}
+                />
+              </div>
+
+              <div className="clean-form-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label style={{ margin: 0 }}>Official Email Address (Credentials Destination) *</label>
+                  <span style={{ fontSize: 11, color: activeCategory === 'sports' ? '#10B981' : '#FF3278', fontWeight: 700 }}>SMTP DISPATCH TARGET</span>
+                </div>
+                <input
+                  type="email"
+                  required
+                  placeholder="jayanthjeswanth9@gmail.com"
+                  value={editAdminForm.email}
+                  onChange={(e) => setEditAdminForm({ ...editAdminForm, email: e.target.value })}
+                  style={{ borderColor: activeCategory === 'sports' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255, 50, 120, 0.4)' }}
+                />
+                <span className="clean-hint-text">
+                  If there was a typo/spelling mistake, enter the corrected email above. Fresh login credentials will be dispatched.
+                </span>
+              </div>
+
+              <div className="clean-form-group">
+                <label>Phone Number</label>
+                <input
+                  type="tel"
+                  placeholder="+91 98765 43210"
+                  value={editAdminForm.phone}
+                  onChange={(e) => setEditAdminForm({ ...editAdminForm, phone: e.target.value })}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="clean-form-group">
+                  <label>Assigned Service Discipline</label>
+                  <select
+                    value={editAdminForm.assignedService}
+                    onChange={(e) => setEditAdminForm({ ...editAdminForm, assignedService: e.target.value })}
+                  >
+                    <option value="fitness">🏋️ Gym & Fitness</option>
+                    <option value="sports">🏸 Sports Arenas</option>
+                  </select>
+                </div>
+
+                <div className="clean-form-group">
+                  <label>Account Status</label>
+                  <select
+                    value={editAdminForm.status}
+                    onChange={(e) => setEditAdminForm({ ...editAdminForm, status: e.target.value })}
+                  >
+                    <option value="active">Active (Full Access)</option>
+                    <option value="suspended">Suspended (Locked)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="clean-form-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label style={{ margin: 0 }}>Optional: Reset Password</label>
+                  <button
+                    type="button"
+                    className="btn-regenerate-pink"
+                    onClick={() => setEditAdminForm({ ...editAdminForm, password: generateRandomPassword() })}
+                  >
+                    <i className="fa-solid fa-arrows-rotate anim-icon-spin-slow" style={{ marginRight: 5 }}></i> Generate Key
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Leave blank to keep current password, or enter new password"
+                  value={editAdminForm.password}
+                  onChange={(e) => setEditAdminForm({ ...editAdminForm, password: e.target.value })}
+                />
+              </div>
+
+              <div className="clean-form-group" style={{ background: activeCategory === 'sports' ? 'rgba(16, 185, 129, 0.06)' : 'rgba(255, 50, 120, 0.06)', padding: '12px 14px', borderRadius: 8, border: `1px solid ${activeCategory === 'sports' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 50, 120, 0.2)'}` }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', margin: 0 }}>
+                  <input
+                    type="checkbox"
+                    checked={editAdminForm.sendEmail}
+                    onChange={(e) => setEditAdminForm({ ...editAdminForm, sendEmail: e.target.checked })}
+                    style={{ width: 18, height: 18, accentColor: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}
+                  />
+                  <span style={{ fontSize: 13, color: '#1E2024', fontWeight: 600 }}>
+                    Automatically send fresh credentials email to this address via SMTP
+                  </span>
+                </label>
+              </div>
+
+              <div className="clean-form-actions">
+                <button type="submit" className="btn-topbar-pink" style={{ flex: 1, borderRadius: 8, padding: '13px 24px' }}>
+                  Save Updates & Dispatch Email
+                </button>
+                <button type="button" className="btn-cancel-light" onClick={() => setIsEditAdminModalOpen(false)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+>>>>>>> Stashed changes
     </div>
   );
 };

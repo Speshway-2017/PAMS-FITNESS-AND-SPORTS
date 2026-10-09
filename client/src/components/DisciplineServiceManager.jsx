@@ -16,7 +16,7 @@ const SteamBowlIcon = () => (
   </svg>
 );
 
-const DownloadInvoiceIcon = () => (
+const DownloadInvoiceIcon = ({ color = '#FF3278' }) => (
   <div className="invoice-icon-combo">
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -24,18 +24,18 @@ const DownloadInvoiceIcon = () => (
       <line x1="8" y1="13" x2="16" y2="13" />
       <line x1="8" y1="17" x2="14" y2="17" />
     </svg>
-    <svg width="10" height="10" viewBox="0 0 24 24" fill="#FFF" stroke="#FF3278" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="invoice-arrow-sub">
-      <circle cx="12" cy="12" r="10" fill="#FFF" stroke="#FF3278" strokeWidth="2.5" />
-      <line x1="12" y1="7" x2="12" y2="17" stroke="#FF3278" />
-      <polyline points="7 12 12 17 17 12" stroke="#FF3278" />
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="#FFF" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="invoice-arrow-sub">
+      <circle cx="12" cy="12" r="10" fill="#FFF" stroke={color} strokeWidth="2.5" />
+      <line x1="12" y1="7" x2="12" y2="17" stroke={color} />
+      <polyline points="7 12 12 17 17 12" stroke={color} />
     </svg>
   </div>
 );
 
-const RupeeRibbonIcon = () => (
+const RupeeRibbonIcon = ({ color = '#FF3278' }) => (
   <svg width="22" height="26" viewBox="0 0 24 28" fill="none">
     <path d="M4 2h16a2 2 0 0 1 2 2v22l-10-5-10 5V4a2 2 0 0 1 2-2z" stroke="#64748B" strokeWidth="1.8" fill="#FFFFFF"/>
-    <text x="12" y="15" textAnchor="middle" fontSize="11" fontWeight="800" fill="#FF3278" fontFamily="sans-serif">₹</text>
+    <text x="12" y="15" textAnchor="middle" fontSize="11" fontWeight="800" fill={color} fontFamily="sans-serif">₹</text>
   </svg>
 );
 
@@ -617,7 +617,16 @@ export default function DisciplineServiceManager({
           {/* KPI Stat Cards */}
           <div className="isolated-kpi-row">
             <div className="isolated-kpi-box">
+<<<<<<< Updated upstream
               <span className="kpi-lbl">TOTAL COACHES ON DUTY</span>
+=======
+              <div className="kpi-header-row">
+                <span className="kpi-lbl">TOTAL COACHES ON DUTY</span>
+                <span className="kpi-icon-pill" style={{ background: currentDiscipline === 'sports' ? '#ECFDF5' : '#FFF0F5', color: currentDiscipline === 'sports' ? '#10B981' : '#FF3278' }}>
+                  <i className="fa-solid fa-users"></i>
+                </span>
+              </div>
+>>>>>>> Stashed changes
               <span className="kpi-val">{staffList.length}</span>
               <span className="kpi-sub">Certified instructors</span>
             </div>
@@ -682,6 +691,112 @@ export default function DisciplineServiceManager({
               )}
             </div>
           </div>
+<<<<<<< Updated upstream
+=======
+
+          {/* Edit Coach Modal */}
+          {editingStaff && (
+            <div className="pams-modal-overlay" onClick={() => setEditingStaff(null)}>
+              <div className="pams-modal-card" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-header-banner" style={{ background: '#15171C' }}>
+                  <div className="modal-header-left">
+                    <span className="modal-avatar-circle" style={{ background: currentDiscipline === 'sports' ? '#10B981' : '#FF3278' }}>
+                      <i className="fa-solid fa-user-pen" style={{ color: '#FFFFFF' }}></i>
+                    </span>
+                    <div>
+                      <h3 className="modal-user-name">Edit Coach Profile</h3>
+                      <span className="modal-user-sub">{editingStaff.name} ({config.shortName})</span>
+                    </div>
+                  </div>
+                  <button type="button" className="modal-close-x" onClick={() => setEditingStaff(null)}>
+                    ✕
+                  </button>
+                </div>
+
+                <form className="modal-form-content" onSubmit={handleSaveEditStaff}>
+                  <div className="form-group-custom">
+                    <label>Coach Full Name</label>
+                    <input
+                      type="text"
+                      value={editingStaff.name}
+                      onChange={(e) => setEditingStaff({ ...editingStaff, name: e.target.value })}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group-custom">
+                    <label>Coaching Role / Specialty</label>
+                    <input
+                      type="text"
+                      value={editingStaff.role}
+                      onChange={(e) => setEditingStaff({ ...editingStaff, role: e.target.value })}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-row-2">
+                    <div className="form-group-custom">
+                      <label>Shift Timing</label>
+                      <select
+                        value={editingStaff.shift}
+                        onChange={(e) => setEditingStaff({ ...editingStaff, shift: e.target.value })}
+                      >
+                        <option value="06:00 AM - 02:00 PM (Morning)">06:00 AM - 02:00 PM (Morning)</option>
+                        <option value="02:00 PM - 10:00 PM (Evening)">02:00 PM - 10:00 PM (Evening)</option>
+                        <option value="09:00 AM - 05:00 PM (General)">09:00 AM - 05:00 PM (General)</option>
+                        <option value="06:00 AM - 10:00 PM (Full Day)">06:00 AM - 10:00 PM (Full Day)</option>
+                      </select>
+                    </div>
+                    <div className="form-group-custom">
+                      <label>Rating</label>
+                      <select
+                        value={editingStaff.rating || '5.0 ★'}
+                        onChange={(e) => setEditingStaff({ ...editingStaff, rating: e.target.value })}
+                      >
+                        <option value="5.0 ★">5.0 ★</option>
+                        <option value="4.9 ★">4.9 ★</option>
+                        <option value="4.8 ★">4.8 ★</option>
+                        <option value="4.5 ★">4.5 ★</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="form-row-2">
+                    <div className="form-group-custom">
+                      <label>Phone Number</label>
+                      <input
+                        type="text"
+                        value={editingStaff.phone}
+                        onChange={(e) => setEditingStaff({ ...editingStaff, phone: e.target.value })}
+                      />
+                    </div>
+                    <div className="form-group-custom">
+                      <label>Email Address</label>
+                      <input
+                        type="email"
+                        value={editingStaff.email || ''}
+                        onChange={(e) => setEditingStaff({ ...editingStaff, email: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="modal-actions-footer">
+                    <button
+                      type="button"
+                      className="btn-acc-secondary"
+                      onClick={() => setEditingStaff(null)}
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" className="btn-acc-primary">
+                      ✓ Save Changes
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+>>>>>>> Stashed changes
         </div>
       </div>
     );
@@ -692,7 +807,7 @@ export default function DisciplineServiceManager({
   // =========================================================================
   if (singleSection === 'bookings') {
     return (
-      <div className="discipline-manager-wrapper">
+      <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
         <div className="isolated-module-card">
           {/* Header Banner */}
           <div className="isolated-header-banner">
@@ -862,7 +977,7 @@ export default function DisciplineServiceManager({
                       className="btn-download-invoice-pink"
                       onClick={() => handleDownloadInvoice(b)}
                     >
-                      <DownloadInvoiceIcon />
+                      <DownloadInvoiceIcon color={currentDiscipline === 'sports' ? '#10B981' : '#FF3278'} />
                       <span>DOWNLOAD INVOICE</span>
                     </button>
                   </div>
@@ -870,7 +985,7 @@ export default function DisciplineServiceManager({
                   {/* 4. BOTTOM PANEL WITH METADATA */}
                   <div className="order-bottom-panel">
                     <div className="bottom-panel-mark">
-                      <RupeeRibbonIcon />
+                      <RupeeRibbonIcon color={currentDiscipline === 'sports' ? '#10B981' : '#FF3278'} />
                     </div>
                     <div className="order-meta-grid">
                       <div className="meta-row">
@@ -905,18 +1020,18 @@ export default function DisciplineServiceManager({
   // =========================================================================
   if (singleSection === 'users') {
     return (
-      <div className="discipline-manager-wrapper">
+      <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
         <div className="isolated-module-card">
           {/* Header Banner */}
           <div className="isolated-header-banner">
             <div className="isolated-title-left">
-              <span className="isolated-main-icon anim-icon-bounce"><i className="fa-solid fa-users" style={{ color: '#0284C7' }}></i></span>
+              <span className="isolated-main-icon anim-icon-bounce"><i className="fa-solid fa-users" style={{ color: currentDiscipline === 'sports' ? '#10B981' : '#0284C7' }}></i></span>
               <div>
                 <h2>User & Athlete Management ({config.shortName})</h2>
                 <p>Enrolled athletes directory, subscription package status, and membership records</p>
               </div>
             </div>
-            <div className="isolated-discipline-tag">{config.name}</div>
+            <div className={`isolated-discipline-tag ${config.accentClass || ''}`}>{config.name}</div>
           </div>
 
           {/* KPI Stat Cards */}
@@ -1032,9 +1147,9 @@ export default function DisciplineServiceManager({
           {viewingUser && (
             <div className="pams-modal-overlay" onClick={() => setViewingUser(null)}>
               <div className="pams-modal-card" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-header-pink">
+                <div className={`modal-header-pink ${config.accentClass || ''}`}>
                   <div className="modal-title-box">
-                    <span className="modal-avatar-circle">
+                    <span className="modal-avatar-circle" style={{ background: currentDiscipline === 'sports' ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : undefined }}>
                       {viewingUser.name ? viewingUser.name.charAt(0).toUpperCase() : 'U'}
                     </span>
                     <div>
@@ -1108,7 +1223,7 @@ export default function DisciplineServiceManager({
           {editingUser && (
             <div className="pams-modal-overlay" onClick={() => setEditingUser(null)}>
               <div className="pams-modal-card" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-header-pink">
+                <div className={`modal-header-pink ${config.accentClass || ''}`}>
                   <div className="modal-title-box">
                     <span className="modal-icon-badge">✏️</span>
                     <div>
@@ -1213,7 +1328,7 @@ export default function DisciplineServiceManager({
   // =========================================================================
   if (singleSection === 'attendance') {
     return (
-      <div className="discipline-manager-wrapper">
+      <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
         <div className="isolated-module-card">
           {/* Header Banner */}
           <div className="isolated-header-banner">
@@ -1224,7 +1339,7 @@ export default function DisciplineServiceManager({
                 <p>Real-time entry verification, digital barcode punch-in, and daily log records</p>
               </div>
             </div>
-            <div className="isolated-discipline-tag">{config.name}</div>
+            <div className={`isolated-discipline-tag ${config.accentClass || ''}`}>{config.name}</div>
           </div>
 
           {/* KPI Stat Cards */}
@@ -1324,7 +1439,7 @@ export default function DisciplineServiceManager({
   // MULTI-ACCORDION VIEW (Used in Service Management drilldown)
   // =========================================================================
   return (
-    <div className="discipline-manager-wrapper">
+    <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
       {/* DISCIPLINE TOP HERO BANNER */}
       <div className={`discipline-header-card ${config.accentClass}`}>
         <div className="discipline-title-group">
@@ -1345,7 +1460,7 @@ export default function DisciplineServiceManager({
             onClick={() => setActiveAccordion(activeAccordion === 'users' ? '' : 'users')}
           >
             <div className="accordion-title-row">
-              <span className="acc-icon anim-icon-pulse"><i className="fa-solid fa-users-gear" style={{ color: '#FF3278' }}></i></span>
+              <span className="acc-icon anim-icon-pulse"><i className="fa-solid fa-users-gear" style={{ color: currentDiscipline === 'sports' ? '#10B981' : '#FF3278' }}></i></span>
               <div>
                 <h3>User & Athlete Management</h3>
                 <small>{usersList.length} active registered member(s) in {config.shortName}</small>
