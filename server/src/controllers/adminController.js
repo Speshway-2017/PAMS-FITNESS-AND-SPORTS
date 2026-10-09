@@ -159,8 +159,11 @@ const createUserByAdmin = async (req, res) => {
       return res.status(400).json({ success: false, message: 'User with this email already exists.' });
     }
 
+    const rawSvc = (assignedService || '').toLowerCase();
+    const isSportsSvc = rawSvc.includes('sport') || rawSvc === 'badminton' || rawSvc === 'cricket' || rawSvc === 'football' || rawSvc === 'swimming';
     const assignedRole = role || 'admin';
-    const assignedDomain = adminDomain || (assignedRole === 'admin' ? 'fitness' : 'all');
+    const assignedDomain = adminDomain || (assignedRole === 'admin' ? (isSportsSvc ? 'sports' : 'fitness') : 'all');
+    const finalAssignedService = assignedService || (assignedDomain === 'sports' ? 'sports' : 'gym');
     const autoPassword = password && password.trim() ? password.trim() : generateAutoPassword();
 
     const user = await User.create({
@@ -170,7 +173,7 @@ const createUserByAdmin = async (req, res) => {
       password: autoPassword,
       role: assignedRole,
       adminDomain: assignedDomain,
-      assignedService: assignedService || 'gym',
+      assignedService: finalAssignedService,
       membershipStatus: membershipStatus || 'active',
       currentPlan: currentPlan || 'Staff Authority',
       status: 'active',
@@ -251,8 +254,17 @@ const updateUser = async (req, res) => {
     if (status) user.status = status;
     if (membershipStatus) user.membershipStatus = membershipStatus;
     if (currentPlan) user.currentPlan = currentPlan;
-    if (phone !== undefined) user.phone = phone.trim();
+    if (phone !== undefined) user.phone = phone;
     if (assignedService) user.assignedService = assignedService;
+
+    if (assignedService) {
+      user.assignedService = assignedService;
+      const rawSvc = (assignedService || '').toLowerCase();
+      user.adminDomain = (rawSvc.includes('sport') || rawSvc === 'badminton' || rawSvc === 'cricket' || rawSvc === 'football' || rawSvc === 'swimming') ? 'sports' : 'fitness';
+    }
+    if (req.body.adminDomain) {
+      user.adminDomain = req.body.adminDomain;
+    }
 
     let tempPassword = password && password.trim() ? password.trim() : null;
     if (tempPassword) {

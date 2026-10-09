@@ -575,14 +575,16 @@ const SuperAdminDashboard = ({
         ...newUserForm,
         password: currentPwd,
         role: 'admin',
+        assignedService: activeCategory,
+        adminDomain: activeCategory,
       });
       if (res?.success || true) {
         showToast(`Administrator ${newUserForm.name} created! Credentials dispatched to ${newUserForm.email}`);
         setActiveTab('account');
-        const createdUser = res?.data || { ...newUserForm, _id: `admin_${Date.now()}` };
+        const createdUser = res?.data || { ...newUserForm, assignedService: activeCategory, adminDomain: activeCategory, _id: `admin_${Date.now()}` };
         setUsers((prev) => [...prev, createdUser]);
 
-        const targetTable = (createdUser.assignedService || 'fitness').toLowerCase() === 'sports'
+        const targetTable = (activeCategory || 'fitness').toLowerCase() === 'sports'
           ? 'pams_sports_admin_users'
           : 'pams_fitness_admin_users';
 
@@ -616,7 +618,7 @@ const SuperAdminDashboard = ({
       email: user.email || '',
       phone: user.phone || '',
       role: user.role || 'admin',
-      assignedService: user.assignedService || 'fitness',
+      assignedService: user.assignedService || activeCategory || 'fitness',
       password: '',
       sendEmail: true,
       status: user.status || 'active',
@@ -632,13 +634,21 @@ const SuperAdminDashboard = ({
     }
 
     try {
-      const res = await updateAdminUser(token, editingAdminUser._id, editAdminForm);
+      const isSports = (editAdminForm.assignedService || '').toLowerCase().includes('sport');
+      const editDomain = isSports ? 'sports' : 'fitness';
+      const res = await updateAdminUser(token, editingAdminUser._id, {
+        ...editAdminForm,
+        assignedService: editDomain,
+        adminDomain: editDomain,
+      });
       showToast(res?.message || `Administrator ${editAdminForm.name} updated successfully!`);
       setIsEditAdminModalOpen(false);
 
       const updatedObj = {
         ...editingAdminUser,
         ...editAdminForm,
+        assignedService: editDomain,
+        adminDomain: editDomain,
         email: editAdminForm.email.toLowerCase().trim(),
       };
 
@@ -816,7 +826,7 @@ const SuperAdminDashboard = ({
   const totalCategoryCapacity = categoryServices.reduce((acc, s) => acc + (s.capacity || 0), 0);
 
   return (
-    <div className="pams-modern-superadmin">
+    <div className={`pams-modern-superadmin ${activeCategory === 'sports' ? 'sports-mode' : 'fitness-mode'}`}>
       {/* Toast Notification */}
       {statusNotification && (
         <div className={`pams-toast-bar ${statusNotification.type}`}>
@@ -845,7 +855,7 @@ const SuperAdminDashboard = ({
               </svg>
             </div>
             <div className="brand-text-block">
-              <span className="brand-name">PAMS<span className="brand-accent-dot">.</span>ARENA</span>
+              <span className="brand-name">PAMS<span className="brand-accent-dot" style={{ color: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}>.</span>ARENA</span>
               <span className="brand-role-tag" style={{ color: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}>
                 {activeCategory === 'sports' ? 'SPORTS ARENA STUDIO' : 'SUPER ADMIN STUDIO'}
               </span>
@@ -1111,7 +1121,7 @@ const SuperAdminDashboard = ({
                       </button>
                       <div className="breadcrumb-sep" />
                       <div className="breadcrumb-service-pill">
-                        <ServiceIcon name={openedService.icon || 'dumbbell'} size={17} color="#FF3278" />
+                        <ServiceIcon name={openedService.icon || 'dumbbell'} size={17} color={activeCategory === 'sports' ? '#10B981' : '#FF3278'} />
                         <strong className="service-pill-title">{openedService.name}</strong>
                         <span className="service-pill-status">{openedService.status?.toUpperCase()}</span>
                       </div>
@@ -1224,7 +1234,7 @@ const SuperAdminDashboard = ({
                           <div className="discipline-card-top">
                             <div className="discipline-header-left">
                               <div className="discipline-circle-icon">
-                                <ServiceIcon name={service.icon || 'dumbbell'} size={22} color="#FF3278" />
+                                <ServiceIcon name={service.icon || 'dumbbell'} size={22} color={activeCategory === 'sports' ? '#10B981' : '#FF3278'} />
                               </div>
                               <div className="discipline-title-group">
                                 <h2 className="discipline-name">{service.name}</h2>
@@ -1368,7 +1378,7 @@ const SuperAdminDashboard = ({
                         <tr key={user._id}>
                           <td>
                             <div className="table-user-cell">
-                              <div className="table-user-avatar">
+                              <div className="table-user-avatar" style={{ background: activeCategory === 'sports' ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : undefined }}>
                                 {user.name?.charAt(0).toUpperCase() || 'A'}
                               </div>
                               <strong>{user.name}</strong>
@@ -1409,7 +1419,7 @@ const SuperAdminDashboard = ({
                                 title="Resend Login Credentials Email"
                                 onClick={() => handleResendCredentials(user)}
                               >
-                                <i className="fa-solid fa-paper-plane anim-icon-pulse" style={{ color: '#FF3278' }}></i>
+                                <i className="fa-solid fa-paper-plane anim-icon-pulse" style={{ color: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}></i>
                               </button>
                               <button
                                 type="button"
@@ -1613,7 +1623,7 @@ const SuperAdminDashboard = ({
                     style={{ display: 'inline-flex', alignItems: 'center' }}
                     onClick={() => showToast(activeCategory === 'sports' ? 'Connecting to Arena Manager...' : 'Connecting to live dispatch...')}
                   >
-                    <i className="fa-solid fa-phone-volume anim-icon-wiggle" style={{ marginRight: 8, color: '#FF3278' }}></i>
+                    <i className="fa-solid fa-phone-volume anim-icon-wiggle" style={{ marginRight: 8, color: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}></i>
                     {activeCategory === 'sports' ? 'Call Arena Manager (+91 98765 43211)' : 'Call Technical Lead (+91 98765 43210)'}
                   </button>
                 </div>
@@ -1690,7 +1700,7 @@ const SuperAdminDashboard = ({
                         className={`picker-choice-card ${isSelected ? 'selected' : ''}`}
                         onClick={() => setServiceForm({ ...serviceForm, icon: ico.id })}
                       >
-                        <ServiceIcon name={ico.id} size={22} color={isSelected ? '#FF3278' : '#7E8494'} />
+                        <ServiceIcon name={ico.id} size={22} color={isSelected ? (activeCategory === 'sports' ? '#10B981' : '#FF3278') : '#7E8494'} />
                         <span>{ico.label}</span>
                       </div>
                     );
@@ -1775,7 +1785,7 @@ const SuperAdminDashboard = ({
               <div className="clean-form-group">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label style={{ margin: 0 }}>Official Email Address (Credentials Destination) *</label>
-                  <span style={{ fontSize: 11, color: '#FF3278', fontWeight: 700 }}>SMTP DISPATCH TARGET</span>
+                  <span style={{ fontSize: 11, color: activeCategory === 'sports' ? '#10B981' : '#FF3278', fontWeight: 700 }}>SMTP DISPATCH TARGET</span>
                 </div>
                 <input
                   type="email"
@@ -1783,7 +1793,7 @@ const SuperAdminDashboard = ({
                   placeholder="jayanthjeswanth9@gmail.com"
                   value={editAdminForm.email}
                   onChange={(e) => setEditAdminForm({ ...editAdminForm, email: e.target.value })}
-                  style={{ borderColor: 'rgba(255, 50, 120, 0.4)' }}
+                  style={{ borderColor: activeCategory === 'sports' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255, 50, 120, 0.4)' }}
                 />
                 <span className="clean-hint-text">
                   If there was a typo/spelling mistake, enter the corrected email above. Fresh login credentials will be dispatched.
@@ -1843,13 +1853,13 @@ const SuperAdminDashboard = ({
                 />
               </div>
 
-              <div className="clean-form-group" style={{ background: 'rgba(255, 50, 120, 0.06)', padding: '12px 14px', borderRadius: 8, border: '1px solid rgba(255, 50, 120, 0.2)' }}>
+              <div className="clean-form-group" style={{ background: activeCategory === 'sports' ? 'rgba(16, 185, 129, 0.06)' : 'rgba(255, 50, 120, 0.06)', padding: '12px 14px', borderRadius: 8, border: `1px solid ${activeCategory === 'sports' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 50, 120, 0.2)'}` }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', margin: 0 }}>
                   <input
                     type="checkbox"
                     checked={editAdminForm.sendEmail}
                     onChange={(e) => setEditAdminForm({ ...editAdminForm, sendEmail: e.target.checked })}
-                    style={{ width: 18, height: 18, accentColor: '#FF3278' }}
+                    style={{ width: 18, height: 18, accentColor: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}
                   />
                   <span style={{ fontSize: 13, color: '#1E2024', fontWeight: 600 }}>
                     Automatically send fresh credentials email to this address via SMTP

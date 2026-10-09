@@ -21,16 +21,31 @@ const Navbar = ({
   const isSportsActive = currentView === 'pams-sports' || activeTab === 'sports' || activeTab === 'pams-sports';
 
   const userRole = (currentUser?.role || '').toLowerCase();
+  const rawSvc = (currentUser?.assignedService || currentUser?.adminDomain || currentUser?.department || '').toLowerCase();
+  const isSportsCategory = rawSvc.includes('sport') || rawSvc === 'badminton' || rawSvc === 'cricket' || rawSvc === 'football' || rawSvc === 'swimming';
+
+  let isSportsAdmin = userRole === 'sports-admin' || userRole === 'sports_admin' || (userRole === 'admin' && isSportsCategory);
+  if (userRole === 'admin' && !isSportsAdmin && currentUser?.email) {
+    try {
+      const sportSaved = JSON.parse(localStorage.getItem('pams_sports_admin_users') || '[]');
+      if (sportSaved.some((u) => u.email?.toLowerCase().trim() === currentUser.email.toLowerCase().trim())) {
+        isSportsAdmin = true;
+      }
+    } catch (e) {}
+  }
+
   const isSuperAdmin = userRole === 'superadmin' || userRole === 'super_admin';
-  const isAdmin = userRole === 'admin';
+  const isAdmin = userRole === 'admin' && !isSportsAdmin;
   const isReceptionist = userRole === 'receptionist';
   const isTrainer = userRole === 'trainer';
-  const isStaff = isSuperAdmin || isAdmin || isReceptionist || isTrainer;
+  const isStaff = isSuperAdmin || isSportsAdmin || isAdmin || isReceptionist || isTrainer;
 
   const handleProfileRedirect = () => {
     if (isSuperAdmin) {
       if (onOpenSuperAdmin) onOpenSuperAdmin();
       else if (onOpenDashboard) onOpenDashboard('superadmin-dashboard');
+    } else if (isSportsAdmin) {
+      if (onOpenDashboard) onOpenDashboard('sports-admin');
     } else if (isAdmin) {
       if (onOpenDashboard) onOpenDashboard('gym-admin');
     } else if (isReceptionist) {

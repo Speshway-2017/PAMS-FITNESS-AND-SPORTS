@@ -33,12 +33,61 @@ export const loginUser = async ({ emailOrPhone, password }) => {
     if (!response.ok) {
       throw new Error(data.message || 'Login failed.');
     }
+
+    if (data?.user) {
+      const userEmail = (data.user.email || '').toLowerCase().trim();
+      const srv = (data.user.assignedService || data.user.adminDomain || '').toLowerCase();
+      if (!srv || srv === 'all') {
+        try {
+          const sportAdmins = JSON.parse(localStorage.getItem('pams_sports_admin_users') || '[]');
+          if (sportAdmins.some((u) => u.email?.toLowerCase().trim() === userEmail)) {
+            data.user.assignedService = 'sports';
+            data.user.adminDomain = 'sports';
+          }
+        } catch (e) {}
+      }
+    }
+
     return data;
   } catch (error) {
     clearTimeout(timeoutId);
 
-    // Check if offline fallback matches known seeded accounts
+    // Check if offline fallback matches known seeded accounts or dynamically created admins
     const cleanEmail = (emailOrPhone || '').toLowerCase().trim();
+
+    try {
+      const sportAdmins = JSON.parse(localStorage.getItem('pams_sports_admin_users') || '[]');
+      const matchedSport = sportAdmins.find((u) => u.email?.toLowerCase().trim() === cleanEmail);
+      if (matchedSport) {
+        return {
+          success: true,
+          token: `mock-sportsadmin-${matchedSport._id || Date.now()}`,
+          user: {
+            ...matchedSport,
+            role: 'admin',
+            assignedService: 'sports',
+            adminDomain: 'sports',
+            status: 'active',
+          },
+        };
+      }
+
+      const fitAdmins = JSON.parse(localStorage.getItem('pams_fitness_admin_users') || '[]');
+      const matchedFit = fitAdmins.find((u) => u.email?.toLowerCase().trim() === cleanEmail);
+      if (matchedFit) {
+        return {
+          success: true,
+          token: `mock-fitnessadmin-${matchedFit._id || Date.now()}`,
+          user: {
+            ...matchedFit,
+            role: 'admin',
+            assignedService: 'fitness',
+            adminDomain: 'fitness',
+            status: 'active',
+          },
+        };
+      }
+    } catch (e) {}
     if (password === 'Abhinani@4154') {
       if (cleanEmail === 'abhigangamolla@gmail.com' || cleanEmail === 'abhinani@gmail.com') {
         return {
@@ -270,29 +319,50 @@ export const fetchAdminUsers = async (token, filters = {}) => {
 };
 
 export const createAdminUser = async (token, userData) => {
-  const srv = (userData.assignedService || 'fitness').toLowerCase();
-  const storageKey = srv === 'sports' ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
+  const rawSvc = (userData.assignedService || userData.adminDomain || 'fitness').toLowerCase();
+  const isSports = rawSvc.includes('sport') || rawSvc === 'badminton' || rawSvc === 'cricket' || rawSvc === 'football' || rawSvc === 'swimming';
+  const assignedService = isSports ? 'sports' : 'fitness';
+  const adminDomain = isSports ? 'sports' : 'fitness';
+  const storageKey = isSports ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
+
+  const payload = {
+    ...userData,
+    assignedService,
+    adminDomain,
+  };
 
   try {
     const res = await fetch(`${API_BASE_URL}/admin/users`, {
       method: 'POST',
       headers: getAuthHeaders(token),
-      body: JSON.stringify(userData),
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (res.ok && data.success) {
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
-        localStorage.setItem(storageKey, JSON.stringify([data.data, ...saved.filter(u => u.email !== data.data?.email)]));
+        const savedUser = {
+          ...data.data,
+          assignedService,
+          adminDomain,
+        };
+        localStorage.setItem(storageKey, JSON.stringify([savedUser, ...saved.filter(u => u.email !== data.data?.email)]));
       } catch (e) {}
-      return data;
+      return {
+        ...data,
+        data: {
+          ...data.data,
+          assignedService,
+          adminDomain,
+        },
+      };
     }
   } catch (err) {
     console.warn('API create admin fallback:', err.message);
   }
 
   const newUser = {
-    ...userData,
+    ...payload,
     _id: 'admin_' + Date.now(),
     createdAt: new Date().toISOString(),
   };
