@@ -33,6 +33,7 @@ import {
   Menu,
   X,
   ChevronRight,
+  ChevronDown,
   Filter,
   DollarSign,
   UserPlus,
@@ -76,14 +77,13 @@ import {
   Receipt,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import GooeySearch from "@/components/ui/GooeySearch";
 import AddStaffPage from "./AddStaffPage";
 import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/ThermalReceiptPrinter";
 import Interactive3DAnalytics from "./Interactive3DAnalytics";
 import AdminNotificationsHub from "./AdminNotificationsHub";
 import GymBentoCommandCenter from "@/components/magicui/GymBentoCommandCenter";
 import AthleteMemberProfilePage from "@/components/AthleteMemberProfilePage";
-import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
+import { useLandingPageCMS, defaultLandingData } from "@/context/LandingPageCMSContext";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import { compressImageFile } from "@/utils/imageCompressor";
@@ -434,7 +434,6 @@ export default function AdminDashboard({
     setChangingPassword(true);
     try {
       const res = await api.post("/api/auth/change-password", {
-        currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
       });
       if (res.data?.status === "success") {
@@ -447,7 +446,7 @@ export default function AdminDashboard({
       }
     } catch (err) {
       console.error("Change password error:", err);
-      showToast(err.response?.data?.message || "Current password incorrect or failed to update password");
+      showToast(err.response?.data?.message || "Failed to update password");
     } finally {
       setChangingPassword(false);
     }
@@ -610,15 +609,17 @@ export default function AdminDashboard({
         if (res.data?.status === "success" && res.data?.data) {
           const fresh = res.data.data;
           freshAttendance = Array.isArray(fresh.attendanceLogs) ? fresh.attendanceLogs : [];
+          const freshPayments = Array.isArray(fresh.payments) ? fresh.payments : [];
+          const freshBookings = Array.isArray(fresh.bookings) ? fresh.bookings : [];
           setSelectedCustomer((prev) => ({
             ...prev,
             ...fresh,
             id: cust.id || `CUST-${fresh._id ? String(fresh._id).slice(-4) : "101"}`,
             userId: fresh.id || String(fresh._id),
             name: fresh.name || cust.name,
-            email: fresh.email || cust.email,
-            phone: fresh.phone || cust.phone,
-            avatar: fresh.avatar || cust.avatar,
+            email: fresh.email || cust.email || "",
+            phone: fresh.phone && fresh.phone !== "N/A" ? fresh.phone : (cust.phone && cust.phone !== "N/A" ? cust.phone : ""),
+            avatar: fresh.avatar || cust.avatar || "",
             plan: fresh.membershipPlan || cust.plan || "No Active Plan",
             membershipPlan: fresh.membershipPlan || cust.membershipPlan || "No Active Plan",
             membershipDuration: fresh.membershipDuration || cust.membershipDuration || "Monthly",
@@ -627,11 +628,15 @@ export default function AdminDashboard({
             membershipExpiry: fresh.membershipExpiry || cust.membershipExpiry || "--",
             status: fresh.membershipStatus || cust.status || "Active",
             amountPaid: fresh.amountPaid ?? cust.amountPaid ?? 0,
-            paymentMethod: fresh.paymentMethod || cust.paymentMethod || "Card (Online)",
+            paymentMethod: fresh.paymentMethod || cust.paymentMethod || "Online Payment",
             assignedTrainer: fresh.assignedTrainer || cust.assignedTrainer || null,
             assignedTrainerName: fresh.assignedTrainerName || cust.assignedTrainerName || null,
             dob: fresh.dob || cust.dob || "",
             gender: fresh.gender || cust.gender || "",
+            emergencyContact: fresh.emergencyContact || cust.emergencyContact || "",
+            goal: fresh.goal || cust.goal || "",
+            smartLocker: fresh.smartLocker || cust.smartLocker || "",
+            bioTag: fresh.bioTag || cust.bioTag || "",
             address: fresh.address || cust.address || { street: "", city: "", state: "", pincode: "" },
             height: fresh.height || cust.height || "",
             weight: fresh.weight || cust.weight || "",
@@ -639,9 +644,11 @@ export default function AdminDashboard({
             bloodGroup: fresh.bloodGroup || cust.bloodGroup || "",
             workoutPlan: fresh.workoutPlan || cust.workoutPlan || null,
             dietPlan: fresh.dietPlan || cust.dietPlan || null,
-            trainerNotes: fresh.trainerNotes || cust.trainerNotes || [],
+            trainerNotes: Array.isArray(fresh.trainerNotes) ? fresh.trainerNotes : (Array.isArray(cust.trainerNotes) ? cust.trainerNotes : []),
             progress: fresh.progress || cust.progress || null,
             attendanceLogs: freshAttendance.length > 0 ? freshAttendance : (cust.attendanceLogs || []),
+            payments: freshPayments.length > 0 ? freshPayments : (cust.payments || []),
+            bookings: freshBookings.length > 0 ? freshBookings : (cust.bookings || []),
             createdAt: fresh.createdAt || cust.createdAt,
           }));
         }
@@ -1041,6 +1048,12 @@ export default function AdminDashboard({
               trainerNotes: u.trainerNotes || [],
               progress: u.progress || null,
               attendanceLogs: u.attendanceLogs || [],
+              payments: u.payments || [],
+              bookings: u.bookings || [],
+              emergencyContact: u.emergencyContact || "",
+              goal: u.goal || "",
+              smartLocker: u.smartLocker || u.locker || "",
+              bioTag: u.bioTag || "",
               chatMessages: u.chatMessages || [],
               createdAt: u.createdAt,
             };
@@ -1209,45 +1222,11 @@ export default function AdminDashboard({
               }
             }
           } else {
-            setCustomerAttendanceList(
-              liveCustomers.map((c, idx) => ({
-                id: `LOG-C${101 + idx}`,
-                memberId: c.id || `TP-CUST-${101 + idx}`,
-                name: c.name,
-                email: c.email,
-                phone: c.phone,
-                plan: c.plan || c.membershipPlan || "PRO MEMBERSHIP",
-                gate: idx % 2 === 0 ? "Turnstile Gate Alpha-1" : "Turnstile Gate Bravo-2",
-                timeIn: idx % 2 === 0 ? "06:30 AM" : "07:15 AM",
-                timeOut: idx % 3 === 0 ? "08:15 AM" : "--",
-                duration: idx % 3 === 0 ? "1h 15m" : "Active In Arena",
-                status: idx % 3 === 0 ? "Checked Out" : "Active Inside",
-                verification: "Biometric NFC Pass",
-                rfid: `RFID-${9000 + idx}`,
-                date: new Date().toISOString().slice(0, 10),
-              }))
-            );
+            setCustomerAttendanceList([]);
           }
         } catch (attErr) {
           console.warn("Error fetching attendance logs in Admin:", attErr);
-          setCustomerAttendanceList(
-            liveCustomers.map((c, idx) => ({
-              id: `LOG-C${101 + idx}`,
-              memberId: c.id || `TP-CUST-${101 + idx}`,
-              name: c.name,
-              email: c.email,
-              phone: c.phone,
-              plan: c.plan || c.membershipPlan || "PRO MEMBERSHIP",
-              gate: idx % 2 === 0 ? "Turnstile Gate Alpha-1" : "Turnstile Gate Bravo-2",
-              timeIn: idx % 2 === 0 ? "06:30 AM" : "07:15 AM",
-              timeOut: idx % 3 === 0 ? "08:15 AM" : "--",
-              duration: idx % 3 === 0 ? "1h 15m" : "Active In Arena",
-              status: idx % 3 === 0 ? "Checked Out" : "Active Inside",
-              verification: "Biometric NFC Pass",
-              rfid: `RFID-${9000 + idx}`,
-              date: new Date().toISOString().slice(0, 10),
-            }))
-          );
+          setCustomerAttendanceList([]);
         }
 
         setTrainerAttendanceList(
@@ -1423,6 +1402,7 @@ export default function AdminDashboard({
   const [paymentsList, setPaymentsList] = useState([]);
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [paymentSearch, setPaymentSearch] = useState("");
+  const [billingViewMode, setBillingViewMode] = useState("cards"); // 'cards' | 'table'
   const [receiptModalData, setReceiptModalData] = useState(null);
 
   const fetchPayments = async () => {
@@ -2090,10 +2070,11 @@ export default function AdminDashboard({
     if (updateSection) {
       updateSection("memberships", updatedPlansList);
     }
-    setEditorData((prev) => ({
-      ...prev,
-      memberships: updatedPlansList,
-    }));
+    try {
+      localStorage.setItem("pams_membership_plans", JSON.stringify(updatedPlansList));
+      localStorage.setItem("titan_membership_plans", JSON.stringify(updatedPlansList));
+      window.dispatchEvent(new CustomEvent("pams_memberships_updated", { detail: updatedPlansList }));
+    } catch (e) {}
 
     showToast(
       `✓ Membership Plan "${updatedPlan.name}" & services updated live on Landing Page!`,
@@ -2109,7 +2090,7 @@ export default function AdminDashboard({
       )
     ) {
       const original =
-        defaultLandingData && defaultLandingData.memberships
+        typeof defaultLandingData !== "undefined" && defaultLandingData?.memberships
           ? defaultLandingData.memberships
           : [
               {
@@ -2313,10 +2294,11 @@ export default function AdminDashboard({
       if (updateSection) {
         updateSection("memberships", original);
       }
-      setEditorData((prev) => ({
-        ...prev,
-        memberships: original,
-      }));
+      try {
+        localStorage.setItem("pams_membership_plans", JSON.stringify(original));
+        localStorage.setItem("titan_membership_plans", JSON.stringify(original));
+        window.dispatchEvent(new CustomEvent("pams_memberships_updated", { detail: original }));
+      } catch (e) {}
       showToast(
         "🔄 Membership plans restored to original landing page services data!",
       );
@@ -2747,6 +2729,10 @@ export default function AdminDashboard({
   const [showAddEnquiryModal, setShowAddEnquiryModal] = useState(false);
   const [enquiryFilter, setEnquiryFilter] = useState("all");
   const [enquirySearch, setEnquirySearch] = useState("");
+  const [supportSubTab, setSupportSubTab] = useState("help-center"); // "help-center" | "leads"
+  const [activePolicyModal, setActivePolicyModal] = useState(null); // null | "privacy" | "terms" | "foss"
+  const [activeFaqCategory, setActiveFaqCategory] = useState("account"); // "account" | "passes" | "arena" | "billing"
+  const [expandedFaqItem, setExpandedFaqItem] = useState(null);
   const [newEnquiryForm, setNewEnquiryForm] = useState({
     name: "",
     phone: "",
@@ -3745,18 +3731,7 @@ export default function AdminDashboard({
               </div>
             </button>
 
-            {/* 4. Receptionist */}
-            <button
-              className={`pams-sidebar-item ${activeTab === "receptionist-mgmt" || activeTab === "receptionist-schedule" ? "active" : ""}`}
-              onClick={() => setActiveTab("receptionist-mgmt")}
-            >
-              <div className="sidebar-item-left">
-                <i className="fa-solid fa-id-badge sidebar-fa-icon"></i>
-                <span className="sidebar-item-label">Receptionist</span>
-              </div>
-            </button>
-
-            {/* 5. Bookings */}
+            {/* 4. Bookings */}
             <button
               className={`pams-sidebar-item ${activeTab === "bookings" ? "active" : ""}`}
               onClick={() => setActiveTab("bookings")}
@@ -3857,54 +3832,6 @@ export default function AdminDashboard({
           data-lenis-prevent="true"
           className="pams-modern-canvas"
         >
-          {/* Quick Search & Filter Toolbar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-2">
-            <GooeySearch
-              placeholder="Search members, coaches, receptionists..."
-              buttonLabel="Search"
-              items={[
-                { label: "Add Staff (Trainer & Receptionist)", tab: "add-staff" },
-                { label: "Customer Management", tab: "customer-mgmt" },
-                { label: "Trainer Management", tab: "trainer-mgmt" },
-                { label: "Receptionist Management", tab: "receptionist-mgmt" },
-                { label: "Payment & Billing", tab: "payment-billing" },
-                { label: "Attendance Monitoring", tab: "attendance-monitoring" },
-                { label: "Statistics & Reports", tab: "reports-analytics" },
-                { label: "Notifications Control", tab: "notifications" },
-                { label: "Enquiry Management", tab: "enquiry-management" },
-                { label: "Settings", tab: "settings" },
-                ...customersList.map((c) => ({
-                  label: `${c.name} (Member)`,
-                  tab: "customer-mgmt",
-                })),
-                ...trainersList.map((t) => ({
-                  label: `${t.name} (Coach)`,
-                  tab: "trainer-mgmt",
-                })),
-              ]}
-              onChange={(val) => setSearchQuery(val)}
-              onSelect={(item) => {
-                if (item?.tab) {
-                  setActiveTab(item.tab);
-                  showToast(`Opened ${item.label}`);
-                }
-              }}
-              bgTheme="#FFFFFF"
-              textColor="#1E2024"
-              accentColor="#FF3278"
-            />
-
-            <button
-              onClick={() => {
-                setAddStaffInitialCategory("trainer");
-                setActiveTab("add-staff");
-              }}
-              className="admin-btn-pink"
-            >
-              <Plus size={16} /> Add Staff
-            </button>
-          </div>
-
         {/* Dynamic Main Body Content based on Active Tab */}
         <div className="px-5 sm:px-8 py-5 sm:py-6 max-w-[1600px] mx-auto w-full space-y-6 flex-1 bg-[#0A0A0D]">
           {/* DEDICATED ADD STAFF TAB (TRAINER & RECEPTIONIST WITH SMTP CREDENTIALS EMAIL) */}
@@ -4815,7 +4742,14 @@ export default function AdminDashboard({
                                     No Active Plan
                                   </span>
                                 ) : (
-                                  <span className="px-2.5 py-1 rounded-lg bg-[#FF3278]/10 border border-[#FF3278]/30 text-[#FF3278] font-bold text-xs whitespace-nowrap">
+                                  <span
+                                    className="admin-plan-badge px-3 py-1 rounded-full text-[#FF3278] font-extrabold text-xs whitespace-nowrap inline-flex items-center shadow-xs"
+                                    style={{
+                                      color: '#FF3278',
+                                      backgroundColor: '#FFF0F5',
+                                      border: '1px solid rgba(255, 50, 120, 0.35)',
+                                    }}
+                                  >
                                     {c.plan}
                                   </span>
                                 )}
@@ -4886,25 +4820,25 @@ export default function AdminDashboard({
               <AthleteMemberProfilePage
                 user={{
                   ...selectedCustomer,
-                  id: selectedCustomer.id || `USR-${String(selectedCustomer._id || selectedCustomer.userId || '104').slice(-4)}`,
+                  id: selectedCustomer.id || (selectedCustomer._id ? `CUST-${String(selectedCustomer._id).slice(-4).toUpperCase()}` : selectedCustomer.userId),
                   name: selectedCustomer.name || 'Member Athlete',
-                  email: selectedCustomer.email || 'customer@pamsfitness.com',
-                  phone: selectedCustomer.phone || '+91 98765 43210',
-                  plan: selectedCustomer.plan || selectedCustomer.membershipPlan || 'Standard Monthly Plan',
-                  membershipPlan: selectedCustomer.membershipPlan || selectedCustomer.plan || 'Standard Monthly Plan',
-                  status: selectedCustomer.status || 'Active',
-                  joinDate: selectedCustomer.joinDate || (selectedCustomer.createdAt ? new Date(selectedCustomer.createdAt).toISOString().split('T')[0] : '2026-01-15'),
-                  membershipStartDate: selectedCustomer.membershipStartDate || '2026-01-15',
-                  membershipExpiry: selectedCustomer.expiry || selectedCustomer.membershipExpiry || '2027-10-08',
-                  assignedTrainerName: selectedCustomer.assignedTrainerName,
-                  avatar: selectedCustomer.avatar,
-                  bloodGroup: selectedCustomer.bloodGroup || 'O+',
-                  dob: selectedCustomer.dob || '1998-05-14',
-                  gender: selectedCustomer.gender || 'Male',
-                  emergencyContact: selectedCustomer.emergencyContact || selectedCustomer.phone || '+91 98765 43210',
-                  attendanceLogs: selectedCustomer.attendanceLogs,
-                  bookings: selectedCustomer.bookings,
-                  payments: selectedCustomer.payments,
+                  email: selectedCustomer.email || '',
+                  phone: selectedCustomer.phone && selectedCustomer.phone !== 'N/A' ? selectedCustomer.phone : '',
+                  plan: selectedCustomer.plan || selectedCustomer.membershipPlan || 'No Active Plan',
+                  membershipPlan: selectedCustomer.membershipPlan || selectedCustomer.plan || 'No Active Plan',
+                  status: selectedCustomer.status || selectedCustomer.membershipStatus || 'Active',
+                  joinDate: selectedCustomer.membershipStartDate || selectedCustomer.joinDate || (selectedCustomer.createdAt ? new Date(selectedCustomer.createdAt).toISOString().split('T')[0] : '--'),
+                  membershipStartDate: selectedCustomer.membershipStartDate || '',
+                  membershipExpiry: selectedCustomer.expiry || selectedCustomer.membershipExpiry || '--',
+                  assignedTrainerName: selectedCustomer.assignedTrainerName || '',
+                  avatar: selectedCustomer.avatar || '',
+                  bloodGroup: selectedCustomer.bloodGroup || '',
+                  dob: selectedCustomer.dob || '',
+                  gender: selectedCustomer.gender || '',
+                  emergencyContact: selectedCustomer.emergencyContact || '',
+                  attendanceLogs: selectedCustomer.attendanceLogs || [],
+                  bookings: selectedCustomer.bookings || [],
+                  payments: selectedCustomer.payments || [],
                 }}
                 disciplineConfig={{
                   name: 'Gym & Strength Operations',
@@ -4958,7 +4892,10 @@ export default function AdminDashboard({
                   >
                     <ArrowLeft size={16} /> Back to Customer Management
                   </button>
-                  <span className="text-xs font-mono font-semibold text-[#FF3278] bg-[#FF3278]/10 px-3 py-1 rounded-full border border-[#FF3278]/20 font-['Outfit',sans-serif]">
+                  <span
+                    className="text-xs font-mono font-bold text-[#FF3278] bg-[#FFF0F5] px-3 py-1 rounded-full border border-[#FF3278]/30 font-['Outfit',sans-serif]"
+                    style={{ color: '#FF3278', backgroundColor: '#FFF0F5' }}
+                  >
                     ID: {selectedCustomer.id}
                   </span>
                 </div>
@@ -5065,7 +5002,7 @@ export default function AdminDashboard({
               </div>
 
               {/* Sub-Tab Navigation Bar */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-white/10 font-['Outfit',sans-serif]">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-white/10 font-['Outfit',sans-serif] no-scrollbar">
                 {[
                   { id: "overview", label: "Overview & Bio", icon: Activity },
                   { id: "membership", label: "Membership & Perks", icon: ShieldCheck },
@@ -6707,13 +6644,6 @@ export default function AdminDashboard({
                     >
                       <Download size={14} /> Export CSV
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowNewBookingModal(true)}
-                      className="px-5 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] active:scale-[0.98] text-white text-xs font-bold transition-all shadow-sm shadow-[#FF3278]/25 cursor-pointer flex items-center gap-2 font-['Outfit',sans-serif]"
-                    >
-                      <Plus size={15} /> + New Booking / Order
-                    </button>
                   </div>
                 </div>
 
@@ -6783,11 +6713,13 @@ export default function AdminDashboard({
                       onClick={() => setBookingFilterTab("all")}
                       className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer font-['Outfit',sans-serif] ${
                         bookingFilterTab === "all"
-                          ? "bg-[#0F172A] text-white shadow-xs"
+                          ? "bg-[#0F172A] !text-white shadow-xs"
                           : "bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#0F172A] hover:bg-slate-100"
                       }`}
+                      style={bookingFilterTab === "all" ? { color: "#FFFFFF", backgroundColor: "#0F172A" } : {}}
                     >
-                      <Layers size={15} /> All Bookings ({bookingsList.length})
+                      <Layers size={15} style={bookingFilterTab === "all" ? { color: "#FFFFFF", stroke: "#FFFFFF" } : {}} />
+                      <span style={bookingFilterTab === "all" ? { color: "#FFFFFF" } : {}}>All Bookings ({bookingsList.length})</span>
                     </button>
 
                     <button
@@ -6795,12 +6727,15 @@ export default function AdminDashboard({
                       onClick={() => setBookingFilterTab("memberships")}
                       className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer font-['Outfit',sans-serif] ${
                         bookingFilterTab === "memberships"
-                          ? "bg-[#FF3278] text-white shadow-xs"
+                          ? "bg-[#FF3278] !text-white shadow-xs"
                           : "bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#0F172A] hover:bg-slate-100"
                       }`}
+                      style={bookingFilterTab === "memberships" ? { color: "#FFFFFF", backgroundColor: "#FF3278" } : {}}
                     >
-                      <CreditCard size={15} /> Membership Bookings (
-                      {bookingsList.filter((b) => b.bookingType === "membership").length})
+                      <CreditCard size={15} style={bookingFilterTab === "memberships" ? { color: "#FFFFFF", stroke: "#FFFFFF" } : {}} />
+                      <span style={bookingFilterTab === "memberships" ? { color: "#FFFFFF" } : {}}>
+                        Membership Bookings ({bookingsList.filter((b) => b.bookingType === "membership").length})
+                      </span>
                     </button>
 
                     <button
@@ -6808,12 +6743,15 @@ export default function AdminDashboard({
                       onClick={() => setBookingFilterTab("trainers")}
                       className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer font-['Outfit',sans-serif] ${
                         bookingFilterTab === "trainers"
-                          ? "bg-purple-600 text-white shadow-xs"
+                          ? "bg-purple-600 !text-white shadow-xs"
                           : "bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#0F172A] hover:bg-slate-100"
                       }`}
+                      style={bookingFilterTab === "trainers" ? { color: "#FFFFFF", backgroundColor: "#9333ea" } : {}}
                     >
-                      <Dumbbell size={15} /> Trainer Bookings (
-                      {bookingsList.filter((b) => b.bookingType === "trainer").length})
+                      <Dumbbell size={15} style={bookingFilterTab === "trainers" ? { color: "#FFFFFF", stroke: "#FFFFFF" } : {}} />
+                      <span style={bookingFilterTab === "trainers" ? { color: "#FFFFFF" } : {}}>
+                        Trainer Bookings ({bookingsList.filter((b) => b.bookingType === "trainer").length})
+                      </span>
                     </button>
                   </div>
 
@@ -8251,13 +8189,13 @@ export default function AdminDashboard({
 
           {/* TAB 6: MEMBERSHIP MANAGEMENT */}
           {activeTab === "membership-mgmt" && (
-            <div className="space-y-6 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-6 animate-fadeIn font-['Inter',sans-serif]">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm">
                 <div>
-                  <h2 className="text-xl font-bold text-white tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#1E2024] tracking-tight">
                     Membership Plans & Tiers
                   </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-[#64748B] mt-0.5">
                     Configure access passes, monthly/annual rates, and biometric
                     privileges live synchronized with the Landing Page.
                   </p>
@@ -8266,113 +8204,133 @@ export default function AdminDashboard({
                 <div className="flex items-center gap-3">
                   <button
                     onClick={handleRestoreOriginalPlans}
-                    className="px-4 py-2 rounded-xl bg-[#181820] border border-white/10 hover:border-[#FF2E4C] text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-md"
+                    className="px-4 py-2 rounded-xl bg-white border border-[#ECEEF2] hover:border-[#FF3278]/40 hover:bg-[#FFF0F5]/50 text-[#475569] hover:text-[#FF3278] font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs"
                   >
-                    <RotateCcw size={14} className="text-[#FF2E4C]" />
+                    <RotateCcw size={14} className="text-[#FF3278]" />
                     <span>Restore Original Services Data</span>
                   </button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {plansList.map((p) => (
-                  <div
-                    key={p.id}
-                    className="p-6 rounded-3xl bg-[#12161A] border border-white/10 flex flex-col justify-between space-y-4 shadow-xl hover:border-[#FF2E4C]/50 transition-all"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-[#FF2E4C] uppercase tracking-wider">
-                          {p.id}
-                        </span>
-                        {p.badge && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#FF2E4C]/10 border border-[#FF2E4C]/30 text-[#FF2E4C] text-[10px] font-bold">
-                            {p.badge}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-lg font-bold text-white mt-1">
-                        {p.name}
-                      </h3>
+                {plansList.map((p, idx) => {
+                  const iconClass =
+                    p.id === "PLN-1"
+                      ? "fa-solid fa-gauge-high text-blue-600"
+                      : p.id === "PLN-2"
+                      ? "fa-solid fa-crown text-amber-500"
+                      : "fa-solid fa-dumbbell text-purple-600";
 
-                      {/* Primary Rate & Breakdown */}
-                      <div className="my-3 p-3.5 rounded-2xl bg-[#090C0E] border border-white/5 space-y-2">
-                        <div className="flex justify-between items-baseline">
-                          <span className="text-xs text-slate-400">Monthly Pass:</span>
-                          <span className="text-lg font-black text-white font-mono">
-                            ₹{Number(p.price || 0).toLocaleString("en-IN")}{" "}
-                            <span className="text-[10px] text-slate-400 font-normal">/ mo</span>
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-baseline text-xs">
-                          <span className="text-slate-400">Quarterly (3 Mo):</span>
-                          <span className="font-bold text-purple-300 font-mono">
-                            ₹{Number(p.quarterlyPrice || (p.price ? p.price * 3 - 500 : 0)).toLocaleString("en-IN")}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-baseline text-xs border-t border-white/5 pt-1.5">
-                          <span className="text-emerald-400 font-medium">Annual Pass (12 Mo):</span>
-                          <span className="font-black text-emerald-400 font-mono">
-                            ₹{Number(p.annualPrice || (p.price ? p.price * 10 : 0)).toLocaleString("en-IN")}
-                          </span>
-                        </div>
-                      </div>
+                  const serviceCount = (p.services || []).filter((s) => s.included).length;
 
-                      <p className="text-xs text-slate-400 leading-relaxed mb-3">
-                        {p.description || p.perks}
-                      </p>
-
-                      {/* Services count tag */}
-                      <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
-                        <span>Included Services:</span>
-                        <strong className="text-emerald-400 font-mono font-semibold">
-                          {(p.services || []).filter((s) => s.included).length}{" "}
-                          Active Amenities
-                        </strong>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => {
-                        setSelectedPlan(p);
-                        setPlanEditForm(JSON.parse(JSON.stringify(p)));
-                        setActiveTab("edit-membership-plan");
-                      }}
-                      className="w-full py-2.5 rounded-xl bg-[#090C0E] border border-white/10 hover:border-[#FF2E4C] text-slate-200 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-2"
+                  return (
+                    <div
+                      key={p.id}
+                      className="service-mgmt-telemetry-card"
                     >
-                      <Edit size={14} className="text-[#FF2E4C]" />
-                      Edit Plan & Pricing
-                    </button>
-                  </div>
-                ))}
+                      <div>
+                        {/* Top Label & Badge Row (matching Image 2 telemetry-lbl) */}
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="telemetry-lbl">
+                            <i className={iconClass}></i>
+                            <span>{p.id} • {p.tierKey ? `${p.tierKey.toUpperCase()} TIER` : "PASS"}</span>
+                          </span>
+                          {p.badge && (
+                            <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md">
+                              {p.badge}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Title (matching Image 2 telemetry-val font style) */}
+                        <h3 className="telemetry-val">
+                          {p.name}
+                        </h3>
+
+                        {/* Monthly Rate (Large Primary Telemetry Value) */}
+                        <div className="telemetry-price-row">
+                          <span className="telemetry-price-big">
+                            {p.price ? `₹${Number(p.price).toLocaleString("en-IN")}` : "Custom"}
+                          </span>
+                          <span className="telemetry-price-unit">/ mo</span>
+                        </div>
+
+                        {/* Status Green Pill Badges (matching Image 2 telemetry-sub) */}
+                        <div className="flex items-center gap-2 flex-wrap mb-2">
+                          <span className="telemetry-sub">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] inline-block"></span>
+                            {serviceCount} Active Amenities
+                          </span>
+                          <span className="telemetry-sub">
+                            Optimal Range
+                          </span>
+                        </div>
+
+                        {/* Description */}
+                        <p className="telemetry-desc">
+                          {p.description || p.perks}
+                        </p>
+
+                        {/* Secondary Rates Breakdown */}
+                        <div className="telemetry-rates-box mt-3">
+                          <div className="telemetry-rate-line">
+                            <span className="telemetry-rate-lbl">Quarterly (3 Mo):</span>
+                            <span className="telemetry-rate-val">
+                              ₹{Number(p.quarterlyPrice || (p.price ? p.price * 3 - 500 : 0)).toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                          <div className="telemetry-rate-line">
+                            <span className="telemetry-rate-lbl">Annual Pass (12 Mo):</span>
+                            <span className="telemetry-rate-val highlight">
+                              ₹{Number(p.annualPrice || (p.price ? p.price * 10 : 0)).toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Bottom Action Button */}
+                      <button
+                        onClick={() => {
+                          setSelectedPlan(p);
+                          setPlanEditForm(JSON.parse(JSON.stringify(p)));
+                          setActiveTab("edit-membership-plan");
+                        }}
+                        className="telemetry-action-btn mt-2"
+                      >
+                        <Edit size={14} className="text-[#FF3278]" />
+                        <span>Edit Plan & Pricing</span>
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
 
           {/* TAB 6.5: DEDICATED EDIT MEMBERSHIP PLAN & SERVICES VIEW */}
           {activeTab === "edit-membership-plan" && planEditForm && (
-            <div className="space-y-6 animate-fadeIn pb-16">
+            <div className="space-y-6 animate-fadeIn pb-16 font-['Inter',sans-serif]">
               {/* Header & Navigation Bar */}
-              <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-2xl space-y-4">
+              <div className="p-6 rounded-3xl bg-white border border-[#ECEEF2] shadow-sm space-y-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <button
                       onClick={() => setActiveTab("membership-mgmt")}
-                      className="p-2.5 rounded-xl bg-[#090C0E] border border-white/10 text-slate-300 hover:text-white hover:border-[#FF2E4C] transition-all cursor-pointer flex items-center gap-2 text-xs font-semibold"
+                      className="p-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#475569] hover:text-[#1E2024] hover:border-[#FF3278]/40 transition-all cursor-pointer flex items-center gap-2 text-xs font-semibold shadow-xs"
                     >
                       <ArrowLeft size={16} /> Back to Plans
                     </button>
-                    <div className="h-6 w-[1px] bg-white/10 hidden sm:block" />
+                    <div className="h-6 w-[1px] bg-[#ECEEF2] hidden sm:block" />
                     <div>
                       <div className="flex items-center gap-2.5">
-                        <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
+                        <h2 className="text-xl sm:text-2xl font-black text-[#1E2024] uppercase tracking-tight">
                           Edit Plan: {planEditForm.name}
                         </h2>
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#FF2E4C]/10 text-[#FF2E4C] border border-[#FF2E4C]/30 text-[11px] font-bold font-mono">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FFF0F5] text-[#FF3278] border border-[#FF3278]/30 text-[11px] font-bold font-mono">
                           {planEditForm.id}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 mt-0.5">
+                      <p className="text-xs text-[#64748B] mt-0.5">
                         Modify tier pricing, membership durations, privileges,
                         and enabled service amenities.
                       </p>
@@ -8382,13 +8340,13 @@ export default function AdminDashboard({
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => setActiveTab("membership-mgmt")}
-                      className="px-4 py-2 rounded-xl bg-[#090C0E] border border-white/10 hover:border-white/20 text-slate-300 text-xs font-semibold transition-all cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-white border border-[#ECEEF2] hover:border-slate-300 text-[#475569] text-xs font-semibold transition-all cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       onClick={handleSaveEditedPlan}
-                      className="px-5 py-2 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-bold text-xs flex items-center gap-1.5 shadow-[0_0_12px_rgba(255,46,76,0.4)] transition-all cursor-pointer"
+                      className="px-5 py-2 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
                     >
                       <Check size={15} /> Save Plan Changes
                     </button>
@@ -8400,16 +8358,16 @@ export default function AdminDashboard({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* COLUMN 1: PLAN IDENTITY & PRICING (5 Columns) */}
                 <div className="lg:col-span-5 space-y-6">
-                  <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-5">
-                    <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-                      <div className="w-10 h-10 rounded-xl bg-[#201416] border border-[#FF2E4C]/30 flex items-center justify-center text-[#FF2E4C]">
+                  <div className="p-6 rounded-3xl bg-white border border-[#ECEEF2] shadow-sm space-y-5">
+                    <div className="flex items-center gap-3 border-b border-[#ECEEF2] pb-4">
+                      <div className="w-10 h-10 rounded-xl bg-[#FFF0F5] border border-[#FF3278]/25 flex items-center justify-center text-[#FF3278]">
                         <ShieldCheck size={20} />
                       </div>
                       <div>
-                        <h3 className="text-base font-bold text-white tracking-tight">
+                        <h3 className="text-base font-bold text-[#1E2024] tracking-tight">
                           Plan Details & Tier Pricing
                         </h3>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-[#64748B]">
                           Configure public name, badge, and rates.
                         </p>
                       </div>
@@ -8417,7 +8375,7 @@ export default function AdminDashboard({
 
                     <div className="space-y-4">
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-300">
+                        <label className="text-xs font-semibold text-[#475569]">
                           Plan Display Name
                         </label>
                         <input
@@ -8429,13 +8387,13 @@ export default function AdminDashboard({
                               name: e.target.value,
                             })
                           }
-                          className="w-full bg-[#090C0E] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
+                          className="w-full bg-[#F8FAFC] border border-[#ECEEF2] rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:bg-white focus:border-[#FF3278] font-medium"
                           required
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-300">
+                        <label className="text-xs font-semibold text-[#475569]">
                           Plan Badge / Tagline
                         </label>
                         <input
@@ -8448,13 +8406,13 @@ export default function AdminDashboard({
                             })
                           }
                           placeholder="e.g. VIP Tier, Most Popular, Essential"
-                          className="w-full bg-[#090C0E] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
+                          className="w-full bg-[#F8FAFC] border border-[#ECEEF2] rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:bg-white focus:border-[#FF3278] font-medium"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                          <label className="text-xs font-semibold text-slate-300">
+                          <label className="text-xs font-semibold text-[#475569]">
                             Monthly Price (₹)
                           </label>
                           <input
@@ -8466,13 +8424,13 @@ export default function AdminDashboard({
                                 price: Number(e.target.value),
                               })
                             }
-                            className="w-full bg-[#090C0E] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
+                            className="w-full bg-[#F8FAFC] border border-[#ECEEF2] rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:bg-white focus:border-[#FF3278] font-medium font-mono"
                             required
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-xs font-semibold text-slate-300">
+                          <label className="text-xs font-semibold text-[#475569]">
                             Quarterly Price (₹)
                           </label>
                           <input
@@ -8485,13 +8443,13 @@ export default function AdminDashboard({
                               })
                             }
                             placeholder="Optional rate"
-                            className="w-full bg-[#090C0E] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
+                            className="w-full bg-[#F8FAFC] border border-[#ECEEF2] rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:bg-white focus:border-[#FF3278] font-medium font-mono"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-300">
+                        <label className="text-xs font-semibold text-[#475569]">
                           Annual Price (₹)
                         </label>
                         <input
@@ -8504,12 +8462,12 @@ export default function AdminDashboard({
                             })
                           }
                           placeholder="Optional rate"
-                          className="w-full bg-[#090C0E] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FF2E4C]"
+                          className="w-full bg-[#F8FAFC] border border-[#ECEEF2] rounded-xl px-4 py-2.5 text-xs text-[#1E2024] outline-none focus:bg-white focus:border-[#FF3278] font-medium font-mono"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-300">
+                        <label className="text-xs font-semibold text-[#475569]">
                           Plan Description / Pitch
                         </label>
                         <textarea
@@ -8521,7 +8479,7 @@ export default function AdminDashboard({
                               description: e.target.value,
                             })
                           }
-                          className="w-full bg-[#090C0E] border border-white/10 rounded-xl p-3 text-xs text-white outline-none focus:border-[#FF2E4C] resize-none"
+                          className="w-full bg-[#F8FAFC] border border-[#ECEEF2] rounded-xl p-3 text-xs text-[#1E2024] outline-none focus:bg-white focus:border-[#FF3278] resize-none font-medium"
                           placeholder="Detailed overview pitch for this membership tier"
                         />
                       </div>
@@ -8531,18 +8489,18 @@ export default function AdminDashboard({
 
                 {/* COLUMN 2: SERVICES & AMENITIES CHECKLIST (7 Columns) */}
                 <div className="lg:col-span-7 space-y-6">
-                  <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-5">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+                  <div className="p-6 rounded-3xl bg-white border border-[#ECEEF2] shadow-sm space-y-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ECEEF2] pb-4">
                       <div>
-                        <h3 className="text-base font-bold text-white tracking-tight">
+                        <h3 className="text-base font-bold text-[#1E2024] tracking-tight">
                           Services & Amenities in this Plan
                         </h3>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-[#64748B]">
                           Toggle privileges and add new custom services included
                           in this membership tier.
                         </p>
                       </div>
-                      <span className="px-3 py-1 rounded-full bg-emerald-950/60 text-emerald-400 border border-emerald-800 text-xs font-bold font-mono">
+                      <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold font-mono">
                         {
                           (planEditForm.services || []).filter(
                             (s) => s.included,
@@ -8570,8 +8528,8 @@ export default function AdminDashboard({
                           onClick={() => setServiceCategoryFilter(cat)}
                           className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
                             serviceCategoryFilter === cat
-                              ? "bg-[#FF2E4C] text-white shadow-md"
-                              : "bg-[#090C0E] border border-white/10 text-slate-400 hover:text-white"
+                              ? "bg-[#FF3278] text-white shadow-xs"
+                              : "bg-[#F8FAFC] border border-[#ECEEF2] text-[#64748B] hover:text-[#1E2024]"
                           }`}
                         >
                           {cat}
@@ -8592,8 +8550,8 @@ export default function AdminDashboard({
                             key={service.id}
                             className={`p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
                               service.included
-                                ? "bg-[#090C0E] border-emerald-500/30"
-                                : "bg-[#090C0E]/50 border-white/5 opacity-60"
+                                ? "bg-white border-emerald-300 shadow-xs"
+                                : "bg-[#F8FAFC] border-[#ECEEF2] opacity-70"
                             }`}
                           >
                             <div className="flex items-center gap-3">
@@ -8611,8 +8569,8 @@ export default function AdminDashboard({
                                 }}
                                 className={`w-5 h-5 rounded-md flex items-center justify-center cursor-pointer transition-all ${
                                   service.included
-                                    ? "bg-emerald-500 text-black"
-                                    : "border border-white/20 hover:border-white/40"
+                                    ? "bg-emerald-500 text-white"
+                                    : "border border-slate-300 hover:border-slate-500"
                                 }`}
                               >
                                 {service.included && (
@@ -8621,11 +8579,11 @@ export default function AdminDashboard({
                               </button>
                               <div>
                                 <span
-                                  className={`text-xs font-semibold block ${service.included ? "text-white" : "text-slate-400 line-through"}`}
+                                  className={`text-xs font-semibold block ${service.included ? "text-[#1E2024]" : "text-[#94A3B8] line-through"}`}
                                 >
                                   {service.name}
                                 </span>
-                                <span className="text-[10px] text-purple-400 font-mono">
+                                <span className="text-[10px] text-purple-700 font-mono font-medium">
                                   {service.category}
                                 </span>
                               </div>
@@ -8635,8 +8593,8 @@ export default function AdminDashboard({
                               <span
                                 className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
                                   service.included
-                                    ? "bg-emerald-950/80 text-emerald-400 border border-emerald-800/50"
-                                    : "bg-white/5 text-slate-500"
+                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    : "bg-slate-100 text-[#94A3B8]"
                                 }`}
                               >
                                 {service.included ? "Included" : "Excluded"}
@@ -8651,7 +8609,7 @@ export default function AdminDashboard({
                                     ),
                                   });
                                 }}
-                                className="p-1 rounded-lg text-slate-500 hover:text-red-400 transition-colors"
+                                className="p-1 rounded-lg text-[#94A3B8] hover:text-red-500 transition-colors cursor-pointer"
                               >
                                 <Trash2 size={13} />
                               </button>
@@ -8661,8 +8619,8 @@ export default function AdminDashboard({
                     </div>
 
                     {/* Add Custom Service Bar */}
-                    <div className="p-4 rounded-2xl bg-[#090C0E] border border-white/10 space-y-3">
-                      <span className="text-xs font-bold text-slate-300 block">
+                    <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-3">
+                      <span className="text-xs font-bold text-[#1E2024] block">
                         + Add New Service or Amenity
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -8671,14 +8629,14 @@ export default function AdminDashboard({
                           value={newServiceName}
                           onChange={(e) => setNewServiceName(e.target.value)}
                           placeholder="e.g. Hydro-Massage Beds, Sauna Access, Biometric Ring Sync"
-                          className="sm:col-span-7 bg-[#141419] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-[#FF2E4C]"
+                          className="sm:col-span-7 bg-white border border-[#ECEEF2] rounded-xl px-3.5 py-2 text-xs text-[#1E2024] outline-none focus:border-[#FF3278]"
                         />
                         <select
                           value={newServiceCategory}
                           onChange={(e) =>
                             setNewServiceCategory(e.target.value)
                           }
-                          className="sm:col-span-3 bg-[#141419] border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-[#FF2E4C]"
+                          className="sm:col-span-3 bg-white border border-[#ECEEF2] rounded-xl px-3 py-2 text-xs text-[#1E2024] outline-none focus:border-[#FF3278]"
                         >
                           <option value="Facility Access">
                             Facility Access
@@ -8713,7 +8671,7 @@ export default function AdminDashboard({
                             setNewServiceName("");
                             showToast(`✓ Added service "${newServ.name}"!`);
                           }}
-                          className="sm:col-span-2 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1 shadow-md cursor-pointer transition-all"
+                          className="sm:col-span-2 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1 shadow-xs cursor-pointer transition-all"
                         >
                           <Plus size={14} /> Add
                         </button>
@@ -8724,38 +8682,38 @@ export default function AdminDashboard({
               </div>
 
               {/* LIVE PREVIEW OF THIS MEMBERSHIP CARD */}
-              <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-xl space-y-4">
-                <h4 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Eye size={16} className="text-[#FF2E4C]" /> Live Card Preview
+              <div className="p-6 rounded-3xl bg-white border border-[#ECEEF2] shadow-sm space-y-4">
+                <h4 className="text-sm font-bold text-[#1E2024] uppercase tracking-wider flex items-center gap-2">
+                  <Eye size={16} className="text-[#FF3278]" /> Live Card Preview
                   (How Athletes & Front Desk Will See It)
                 </h4>
 
-                <div className="max-w-md mx-auto p-6 rounded-3xl bg-[#090C0E] border border-[#FF2E4C]/50 space-y-4 shadow-2xl">
+                <div className="max-w-md mx-auto p-6 rounded-3xl bg-white border-2 border-[#FF3278]/40 space-y-4 shadow-md">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-[#FF2E4C] uppercase tracking-wider">
+                    <span className="text-[11px] font-bold text-[#FF3278] uppercase tracking-wider">
                       {planEditForm.id}
                     </span>
                     {planEditForm.badge && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#FF2E4C]/10 border border-[#FF2E4C]/30 text-[#FF2E4C] text-[10px] font-bold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FFF0F5] border border-[#FF3278]/30 text-[#FF3278] text-[10px] font-bold">
                         {planEditForm.badge}
                       </span>
                     )}
                   </div>
-                  <h3 className="text-xl font-black text-white">
+                  <h3 className="text-xl font-extrabold text-[#1E2024]">
                     {planEditForm.name}
                   </h3>
-                  <div className="text-3xl font-black text-white">
+                  <div className="text-3xl font-black text-[#1E2024] font-mono">
                     ₹{Number(planEditForm.price || 0).toLocaleString()}{" "}
-                    <span className="text-xs text-slate-400 font-normal">
+                    <span className="text-xs text-[#64748B] font-normal font-sans">
                       / Monthly
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#64748B]">
                     {planEditForm.description}
                   </p>
 
-                  <div className="space-y-2 pt-3 border-t border-white/10">
-                    <span className="text-[11px] font-bold text-slate-300 block">
+                  <div className="space-y-2 pt-3 border-t border-[#ECEEF2]">
+                    <span className="text-[11px] font-bold text-[#475569] block">
                       Included Services:
                     </span>
                     {(planEditForm.services || [])
@@ -8763,11 +8721,11 @@ export default function AdminDashboard({
                       .map((s) => (
                         <div
                           key={s.id}
-                          className="flex items-center gap-2 text-xs text-slate-200"
+                          className="flex items-center gap-2 text-xs text-[#334155]"
                         >
                           <CheckCircle2
                             size={13}
-                            className="text-emerald-400 shrink-0"
+                            className="text-emerald-500 shrink-0"
                           />
                           <span>{s.name}</span>
                         </div>
@@ -8780,68 +8738,27 @@ export default function AdminDashboard({
 
           {/* TAB 7: PAYMENT AND BILLING */}
           {activeTab === "payment-billing" && (
-            <div className="space-y-6 animate-fadeIn">
-              {/* Header Banner */}
-              <div className="isolated-header-banner">
-                <div className="isolated-title-left">
-                  <span className="isolated-main-icon anim-icon-bounce">
-                    <i className="fa-solid fa-credit-card" style={{ color: "#FF3278" }}></i>
-                  </span>
-                  <div>
-                    <h2>Financial Ledger & Payment Billing</h2>
-                    <p>Real-time revenue monitoring, verified transaction records, and tax invoice settlements</p>
+            <div className="space-y-6 animate-fadeIn font-['Inter',sans-serif]">
+              {/* Executive Header & Quick Action Hub */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#FFF0F5] border border-[#FF3278]/25 text-[#FF3278] flex items-center justify-center shrink-0 shadow-xs">
+                    <Receipt size={22} />
                   </div>
-                </div>
-                <div className="isolated-discipline-tag">GYM & FITNESS ARENA</div>
-              </div>
-
-              {/* KPI Stat Cards */}
-              <div className="isolated-kpi-row">
-                <div className="isolated-kpi-box">
-                  <span className="kpi-lbl">TOTAL GROSS REVENUE</span>
-                  <span className="kpi-val" style={{ color: "#FF3278" }}>
-                    ₹{totalGrossRevenue.toLocaleString("en-IN")}
-                  </span>
-                  <span className="kpi-sub">Verified ledger volume</span>
-                </div>
-                <div className="isolated-kpi-box">
-                  <span className="kpi-lbl">SETTLED INVOICES</span>
-                  <span className="kpi-val" style={{ color: "#10B981" }}>
-                    {paymentsList.length}
-                  </span>
-                  <span className="kpi-sub">Paid transactions</span>
-                </div>
-                <div className="isolated-kpi-box">
-                  <span className="kpi-lbl">WEEKLY VELOCITY</span>
-                  <span className="kpi-val" style={{ color: "#8B5CF6" }}>
-                    ₹{weeklyRevenue.toLocaleString("en-IN")}
-                  </span>
-                  <span className="kpi-sub">Past 7 days inflow</span>
-                </div>
-              </div>
-
-              {/* Quick Action Hub */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-2xl">
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-2xl bg-[#FF2E4C]/15 border border-[#FF2E4C]/30 text-[#FF2E4C] flex items-center justify-center font-bold shadow-inner">
-                      <CreditCard size={20} />
-                    </div>
-                    <div>
-                      <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                        Financial Ledger & Payment Billing
-                      </h2>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Real-time verified MongoDB payment records, instant GST invoices, and turnstile pass settlements.
-                      </p>
-                    </div>
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight uppercase">
+                      All Orders & Financial Ledger
+                    </h2>
+                    <p className="text-xs text-[#64748B] mt-0.5">
+                      Real-time verified MongoDB payment records, instant GST tax invoices, and turnstile pass settlements.
+                    </p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-400 text-xs font-mono font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    Ledger Online
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Database Sync Live
                   </span>
 
                   <button
@@ -8866,13 +8783,13 @@ export default function AdminDashboard({
                       const encodedUri = encodeURI(csvContent);
                       const link = document.createElement("a");
                       link.setAttribute("href", encodedUri);
-                      link.setAttribute("download", `Titan_Pulse_Ledger_${new Date().toISOString().slice(0, 10)}.csv`);
+                      link.setAttribute("download", `PAMS_Financial_Ledger_${new Date().toISOString().slice(0, 10)}.csv`);
                       document.body.appendChild(link);
                       link.click();
                       document.body.removeChild(link);
-                      showToast("✓ Downloaded official billing ledger (CSV)!");
+                      showToast("✓ Downloaded official financial ledger (CSV)!");
                     }}
-                    className="px-4 py-2 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-bold text-xs flex items-center gap-2 shadow-[0_0_12px_rgba(255,46,76,0.35)] transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-all cursor-pointer"
                   >
                     <Download size={14} />
                     <span>Download CSV Ledger</span>
@@ -8880,109 +8797,101 @@ export default function AdminDashboard({
                 </div>
               </div>
 
-              {/* Revenue Metric Summary Cards */}
+              {/* Unified 4-Card Telemetry Row (Matching Image 2 Reference) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-5 rounded-3xl bg-[#141419] border border-[#202028] shadow-lg space-y-3 relative overflow-hidden group hover:border-emerald-500/40 transition-all">
+                {/* 1. Gross Revenue */}
+                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs hover:border-[#CBD5E1] transition-all space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider font-mono">
-                      Gross Revenue
+                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider flex items-center gap-1.5">
+                      <i className="fa-solid fa-dollar-sign text-emerald-600"></i>
+                      <span>Total Gross Revenue</span>
                     </span>
-                    <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
-                      <DollarSign size={16} />
+                    <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center">
+                      <DollarSign size={15} />
                     </div>
                   </div>
-                  <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                    ₹
-                    {paymentsList
-                      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
-                      .toLocaleString("en-IN")}
+                  <div className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
+                    ₹{paymentsList.reduce((sum, p) => sum + (Number(p.amount) || 0), 0).toLocaleString("en-IN")}
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-white/5 pt-2 font-mono">
-                    <span className="text-emerald-400 flex items-center gap-1">
-                      <TrendingUp size={12} /> 100% Verified
+                  <div className="pt-1">
+                    <span className="telemetry-sub">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                      100% Verified Database Sync
                     </span>
-                    <span>Database Sync</span>
                   </div>
                 </div>
 
-                <div className="p-5 rounded-3xl bg-[#141419] border border-[#202028] shadow-lg space-y-3 relative overflow-hidden group hover:border-[#FF2E4C]/40 transition-all">
+                {/* 2. Settled Invoices */}
+                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs hover:border-[#CBD5E1] transition-all space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider font-mono">
-                      Settled Invoices
+                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider flex items-center gap-1.5">
+                      <i className="fa-solid fa-receipt text-[#FF3278]"></i>
+                      <span>Settled Invoices</span>
                     </span>
-                    <div className="w-8 h-8 rounded-xl bg-[#FF2E4C]/15 border border-[#FF2E4C]/30 text-[#FF2E4C] flex items-center justify-center">
-                      <CreditCard size={16} />
+                    <div className="w-8 h-8 rounded-xl bg-pink-50 border border-pink-200 text-[#FF3278] flex items-center justify-center">
+                      <Receipt size={15} />
                     </div>
                   </div>
-                  <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
+                  <div className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
                     {paymentsList.length}
-                    <span className="text-xs font-normal text-slate-400 ml-1.5">Transactions</span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-white/5 pt-2 font-mono">
-                    <span className="text-[#FF2E4C] font-semibold">
-                      {paymentsList.filter((p) => (p.status || "").toLowerCase() === "paid").length} Paid
+                  <div className="pt-1">
+                    <span className="telemetry-sub">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                      {paymentsList.filter((p) => (p.status || "").toLowerCase() === "paid").length} Paid • Thermal Ready
                     </span>
-                    <span>Thermal Ready</span>
                   </div>
                 </div>
 
-                <div className="p-5 rounded-3xl bg-[#141419] border border-[#202028] shadow-lg space-y-3 relative overflow-hidden group hover:border-purple-500/40 transition-all">
+                {/* 3. Active Subscriptions */}
+                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs hover:border-[#CBD5E1] transition-all space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider font-mono">
-                      Active Subscriptions
+                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider flex items-center gap-1.5">
+                      <i className="fa-solid fa-shield text-purple-600"></i>
+                      <span>Active Subscriptions</span>
                     </span>
-                    <div className="w-8 h-8 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center">
-                      <ShieldCheck size={16} />
+                    <div className="w-8 h-8 rounded-xl bg-purple-50 border border-purple-200 text-purple-600 flex items-center justify-center">
+                      <ShieldCheck size={15} />
                     </div>
                   </div>
-                  <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                    {
-                      customersList.filter(
-                        (c) =>
-                          c.plan &&
-                          c.plan !== "No Active Plan" &&
-                          c.status !== "No Membership",
-                      ).length
-                    }
-                    <span className="text-xs font-normal text-slate-400 ml-1.5">Athletes</span>
+                  <div className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
+                    {customersList.filter((c) => c.plan && c.plan !== "No Active Plan" && c.status !== "No Membership").length}
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-white/5 pt-2 font-mono">
-                    <span className="text-purple-400">Pass Privileges</span>
-                    <span>Biometrics Active</span>
+                  <div className="pt-1">
+                    <span className="telemetry-sub">
+                      <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                      Pass Privileges Active
+                    </span>
                   </div>
                 </div>
 
-                <div className="p-5 rounded-3xl bg-[#141419] border border-[#202028] shadow-lg space-y-3 relative overflow-hidden group hover:border-blue-500/40 transition-all">
+                {/* 4. Weekly Velocity */}
+                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs hover:border-[#CBD5E1] transition-all space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider font-mono">
-                      Average Order Value
+                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider flex items-center gap-1.5">
+                      <i className="fa-solid fa-bolt text-blue-600"></i>
+                      <span>Weekly Velocity</span>
                     </span>
-                    <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center">
-                      <Activity size={16} />
+                    <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
+                      <TrendingUp size={15} />
                     </div>
                   </div>
-                  <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                    ₹
-                    {paymentsList.length > 0
-                      ? Math.round(
-                          paymentsList.reduce(
-                            (sum, p) => sum + (Number(p.amount) || 0),
-                            0,
-                          ) / paymentsList.length,
-                        ).toLocaleString("en-IN")
-                      : "0"}
+                  <div className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
+                    ₹{weeklyRevenue.toLocaleString("en-IN")}
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-white/5 pt-2 font-mono">
-                    <span className="text-blue-400">Per Member</span>
-                    <span>GST Inclusive</span>
+                  <div className="pt-1">
+                    <span className="telemetry-sub">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                      Past 7 Days Inflow
+                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Filters & Search Toolbar */}
-              <div className="p-4 rounded-3xl bg-[#141419] border border-[#202028] shadow-lg flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-                {/* Channel Filter Chips with Counters */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
+              <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+                {/* Channel Filter Chips */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
                   {[
                     { id: "all", label: "All Records", count: paymentsList.length },
                     {
@@ -9006,16 +8915,16 @@ export default function AdminDashboard({
                       <button
                         key={filterItem.id}
                         onClick={() => setPaymentFilter(filterItem.id)}
-                        className={`px-3.5 py-2 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                           isActive
-                            ? "bg-[#FF2E4C] text-white shadow-[0_0_12px_rgba(255,46,76,0.35)]"
-                            : "bg-[#090C0E] border border-white/10 text-slate-400 hover:text-white hover:border-white/20"
+                            ? "bg-[#FF3278] text-white shadow-xs"
+                            : "bg-[#F8FAFC] border border-[#ECEEF2] text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100"
                         }`}
                       >
                         <span>{filterItem.label}</span>
                         <span
-                          className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono ${
-                            isActive ? "bg-black/30 text-white" : "bg-white/10 text-slate-300"
+                          className={`px-1.5 py-0.2 rounded-md text-[10px] ${
+                            isActive ? "bg-black/20 text-white font-bold" : "bg-slate-200 text-[#475569]"
                           }`}
                         >
                           {filterItem.count}
@@ -9025,343 +8934,446 @@ export default function AdminDashboard({
                   })}
                 </div>
 
-                {/* Instant Search Bar */}
-                <div className="relative flex-1 sm:max-w-xs">
-                  <Search
-                    size={15}
-                    className="absolute left-3.5 top-3 text-slate-400"
-                  />
-                  <input
-                    type="text"
-                    value={paymentSearch}
-                    onChange={(e) => setPaymentSearch(e.target.value)}
-                    placeholder="Search invoice, member, plan..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#090C0E] border border-white/10 text-white text-xs outline-none focus:border-[#FF2E4C] transition-all placeholder:text-slate-500"
-                  />
-                  {paymentSearch && (
+                {/* Search & View Mode Switch */}
+                <div className="flex items-center gap-3">
+                  <div className="relative flex-1 sm:w-64">
+                    <Search
+                      size={14}
+                      className="absolute left-3 top-2.5 text-[#94A3B8]"
+                    />
+                    <input
+                      type="text"
+                      value={paymentSearch}
+                      onChange={(e) => setPaymentSearch(e.target.value)}
+                      placeholder="Search invoice, member, plan..."
+                      className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:bg-white focus:border-[#FF3278] transition-all placeholder:text-[#94A3B8]"
+                    />
+                    {paymentSearch && (
+                      <button
+                        onClick={() => setPaymentSearch("")}
+                        className="absolute right-3 top-2 text-[#94A3B8] hover:text-[#0F172A] text-xs cursor-pointer"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* View Mode Toggle (Cards vs Table) */}
+                  <div className="flex items-center bg-[#F8FAFC] p-1 rounded-xl border border-[#ECEEF2] shrink-0">
                     <button
-                      onClick={() => setPaymentSearch("")}
-                      className="absolute right-3 top-2.5 text-slate-400 hover:text-white text-xs"
+                      onClick={() => setBillingViewMode("cards")}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                        billingViewMode === "cards"
+                          ? "bg-white text-[#FF3278] shadow-xs"
+                          : "text-[#64748B] hover:text-[#0F172A]"
+                      }`}
+                      title="Order Cards View"
                     >
-                      <X size={14} />
+                      <Layers size={13} />
+                      <span className="hidden sm:inline">Orders</span>
                     </button>
-                  )}
+                    <button
+                      onClick={() => setBillingViewMode("table")}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                        billingViewMode === "table"
+                          ? "bg-white text-[#FF3278] shadow-xs"
+                          : "text-[#64748B] hover:text-[#0F172A]"
+                      }`}
+                      title="Ledger Table View"
+                    >
+                      <FileText size={13} />
+                      <span className="hidden sm:inline">Table</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              {/* Modern Glassmorphic Billing Ledger Table */}
-              <div className="rounded-3xl bg-[#141419] border border-[#202028] overflow-hidden shadow-2xl">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs min-w-[960px]">
-                    <thead className="bg-[#090C0E] text-slate-400 uppercase font-semibold text-[11px] tracking-wider border-b border-white/10 select-none">
-                      <tr>
-                        <th className="py-4 px-5 whitespace-nowrap">Invoice ID & Date</th>
-                        <th className="py-4 px-5 whitespace-nowrap">Athlete / Member</th>
-                        <th className="py-4 px-5 whitespace-nowrap">Membership Plan</th>
-                        <th className="py-4 px-5 whitespace-nowrap">Amount Paid</th>
-                        <th className="py-4 px-5 whitespace-nowrap">Payment Method</th>
-                        <th className="py-4 px-5 whitespace-nowrap text-center">Status</th>
-                        <th className="py-4 px-6 whitespace-nowrap text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5 text-slate-200">
-                      {(() => {
-                        const filtered = paymentsList.filter((pay) => {
-                          if (
-                            paymentFilter !== "all" &&
-                            !(pay.method || "")
-                              .toLowerCase()
-                              .includes(paymentFilter.toLowerCase())
-                          ) {
-                            return false;
-                          }
-                          if (paymentSearch.trim()) {
-                            const query = paymentSearch.toLowerCase();
-                            const matchId = (pay.id || pay.invoiceId || "")
-                              .toLowerCase()
-                              .includes(query);
-                            const matchCust = (pay.customer || "")
-                              .toLowerCase()
-                              .includes(query);
-                            const matchEmail = (pay.customerEmail || "")
-                              .toLowerCase()
-                              .includes(query);
-                            const matchPlan = (pay.plan || "")
-                              .toLowerCase()
-                              .includes(query);
-                            if (!matchId && !matchCust && !matchEmail && !matchPlan)
-                              return false;
-                          }
-                          return true;
-                        });
+              {/* Main Content Area: Order Cards (Image 2) OR Table */}
+              {(() => {
+                const filtered = paymentsList.filter((pay) => {
+                  if (
+                    paymentFilter !== "all" &&
+                    !(pay.method || "")
+                      .toLowerCase()
+                      .includes(paymentFilter.toLowerCase())
+                  ) {
+                    return false;
+                  }
+                  if (paymentSearch.trim()) {
+                    const query = paymentSearch.toLowerCase();
+                    const matchId = (pay.id || pay.invoiceId || "")
+                      .toLowerCase()
+                      .includes(query);
+                    const matchCust = (pay.customer || "")
+                      .toLowerCase()
+                      .includes(query);
+                    const matchEmail = (pay.customerEmail || "")
+                      .toLowerCase()
+                      .includes(query);
+                    const matchPlan = (pay.plan || "")
+                      .toLowerCase()
+                      .includes(query);
+                    if (!matchId && !matchCust && !matchEmail && !matchPlan)
+                      return false;
+                  }
+                  return true;
+                });
 
-                        // Sort newest transactions first (descending order)
-                        const parseTimestamp = (p) => {
-                          if (p.createdAt) {
-                            const t = new Date(p.createdAt).getTime();
-                            if (!isNaN(t) && t > 0) return t;
-                          }
-                          if (p.date) {
-                            const t = new Date(p.date).getTime();
-                            if (!isNaN(t) && t > 0) return t;
-                          }
-                          return 0;
-                        };
+                // Sort newest transactions first
+                const parseTimestamp = (p) => {
+                  if (p.createdAt) {
+                    const t = new Date(p.createdAt).getTime();
+                    if (!isNaN(t) && t > 0) return t;
+                  }
+                  if (p.date) {
+                    const t = new Date(p.date).getTime();
+                    if (!isNaN(t) && t > 0) return t;
+                  }
+                  return 0;
+                };
 
-                        const sortedList = [...filtered].sort(
-                          (a, b) => parseTimestamp(b) - parseTimestamp(a),
+                const sortedList = [...filtered].sort(
+                  (a, b) => parseTimestamp(b) - parseTimestamp(a),
+                );
+
+                if (sortedList.length === 0) {
+                  return (
+                    <div className="p-12 text-center text-[#64748B] bg-white border border-[#ECEEF2] rounded-2xl shadow-xs space-y-2">
+                      <CreditCard size={32} className="mx-auto text-[#94A3B8] opacity-70" />
+                      <p className="text-sm font-bold text-[#0F172A]">
+                        No transaction records found matching your filters.
+                      </p>
+                      <p className="text-xs text-[#64748B]">
+                        Try adjusting the search query or channel filter tab.
+                      </p>
+                    </div>
+                  );
+                }
+
+                // VIEW 1: ORDER CARDS VIEW (EXACT REFERENCE TO IMAGE 2)
+                if (billingViewMode === "cards") {
+                  return (
+                    <div className="space-y-4">
+                      {sortedList.map((pay) => {
+                        const invId = pay.id || pay.invoiceId || (pay._id ? `INV-${String(pay._id).slice(-6).toUpperCase()}` : "INV-3820149870");
+                        const planName = pay.plan || pay.planOrItem || "12 Months PAMS Pass PRO";
+                        const amount = Number(pay.amount || 0);
+                        const mrp = amount > 0 ? Math.round(amount * 1.5) : 24130;
+                        const discount = mrp - amount;
+                        const basePrice = Math.round(amount / 1.18);
+                        const dateStr = pay.date || (pay.createdAt ? new Date(pay.createdAt).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : "Today");
+
+                        return (
+                          <div
+                            key={pay.id || pay.invoiceId || pay._id}
+                            className="p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs hover:border-[#CBD5E1] hover:shadow-sm transition-all space-y-5"
+                          >
+                            {/* Top Bar: Circular Icon + Plan Name + ID + Price + Date */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#ECEEF2] pb-4">
+                              <div className="flex items-center gap-3.5">
+                                <div className="w-12 h-12 rounded-full bg-[#F4F5F7] border border-[#ECEEF2] flex items-center justify-center text-[#1E2024] shrink-0">
+                                  <Dumbbell size={22} className="text-[#FF3278]" />
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <h3 className="text-base sm:text-lg font-extrabold text-[#0F172A] tracking-tight">
+                                      {planName}
+                                    </h3>
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      {pay.status || "Paid"}
+                                    </span>
+                                  </div>
+                                  <span className="text-xs text-[#64748B] font-mono block mt-0.5">
+                                    #{invId}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="text-left sm:text-right">
+                                <div className="text-lg sm:text-2xl font-black text-[#0F172A]">
+                                  ₹ {amount.toLocaleString("en-IN")}
+                                </div>
+                                <span className="text-xs text-[#64748B] block mt-0.5">
+                                  {dateStr}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Middle Action Bar: Athlete Info & DOWNLOAD INVOICE Link (Exact Image 2) */}
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                              <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-xl bg-[#FFF0F5] border border-[#FF3278]/25 text-[#FF3278] font-bold text-xs flex items-center justify-center shrink-0">
+                                  {(pay.customer || "A").charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                  <span className="text-xs font-bold text-[#0F172A] block">
+                                    Athlete: {pay.customer || "Registered Member"}
+                                  </span>
+                                  <span className="text-[11px] text-[#64748B] block">
+                                    {pay.customerEmail || pay.customerPhone || "Verified Account"}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-4 flex-wrap">
+                                {/* Signature Pink DOWNLOAD INVOICE Link matching Image 2 */}
+                                <button
+                                  onClick={() => handleDownloadInvoice(pay)}
+                                  className="text-[#FF3278] hover:text-[#E02467] font-extrabold text-xs tracking-wider flex items-center gap-1.5 uppercase transition-all cursor-pointer"
+                                >
+                                  <FileText size={15} />
+                                  <span>DOWNLOAD INVOICE</span>
+                                </button>
+
+                                {/* Thermal Receipt Button */}
+                                <button
+                                  onClick={() => {
+                                    setReceiptModalData({
+                                      orderId: invId,
+                                      id: invId,
+                                      date: dateStr,
+                                      time: "11:00 AM",
+                                      customerName: pay.customer || "Titan Athlete",
+                                      customerEmail: pay.customerEmail || "--",
+                                      customerPhone: pay.customerPhone || "--",
+                                      paymentMethod: pay.method || "Online",
+                                      paymentStatus: "PAID & VERIFIED",
+                                      subtotal: amount,
+                                      tax: 0,
+                                      amount: `₹${amount.toLocaleString("en-IN")}`,
+                                      total: `₹${amount.toLocaleString("en-IN")}`,
+                                      items: [
+                                        {
+                                          name: planName,
+                                          qty: 1,
+                                          price: `₹${amount.toLocaleString("en-IN")}`,
+                                          total: `₹${amount.toLocaleString("en-IN")}`,
+                                        },
+                                      ],
+                                      membershipTier: planName,
+                                      turnstileStatus: "Biometric Turnstile Active",
+                                      gymBranch: "PAMS Fitness & Sports Arena",
+                                      cashier: "System Billing Controller",
+                                    });
+                                  }}
+                                  className="px-3.5 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] hover:bg-[#FFF0F5] hover:border-[#FF3278]/30 text-[#475569] hover:text-[#FF3278] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                                >
+                                  <Printer size={13} className="text-[#FF3278]" />
+                                  <span>Thermal Receipt</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Bottom Details Grid: Payment Mode, MRP, Price Discount, Base Price (Exact Image 2) */}
+                            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-['Inter',sans-serif]">
+                              <div>
+                                <span className="text-[11px] text-[#64748B] block font-medium">Payment Mode</span>
+                                <strong className="text-[#0F172A] font-bold block uppercase mt-0.5">
+                                  {pay.method || "MANUAL"}
+                                </strong>
+                              </div>
+                              <div>
+                                <span className="text-[11px] text-[#64748B] block font-medium">MRP</span>
+                                <span className="text-[#64748B] font-mono line-through block mt-0.5">
+                                  ₹ {mrp.toFixed(2)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-[11px] text-[#64748B] block font-medium">Price Discount</span>
+                                <span className="text-emerald-600 font-mono font-semibold block mt-0.5">
+                                  ₹ {discount.toFixed(2)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-[11px] text-[#64748B] block font-medium">Base Price</span>
+                                <strong className="text-[#0F172A] font-mono font-bold block mt-0.5">
+                                  ₹ {basePrice.toFixed(2)}
+                                </strong>
+                              </div>
+                            </div>
+                          </div>
                         );
+                      })}
+                    </div>
+                  );
+                }
 
-                        if (sortedList.length === 0) {
-                          return (
-                            <tr>
-                              <td colSpan={7} className="p-12 text-center text-slate-400 space-y-2">
-                                <CreditCard size={28} className="mx-auto text-slate-600 opacity-60" />
-                                <p className="text-sm font-semibold text-slate-300">
-                                  No transaction records found matching your filters.
-                                </p>
-                                <p className="text-xs text-slate-500">
-                                  Try adjusting the search query or channel filter tab.
-                                </p>
-                              </td>
-                            </tr>
-                          );
-                        }
+                // VIEW 2: CLEAN WHITE DATA TABLE VIEW
+                return (
+                  <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs min-w-[960px] font-['Inter',sans-serif]">
+                        <thead className="bg-[#F8FAFC] text-[#64748B] uppercase font-bold text-[11px] tracking-wider border-b border-[#ECEEF2] select-none">
+                          <tr>
+                            <th className="py-4 px-5 whitespace-nowrap">Invoice ID & Date</th>
+                            <th className="py-4 px-5 whitespace-nowrap">Athlete / Member</th>
+                            <th className="py-4 px-5 whitespace-nowrap">Membership Plan</th>
+                            <th className="py-4 px-5 whitespace-nowrap">Amount Paid</th>
+                            <th className="py-4 px-5 whitespace-nowrap">Payment Method</th>
+                            <th className="py-4 px-5 whitespace-nowrap text-center">Status</th>
+                            <th className="py-4 px-6 whitespace-nowrap text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#ECEEF2] text-[#1E2024] bg-white">
+                          {sortedList.map((pay) => {
+                            const invId = pay.id || pay.invoiceId || (pay._id ? `INV-${String(pay._id).slice(-6).toUpperCase()}` : "INV-2026");
+                            const planName = pay.plan || pay.planOrItem || "Membership Access";
+                            const amount = Number(pay.amount || 0);
+                            const dateStr = pay.date || (pay.createdAt ? new Date(pay.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "--");
 
-                        return sortedList.map((pay) => {
-                          const planName = pay.plan || pay.planOrItem || "Membership Access";
-                          const isElite = planName.toLowerCase().includes("elite");
-                          const isPT = planName.toLowerCase().includes("pt") || planName.toLowerCase().includes("personal");
-                          const isPro = planName.toLowerCase().includes("pro");
-
-                          return (
-                            <tr
-                              key={pay.id || pay.invoiceId || pay._id}
-                              className="hover:bg-white/[0.04] transition-colors border-b border-white/[0.04] last:border-0"
-                            >
-                              {/* Invoice ID & Date */}
-                              <td className="py-4 px-5 whitespace-nowrap">
-                                <div className="font-mono font-bold text-[#00F0FF] text-xs">
-                                  {pay.id || pay.invoiceId || (pay._id ? `INV-${String(pay._id).slice(-6).toUpperCase()}` : "INV-2026")}
-                                </div>
-                                <div className="text-[11px] text-slate-400 font-mono mt-0.5 flex items-center gap-1.5">
-                                  <Calendar size={11} className="text-slate-500 shrink-0" />
-                                  <span>{pay.date || (pay.createdAt ? new Date(pay.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "--")}</span>
-                                </div>
-                              </td>
-
-                              {/* Customer Profile */}
-                              <td className="py-4 px-5 whitespace-nowrap">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1E2028] to-[#0E0F14] border border-white/10 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                                    {(pay.customer || "U").charAt(0).toUpperCase()}
+                            return (
+                              <tr
+                                key={pay.id || pay.invoiceId || pay._id}
+                                className="hover:bg-[#F8FAFC] transition-colors"
+                              >
+                                <td className="py-4 px-5 whitespace-nowrap">
+                                  <div className="font-mono font-bold text-[#FF3278] text-xs">
+                                    {invId}
                                   </div>
-                                  <div className="min-w-0">
-                                    <span className="font-bold text-white block leading-tight">
-                                      {pay.customer || "Athlete"}
-                                    </span>
-                                    <span className="text-[11px] text-slate-400 font-mono block">
-                                      {pay.customerEmail || pay.customerPhone || "--"}
-                                    </span>
+                                  <div className="text-[11px] text-[#64748B] mt-0.5 flex items-center gap-1.5">
+                                    <Calendar size={11} className="text-[#94A3B8] shrink-0" />
+                                    <span>{dateStr}</span>
                                   </div>
-                                </div>
-                              </td>
+                                </td>
 
-                              {/* Plan / Item */}
-                              <td className="py-4 px-5 whitespace-nowrap">
-                                <span
-                                  className={`px-3 py-1 rounded-xl text-[11px] font-bold inline-block whitespace-nowrap border ${
-                                    isElite
-                                      ? "bg-amber-950/60 text-amber-300 border-amber-800/60"
-                                      : isPT
-                                      ? "bg-cyan-950/60 text-cyan-300 border-cyan-800/60"
-                                      : isPro
-                                      ? "bg-emerald-950/60 text-emerald-300 border-emerald-800/60"
-                                      : "bg-white/5 text-slate-200 border-white/10"
-                                  }`}
-                                >
-                                  {planName}
-                                </span>
-                              </td>
+                                <td className="py-4 px-5 whitespace-nowrap">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-xl bg-[#FFF0F5] border border-[#FF3278]/25 text-[#FF3278] font-bold text-xs flex items-center justify-center shrink-0">
+                                      {(pay.customer || "U").charAt(0).toUpperCase()}
+                                    </div>
+                                    <div className="min-w-0">
+                                      <span className="font-bold text-[#0F172A] block leading-tight">
+                                        {pay.customer || "Athlete"}
+                                      </span>
+                                      <span className="text-[11px] text-[#64748B] font-mono block">
+                                        {pay.customerEmail || pay.customerPhone || "--"}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </td>
 
-                              {/* Amount */}
-                              <td className="py-4 px-5 whitespace-nowrap">
-                                <div className="font-bold text-white font-mono text-sm">
-                                  ₹{Number(pay.amount || 0).toLocaleString("en-IN")}
-                                </div>
-                                <span className="text-[10px] text-emerald-400 font-mono block">
-                                  ● Tax Included
-                                </span>
-                              </td>
+                                <td className="py-4 px-5 whitespace-nowrap">
+                                  <span className="px-3 py-1 rounded-xl text-[11px] font-bold inline-block whitespace-nowrap bg-slate-100 text-[#0F172A] border border-[#ECEEF2]">
+                                    {planName}
+                                  </span>
+                                </td>
 
-                              {/* Payment Method */}
-                              <td className="py-4 px-5 whitespace-nowrap text-slate-300">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/5 text-xs font-medium">
-                                  <CreditCard size={12} className="text-[#FF2E4C] shrink-0" />
-                                  <span>{pay.method || "Online"}</span>
-                                </span>
-                              </td>
+                                <td className="py-4 px-5 whitespace-nowrap">
+                                  <div className="font-black text-[#0F172A] text-sm">
+                                    ₹{amount.toLocaleString("en-IN")}
+                                  </div>
+                                  <span className="text-[10px] text-emerald-600 font-semibold block">
+                                    ● GST Included
+                                  </span>
+                                </td>
 
-                              {/* Status */}
-                              <td className="py-4 px-5 whitespace-nowrap text-center">
-                                <span
-                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1.5 whitespace-nowrap ${
-                                    (pay.status || "").toLowerCase() === "paid"
-                                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                                      : "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                                  }`}
-                                >
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                  {pay.status || "Paid"}
-                                </span>
-                              </td>
+                                <td className="py-4 px-5 whitespace-nowrap text-[#475569]">
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#ECEEF2] text-xs font-semibold">
+                                    <CreditCard size={12} className="text-[#FF3278] shrink-0" />
+                                    <span>{pay.method || "Online"}</span>
+                                  </span>
+                                </td>
 
-                              {/* Actions: Download Invoice & Thermal Receipt */}
-                              <td className="py-4 px-6 text-right whitespace-nowrap">
-                                <div className="inline-flex items-center justify-end gap-2">
-                                  <button
-                                    onClick={() => handleDownloadInvoice(pay)}
-                                    title="Download Official Tax Invoice (HTML/PDF)"
-                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 hover:border-emerald-400 hover:bg-emerald-900/50 text-emerald-300 hover:text-emerald-200 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap"
+                                <td className="py-4 px-5 whitespace-nowrap text-center">
+                                  <span
+                                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border inline-flex items-center gap-1.5 whitespace-nowrap ${
+                                      (pay.status || "").toLowerCase() === "paid"
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : "bg-amber-50 text-amber-700 border-amber-200"
+                                    }`}
                                   >
-                                    <Download size={12} />
-                                    <span>Download</span>
-                                  </button>
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                    {pay.status || "Paid"}
+                                  </span>
+                                </td>
 
-                                  <button
-                                    onClick={() => {
-                                      setReceiptModalData({
-                                        orderId: pay.id || pay.invoiceId || (pay._id ? `INV-${String(pay._id).slice(-6).toUpperCase()}` : "INV-2026"),
-                                        id: pay.id || pay.invoiceId || (pay._id ? `INV-${String(pay._id).slice(-6).toUpperCase()}` : "INV-2026"),
-                                        date: pay.date || (pay.createdAt ? new Date(pay.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Today"),
-                                        time: "11:00 AM",
-                                        customerName: pay.customer || "Titan Athlete",
-                                        customerEmail: pay.customerEmail || "--",
-                                        customerPhone: pay.customerPhone || "--",
-                                        paymentMethod: pay.method || "Online",
-                                        paymentStatus: "PAID & VERIFIED",
-                                        subtotal: pay.amount || 0,
-                                        tax: 0,
-                                        amount: `₹${Number(pay.amount || 0).toLocaleString("en-IN")}`,
-                                        total: `₹${Number(pay.amount || 0).toLocaleString("en-IN")}`,
-                                        items: [
-                                          {
-                                            name: pay.plan || "PAMS Membership Access Pass",
-                                            qty: 1,
-                                            price: `₹${Number(pay.amount || 0).toLocaleString("en-IN")}`,
-                                            total: `₹${Number(pay.amount || 0).toLocaleString("en-IN")}`,
-                                          },
-                                        ],
-                                        membershipTier: pay.plan,
-                                        turnstileStatus: "Biometric Turnstile Active",
-                                        gymBranch: "PAMS Fitness & Sports Arena",
-                                        cashier: "System Billing Controller",
-                                      });
-                                    }}
-                                    title="View 3D Thermal Receipt"
-                                    className="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-[#FF2E4C]/50 hover:bg-[#FF2E4C]/10 text-slate-300 hover:text-white text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap"
-                                  >
-                                    <Printer size={12} className="text-[#FF2E4C]" />
-                                    <span>Receipt</span>
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        });
-                      })()}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                                <td className="py-4 px-6 text-right whitespace-nowrap">
+                                  <div className="inline-flex items-center justify-end gap-2">
+                                    <button
+                                      onClick={() => handleDownloadInvoice(pay)}
+                                      title="Download Official Tax Invoice"
+                                      className="px-2.5 py-1.5 rounded-lg bg-[#FFF0F5] border border-[#FF3278]/25 hover:bg-[#FF3278] text-[#FF3278] hover:text-white text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+                                    >
+                                      <Download size={12} />
+                                      <span>Invoice</span>
+                                    </button>
+
+                                    <button
+                                      onClick={() => {
+                                        setReceiptModalData({
+                                          orderId: invId,
+                                          id: invId,
+                                          date: dateStr,
+                                          time: "11:00 AM",
+                                          customerName: pay.customer || "Titan Athlete",
+                                          customerEmail: pay.customerEmail || "--",
+                                          customerPhone: pay.customerPhone || "--",
+                                          paymentMethod: pay.method || "Online",
+                                          paymentStatus: "PAID & VERIFIED",
+                                          subtotal: amount,
+                                          tax: 0,
+                                          amount: `₹${amount.toLocaleString("en-IN")}`,
+                                          total: `₹${amount.toLocaleString("en-IN")}`,
+                                          items: [
+                                            {
+                                              name: planName,
+                                              qty: 1,
+                                              price: `₹${amount.toLocaleString("en-IN")}`,
+                                              total: `₹${amount.toLocaleString("en-IN")}`,
+                                            },
+                                          ],
+                                          membershipTier: planName,
+                                          turnstileStatus: "Biometric Turnstile Active",
+                                          gymBranch: "PAMS Fitness & Sports Arena",
+                                          cashier: "System Billing Controller",
+                                        });
+                                      }}
+                                      title="View Thermal Receipt"
+                                      className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] border border-[#ECEEF2] hover:bg-slate-200 text-[#475569] text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+                                    >
+                                      <Printer size={12} className="text-[#FF3278]" />
+                                      <span>Receipt</span>
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
           {/* TAB 8: ATTENDANCE & ACCESS SECURITY CONTROL */}
           {activeTab === "attendance-monitoring" && (
             <div className="space-y-6 animate-fadeIn">
-              {/* Header Banner (Super Admin Style) */}
-              <div className="isolated-header-banner">
-                <div className="isolated-title-left">
-                  <span className="isolated-main-icon anim-icon-bounce">
-                    <i className="fa-solid fa-stopwatch" style={{ color: "#10B981" }}></i>
-                  </span>
-                  <div>
-                    <h2>Attendance & Gate Access Management</h2>
-                    <p>Real-time biometric turnstile telemetry, athlete check-ins, and staff duty logs</p>
-                  </div>
-                </div>
-                <div className="isolated-discipline-tag">GYM & FITNESS ARENA</div>
-              </div>
-
-              {/* KPI Stat Cards */}
-              <div className="isolated-kpi-row">
-                <div className="isolated-kpi-box">
-                  <span className="kpi-lbl">TODAY'S CHECK-INS</span>
-                  <span className="kpi-val" style={{ color: "#10B981" }}>{todayCheckInsCount}</span>
-                  <span className="kpi-sub">Athletes entered</span>
-                </div>
-                <div className="isolated-kpi-box">
-                  <span className="kpi-lbl">ACTIVE ON FLOOR</span>
-                  <span className="kpi-val">{Math.max(1, Math.min(todayCheckInsCount, 24))}</span>
-                  <span className="kpi-sub">Current floor occupancy</span>
-                </div>
-                <div className="isolated-kpi-box">
-                  <span className="kpi-lbl">STAFF ON SHIFT</span>
-                  <span className="kpi-val" style={{ color: "#8B5CF6" }}>
-                    {trainersList.filter((t) => t.status === "active").length || 3}
-                  </span>
-                  <span className="kpi-sub">Duty session active</span>
-                </div>
-              </div>
-
               {/* Executive Header & Quick Action Hub */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-[#101217]/90 border border-white/10 backdrop-blur-xl shadow-xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF2E4C]/20 to-[#FF2E4C]/5 border border-[#FF2E4C]/30 text-[#FF2E4C] flex items-center justify-center shadow-inner shrink-0">
-                    <CalendarCheck size={22} />
+                  <div className="w-12 h-12 rounded-2xl bg-[#FFF1F5] border border-[#FFE4EC] text-[#FA2D64] flex items-center justify-center shadow-xs shrink-0">
+                    <CalendarCheck size={22} className="text-[#FA2D64]" />
                   </div>
                   <div>
-                    <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                    <h2 className="text-xl sm:text-2xl font-bold text-[#1E2024] tracking-tight">
                       Attendance & Access Security
                     </h2>
-                    <p className="text-xs text-slate-400 font-normal mt-0.5">
+                    <p className="text-xs text-[#64748B] font-normal mt-0.5">
                       Real-time biometric turnstile telemetry, trainer floor duty shifts, and front desk logs.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    Biometrics Online
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      fetchUsers();
-                      showToast("✓ Synchronized live attendance scanner telemetry!");
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-[#0a0c10] border border-white/10 hover:border-white/20 text-slate-300 hover:text-white text-xs font-medium flex items-center gap-2 transition-all cursor-pointer"
-                  >
-                    <RefreshCw size={13} />
-                    <span>Sync Scanners</span>
-                  </button>
-
+                <div className="flex items-center gap-2.5">
                   <button
                     onClick={handleExportAttendanceCSV}
-                    className="px-3.5 py-2 rounded-xl bg-[#0a0c10] border border-white/10 hover:border-white/20 text-slate-300 hover:text-white text-xs font-medium flex items-center gap-2 transition-all cursor-pointer"
+                    className="text-[#FA2D64] hover:text-[#E11D48] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer px-2.5 py-1.5 hover:bg-[#FFF1F5]/60 rounded-xl"
                   >
-                    <Download size={13} />
+                    <Download size={15} className="text-[#FA2D64]" />
                     <span>Export CSV</span>
-                  </button>
-
-                  <button
-                    onClick={() => setShowManualAttendanceModal(true)}
-                    className="px-4 py-2 rounded-xl bg-[#FF2E4C] hover:bg-[#ff1f3f] text-white font-semibold text-xs flex items-center gap-2 shadow-[0_4px_16px_rgba(255,46,76,0.3)] transition-all cursor-pointer"
-                  >
-                    <Plus size={14} />
-                    <span>Manual Check-In</span>
                   </button>
                 </div>
               </div>
@@ -9371,30 +9383,30 @@ export default function AdminDashboard({
                 {/* 1. Active Customers Inside */}
                 <div
                   onClick={() => setAttendanceSubTab("customers")}
-                  className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer space-y-3 relative overflow-hidden group ${
+                  className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer space-y-3 relative overflow-hidden group bg-white shadow-sm hover:shadow-md ${
                     attendanceSubTab === "customers"
-                      ? "bg-gradient-to-b from-[#171a22] to-[#101217] border-[#FF2E4C]/80 ring-1 ring-[#FF2E4C]/30 shadow-[0_8px_24px_rgba(255,46,76,0.15)]"
-                      : "bg-[#101217]/80 border-white/5 hover:border-white/20 hover:bg-[#13161e]"
+                      ? "border-[#FA2D64]/40 ring-1 ring-[#FA2D64]/20"
+                      : "border-[#ECEEF2] hover:border-slate-300"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-                      Athletes In Arena
+                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                      ATHLETES IN ARENA
                     </span>
-                    <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-[#10B981] flex items-center justify-center">
                       <Users size={15} />
                     </div>
                   </div>
                   <div>
-                    <div className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums flex items-baseline gap-2">
+                    <div className="text-3xl font-extrabold text-[#1E2024] font-sans flex items-center gap-2.5">
                       <span>{customerAttendanceList.filter((c) => c.status === "Active Inside").length}</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-sans font-medium">
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] font-sans font-bold">
                         Inside Now
                       </span>
                     </div>
-                    <div className="flex items-center justify-between mt-1 text-[11px] text-slate-400 font-normal">
+                    <div className="flex items-center justify-between mt-2 text-xs text-[#64748B] font-normal">
                       <span>Logged Today: {customerAttendanceList.length}</span>
-                      <span className="text-emerald-400 font-medium">Active Pass</span>
+                      <span className="text-[#059669] font-bold">Active Pass</span>
                     </div>
                   </div>
                 </div>
@@ -9402,30 +9414,30 @@ export default function AdminDashboard({
                 {/* 2. Coaches On Duty */}
                 <div
                   onClick={() => setAttendanceSubTab("trainers")}
-                  className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer space-y-3 relative overflow-hidden group ${
+                  className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer space-y-3 relative overflow-hidden group bg-white shadow-sm hover:shadow-md ${
                     attendanceSubTab === "trainers"
-                      ? "bg-gradient-to-b from-[#171a22] to-[#101217] border-[#FF2E4C]/80 ring-1 ring-[#FF2E4C]/30 shadow-[0_8px_24px_rgba(255,46,76,0.15)]"
-                      : "bg-[#101217]/80 border-white/5 hover:border-white/20 hover:bg-[#13161e]"
+                      ? "border-[#FA2D64]/40 ring-1 ring-[#FA2D64]/20"
+                      : "border-[#ECEEF2] hover:border-slate-300"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-                      Coaches On Duty
+                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                      COACHES ON DUTY
                     </span>
-                    <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-[#F0F9FF] border border-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
                       <Dumbbell size={15} />
                     </div>
                   </div>
                   <div>
-                    <div className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums flex items-baseline gap-2">
+                    <div className="text-3xl font-extrabold text-[#1E2024] font-sans flex items-center gap-2.5">
                       <span>{trainerAttendanceList.filter((t) => t.status === "On Duty").length}</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-sans font-medium">
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#F0F9FF] text-[#0284C7] border border-[#BAE6FD] font-sans font-bold">
                         Floor Active
                       </span>
                     </div>
-                    <div className="flex items-center justify-between mt-1 text-[11px] text-slate-400 font-normal">
+                    <div className="flex items-center justify-between mt-2 text-xs text-[#64748B] font-normal">
                       <span>Total Registered: {trainerAttendanceList.length}</span>
-                      <span className="text-cyan-400 font-medium">Floor Staff</span>
+                      <span className="text-[#0284C7] font-bold">Floor Staff</span>
                     </div>
                   </div>
                 </div>
@@ -9433,30 +9445,30 @@ export default function AdminDashboard({
                 {/* 3. Front Desk Online */}
                 <div
                   onClick={() => setAttendanceSubTab("receptionists")}
-                  className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer space-y-3 relative overflow-hidden group ${
+                  className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer space-y-3 relative overflow-hidden group bg-white shadow-sm hover:shadow-md ${
                     attendanceSubTab === "receptionists"
-                      ? "bg-gradient-to-b from-[#171a22] to-[#101217] border-[#FF2E4C]/80 ring-1 ring-[#FF2E4C]/30 shadow-[0_8px_24px_rgba(255,46,76,0.15)]"
-                      : "bg-[#101217]/80 border-white/5 hover:border-white/20 hover:bg-[#13161e]"
+                      ? "border-[#FA2D64]/40 ring-1 ring-[#FA2D64]/20"
+                      : "border-[#ECEEF2] hover:border-slate-300"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-                      Reception Desk
+                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                      RECEPTION DESK
                     </span>
-                    <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-[#FFFBEB] border border-[#FEF3C7] text-[#D97706] flex items-center justify-center">
                       <UserCheck size={15} />
                     </div>
                   </div>
                   <div>
-                    <div className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums flex items-baseline gap-2">
+                    <div className="text-3xl font-extrabold text-[#1E2024] font-sans flex items-center gap-2.5">
                       <span>{receptionistAttendanceList.filter((r) => r.status === "Online").length}</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-sans font-medium">
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A] font-sans font-bold">
                         Online
                       </span>
                     </div>
-                    <div className="flex items-center justify-between mt-1 text-[11px] text-slate-400 font-normal">
+                    <div className="flex items-center justify-between mt-2 text-xs text-[#64748B] font-normal">
                       <span>Staff Count: {receptionistAttendanceList.length}</span>
-                      <span className="text-amber-400 font-medium">Concierge</span>
+                      <span className="text-[#B45309] font-bold">Concierge</span>
                     </div>
                   </div>
                 </div>
@@ -9464,94 +9476,100 @@ export default function AdminDashboard({
                 {/* 4. Total Daily Gate Scans */}
                 <div
                   onClick={() => setAttendanceSubTab("all")}
-                  className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer space-y-3 relative overflow-hidden group ${
+                  className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer space-y-3 relative overflow-hidden group bg-white shadow-sm hover:shadow-md ${
                     attendanceSubTab === "all"
-                      ? "bg-gradient-to-b from-[#171a22] to-[#101217] border-[#FF2E4C]/80 ring-1 ring-[#FF2E4C]/30 shadow-[0_8px_24px_rgba(255,46,76,0.15)]"
-                      : "bg-[#101217]/80 border-white/5 hover:border-white/20 hover:bg-[#13161e]"
+                      ? "border-[#FA2D64]/40 ring-1 ring-[#FA2D64]/20"
+                      : "border-[#ECEEF2] hover:border-slate-300"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-                      Daily Turnstile Passes
+                    <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                      DAILY TURNSTILE PASSES
                     </span>
-                    <div className="w-8 h-8 rounded-xl bg-[#FF2E4C]/10 border border-[#FF2E4C]/20 text-[#FF2E4C] flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-[#FFF1F5] border border-[#FFE4EC] text-[#FA2D64] flex items-center justify-center">
                       <Zap size={15} />
                     </div>
                   </div>
                   <div>
-                    <div className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums flex items-baseline gap-2">
+                    <div className="text-3xl font-extrabold text-[#1E2024] font-sans flex items-center gap-2.5">
                       <span>
                         {customerAttendanceList.length +
                           trainerAttendanceList.filter((t) => t.status === "On Duty").length +
                           receptionistAttendanceList.filter((r) => r.status === "Online").length}
                       </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FF2E4C]/10 text-[#FF2E4C] border border-[#FF2E4C]/20 font-sans font-medium">
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#FFF1F5] text-[#FA2D64] border border-[#FECDD3] font-sans font-bold">
                         Today
                       </span>
                     </div>
-                    <div className="flex items-center justify-between mt-1 text-[11px] text-slate-400 font-normal">
+                    <div className="flex items-center justify-between mt-2 text-xs text-[#64748B] font-normal">
                       <span>NFC & QR Verification</span>
-                      <span className="text-emerald-400 font-medium">100% Synced</span>
+                      <span className="text-[#059669] font-bold">100% Synced</span>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Sub-Tab Navigation Bar & Realtime Filters */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-2 rounded-2xl bg-[#101217]/90 border border-white/10 backdrop-blur-md">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm">
                 {/* Segmented Category Switcher */}
-                <div className="flex flex-wrap items-center gap-1.5 bg-[#0a0c10] p-1 rounded-xl border border-white/5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     onClick={() => setAttendanceSubTab("customers")}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-2 ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                       attendanceSubTab === "customers"
-                        ? "bg-[#FF2E4C] text-white shadow-[0_2px_10px_rgba(255,46,76,0.3)] font-semibold"
-                        : "text-slate-400 hover:text-white hover:bg-white/5"
+                        ? "bg-[#FA2D64] text-white shadow-xs"
+                        : "text-[#64748B] hover:text-[#1E2024] hover:bg-slate-50"
                     }`}
                   >
                     <Users size={14} />
                     <span>Customer Attendance</span>
-                    <span className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono ${attendanceSubTab === "customers" ? "bg-black/30 text-white" : "bg-white/10 text-slate-400"}`}>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold ${
+                      attendanceSubTab === "customers" ? "bg-white/25 text-white" : "bg-slate-100 text-slate-600"
+                    }`}>
                       {customerAttendanceList.length}
                     </span>
                   </button>
 
                   <button
                     onClick={() => setAttendanceSubTab("trainers")}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-2 ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                       attendanceSubTab === "trainers"
-                        ? "bg-[#FF2E4C] text-white shadow-[0_2px_10px_rgba(255,46,76,0.3)] font-semibold"
-                        : "text-slate-400 hover:text-white hover:bg-white/5"
+                        ? "bg-[#FA2D64] text-white shadow-xs"
+                        : "text-[#64748B] hover:text-[#1E2024] hover:bg-slate-50"
                     }`}
                   >
                     <Dumbbell size={14} />
                     <span>Trainer Attendance</span>
-                    <span className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono ${attendanceSubTab === "trainers" ? "bg-black/30 text-white" : "bg-white/10 text-slate-400"}`}>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold ${
+                      attendanceSubTab === "trainers" ? "bg-white/25 text-white" : "bg-slate-100 text-slate-600"
+                    }`}>
                       {trainerAttendanceList.length}
                     </span>
                   </button>
 
                   <button
                     onClick={() => setAttendanceSubTab("receptionists")}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-2 ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                       attendanceSubTab === "receptionists"
-                        ? "bg-[#FF2E4C] text-white shadow-[0_2px_10px_rgba(255,46,76,0.3)] font-semibold"
-                        : "text-slate-400 hover:text-white hover:bg-white/5"
+                        ? "bg-[#FA2D64] text-white shadow-xs"
+                        : "text-[#64748B] hover:text-[#1E2024] hover:bg-slate-50"
                     }`}
                   >
                     <UserCheck size={14} />
                     <span>Receptionist Attendance</span>
-                    <span className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono ${attendanceSubTab === "receptionists" ? "bg-black/30 text-white" : "bg-white/10 text-slate-400"}`}>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold ${
+                      attendanceSubTab === "receptionists" ? "bg-white/25 text-white" : "bg-slate-100 text-slate-600"
+                    }`}>
                       {receptionistAttendanceList.length}
                     </span>
                   </button>
 
                   <button
                     onClick={() => setAttendanceSubTab("all")}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-2 ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                       attendanceSubTab === "all"
-                        ? "bg-[#FF2E4C] text-white shadow-[0_2px_10px_rgba(255,46,76,0.3)] font-semibold"
-                        : "text-slate-400 hover:text-white hover:bg-white/5"
+                        ? "bg-[#FA2D64] text-white shadow-xs"
+                        : "text-[#64748B] hover:text-[#1E2024] hover:bg-slate-50"
                     }`}
                   >
                     <Zap size={14} />
@@ -9560,8 +9578,8 @@ export default function AdminDashboard({
                 </div>
 
                 {/* Search Bar and Status Filter */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative min-w-[240px] flex-1 sm:flex-initial">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="relative min-w-[220px] flex-1 sm:flex-initial">
                     <Search
                       size={14}
                       className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
@@ -9571,12 +9589,12 @@ export default function AdminDashboard({
                       placeholder="Search name, ID, terminal..."
                       value={attendanceSearch}
                       onChange={(e) => setAttendanceSearch(e.target.value)}
-                      className="w-full pl-9 pr-7 py-2 rounded-xl bg-[#0a0c10] border border-white/10 text-white text-xs outline-none focus:border-[#FF2E4C] placeholder:text-slate-500"
+                      className="w-full pl-9 pr-7 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#1E2024] text-xs outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]/20 placeholder:text-slate-400 font-medium transition-all shadow-xs"
                     />
                     {attendanceSearch && (
                       <button
                         onClick={() => setAttendanceSearch("")}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1E2024] text-xs cursor-pointer"
                       >
                         ✕
                       </button>
@@ -9586,7 +9604,7 @@ export default function AdminDashboard({
                   <select
                     value={attendanceStatusFilter}
                     onChange={(e) => setAttendanceStatusFilter(e.target.value)}
-                    className="px-3 py-2 rounded-xl bg-[#0a0c10] border border-white/10 text-slate-300 text-xs outline-none focus:border-[#FF2E4C] cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#1E2024] text-xs outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]/20 cursor-pointer font-medium transition-all shadow-xs"
                   >
                     <option value="all">Status: All</option>
                     <option value="active">Active Inside / On Duty</option>
@@ -9597,22 +9615,22 @@ export default function AdminDashboard({
 
               {/* VIEW 1: CUSTOMER ATTENDANCE TABLE */}
               {attendanceSubTab === "customers" && (
-                <div className="rounded-2xl bg-[#101217]/90 border border-white/10 overflow-hidden shadow-xl">
-                  <div className="px-5 py-3.5 border-b border-white/5 flex items-center justify-between bg-[#0a0c10]/60">
-                    <div className="flex items-center gap-2">
-                      <Users size={15} className="text-[#FF2E4C]" />
-                      <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
+                <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-sm">
+                  <div className="px-6 py-4 border-b border-[#ECEEF2] flex items-center justify-between bg-white">
+                    <div className="flex items-center gap-2.5">
+                      <Users size={16} className="text-[#FA2D64]" />
+                      <h3 className="text-xs font-bold text-[#1E2024] uppercase tracking-wider">
                         Customer & Athlete Turnstile Access Stream
                       </h3>
                     </div>
-                    <span className="text-xs text-slate-400 font-mono">
+                    <span className="text-xs text-[#64748B] font-mono font-medium">
                       {customerAttendanceList.length} Registered Records
                     </span>
                   </div>
 
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs min-w-[1150px]">
-                      <thead className="bg-[#0a0c10] text-slate-400 uppercase font-semibold text-[11px] tracking-wider border-b border-white/5">
+                      <thead className="bg-[#F8FAFC] text-[#64748B] uppercase font-bold text-[11px] tracking-wider border-b border-[#ECEEF2]">
                         <tr>
                           <th className="py-3.5 px-4 pl-6 whitespace-nowrap">Athlete / Member</th>
                           <th className="py-3.5 px-4 whitespace-nowrap">Date</th>
@@ -9625,7 +9643,7 @@ export default function AdminDashboard({
                           <th className="py-3.5 px-4 pr-6 text-right whitespace-nowrap">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/[0.04] text-slate-300">
+                      <tbody className="divide-y divide-[#ECEEF2] text-[#334155] bg-white">
                         {(() => {
                           const filtered = customerAttendanceList.filter((c) => {
                             const q = attendanceSearch.toLowerCase();
@@ -9650,9 +9668,9 @@ export default function AdminDashboard({
                           if (filtered.length === 0) {
                             return (
                               <tr>
-                                <td colSpan={9} className="p-10 text-center text-slate-500">
+                                <td colSpan={9} className="p-10 text-center text-[#64748B]">
                                   <div className="flex flex-col items-center justify-center gap-2">
-                                    <Users size={28} className="text-slate-600" />
+                                    <Users size={28} className="text-[#94A3B8]" />
                                     <span>No customer attendance records found matching your filters.</span>
                                   </div>
                                 </td>
@@ -9664,20 +9682,20 @@ export default function AdminDashboard({
                             const isInside = c.status === "Active Inside";
                             const cDate = c.date || (c.createdAt ? new Date(c.createdAt).toISOString().slice(0, 10) : "Today");
                             return (
-                              <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
+                              <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
                                 <td className="py-3.5 px-4 pl-6 whitespace-nowrap">
                                   <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#FF2E4C] to-purple-600 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-sm uppercase">
+                                    <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#FA2D64] to-[#E02467] flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-xs uppercase">
                                       {c.name ? c.name.charAt(0).toUpperCase() : "A"}
                                     </div>
                                     <div>
-                                      <div className="font-semibold text-white flex items-center gap-1.5">
+                                      <div className="font-bold text-[#1E2024] flex items-center gap-1.5">
                                         <span>{c.name}</span>
                                         {isInside && (
-                                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                                         )}
                                       </div>
-                                      <div className="text-[11px] text-slate-400 font-mono">
+                                      <div className="text-[11px] text-[#64748B] font-mono">
                                         {c.memberId} • {c.email}
                                       </div>
                                     </div>
@@ -9685,56 +9703,56 @@ export default function AdminDashboard({
                                 </td>
 
                                 <td className="py-3.5 px-4 whitespace-nowrap">
-                                  <span className="px-2.5 py-1 rounded-md bg-blue-950/70 text-blue-300 font-mono text-xs font-semibold border border-blue-800/40 inline-flex items-center gap-1.5">
-                                    <CalendarCheck size={12} className="text-blue-400" />
+                                  <span className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-mono text-xs font-semibold border border-blue-200 inline-flex items-center gap-1.5">
+                                    <CalendarCheck size={12} className="text-blue-600" />
                                     {cDate}
                                   </span>
                                 </td>
 
                                 <td className="py-3.5 px-4 whitespace-nowrap">
                                   <span
-                                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border uppercase whitespace-nowrap tracking-wide inline-block ${
+                                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase whitespace-nowrap tracking-wide inline-block ${
                                       c.plan?.includes("ELITE")
-                                        ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                                        ? "bg-amber-50 text-amber-700 border-amber-200"
                                         : c.plan?.includes("PT VIP")
-                                        ? "bg-purple-500/10 text-purple-300 border-purple-500/20"
-                                        : "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
+                                        ? "bg-purple-50 text-purple-700 border-purple-200"
+                                        : "bg-cyan-50 text-cyan-700 border-cyan-200"
                                     }`}
                                   >
                                     {c.plan}
                                   </span>
                                 </td>
 
-                                <td className="py-3.5 px-4 font-normal text-slate-300 whitespace-nowrap">
+                                <td className="py-3.5 px-4 font-normal text-[#334155] whitespace-nowrap">
                                   <div className="flex items-center gap-1.5 whitespace-nowrap">
-                                    <MapPin size={12} className="text-[#FF2E4C] shrink-0" />
+                                    <MapPin size={12} className="text-[#FA2D64] shrink-0" />
                                     <span>{c.gate}</span>
                                   </div>
                                 </td>
 
-                                <td className="py-3.5 px-4 font-mono text-emerald-400 font-semibold whitespace-nowrap">
+                                <td className="py-3.5 px-4 font-mono text-emerald-700 font-bold whitespace-nowrap">
                                   {c.timeIn}
                                 </td>
 
-                                <td className="py-3.5 px-4 font-mono text-slate-400 whitespace-nowrap">
+                                <td className="py-3.5 px-4 font-mono text-[#64748B] whitespace-nowrap">
                                   {c.timeOut || "--"}
                                 </td>
 
-                                <td className="py-3.5 px-4 text-slate-300 font-mono text-[11px] whitespace-nowrap">
+                                <td className="py-3.5 px-4 text-[#64748B] font-mono text-[11px] whitespace-nowrap">
                                   {c.duration}
                                 </td>
 
                                 <td className="py-3.5 px-4 whitespace-nowrap">
                                   <span
-                                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border inline-flex items-center gap-1.5 whitespace-nowrap ${
+                                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1.5 whitespace-nowrap ${
                                       isInside
-                                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                                        : "bg-slate-800/40 text-slate-400 border-white/5"
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : "bg-slate-100 text-[#64748B] border-slate-200"
                                     }`}
                                   >
                                     <span
                                       className={`w-1.5 h-1.5 rounded-full ${
-                                        isInside ? "bg-emerald-400 animate-pulse" : "bg-slate-500"
+                                        isInside ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
                                       }`}
                                     />
                                     {c.status}
@@ -9744,10 +9762,10 @@ export default function AdminDashboard({
                                 <td className="py-3.5 px-4 pr-6 text-right whitespace-nowrap">
                                   <button
                                     onClick={() => handleToggleCustomerAttendance(c.id)}
-                                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap ${
+                                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap ${
                                       isInside
-                                        ? "bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20"
-                                        : "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
+                                        ? "bg-red-50 hover:bg-red-100 text-red-700 border border-red-200"
+                                        : "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200"
                                     }`}
                                   >
                                     {isInside ? "Check Out" : "Check In"}
@@ -9765,15 +9783,15 @@ export default function AdminDashboard({
 
               {/* VIEW 2: TRAINER ATTENDANCE TABLE */}
               {attendanceSubTab === "trainers" && (
-                <div className="rounded-2xl bg-[#101217]/90 border border-white/10 overflow-hidden shadow-xl">
-                  <div className="px-5 py-3.5 border-b border-white/5 flex items-center justify-between bg-[#0a0c10]/60">
-                    <div className="flex items-center gap-2">
-                      <Dumbbell size={15} className="text-cyan-400" />
-                      <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
+                <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-sm">
+                  <div className="px-6 py-4 border-b border-[#ECEEF2] flex items-center justify-between bg-white">
+                    <div className="flex items-center gap-2.5">
+                      <Dumbbell size={16} className="text-[#0284C7]" />
+                      <h3 className="text-xs font-bold text-[#1E2024] uppercase tracking-wider">
                         Master Coach & Trainer Duty Shifts
                       </h3>
                     </div>
-                    <span className="text-xs text-slate-400 font-mono">
+                    <span className="text-xs text-[#64748B] font-mono font-medium">
                       {trainerAttendanceList.filter((t) => t.status === "On Duty").length} /{" "}
                       {trainerAttendanceList.length} Coaches On Duty
                     </span>
@@ -9781,7 +9799,7 @@ export default function AdminDashboard({
 
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs min-w-[1050px]">
-                      <thead className="bg-[#0a0c10] text-slate-400 uppercase font-semibold text-[11px] tracking-wider border-b border-white/5">
+                      <thead className="bg-[#F8FAFC] text-[#64748B] uppercase font-bold text-[11px] tracking-wider border-b border-[#ECEEF2]">
                         <tr>
                           <th className="py-3.5 px-4 pl-6 whitespace-nowrap">Master Coach</th>
                           <th className="py-3.5 px-4 whitespace-nowrap">Specialization</th>
@@ -9793,7 +9811,7 @@ export default function AdminDashboard({
                           <th className="py-3.5 px-4 pr-6 text-right whitespace-nowrap">Shift Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/[0.04] text-slate-300">
+                      <tbody className="divide-y divide-[#ECEEF2] text-[#334155] bg-white">
                         {(() => {
                           const filtered = trainerAttendanceList.filter((t) => {
                             const q = attendanceSearch.toLowerCase();
@@ -9817,9 +9835,9 @@ export default function AdminDashboard({
                           if (filtered.length === 0) {
                             return (
                               <tr>
-                                <td colSpan={8} className="p-10 text-center text-slate-500">
+                                <td colSpan={8} className="p-10 text-center text-[#64748B]">
                                   <div className="flex flex-col items-center justify-center gap-2">
-                                    <Dumbbell size={28} className="text-slate-600" />
+                                    <Dumbbell size={28} className="text-[#94A3B8]" />
                                     <span>No trainer duty records found matching your filters.</span>
                                   </div>
                                 </td>
@@ -9831,67 +9849,67 @@ export default function AdminDashboard({
                             const isOnDuty = t.status === "On Duty";
                             const isOnBreak = t.status === "On Break";
                             return (
-                              <tr key={t.id} className="hover:bg-white/[0.02] transition-colors">
+                              <tr key={t.id} className="hover:bg-slate-50/70 transition-colors">
                                 <td className="py-3.5 px-4 pl-6 whitespace-nowrap">
                                   <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-xl bg-cyan-600/20 border border-cyan-500/30 text-cyan-400 flex items-center justify-center font-bold text-xs shrink-0 uppercase">
+                                    <div className="w-8 h-8 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center font-bold text-xs shrink-0 uppercase">
                                       {t.name ? t.name.charAt(0).toUpperCase() : "T"}
                                     </div>
                                     <div>
-                                      <div className="font-semibold text-white flex items-center gap-1.5">
+                                      <div className="font-bold text-[#1E2024] flex items-center gap-1.5">
                                         <span>{t.name}</span>
                                         {isOnDuty && (
-                                          <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                                          <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
                                         )}
                                       </div>
-                                      <div className="text-[11px] text-slate-400 font-mono">
+                                      <div className="text-[11px] text-[#64748B] font-mono">
                                         {t.trainerId}
                                       </div>
                                     </div>
                                   </div>
                                 </td>
 
-                                <td className="py-3.5 px-4 text-slate-300 font-normal whitespace-nowrap">{t.spec}</td>
+                                <td className="py-3.5 px-4 text-[#334155] font-normal whitespace-nowrap">{t.spec}</td>
 
-                                <td className="py-3.5 px-4 font-mono text-xs text-amber-300 whitespace-nowrap">
+                                <td className="py-3.5 px-4 font-mono text-xs text-amber-700 whitespace-nowrap">
                                   <div className="flex items-center gap-1.5 whitespace-nowrap">
-                                    <Clock size={12} className="text-amber-400 shrink-0" />
+                                    <Clock size={12} className="text-amber-600 shrink-0" />
                                     <span>{t.shift}</span>
                                   </div>
                                 </td>
 
-                                <td className="py-3.5 px-4 text-slate-300 font-normal whitespace-nowrap">
+                                <td className="py-3.5 px-4 text-[#334155] font-normal whitespace-nowrap">
                                   <div className="flex items-center gap-1.5 whitespace-nowrap">
-                                    <MapPin size={12} className="text-cyan-400 shrink-0" />
+                                    <MapPin size={12} className="text-cyan-600 shrink-0" />
                                     <span>{t.zone}</span>
                                   </div>
                                 </td>
 
-                                <td className="py-3.5 px-4 font-mono text-emerald-400 font-semibold whitespace-nowrap">
+                                <td className="py-3.5 px-4 font-mono text-emerald-700 font-bold whitespace-nowrap">
                                   {t.timeIn || "--"}
                                 </td>
 
-                                <td className="py-3.5 px-4 font-mono text-slate-300 whitespace-nowrap">
+                                <td className="py-3.5 px-4 font-mono text-[#334155] whitespace-nowrap">
                                   {t.dutyHours}
                                 </td>
 
                                 <td className="py-3.5 px-4 whitespace-nowrap">
                                   <span
-                                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border inline-flex items-center gap-1.5 whitespace-nowrap ${
+                                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1.5 whitespace-nowrap ${
                                       isOnDuty
-                                        ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
+                                        ? "bg-cyan-50 text-cyan-700 border-cyan-200"
                                         : isOnBreak
-                                        ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                                        : "bg-slate-800/40 text-slate-400 border-white/5"
+                                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                                        : "bg-slate-100 text-[#64748B] border-slate-200"
                                     }`}
                                   >
                                     <span
                                       className={`w-1.5 h-1.5 rounded-full ${
                                         isOnDuty
-                                          ? "bg-cyan-400 animate-pulse"
+                                          ? "bg-cyan-500 animate-pulse"
                                           : isOnBreak
-                                          ? "bg-amber-400"
-                                          : "bg-slate-500"
+                                          ? "bg-amber-500"
+                                          : "bg-slate-400"
                                       }`}
                                     />
                                     {t.status}
@@ -9902,19 +9920,19 @@ export default function AdminDashboard({
                                   <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                                     <button
                                       onClick={() => handleToggleTrainerDuty(t.id, "On Duty")}
-                                      className="px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-[11px] font-medium border border-cyan-500/20 transition-all cursor-pointer whitespace-nowrap"
+                                      className="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-700 text-[11px] font-bold border border-cyan-200 transition-all cursor-pointer whitespace-nowrap"
                                     >
                                       On Duty
                                     </button>
                                     <button
                                       onClick={() => handleToggleTrainerDuty(t.id, "On Break")}
-                                      className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-[11px] font-medium border border-amber-500/20 transition-all cursor-pointer whitespace-nowrap"
+                                      className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold border border-amber-200 transition-all cursor-pointer whitespace-nowrap"
                                     >
                                       Break
                                     </button>
                                     <button
                                       onClick={() => handleToggleTrainerDuty(t.id, "Off Duty")}
-                                      className="px-2.5 py-1 rounded-lg bg-slate-800/60 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-white/10 transition-all cursor-pointer whitespace-nowrap"
+                                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#475569] text-[11px] font-bold border border-slate-200 transition-all cursor-pointer whitespace-nowrap"
                                     >
                                       Off
                                     </button>
@@ -9932,15 +9950,15 @@ export default function AdminDashboard({
 
               {/* VIEW 3: RECEPTIONIST ATTENDANCE TABLE */}
               {attendanceSubTab === "receptionists" && (
-                <div className="rounded-2xl bg-[#101217]/90 border border-white/10 overflow-hidden shadow-xl">
-                  <div className="px-5 py-3.5 border-b border-white/5 flex items-center justify-between bg-[#0a0c10]/60">
-                    <div className="flex items-center gap-2">
-                      <UserCheck size={15} className="text-amber-400" />
-                      <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
+                <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-sm">
+                  <div className="px-6 py-4 border-b border-[#ECEEF2] flex items-center justify-between bg-white">
+                    <div className="flex items-center gap-2.5">
+                      <UserCheck size={16} className="text-[#D97706]" />
+                      <h3 className="text-xs font-bold text-[#1E2024] uppercase tracking-wider">
                         Front Desk & Concierge Terminal Logs
                       </h3>
                     </div>
-                    <span className="text-xs text-slate-400 font-mono">
+                    <span className="text-xs text-[#64748B] font-mono font-medium">
                       {receptionistAttendanceList.filter((r) => r.status === "Online").length} /{" "}
                       {receptionistAttendanceList.length} Reception Staff Online
                     </span>
@@ -9948,7 +9966,7 @@ export default function AdminDashboard({
 
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs min-w-[1050px]">
-                      <thead className="bg-[#0a0c10] text-slate-400 uppercase font-semibold text-[11px] tracking-wider border-b border-white/5">
+                      <thead className="bg-[#F8FAFC] text-[#64748B] uppercase font-bold text-[11px] tracking-wider border-b border-[#ECEEF2]">
                         <tr>
                           <th className="py-3.5 px-4 pl-6 whitespace-nowrap">Staff Member</th>
                           <th className="py-3.5 px-4 whitespace-nowrap">Desk Station</th>
@@ -9960,7 +9978,7 @@ export default function AdminDashboard({
                           <th className="py-3.5 px-4 pr-6 text-right whitespace-nowrap">Terminal Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/[0.04] text-slate-300">
+                      <tbody className="divide-y divide-[#ECEEF2] text-[#334155] bg-white">
                         {(() => {
                           const filtered = receptionistAttendanceList.filter((r) => {
                             const q = attendanceSearch.toLowerCase();
@@ -9983,9 +10001,9 @@ export default function AdminDashboard({
                           if (filtered.length === 0) {
                             return (
                               <tr>
-                                <td colSpan={8} className="p-10 text-center text-slate-500">
+                                <td colSpan={8} className="p-10 text-center text-[#64748B]">
                                   <div className="flex flex-col items-center justify-center gap-2">
-                                    <UserCheck size={28} className="text-slate-600" />
+                                    <UserCheck size={28} className="text-[#94A3B8]" />
                                     <span>No receptionist records found matching your filters.</span>
                                   </div>
                                 </td>
@@ -9997,67 +10015,67 @@ export default function AdminDashboard({
                             const isOnline = r.status === "Online";
                             const isOnBreak = r.status === "On Break";
                             return (
-                              <tr key={r.id} className="hover:bg-white/[0.02] transition-colors">
+                              <tr key={r.id} className="hover:bg-slate-50/70 transition-colors">
                                 <td className="py-3.5 px-4 pl-6 whitespace-nowrap">
                                   <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-xl bg-amber-600/20 border border-amber-500/30 text-amber-400 flex items-center justify-center font-bold text-xs shrink-0 uppercase">
+                                    <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center font-bold text-xs shrink-0 uppercase">
                                       {r.name ? r.name.charAt(0).toUpperCase() : "R"}
                                     </div>
                                     <div>
-                                      <div className="font-semibold text-white flex items-center gap-1.5">
+                                      <div className="font-bold text-[#1E2024] flex items-center gap-1.5">
                                         <span>{r.name}</span>
                                         {isOnline && (
-                                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                                         )}
                                       </div>
-                                      <div className="text-[11px] text-slate-400 font-mono">
+                                      <div className="text-[11px] text-[#64748B] font-mono">
                                         {r.staffId}
                                       </div>
                                     </div>
                                   </div>
                                 </td>
 
-                                <td className="py-3.5 px-4 text-slate-300 font-normal whitespace-nowrap">
+                                <td className="py-3.5 px-4 text-[#334155] font-normal whitespace-nowrap">
                                   <div className="flex items-center gap-1.5 whitespace-nowrap">
-                                    <MapPin size={12} className="text-amber-400 shrink-0" />
+                                    <MapPin size={12} className="text-amber-600 shrink-0" />
                                     <span>{r.desk}</span>
                                   </div>
                                 </td>
 
-                                <td className="py-3.5 px-4 font-mono text-xs text-slate-300 whitespace-nowrap">
+                                <td className="py-3.5 px-4 font-mono text-xs text-[#64748B] whitespace-nowrap">
                                   <div className="flex items-center gap-1.5 whitespace-nowrap">
-                                    <Clock size={12} className="text-slate-400 shrink-0" />
+                                    <Clock size={12} className="text-[#64748B] shrink-0" />
                                     <span>{r.shift}</span>
                                   </div>
                                 </td>
 
-                                <td className="py-3.5 px-4 font-mono text-emerald-400 font-semibold whitespace-nowrap">
+                                <td className="py-3.5 px-4 font-mono text-emerald-700 font-bold whitespace-nowrap">
                                   {r.timeIn || "--"}
                                 </td>
 
-                                <td className="py-3.5 px-4 font-mono text-slate-300 whitespace-nowrap">{r.dutyHours}</td>
+                                <td className="py-3.5 px-4 font-mono text-[#334155] whitespace-nowrap">{r.dutyHours}</td>
 
-                                <td className="py-3.5 px-4 font-mono text-cyan-400 font-semibold whitespace-nowrap">
+                                <td className="py-3.5 px-4 font-mono text-cyan-700 font-bold whitespace-nowrap">
                                   {r.scansProcessed} passes
                                 </td>
 
                                 <td className="py-3.5 px-4 whitespace-nowrap">
                                   <span
-                                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border inline-flex items-center gap-1.5 whitespace-nowrap ${
+                                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1.5 whitespace-nowrap ${
                                       isOnline
-                                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                         : isOnBreak
-                                        ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                                        : "bg-slate-800/40 text-slate-400 border-white/5"
+                                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                                        : "bg-slate-100 text-[#64748B] border-slate-200"
                                     }`}
                                   >
                                     <span
                                       className={`w-1.5 h-1.5 rounded-full ${
                                         isOnline
-                                          ? "bg-emerald-400 animate-pulse"
+                                          ? "bg-emerald-500 animate-pulse"
                                           : isOnBreak
-                                          ? "bg-amber-400"
-                                          : "bg-slate-500"
+                                          ? "bg-amber-500"
+                                          : "bg-slate-400"
                                       }`}
                                     />
                                     {r.status}
@@ -10068,19 +10086,19 @@ export default function AdminDashboard({
                                   <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                                     <button
                                       onClick={() => handleToggleReceptionistDuty(r.id, "Online")}
-                                      className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-[11px] font-medium border border-emerald-500/20 transition-all cursor-pointer whitespace-nowrap"
+                                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200 transition-all cursor-pointer whitespace-nowrap"
                                     >
                                       Online
                                     </button>
                                     <button
                                       onClick={() => handleToggleReceptionistDuty(r.id, "On Break")}
-                                      className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-[11px] font-medium border border-amber-500/20 transition-all cursor-pointer whitespace-nowrap"
+                                      className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold border border-amber-200 transition-all cursor-pointer whitespace-nowrap"
                                     >
                                       Break
                                     </button>
                                     <button
                                       onClick={() => handleToggleReceptionistDuty(r.id, "Offline")}
-                                      className="px-2.5 py-1 rounded-lg bg-slate-800/60 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-white/10 transition-all cursor-pointer whitespace-nowrap"
+                                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#475569] text-[11px] font-bold border border-slate-200 transition-all cursor-pointer whitespace-nowrap"
                                     >
                                       Offline
                                     </button>
@@ -10098,52 +10116,52 @@ export default function AdminDashboard({
 
               {/* VIEW 4: ALL LIVE GATE LOGS (CHRONOLOGICAL STREAM) */}
               {attendanceSubTab === "all" && (
-                <div className="rounded-2xl bg-[#101217]/90 border border-white/10 overflow-hidden shadow-xl">
-                  <div className="px-5 py-3.5 border-b border-white/5 flex items-center justify-between bg-[#0a0c10]/60">
-                    <div className="flex items-center gap-2">
-                      <Zap size={15} className="text-[#FF2E4C]" />
-                      <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
+                <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-sm">
+                  <div className="px-6 py-4 border-b border-[#ECEEF2] flex items-center justify-between bg-white">
+                    <div className="flex items-center gap-2.5">
+                      <Zap size={16} className="text-[#FA2D64]" />
+                      <h3 className="text-xs font-bold text-[#1E2024] uppercase tracking-wider">
                         Master Unified Gate Access Feed
                       </h3>
                     </div>
-                    <span className="text-xs text-slate-400 font-mono">
+                    <span className="text-xs text-[#64748B] font-mono font-medium">
                       All Terminals & Gates Active
                     </span>
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-[#0a0c10] text-slate-400 uppercase font-medium text-[11px] tracking-wider border-b border-white/5">
+                    <table className="w-full text-left text-xs min-w-[950px]">
+                      <thead className="bg-[#F8FAFC] text-[#64748B] uppercase font-bold text-[11px] tracking-wider border-b border-[#ECEEF2]">
                         <tr>
-                          <th className="py-3 px-4 pl-6">Role / Category</th>
-                          <th className="py-3 px-4">Entity ID</th>
-                          <th className="py-3 px-4">Name</th>
-                          <th className="py-3 px-4">Gate / Terminal / Floor</th>
-                          <th className="py-3 px-4">Time In</th>
-                          <th className="py-3 px-4">Time Out</th>
-                          <th className="py-3 px-4 pr-6 text-right">Status</th>
+                          <th className="py-3.5 px-4 pl-6">Role / Category</th>
+                          <th className="py-3.5 px-4">Entity ID</th>
+                          <th className="py-3.5 px-4">Name</th>
+                          <th className="py-3.5 px-4">Gate / Terminal / Floor</th>
+                          <th className="py-3.5 px-4">Time In</th>
+                          <th className="py-3.5 px-4">Time Out</th>
+                          <th className="py-3.5 px-4 pr-6 text-right">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/[0.04] text-slate-300">
+                      <tbody className="divide-y divide-[#ECEEF2] text-[#334155] bg-white">
                         {/* Combined stream */}
                         {customerAttendanceList.map((c) => (
-                          <tr key={`all-${c.id}`} className="hover:bg-white/[0.02] transition-colors">
+                          <tr key={`all-${c.id}`} className="hover:bg-slate-50/70 transition-colors">
                             <td className="py-3 px-4 pl-6">
-                              <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-[10px] font-semibold uppercase">
+                              <span className="px-2.5 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 text-[10px] font-bold uppercase">
                                 Customer
                               </span>
                             </td>
-                            <td className="py-3 px-4 font-mono text-slate-400">{c.memberId}</td>
-                            <td className="py-3 px-4 font-semibold text-white">{c.name}</td>
-                            <td className="py-3 px-4 text-slate-300">{c.gate}</td>
-                            <td className="py-3 px-4 font-mono text-emerald-400">{c.timeIn}</td>
-                            <td className="py-3 px-4 font-mono text-slate-400">{c.timeOut}</td>
+                            <td className="py-3 px-4 font-mono text-[#64748B]">{c.memberId}</td>
+                            <td className="py-3 px-4 font-bold text-[#1E2024]">{c.name}</td>
+                            <td className="py-3 px-4 text-[#334155]">{c.gate}</td>
+                            <td className="py-3 px-4 font-mono text-emerald-700 font-bold">{c.timeIn}</td>
+                            <td className="py-3 px-4 font-mono text-[#64748B]">{c.timeOut || "--"}</td>
                             <td className="py-3 px-4 pr-6 text-right">
                               <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium border ${
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                                   c.status === "Active Inside"
-                                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                                    : "bg-slate-800/40 text-slate-400 border-white/5"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : "bg-slate-100 text-[#64748B] border-slate-200"
                                 }`}
                               >
                                 {c.status}
@@ -10153,23 +10171,23 @@ export default function AdminDashboard({
                         ))}
 
                         {trainerAttendanceList.map((t) => (
-                          <tr key={`all-${t.id}`} className="hover:bg-white/[0.02] transition-colors">
+                          <tr key={`all-${t.id}`} className="hover:bg-slate-50/70 transition-colors">
                             <td className="py-3 px-4 pl-6">
-                              <span className="px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 text-[10px] font-semibold uppercase">
+                              <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold uppercase">
                                 Trainer Coach
                               </span>
                             </td>
-                            <td className="py-3 px-4 font-mono text-slate-400">{t.trainerId}</td>
-                            <td className="py-3 px-4 font-semibold text-white">{t.name}</td>
-                            <td className="py-3 px-4 text-slate-300">{t.zone}</td>
-                            <td className="py-3 px-4 font-mono text-emerald-400">{t.timeIn}</td>
-                            <td className="py-3 px-4 font-mono text-slate-400">{t.timeOut}</td>
+                            <td className="py-3 px-4 font-mono text-[#64748B]">{t.trainerId}</td>
+                            <td className="py-3 px-4 font-bold text-[#1E2024]">{t.name}</td>
+                            <td className="py-3 px-4 text-[#334155]">{t.zone}</td>
+                            <td className="py-3 px-4 font-mono text-emerald-700 font-bold">{t.timeIn || "--"}</td>
+                            <td className="py-3 px-4 font-mono text-[#64748B]">{t.timeOut || "--"}</td>
                             <td className="py-3 px-4 pr-6 text-right">
                               <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium border ${
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                                   t.status === "On Duty"
-                                    ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
-                                    : "bg-slate-800/40 text-slate-400 border-white/5"
+                                    ? "bg-cyan-50 text-cyan-700 border-cyan-200"
+                                    : "bg-slate-100 text-[#64748B] border-slate-200"
                                 }`}
                               >
                                 {t.status}
@@ -10179,23 +10197,23 @@ export default function AdminDashboard({
                         ))}
 
                         {receptionistAttendanceList.map((r) => (
-                          <tr key={`all-${r.id}`} className="hover:bg-white/[0.02] transition-colors">
+                          <tr key={`all-${r.id}`} className="hover:bg-slate-50/70 transition-colors">
                             <td className="py-3 px-4 pl-6">
-                              <span className="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-semibold uppercase">
+                              <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold uppercase">
                                 Receptionist
                               </span>
                             </td>
-                            <td className="py-3 px-4 font-mono text-slate-400">{r.staffId}</td>
-                            <td className="py-3 px-4 font-semibold text-white">{r.name}</td>
-                            <td className="py-3 px-4 text-slate-300">{r.desk}</td>
-                            <td className="py-3 px-4 font-mono text-emerald-400">{r.timeIn}</td>
-                            <td className="py-3 px-4 font-mono text-slate-400">{r.timeOut}</td>
+                            <td className="py-3 px-4 font-mono text-[#64748B]">{r.staffId}</td>
+                            <td className="py-3 px-4 font-bold text-[#1E2024]">{r.name}</td>
+                            <td className="py-3 px-4 text-[#334155]">{r.desk}</td>
+                            <td className="py-3 px-4 font-mono text-emerald-700 font-bold">{r.timeIn || "--"}</td>
+                            <td className="py-3 px-4 font-mono text-[#64748B]">{r.timeOut || "--"}</td>
                             <td className="py-3 px-4 pr-6 text-right">
                               <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium border ${
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                                   r.status === "Online"
-                                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                                    : "bg-slate-800/40 text-slate-400 border-white/5"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : "bg-slate-100 text-[#64748B] border-slate-200"
                                 }`}
                               >
                                 {r.status}
@@ -10236,270 +10254,575 @@ export default function AdminDashboard({
             />
           )}
 
-          {/* TAB 11: ENQUIRY MANAGEMENT */}
+          {/* TAB 11: ENQUIRY & SUPPORT MANAGEMENT */}
           {activeTab === "enquiry-management" && (
-            <div className="space-y-6 animate-fadeIn">
-              {/* Header Banner (Super Admin Style) */}
-              <div className="isolated-header-banner">
-                <div className="isolated-title-left">
-                  <span className="isolated-main-icon anim-icon-bounce">
-                    <i className="fa-solid fa-headset" style={{ color: "#3B82F6" }}></i>
-                  </span>
+            <div className="space-y-6 animate-fadeIn max-w-5xl">
+              {/* Executive Sub-Bar / Tab Switcher */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#FFF1F5] text-[#FA2D64] border border-[#FFE4EC] flex items-center justify-center shrink-0 shadow-xs">
+                    <i className="fa-solid fa-headset text-base"></i>
+                  </div>
                   <div>
-                    <h2>Support, Leads & Enquiry Management</h2>
-                    <p>Front desk athlete queries, trial booking requests, and member support CRM</p>
+                    <h2 className="text-base sm:text-lg font-bold text-[#1E2024] tracking-tight">
+                      PAMS Support & Help Center
+                    </h2>
+                    <p className="text-xs text-[#64748B] font-normal">
+                      PAMS Fitness and Sports official FAQs, terms, policies, and concierge desk
+                    </p>
                   </div>
                 </div>
-                <div className="isolated-discipline-tag">GYM & FITNESS ARENA</div>
-              </div>
 
-              {/* KPI Stat Cards */}
-              <div className="isolated-kpi-row">
-                <div className="isolated-kpi-box">
-                  <span className="kpi-lbl">TOTAL LEADS</span>
-                  <span className="kpi-val">{enquiriesList.length}</span>
-                  <span className="kpi-sub">Prospect records</span>
-                </div>
-                <div className="isolated-kpi-box">
-                  <span className="kpi-lbl">NEW INQUIRIES</span>
-                  <span className="kpi-val" style={{ color: "#3B82F6" }}>
-                    {enquiriesList.filter((e) => e.status === "New").length}
-                  </span>
-                  <span className="kpi-sub">Awaiting follow-up</span>
-                </div>
-                <div className="isolated-kpi-box">
-                  <span className="kpi-lbl">CONVERTED MEMBERS</span>
-                  <span className="kpi-val" style={{ color: "#10B981" }}>
-                    {enquiriesList.filter((e) => e.status === "Converted").length}
-                  </span>
-                  <span className="kpi-sub">Active enrolled</span>
-                </div>
-              </div>
-
-              {/* Header & Quick Actions */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h4 className="section-subtitle" style={{ margin: 0 }}>
-                    Lead Pipeline & Inquiry Queue ({enquiriesList.length})
-                  </h4>
-                </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5 bg-[#F8FAFC] p-1.5 rounded-xl border border-[#ECEEF2]">
                   <button
-                    onClick={() => setShowAddEnquiryModal(true)}
-                    className="admin-btn-pink"
+                    onClick={() => setSupportSubTab("help-center")}
+                    className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      supportSubTab === "help-center"
+                        ? "bg-[#FA2D64] text-white shadow-xs"
+                        : "text-[#64748B] hover:text-[#1E2024] hover:bg-white"
+                    }`}
                   >
-                    <Plus size={15} /> Add Prospect Lead
+                    Help & Support
+                  </button>
+                  <button
+                    onClick={() => setSupportSubTab("leads")}
+                    className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      supportSubTab === "leads"
+                        ? "bg-[#FA2D64] text-white shadow-xs"
+                        : "text-[#64748B] hover:text-[#1E2024] hover:bg-white"
+                    }`}
+                  >
+                    <span>Prospect Leads CRM</span>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono ${
+                      supportSubTab === "leads" ? "bg-white/25 text-white" : "bg-slate-200 text-slate-700"
+                    }`}>
+                      {enquiriesList.length}
+                    </span>
                   </button>
                 </div>
               </div>
 
-              {/* Bento Stats Overview */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-[#121318] border border-[#202028] relative overflow-hidden">
-                  <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">
-                    Total Leads
-                  </span>
-                  <span className="text-2xl font-black text-white font-mono">
-                    {enquiriesList.length}
-                  </span>
-                </div>
-                <div className="p-4 rounded-2xl bg-[#121318] border border-[#202028] relative overflow-hidden">
-                  <span className="text-[10px] font-mono text-blue-400 uppercase tracking-wider block mb-1">
-                    New Inquiries
-                  </span>
-                  <span className="text-2xl font-black text-blue-400 font-mono">
-                    {enquiriesList.filter((e) => e.status === "New Lead").length}
-                  </span>
-                </div>
-                <div className="p-4 rounded-2xl bg-[#121318] border border-[#202028] relative overflow-hidden">
-                  <span className="text-[10px] font-mono text-amber-400 uppercase tracking-wider block mb-1">
-                    In Follow-Up / Trial
-                  </span>
-                  <span className="text-2xl font-black text-amber-400 font-mono">
-                    {enquiriesList.filter((e) => ["Followed Up", "Trial Booked"].includes(e.status)).length}
-                  </span>
-                </div>
-                <div className="p-4 rounded-2xl bg-[#121318] border border-[#202028] relative overflow-hidden">
-                  <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider block mb-1">
-                    Converted Members
-                  </span>
-                  <span className="text-2xl font-black text-emerald-400 font-mono">
-                    {enquiriesList.filter((e) => e.status === "Converted").length}
-                  </span>
-                </div>
-              </div>
+              {/* VIEW 1: CULT.FIT STYLE CLEAN WHITE SUPPORT SECTION (MATCHING 1ST IMAGE) */}
+              {supportSubTab === "help-center" && (
+                <div className="bg-white rounded-2xl border border-[#ECEEF2] p-8 sm:p-12 shadow-sm space-y-10 animate-fadeIn">
+                  {/* SECTION 1: FAQs */}
+                  <div className="space-y-4">
+                    <h3 className="text-2xl sm:text-3xl font-extrabold text-[#1E2024] tracking-tight">
+                      FAQs
+                    </h3>
 
-              {/* Filters & Search */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#121318] p-3 rounded-2xl border border-[#202028]">
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-                  {["all", "New Lead", "Followed Up", "Trial Booked", "Converted", "Closed"].map((status) => (
-                    <button
-                      key={status}
-                      onClick={() => setEnquiryFilter(status)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                        enquiryFilter === status
-                          ? "bg-[#FF2E4C] text-white shadow-md"
-                          : "bg-white/[0.04] text-slate-400 hover:text-white hover:bg-white/[0.08]"
-                      }`}
-                    >
-                      {status === "all" ? "All Pipeline" : status}
-                    </button>
-                  ))}
-                </div>
+                    <div className="space-y-3 pt-2">
+                      <div
+                        onClick={() => setActiveFaqCategory(activeFaqCategory === "account" ? null : "account")}
+                        className="flex items-center justify-between text-base sm:text-lg font-medium text-[#1E2024] hover:text-[#FA2D64] transition-colors cursor-pointer py-1 select-none"
+                      >
+                        <span>My Account</span>
+                        <ChevronDown
+                          size={18}
+                          className={`text-slate-400 transition-transform duration-200 ${
+                            activeFaqCategory === "account" ? "rotate-180 text-[#FA2D64]" : ""
+                          }`}
+                        />
+                      </div>
 
-                <div className="relative min-w-[240px]">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={enquirySearch}
-                    onChange={(e) => setEnquirySearch(e.target.value)}
-                    placeholder="Search prospect name, phone, goal..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 outline-none focus:bg-white focus:border-[#FF2E4C]"
-                  />
-                </div>
-              </div>
-
-              {/* Pipeline Leads Ledger */}
-              <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-slate-600 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
-                      <tr>
-                        <th className="p-4">Lead ID</th>
-                        <th className="p-4">Prospect Name</th>
-                        <th className="p-4">Contact Info</th>
-                        <th className="p-4">Fitness Goal</th>
-                        <th className="p-4">Source & Desk</th>
-                        <th className="p-4">Date</th>
-                        <th className="p-4">Pipeline Status</th>
-                        <th className="p-4 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-slate-700 bg-white">
-                      {enquiriesList
-                        .filter((enq) => {
-                          if (enquiryFilter !== "all" && enq.status !== enquiryFilter) return false;
-                          if (enquirySearch) {
-                            const query = enquirySearch.toLowerCase();
-                            return (
-                              (enq.name || "").toLowerCase().includes(query) ||
-                              (enq.phone || "").toLowerCase().includes(query) ||
-                              (enq.email || "").toLowerCase().includes(query) ||
-                              (enq.goal || "").toLowerCase().includes(query) ||
-                              (enq.id || "").toLowerCase().includes(query)
-                            );
-                          }
-                          return true;
-                        })
-                        .map((enq) => (
-                          <tr key={enq.id || enq._id} className="hover:bg-slate-50 transition-colors">
-                            <td className="p-4 font-mono text-slate-600 text-[11px]">
-                              {enq.id || enq.enquiryId}
-                            </td>
-                            <td className="p-4">
-                              <div className="font-semibold text-slate-900">{enq.name}</div>
-                              {enq.notes && (
-                                <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1 italic">
-                                  "{enq.notes}"
-                                </div>
-                              )}
-                            </td>
-                            <td className="p-4">
-                              <div className="text-slate-900 font-mono text-[11px] font-medium">{enq.phone}</div>
-                              <div className="text-[10px] text-slate-500">{enq.email}</div>
-                            </td>
-                            <td className="p-4 text-[#FF2E4C] font-semibold">
-                              {enq.goal}
-                            </td>
-                            <td className="p-4">
-                              <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] text-slate-700 font-medium">
-                                {enq.source || "Walk-in Visitor"}
-                              </span>
-                              <div className="text-[9px] text-slate-500 mt-0.5">
-                                by {enq.capturedBy || "Reception Desk"}
-                              </div>
-                            </td>
-                            <td className="p-4 text-slate-600 font-mono text-[11px]">
-                              {enq.date}
-                            </td>
-                            <td className="p-4">
-                              <select
-                                value={enq.status}
-                                onChange={(e) => handleUpdateEnquiryStatus(enq.id || enq._id, e.target.value)}
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border outline-none cursor-pointer transition-all ${
-                                  enq.status === "New Lead"
-                                    ? "bg-blue-50 text-blue-700 border-blue-200"
-                                    : enq.status === "Followed Up"
-                                    ? "bg-amber-50 text-amber-700 border-amber-200"
-                                    : enq.status === "Trial Booked"
-                                    ? "bg-purple-50 text-purple-700 border-purple-200"
-                                    : enq.status === "Converted"
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                    : "bg-slate-100 text-slate-700 border-slate-200"
-                                }`}
-                              >
-                                <option value="New Lead">New Lead</option>
-                                <option value="Followed Up">Followed Up</option>
-                                <option value="Trial Booked">Trial Booked</option>
-                                <option value="Converted">Converted</option>
-                                <option value="Closed">Closed</option>
-                              </select>
-                            </td>
-                            <td className="p-4 text-right">
-                              <div className="flex items-center justify-end gap-2">
-                                {enq.status !== "Converted" && (
-                                  <button
-                                    onClick={() => {
-                                      handleUpdateEnquiryStatus(enq.id || enq._id, "Converted");
-                                      showToast(`✓ Marked ${enq.name} as Converted member!`);
-                                    }}
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold hover:bg-emerald-100 transition-all cursor-pointer shadow-sm"
-                                  >
-                                    Convert
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => handleDeleteEnquiry(enq.id || enq._id, enq.name)}
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                                  title="Delete lead"
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      {enquiriesList.length === 0 && (
-                        <tr>
-                          <td colSpan="8" className="p-8 text-center text-slate-400 text-xs font-mono">
-                            No prospect enquiry leads found. Front desk inquiries will appear here in real time.
-                          </td>
-                        </tr>
+                      {/* Expandable Accordion for My Account */}
+                      {activeFaqCategory === "account" && (
+                        <div className="p-6 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-4 text-xs text-[#334155] animate-fadeIn">
+                          <div className="space-y-1">
+                            <h4 className="font-bold text-[#1E2024] text-sm">How do I update administrator credentials?</h4>
+                            <p className="text-[#64748B] leading-relaxed">
+                              Navigate to the Settings tab in the sidebar. You can update your official full name, email address, contact phone, assigned facility location, and upload an avatar picture directly to Cloudinary CDN.
+                            </p>
+                          </div>
+                          <div className="border-t border-[#ECEEF2] pt-3 space-y-1">
+                            <h4 className="font-bold text-[#1E2024] text-sm">How is my account secured?</h4>
+                            <p className="text-[#64748B] leading-relaxed">
+                              All administrator passwords are cryptographically hashed using salted bcrypt prior to persistence in MongoDB Atlas, with AES-256 cloud encryption and JWT session tokens.
+                            </p>
+                          </div>
+                          <div className="border-t border-[#ECEEF2] pt-3 space-y-1">
+                            <h4 className="font-bold text-[#1E2024] text-sm">Can I assign roles to staff members?</h4>
+                            <p className="text-[#64748B] leading-relaxed">
+                              Yes. Master coaches, trainers, and front-desk receptionists have dedicated portal logins with role-based access control configured for shifts and turnstile scanning.
+                            </p>
+                          </div>
+                        </div>
                       )}
-                    </tbody>
-                  </table>
+
+                      {/* Expandable Category: PAMS Passes & Subscriptions */}
+                      <div
+                        onClick={() => setActiveFaqCategory(activeFaqCategory === "passes" ? null : "passes")}
+                        className="flex items-center justify-between text-base sm:text-lg font-medium text-[#1E2024] hover:text-[#FA2D64] transition-colors cursor-pointer py-1 select-none"
+                      >
+                        <span>PAMS Passes & Subscriptions</span>
+                        <ChevronDown
+                          size={18}
+                          className={`text-slate-400 transition-transform duration-200 ${
+                            activeFaqCategory === "passes" ? "rotate-180 text-[#FA2D64]" : ""
+                          }`}
+                        />
+                      </div>
+
+                      {activeFaqCategory === "passes" && (
+                        <div className="p-6 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-4 text-xs text-[#334155] animate-fadeIn">
+                          <div className="space-y-1">
+                            <h4 className="font-bold text-[#1E2024] text-sm">What membership tiers are offered at PAMS Fitness and Sports?</h4>
+                            <p className="text-[#64748B] leading-relaxed">
+                              We offer Elite VIP, Pro Tier, PT VIP packages, and multi-sport arena passes. Membership duration, pricing, and tax slabs can be edited anytime under Service Management and Billing.
+                            </p>
+                          </div>
+                          <div className="border-t border-[#ECEEF2] pt-3 space-y-1">
+                            <h4 className="font-bold text-[#1E2024] text-sm">How does turnstile attendance validation work?</h4>
+                            <p className="text-[#64748B] leading-relaxed">
+                              Athletes tap their RFID pass or QR pass at turnstile terminals. Telemetry validates active subscription dates in real time, auto-logging punch-in and duration.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="border-b border-[#ECEEF2] pt-8" />
+                  </div>
+
+                  {/* SECTION 2: T&C and Privacy Policy */}
+                  <div className="space-y-5">
+                    <h3 className="text-2xl sm:text-3xl font-extrabold text-[#1E2024] tracking-tight">
+                      T&C and Privacy Policy
+                    </h3>
+
+                    <div className="flex flex-wrap items-center gap-6 sm:gap-8 pt-1 text-sm sm:text-base font-medium text-[#1E2024]">
+                      <button
+                        onClick={() => setActivePolicyModal("privacy")}
+                        className="hover:text-[#FA2D64] transition-colors cursor-pointer text-left"
+                      >
+                        Privacy Policy
+                      </button>
+
+                      <button
+                        onClick={() => setActivePolicyModal("terms")}
+                        className="px-3.5 py-1 rounded border border-[#1E2024] text-xs sm:text-sm font-semibold text-[#1E2024] hover:bg-[#1E2024] hover:text-white transition-all cursor-pointer inline-flex items-center"
+                      >
+                        Terms and Conditions
+                      </button>
+
+                      <button
+                        onClick={() => setActivePolicyModal("foss")}
+                        className="hover:text-[#FA2D64] transition-colors cursor-pointer text-left"
+                      >
+                        Foss
+                      </button>
+                    </div>
+
+                    <div className="border-b border-[#ECEEF2] pt-8" />
+                  </div>
+
+                  {/* SECTION 3: Contact Us */}
+                  <div className="space-y-5">
+                    <h3 className="text-2xl sm:text-3xl font-extrabold text-[#1E2024] tracking-tight">
+                      Contact Us
+                    </h3>
+
+                    <div className="text-center py-6 sm:py-10">
+                      <p className="text-sm sm:text-base text-[#1E2024] font-medium">
+                        For any further queries, write to us at{" "}
+                        <a
+                          href="mailto:hello@pamsfitness.com"
+                          className="text-[#FA2D64] hover:text-[#E11D48] font-bold hover:underline transition-colors"
+                        >
+                          hello@pamsfitness.com
+                        </a>
+                      </p>
+                    </div>
+
+                    <div className="border-b border-[#ECEEF2]" />
+
+                    {/* Operational Support Info Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3">
+                      <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-xs space-y-1">
+                        <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block">
+                          Direct Concierge Hotline
+                        </span>
+                        <div className="font-bold text-[#1E2024] font-mono text-sm">+91 98765 43210</div>
+                        <p className="text-[11px] text-[#64748B]">Immediate arena desk support</p>
+                      </div>
+
+                      <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-xs space-y-1">
+                        <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block">
+                          Official Help Desk
+                        </span>
+                        <div className="font-bold text-[#FA2D64] text-sm">hello@pamsfitness.com</div>
+                        <p className="text-[11px] text-[#64748B]">Response within 2-4 business hours</p>
+                      </div>
+
+                      <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-xs space-y-1">
+                        <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block">
+                          Arena Operating Hours
+                        </span>
+                        <div className="font-bold text-[#1E2024] text-sm">5:00 AM – 11:00 PM</div>
+                        <p className="text-[11px] text-[#64748B]">PAMS Pulse HQ, Monday to Sunday</p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {/* VIEW 2: PROSPECT LEADS CRM (WHEN SELECTED) */}
+              {supportSubTab === "leads" && (
+                <div className="space-y-6 animate-fadeIn">
+                  {/* Executive Header & Quick Actions */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shadow-xs shrink-0">
+                        <Users size={18} />
+                      </div>
+                      <div>
+                        <h3 className="text-xl sm:text-2xl font-bold text-[#1E2024] tracking-tight">
+                          Prospect Leads & Inquiries
+                        </h3>
+                        <p className="text-xs text-[#64748B] font-normal mt-0.5">
+                          Front desk queries, trial booking requests, and CRM pipeline
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        onClick={() => setShowAddEnquiryModal(true)}
+                        className="px-4 py-2.5 rounded-xl bg-[#1E2024] hover:bg-black text-white text-xs font-bold flex items-center gap-2 transition-all shadow-xs cursor-pointer"
+                      >
+                        <Plus size={15} />
+                        <span>Add Prospect Lead</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* KPI Stat Cards */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                          Total Leads
+                        </span>
+                        <div className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center">
+                          <Users size={15} />
+                        </div>
+                      </div>
+                      <div className="text-2xl sm:text-3xl font-extrabold text-[#1E2024] font-mono tabular-nums">
+                        {enquiriesList.length}
+                      </div>
+                      <span className="text-[11px] text-[#64748B] block">Prospect records</span>
+                    </div>
+
+                    <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                          New Inquiries
+                        </span>
+                        <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
+                          <Clock size={15} />
+                        </div>
+                      </div>
+                      <div className="text-2xl sm:text-3xl font-extrabold text-blue-600 font-mono tabular-nums">
+                        {enquiriesList.filter((e) => ["New Lead", "New"].includes(e.status)).length}
+                      </div>
+                      <span className="text-[11px] text-[#64748B] block">Awaiting follow-up</span>
+                    </div>
+
+                    <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                          In Follow-Up / Trial
+                        </span>
+                        <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+                          <CalendarCheck size={15} />
+                        </div>
+                      </div>
+                      <div className="text-2xl sm:text-3xl font-extrabold text-amber-600 font-mono tabular-nums">
+                        {enquiriesList.filter((e) => ["Followed Up", "Trial Booked"].includes(e.status)).length}
+                      </div>
+                      <span className="text-[11px] text-[#64748B] block">Active pipeline</span>
+                    </div>
+
+                    <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                          Converted Members
+                        </span>
+                        <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center">
+                          <CheckCircle2 size={15} />
+                        </div>
+                      </div>
+                      <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 font-mono tabular-nums">
+                        {enquiriesList.filter((e) => e.status === "Converted").length}
+                      </div>
+                      <span className="text-[11px] text-[#64748B] block">Active enrolled</span>
+                    </div>
+                  </div>
+
+                  {/* Filters & Search */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-[#ECEEF2] shadow-sm">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+                      {["all", "New Lead", "Followed Up", "Trial Booked", "Converted", "Closed"].map((status) => (
+                        <button
+                          key={status}
+                          onClick={() => setEnquiryFilter(status)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                            enquiryFilter === status
+                              ? "bg-[#1E2024] text-white shadow-xs"
+                              : "bg-slate-50 text-[#64748B] hover:text-[#1E2024] hover:bg-slate-100 border border-[#ECEEF2]"
+                          }`}
+                        >
+                          {status === "all" ? "All Pipeline" : status}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="relative min-w-[260px]">
+                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={enquirySearch}
+                        onChange={(e) => setEnquirySearch(e.target.value)}
+                        placeholder="Search prospect name, phone, goal..."
+                        className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-[#ECEEF2] rounded-xl text-xs text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 placeholder:text-[#94A3B8]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Pipeline Leads Ledger */}
+                  <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-sm">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs min-w-[950px]">
+                        <thead className="bg-[#F8FAFC] text-[#64748B] uppercase font-bold text-[11px] tracking-wider border-b border-[#ECEEF2]">
+                          <tr>
+                            <th className="py-3.5 px-4 pl-6">Lead ID</th>
+                            <th className="py-3.5 px-4">Prospect Name</th>
+                            <th className="py-3.5 px-4">Contact Info</th>
+                            <th className="py-3.5 px-4">Fitness Goal</th>
+                            <th className="py-3.5 px-4">Source & Desk</th>
+                            <th className="py-3.5 px-4">Date</th>
+                            <th className="py-3.5 px-4">Pipeline Status</th>
+                            <th className="py-3.5 px-4 pr-6 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#ECEEF2] text-[#334155] bg-white">
+                          {enquiriesList
+                            .filter((enq) => {
+                              if (enquiryFilter !== "all" && enq.status !== enquiryFilter) return false;
+                              if (enquirySearch) {
+                                const query = enquirySearch.toLowerCase();
+                                return (
+                                  (enq.name || "").toLowerCase().includes(query) ||
+                                  (enq.phone || "").toLowerCase().includes(query) ||
+                                  (enq.email || "").toLowerCase().includes(query) ||
+                                  (enq.goal || "").toLowerCase().includes(query) ||
+                                  (enq.id || "").toLowerCase().includes(query)
+                                );
+                              }
+                              return true;
+                            })
+                            .map((enq) => (
+                              <tr key={enq.id || enq._id} className="hover:bg-slate-50/70 transition-colors">
+                                <td className="py-3.5 px-4 pl-6 font-mono text-slate-500 text-[11px]">
+                                  {enq.id || enq.enquiryId}
+                                </td>
+                                <td className="py-3.5 px-4">
+                                  <div className="font-semibold text-[#1E2024]">{enq.name}</div>
+                                  {enq.notes && (
+                                    <div className="text-[10px] text-[#64748B] mt-0.5 line-clamp-1 italic">
+                                      "{enq.notes}"
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="py-3.5 px-4">
+                                  <div className="text-[#1E2024] font-mono text-[11px] font-medium">{enq.phone}</div>
+                                  <div className="text-[10px] text-[#64748B]">{enq.email}</div>
+                                </td>
+                                <td className="py-3.5 px-4 text-[#1E2024] font-semibold">
+                                  {enq.goal}
+                                </td>
+                                <td className="py-3.5 px-4">
+                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-[#ECEEF2] text-[10px] text-[#475569] font-medium">
+                                    {enq.source || "Walk-in Visitor"}
+                                  </span>
+                                  <div className="text-[9px] text-[#64748B] mt-0.5">
+                                    by {enq.capturedBy || "Reception Desk"}
+                                  </div>
+                                </td>
+                                <td className="py-3.5 px-4 text-[#64748B] font-mono text-[11px]">
+                                  {enq.date}
+                                </td>
+                                <td className="py-3.5 px-4">
+                                  <select
+                                    value={enq.status}
+                                    onChange={(e) => handleUpdateEnquiryStatus(enq.id || enq._id, e.target.value)}
+                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border outline-none cursor-pointer transition-all ${
+                                      enq.status === "New Lead"
+                                        ? "bg-blue-50 text-blue-700 border-blue-200"
+                                        : enq.status === "Followed Up"
+                                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                                        : enq.status === "Trial Booked"
+                                        ? "bg-purple-50 text-purple-700 border-purple-200"
+                                        : enq.status === "Converted"
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : "bg-slate-100 text-slate-700 border-slate-200"
+                                    }`}
+                                  >
+                                    <option value="New Lead">New Lead</option>
+                                    <option value="Followed Up">Followed Up</option>
+                                    <option value="Trial Booked">Trial Booked</option>
+                                    <option value="Converted">Converted</option>
+                                    <option value="Closed">Closed</option>
+                                  </select>
+                                </td>
+                                <td className="py-3.5 px-4 pr-6 text-right">
+                                  <div className="flex items-center justify-end gap-2">
+                                    {enq.status !== "Converted" && (
+                                      <button
+                                        onClick={() => {
+                                          handleUpdateEnquiryStatus(enq.id || enq._id, "Converted");
+                                          showToast(`✓ Marked ${enq.name} as Converted member!`);
+                                        }}
+                                        className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold hover:bg-emerald-100 transition-all cursor-pointer shadow-xs"
+                                      >
+                                        Convert
+                                      </button>
+                                    )}
+                                    <button
+                                      onClick={() => handleDeleteEnquiry(enq.id || enq._id, enq.name)}
+                                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                                      title="Delete lead"
+                                    >
+                                      <Trash2 size={13} />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          {enquiriesList.length === 0 && (
+                            <tr>
+                              <td colSpan="8" className="p-8 text-center text-[#64748B] text-xs font-mono">
+                                No prospect enquiry leads found. Front desk inquiries will appear here in real time.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* POLICY MODALS (TERMS, PRIVACY, FOSS) */}
+              {activePolicyModal && (
+                <div className="fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-2xl bg-white border border-[#ECEEF2] rounded-2xl p-6 sm:p-8 space-y-5 shadow-2xl animate-scaleUp relative max-h-[85vh] overflow-y-auto">
+                    <button
+                      onClick={() => setActivePolicyModal(null)}
+                      className="absolute top-5 right-5 text-slate-400 hover:text-[#1E2024] transition-colors"
+                    >
+                      <X size={20} />
+                    </button>
+
+                    {activePolicyModal === "terms" && (
+                      <div className="space-y-4 text-xs text-[#334155] leading-relaxed">
+                        <div className="flex items-center gap-2.5 border-b border-[#ECEEF2] pb-3">
+                          <div className="w-9 h-9 rounded-xl bg-slate-100 text-[#1E2024] flex items-center justify-center font-bold">
+                            <FileText size={18} />
+                          </div>
+                          <div>
+                            <h3 className="text-base font-bold text-[#1E2024]">
+                              PAMS Fitness & Sports — Terms and Conditions
+                            </h3>
+                            <p className="text-[11px] text-[#64748B]">Last updated: October 2026</p>
+                          </div>
+                        </div>
+                        <div className="space-y-3 pt-2">
+                          <h4 className="font-bold text-[#1E2024] text-sm">1. Facility Access & Pass Regulations</h4>
+                          <p>All athlete subscriptions, trainer appointments, and court bookings at PAMS Fitness & Sports are governed by active NFC/QR authentication. Passes are non-transferable without written administrative consent.</p>
+
+                          <h4 className="font-bold text-[#1E2024] text-sm">2. Arena Etiquette & Safety Protocols</h4>
+                          <p>Athletes and members must adhere to facility safety standards, appropriate athletic footwear, and follow equipment sanitization guidelines across strength, cardio, and combat zones.</p>
+
+                          <h4 className="font-bold text-[#1E2024] text-sm">3. Payments, Billing & Membership Renewal</h4>
+                          <p>All dues are processed through encrypted payment gateways. Renewal reminders are sent 7 days prior to membership expiry.</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {activePolicyModal === "privacy" && (
+                      <div className="space-y-4 text-xs text-[#334155] leading-relaxed">
+                        <div className="flex items-center gap-2.5 border-b border-[#ECEEF2] pb-3">
+                          <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                            <ShieldCheck size={18} />
+                          </div>
+                          <div>
+                            <h3 className="text-base font-bold text-[#1E2024]">
+                              PAMS Fitness & Sports — Privacy Policy
+                            </h3>
+                            <p className="text-[11px] text-[#64748B]">Security & Data Governance</p>
+                          </div>
+                        </div>
+                        <div className="space-y-3 pt-2">
+                          <h4 className="font-bold text-[#1E2024] text-sm">1. Data Collection & Biometrics</h4>
+                          <p>PAMS Fitness and Sports collects personal contact info, attendance punch records, and workout preferences solely to deliver customized training experiences and arena access control.</p>
+
+                          <h4 className="font-bold text-[#1E2024] text-sm">2. Cryptographic Security</h4>
+                          <p>All data is encrypted in transit and at rest using modern AES-256 and bcrypt standards. We never sell or distribute member data to third-party advertising networks.</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {activePolicyModal === "foss" && (
+                      <div className="space-y-4 text-xs text-[#334155] leading-relaxed">
+                        <div className="flex items-center gap-2.5 border-b border-[#ECEEF2] pb-3">
+                          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                            <Globe size={18} />
+                          </div>
+                          <div>
+                            <h3 className="text-base font-bold text-[#1E2024]">
+                              Free and Open Source Software (FOSS) Disclosures
+                            </h3>
+                            <p className="text-[11px] text-[#64748B]">PAMS Fitness & Sports Platform</p>
+                          </div>
+                        </div>
+                        <div className="space-y-3 pt-2">
+                          <p>This software utilizes open-source libraries including React, Vite, Tailwind CSS, Lucide Icons, and Express, licensed under the MIT License.</p>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex justify-end pt-3 border-t border-[#ECEEF2]">
+                      <button
+                        onClick={() => setActivePolicyModal(null)}
+                        className="px-5 py-2 rounded-xl bg-[#1E2024] hover:bg-black text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* ADMIN ADD PROSPECT LEAD MODAL */}
               {showAddEnquiryModal && (
-                <div className="fixed inset-0 z-[150] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-                  <div className="w-full max-w-md bg-[#121318] border border-[#202028] rounded-2xl p-6 space-y-4 shadow-2xl animate-scaleUp relative">
+                <div className="fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-md bg-white border border-[#ECEEF2] rounded-2xl p-6 space-y-4 shadow-2xl animate-scaleUp relative">
                     <button
                       onClick={() => setShowAddEnquiryModal(false)}
-                      className="absolute top-5 right-5 text-slate-400 hover:text-white transition-colors"
+                      className="absolute top-5 right-5 text-slate-400 hover:text-[#1E2024] transition-colors"
                     >
                       <X size={18} />
                     </button>
-                    <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
-                      <div className="w-9 h-9 rounded-xl bg-[#FF2E4C]/10 border border-[#FF2E4C]/20 text-[#FF2E4C] flex items-center justify-center font-bold">
+                    <div className="flex items-center gap-2.5 border-b border-[#ECEEF2] pb-3">
+                      <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center font-bold">
                         <Users size={16} />
                       </div>
                       <div>
-                        <h3 className="text-base font-bold text-white tracking-tight">
+                        <h3 className="text-base font-bold text-[#1E2024] tracking-tight">
                           Capture Prospect Lead
                         </h3>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-[11px] text-[#64748B]">
                           Register an enquiry into the CRM database.
                         </p>
                       </div>
@@ -10507,7 +10830,7 @@ export default function AdminDashboard({
 
                     <form onSubmit={handleCreateAdminEnquiry} className="space-y-3.5 text-xs">
                       <div>
-                        <label className="text-slate-300 font-semibold mb-1 block">
+                        <label className="text-[#334155] font-semibold mb-1 block">
                           Prospect Name *
                         </label>
                         <input
@@ -10516,11 +10839,11 @@ export default function AdminDashboard({
                           value={newEnquiryForm.name}
                           onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, name: e.target.value })}
                           placeholder="e.g. Ramesh Reddy"
-                          className="w-full px-3 py-2 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C]"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 placeholder:text-[#94A3B8]"
                         />
                       </div>
                       <div>
-                        <label className="text-slate-300 font-semibold mb-1 block">
+                        <label className="text-[#334155] font-semibold mb-1 block">
                           Phone Number *
                         </label>
                         <input
@@ -10529,11 +10852,11 @@ export default function AdminDashboard({
                           value={newEnquiryForm.phone}
                           onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, phone: e.target.value })}
                           placeholder="+91 98765 43210"
-                          className="w-full px-3 py-2 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C]"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 placeholder:text-[#94A3B8]"
                         />
                       </div>
                       <div>
-                        <label className="text-slate-300 font-semibold mb-1 block">
+                        <label className="text-[#334155] font-semibold mb-1 block">
                           Email Address
                         </label>
                         <input
@@ -10541,18 +10864,18 @@ export default function AdminDashboard({
                           value={newEnquiryForm.email}
                           onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, email: e.target.value })}
                           placeholder="ramesh@gmail.com"
-                          className="w-full px-3 py-2 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C]"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 placeholder:text-[#94A3B8]"
                         />
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="text-slate-300 font-semibold mb-1 block">
+                          <label className="text-[#334155] font-semibold mb-1 block">
                             Fitness Goal
                           </label>
                           <select
                             value={newEnquiryForm.goal}
                             onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, goal: e.target.value })}
-                            className="w-full px-2.5 py-2 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C]"
+                            className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400"
                           >
                             <option value="Muscle Gain & Hypertrophy">Muscle Gain</option>
                             <option value="Fat Loss & Cardio">Fat Loss</option>
@@ -10561,13 +10884,13 @@ export default function AdminDashboard({
                           </select>
                         </div>
                         <div>
-                          <label className="text-slate-300 font-semibold mb-1 block">
+                          <label className="text-[#334155] font-semibold mb-1 block">
                             Enquiry Source
                           </label>
                           <select
                             value={newEnquiryForm.source}
                             onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, source: e.target.value })}
-                            className="w-full px-2.5 py-2 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C]"
+                            className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400"
                           >
                             <option value="Walk-in Visitor">Walk-in Visitor</option>
                             <option value="Instagram / Social">Instagram / Social</option>
@@ -10577,7 +10900,7 @@ export default function AdminDashboard({
                         </div>
                       </div>
                       <div>
-                        <label className="text-slate-300 font-semibold mb-1 block">
+                        <label className="text-[#334155] font-semibold mb-1 block">
                           Internal Notes
                         </label>
                         <textarea
@@ -10585,20 +10908,20 @@ export default function AdminDashboard({
                           value={newEnquiryForm.notes}
                           onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, notes: e.target.value })}
                           placeholder="e.g. Interested in morning 6am batch and personal coach"
-                          className="w-full px-3 py-2 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C] resize-none"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 placeholder:text-[#94A3B8] resize-none"
                         />
                       </div>
-                      <div className="flex justify-end gap-2.5 pt-2 border-t border-white/10">
+                      <div className="flex justify-end gap-2.5 pt-2 border-t border-[#ECEEF2]">
                         <button
                           type="button"
                           onClick={() => setShowAddEnquiryModal(false)}
-                          className="px-4 py-2 rounded-xl bg-white/[0.04] text-slate-300 hover:text-white text-xs font-semibold cursor-pointer"
+                          className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#475569] text-xs font-semibold cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="px-4 py-2 rounded-xl bg-[#FF2E4C] hover:bg-[#ff1f3f] text-white text-xs font-semibold shadow-md cursor-pointer"
+                          className="px-4 py-2 rounded-xl bg-[#1E2024] hover:bg-black text-white text-xs font-semibold shadow-xs cursor-pointer"
                         >
                           Save Lead
                         </button>
@@ -10612,39 +10935,48 @@ export default function AdminDashboard({
 
           {/* TAB 12: SETTINGS & ADMIN PROFILE */}
           {activeTab === "settings" && (
-            <div className="space-y-8 animate-fadeIn max-w-5xl">
-              {/* Header Banner (Super Admin Style) */}
-              <div className="isolated-header-banner">
-                <div className="isolated-title-left">
-                  <span className="isolated-main-icon anim-icon-bounce">
-                    <i className="fa-solid fa-gear" style={{ color: "#FF3278" }}></i>
-                  </span>
+            <div className="space-y-6 animate-fadeIn max-w-5xl">
+              {/* Executive Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-slate-100 border border-slate-200 text-[#1E2024] flex items-center justify-center shadow-xs shrink-0">
+                    <Settings size={22} className="text-[#1E2024]" />
+                  </div>
                   <div>
-                    <h2>Admin Profile & Facility Settings</h2>
-                    <p>Manage administrator credentials, profile picture, security preferences, and shifts</p>
+                    <h2 className="text-xl sm:text-2xl font-bold text-[#1E2024] tracking-tight">
+                      Admin Profile & Facility Settings
+                    </h2>
+                    <p className="text-xs text-[#64748B] font-normal mt-0.5">
+                      Manage administrator credentials, profile picture, security preferences, and facility configuration
+                    </p>
                   </div>
                 </div>
-                <div className="isolated-discipline-tag">ADMIN STUDIO</div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-mono text-emerald-700 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 flex items-center gap-1.5 font-semibold">
+                    <ShieldCheck size={14} className="text-emerald-600" />
+                    System Authority Active
+                  </span>
+                </div>
               </div>
 
               {/* CARD 1: ADMINISTRATOR PROFILE & CLOUDINARY PHOTO */}
-              <div className="p-6 sm:p-8 rounded-3xl bg-[#12161A] border border-white/10 space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] space-y-6 shadow-sm relative overflow-hidden">
+                <div className="flex items-center justify-between border-b border-[#ECEEF2] pb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
                       <User size={18} />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-white tracking-tight">
+                      <h3 className="text-base font-bold text-[#1E2024] tracking-tight">
                         Administrator Profile Details
                       </h3>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-[#64748B]">
                         Upload your profile picture directly to Cloudinary CDN and edit credentials.
                       </p>
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono text-emerald-400 px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-800/40 flex items-center gap-1.5">
-                    <UploadCloud size={13} />
+                  <span className="text-[11px] font-mono text-emerald-700 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 flex items-center gap-1.5 font-medium">
+                    <UploadCloud size={13} className="text-emerald-600" />
                     Cloudinary CDN Active
                   </span>
                 </div>
@@ -10659,10 +10991,10 @@ export default function AdminDashboard({
                 />
 
                 {/* Interactive Avatar Card with Cloudinary Uploader */}
-                <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-2xl bg-[#090C0E] border border-white/5">
+                <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-2xl bg-slate-50/80 border border-[#ECEEF2]">
                   <div className="relative group shrink-0">
-                    <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-[#FF2E4C] via-purple-600 to-cyan-400 p-0.5 shadow-xl">
-                      <div className="w-full h-full rounded-2xl bg-[#12161A] overflow-hidden flex items-center justify-center font-bold text-3xl text-white relative">
+                    <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-slate-200 via-slate-100 to-white p-0.5 shadow-sm border border-[#ECEEF2]">
+                      <div className="w-full h-full rounded-2xl bg-slate-100 overflow-hidden flex items-center justify-center font-bold text-3xl text-[#1E2024] relative">
                         {adminProfile.avatar ? (
                           <img
                             src={adminProfile.avatar}
@@ -10689,21 +11021,21 @@ export default function AdminDashboard({
                         </div>
                       </div>
                     </div>
-                    <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#FF2E4C] text-white flex items-center justify-center shadow-lg border-2 border-[#12161A]">
+                    <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#1E2024] text-white flex items-center justify-center shadow-md border-2 border-white">
                       <ShieldCheck size={14} />
                     </div>
                   </div>
 
                   <div className="space-y-2 text-center sm:text-left flex-1">
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                      <h4 className="text-lg font-bold text-white tracking-tight">
+                      <h4 className="text-lg font-bold text-[#1E2024] tracking-tight">
                         {adminProfile.name || "Administrator"}
                       </h4>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#FF2E4C]/10 text-[#FF2E4C] border border-[#FF2E4C]/20 text-[10px] font-bold uppercase tracking-wider">
+                      <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#1E2024] border border-[#ECEEF2] text-[10px] font-bold uppercase tracking-wider">
                         Super Administrator
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400 font-mono">
+                    <p className="text-xs text-[#64748B] font-mono">
                       {adminProfile.email || "admin@titangym.com"} • {adminProfile.phone || "+91 98765 43210"}
                     </p>
 
@@ -10712,7 +11044,7 @@ export default function AdminDashboard({
                         type="button"
                         onClick={() => avatarFileInputRef.current?.click()}
                         disabled={isUploadingAvatar}
-                        className="px-4 py-2 rounded-xl bg-[#FF2E4C] hover:bg-[#ff1f3f] text-white font-semibold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 rounded-xl bg-[#1E2024] hover:bg-black text-white font-semibold text-xs shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                       >
                         {isUploadingAvatar ? (
                           <>
@@ -10731,9 +11063,9 @@ export default function AdminDashboard({
                         <button
                           type="button"
                           onClick={() => setAdminProfile((prev) => ({ ...prev, avatar: "" }))}
-                          className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5"
+                          className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-[#ECEEF2] text-[#475569] hover:text-red-600 font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
                         >
-                          <Trash2 size={13} className="text-red-400" />
+                          <Trash2 size={13} className="text-red-500" />
                           <span>Remove</span>
                         </button>
                       )}
@@ -10745,68 +11077,68 @@ export default function AdminDashboard({
                   {/* Input Fields Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
                     <div>
-                      <label className="text-slate-300 block mb-1.5 font-medium flex items-center gap-1.5">
-                        <User size={13} className="text-[#FF2E4C]" /> Full Name
+                      <label className="text-[#334155] block mb-1.5 font-semibold flex items-center gap-1.5">
+                        <User size={13} className="text-slate-500" /> Full Name
                       </label>
                       <input
                         type="text"
                         value={adminProfile.name}
                         onChange={(e) => setAdminProfile({ ...adminProfile, name: e.target.value })}
                         placeholder="Administrator Full Name"
-                        className="w-full p-3.5 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C] transition-all placeholder:text-slate-600"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8]"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="text-slate-300 block mb-1.5 font-medium flex items-center gap-1.5">
-                        <Mail size={13} className="text-[#FF2E4C]" /> Official Admin Email
+                      <label className="text-[#334155] block mb-1.5 font-semibold flex items-center gap-1.5">
+                        <Mail size={13} className="text-slate-500" /> Official Admin Email
                       </label>
                       <input
                         type="email"
                         value={adminProfile.email}
                         onChange={(e) => setAdminProfile({ ...adminProfile, email: e.target.value })}
                         placeholder="admin@titangym.com"
-                        className="w-full p-3.5 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C] transition-all placeholder:text-slate-600"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8]"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="text-slate-300 block mb-1.5 font-medium flex items-center gap-1.5">
-                        <Phone size={13} className="text-[#FF2E4C]" /> Phone / Contact Number
+                      <label className="text-[#334155] block mb-1.5 font-semibold flex items-center gap-1.5">
+                        <Phone size={13} className="text-slate-500" /> Phone / Contact Number
                       </label>
                       <input
                         type="tel"
                         value={adminProfile.phone}
                         onChange={(e) => setAdminProfile({ ...adminProfile, phone: e.target.value })}
                         placeholder="+91 98765 43210"
-                        className="w-full p-3.5 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C] transition-all placeholder:text-slate-600"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-slate-300 block mb-1.5 font-medium flex items-center gap-1.5">
-                        <MapPin size={13} className="text-[#FF2E4C]" /> Assigned Facility Location
+                      <label className="text-[#334155] block mb-1.5 font-semibold flex items-center gap-1.5">
+                        <MapPin size={13} className="text-slate-500" /> Assigned Facility Location
                       </label>
                       <input
                         type="text"
                         value={adminProfile.location}
                         onChange={(e) => setAdminProfile({ ...adminProfile, location: e.target.value })}
                         placeholder="Titan Pulse HQ Arena"
-                        className="w-full p-3.5 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C] transition-all placeholder:text-slate-600"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8]"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="text-slate-300 block mb-1.5 font-medium flex items-center gap-1.5">
-                        <Shield size={13} className="text-[#FF2E4C]" /> System Authority & Role
+                      <label className="text-[#334155] block mb-1.5 font-semibold flex items-center gap-1.5">
+                        <Shield size={13} className="text-slate-500" /> System Authority & Role
                       </label>
                       <input
                         type="text"
                         value="Super Administrator (Full Root Access over Athletes, Coaches, Turnstiles & Payments)"
                         disabled
-                        className="w-full p-3.5 rounded-xl bg-[#090C0E]/50 border border-white/5 text-slate-400 outline-none cursor-not-allowed font-mono"
+                        className="w-full p-3.5 rounded-xl bg-slate-100/70 border border-[#ECEEF2] text-[#64748B] outline-none cursor-not-allowed font-mono text-xs"
                       />
                     </div>
                   </div>
@@ -10815,7 +11147,7 @@ export default function AdminDashboard({
                     <button
                       type="submit"
                       disabled={savingProfile}
-                      className="px-6 py-3 rounded-xl bg-[#FF2E4C] hover:bg-[#ff1f3f] text-white font-semibold text-xs shadow-[0_4px_20px_rgba(255,46,76,0.35)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="px-6 py-3 rounded-xl bg-[#1E2024] hover:bg-black text-white font-semibold text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       {savingProfile ? (
                         <>
@@ -10834,58 +11166,35 @@ export default function AdminDashboard({
               </div>
 
               {/* CARD 2: CHANGE PASSWORD & CREDENTIAL SECURITY */}
-              <div className="p-6 sm:p-8 rounded-3xl bg-[#12161A] border border-white/10 space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] space-y-6 shadow-sm relative overflow-hidden">
+                <div className="flex items-center justify-between border-b border-[#ECEEF2] pb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
                       <Lock size={18} />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-white tracking-tight">
+                      <h3 className="text-base font-bold text-[#1E2024] tracking-tight">
                         Security & Password Management
                       </h3>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-[#64748B]">
                         Update your administrator login password with secure bcrypt cryptographic hashing.
                       </p>
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono text-emerald-400 px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-800/40">
+                  <span className="text-[11px] font-mono text-emerald-700 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-medium">
                     Bcrypt Hash: Active
                   </span>
                 </div>
 
                 <form onSubmit={handleChangeAdminPassword} className="space-y-5">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
-                    {/* Current Password */}
-                    <div>
-                      <label className="text-slate-300 block mb-1.5 font-medium flex items-center justify-between">
-                        <span>Current Password</span>
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={showCurrentPass ? "text" : "password"}
-                          value={passwordForm.currentPassword}
-                          onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                          placeholder="Enter current password"
-                          className="w-full p-3.5 pr-10 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C] transition-all placeholder:text-slate-600 font-mono"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowCurrentPass(!showCurrentPass)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                        >
-                          {showCurrentPass ? <Eye size={15} /> : <Lock size={15} />}
-                        </button>
-                      </div>
-                    </div>
-
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
                     {/* New Password */}
                     <div>
-                      <label className="text-slate-300 block mb-1.5 font-medium flex items-center justify-between">
+                      <label className="text-[#334155] block mb-1.5 font-semibold flex items-center justify-between">
                         <span>New Password</span>
                         {passwordForm.newPassword && (
                           <span className={`text-[10px] font-mono font-bold ${
-                            passwordForm.newPassword.length >= 8 ? "text-emerald-400" : passwordForm.newPassword.length >= 6 ? "text-amber-400" : "text-red-400"
+                            passwordForm.newPassword.length >= 8 ? "text-emerald-600" : passwordForm.newPassword.length >= 6 ? "text-amber-600" : "text-red-500"
                           }`}>
                             {passwordForm.newPassword.length >= 8 ? "Strong" : passwordForm.newPassword.length >= 6 ? "Good" : "Too Short"}
                           </span>
@@ -10897,13 +11206,13 @@ export default function AdminDashboard({
                           value={passwordForm.newPassword}
                           onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
                           placeholder="Min 6 characters"
-                          className="w-full p-3.5 pr-10 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C] transition-all placeholder:text-slate-600 font-mono"
+                          className="w-full p-3.5 pr-10 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8] font-mono"
                           required
                         />
                         <button
                           type="button"
                           onClick={() => setShowNewPass(!showNewPass)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1E2024] transition-colors cursor-pointer"
                         >
                           {showNewPass ? <Eye size={15} /> : <Lock size={15} />}
                         </button>
@@ -10912,11 +11221,11 @@ export default function AdminDashboard({
 
                     {/* Confirm Password */}
                     <div>
-                      <label className="text-slate-300 block mb-1.5 font-medium flex items-center justify-between">
+                      <label className="text-[#334155] block mb-1.5 font-semibold flex items-center justify-between">
                         <span>Confirm New Password</span>
                         {passwordForm.confirmPassword && (
                           <span className={`text-[10px] font-mono font-bold ${
-                            passwordForm.newPassword === passwordForm.confirmPassword ? "text-emerald-400" : "text-red-400"
+                            passwordForm.newPassword === passwordForm.confirmPassword ? "text-emerald-600" : "text-red-500"
                           }`}>
                             {passwordForm.newPassword === passwordForm.confirmPassword ? "✓ Match" : "✕ No Match"}
                           </span>
@@ -10928,13 +11237,13 @@ export default function AdminDashboard({
                           value={passwordForm.confirmPassword}
                           onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
                           placeholder="Re-type new password"
-                          className="w-full p-3.5 pr-10 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C] transition-all placeholder:text-slate-600 font-mono"
+                          className="w-full p-3.5 pr-10 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8] font-mono"
                           required
                         />
                         <button
                           type="button"
                           onClick={() => setShowConfirmPass(!showConfirmPass)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1E2024] transition-colors cursor-pointer"
                         >
                           {showConfirmPass ? <Eye size={15} /> : <Lock size={15} />}
                         </button>
@@ -10943,9 +11252,9 @@ export default function AdminDashboard({
                   </div>
 
                   {/* Security Info Pill */}
-                  <div className="p-3.5 rounded-2xl bg-[#090C0E]/80 border border-white/5 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-400">
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-[#ECEEF2] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#64748B]">
                     <div className="flex items-center gap-2">
-                      <ShieldCheck size={15} className="text-emerald-400 shrink-0" />
+                      <ShieldCheck size={15} className="text-emerald-600 shrink-0" />
                       <span>Password requirements: Minimum 6 characters (Uppercase, numbers & symbols recommended).</span>
                     </div>
                     <span className="font-mono text-slate-500">AES-256 Cloud Encrypted</span>
@@ -10955,11 +11264,11 @@ export default function AdminDashboard({
                     <button
                       type="submit"
                       disabled={changingPassword || !passwordForm.newPassword}
-                      className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-bold text-xs shadow-[0_4px_20px_rgba(245,158,11,0.25)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="px-6 py-3 rounded-xl bg-[#1E2024] hover:bg-black text-white font-bold text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       {changingPassword ? (
                         <>
-                          <RefreshCw size={14} className="animate-spin text-black" />
+                          <RefreshCw size={14} className="animate-spin text-white" />
                           <span>Updating Password...</span>
                         </>
                       ) : (

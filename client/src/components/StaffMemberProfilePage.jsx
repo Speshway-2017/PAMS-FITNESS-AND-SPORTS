@@ -283,11 +283,12 @@ export default function StaffMemberProfilePage({
         </div>
 
         {/* 2c. SUB-NAV TABS */}
-        <div className="staff-page-nav-bar">
+        <div className="staff-page-nav-bar no-scrollbar" role="tablist">
           <button
             type="button"
             className={`staff-nav-tab ${activeTab === 'overview' ? 'active' : ''} ${isSports ? 'sports' : ''}`}
             onClick={() => setActiveTab('overview')}
+            title="Overview & Bio"
           >
             <i className="fa-solid fa-address-card"></i>
             <span>Overview & Bio</span>
@@ -296,9 +297,10 @@ export default function StaffMemberProfilePage({
             type="button"
             className={`staff-nav-tab ${activeTab === 'shifts' ? 'active' : ''} ${isSports ? 'sports' : ''}`}
             onClick={() => setActiveTab('shifts')}
+            title="Shift & Attendance Logs"
           >
             <i className="fa-solid fa-calendar-check"></i>
-            <span>Shift & Attendance Logs</span>
+            <span>Shifts & Attendance</span>
             <span className="staff-tab-badge">{shiftLogs.length}</span>
           </button>
           {!isReceptionist && (
@@ -306,9 +308,10 @@ export default function StaffMemberProfilePage({
               type="button"
               className={`staff-nav-tab ${activeTab === 'clients' ? 'active' : ''} ${isSports ? 'sports' : ''}`}
               onClick={() => setActiveTab('clients')}
+              title="Assigned Athletes & Clients"
             >
               <i className="fa-solid fa-users"></i>
-              <span>Assigned Athletes & Clients</span>
+              <span>Assigned Clients</span>
               <span className="staff-tab-badge">{assignedClients.length}</span>
             </button>
           )}
@@ -316,18 +319,20 @@ export default function StaffMemberProfilePage({
             type="button"
             className={`staff-nav-tab ${activeTab === 'payroll' ? 'active' : ''} ${isSports ? 'sports' : ''}`}
             onClick={() => setActiveTab('payroll')}
+            title="Payroll & Compensation"
           >
             <i className="fa-solid fa-wallet"></i>
-            <span>Payroll & Compensation</span>
+            <span>Payroll</span>
             <span className="staff-tab-badge">{payrollLogs.length}</span>
           </button>
           <button
             type="button"
             className={`staff-nav-tab ${activeTab === 'reviews' ? 'active' : ''} ${isSports ? 'sports' : ''}`}
             onClick={() => setActiveTab('reviews')}
+            title="Client Reviews & Ratings"
           >
             <i className="fa-solid fa-star"></i>
-            <span>Client Reviews & Ratings</span>
+            <span>Reviews</span>
             <span className="staff-tab-badge">{reviewsList.length}</span>
           </button>
         </div>

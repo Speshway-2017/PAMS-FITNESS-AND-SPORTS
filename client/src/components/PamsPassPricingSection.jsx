@@ -1,6 +1,7 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
+import { useLandingPageCMS } from '../context/LandingPageCMSContext';
 
-const ELITE_PLANS = [
+const DEFAULT_ELITE_PLANS = [
   {
     id: 'elite-12m',
     months: 12,
@@ -62,6 +63,132 @@ const ELITE_PLANS = [
 
 const PamsPassPricingSection = ({ onSelectPlan, onBuyNow }) => {
   const carouselRef = useRef(null);
+  const { cmsData } = useLandingPageCMS();
+
+  // Local state for live reactivity from admin panel
+  const [localPlans, setLocalPlans] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_membership_plans') || localStorage.getItem('titan_landing_cms');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+        if (parsed.memberships) {
+          return Array.isArray(parsed.memberships) ? parsed.memberships : Object.values(parsed.memberships);
+        }
+      }
+    } catch (e) {}
+    return null;
+  });
+
+  useEffect(() => {
+    const handleUpdate = (e) => {
+      if (e.detail && Array.isArray(e.detail)) {
+        setLocalPlans(e.detail);
+      }
+    };
+    const handleStorage = (e) => {
+      if (e.key === 'pams_membership_plans' && e.newValue) {
+        try {
+          setLocalPlans(JSON.parse(e.newValue));
+        } catch (err) {}
+      }
+    };
+    window.addEventListener('pams_memberships_updated', handleUpdate);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('pams_memberships_updated', handleUpdate);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
+
+  // Determine active plans from CMS context or localStorage
+  const membershipPlans = (cmsData?.memberships && Array.isArray(cmsData.memberships) && cmsData.memberships.length > 0)
+    ? cmsData.memberships
+    : (localPlans && localPlans.length > 0 ? localPlans : []);
+
+  // Selected Tier (default to PLN-2 Elite or first plan)
+  const [selectedTierId, setSelectedTierId] = useState('PLN-2');
+
+  // Find currently active tier object
+  const activePlan = membershipPlans.find((p) => p.id === selectedTierId) || membershipPlans[0] || null;
+
+  // Build 3 duration cards (12M, 6M, 3M) dynamically using admin-configured prices
+  const displayedCards = React.useMemo(() => {
+    if (!activePlan) return DEFAULT_ELITE_PLANS;
+
+    const annualNum = Number(activePlan.annualPrice) || (activePlan.price ? activePlan.price * 10 : 17850);
+    const quarterlyNum = Number(activePlan.quarterlyPrice) || (activePlan.price ? activePlan.price * 3 - 500 : 10849);
+    // 6-month intermediate calculation
+    const semiNum = Math.round(annualNum * 0.58) || 14690;
+
+    // Compile enabled amenities or default perks
+    const enabledServices = (activePlan.services || [])
+      .filter((s) => s.included)
+      .map((s) => s.name);
+
+    const basePerks12 = enabledServices.length > 0
+      ? enabledServices.slice(0, 7)
+      : [
+          `Full unrestricted access to ${activePlan.name}`,
+          'Free Kickstart Onboarding Pack (Two 1:1 Trainer Sessions)',
+          '60 days of free membership pause',
+          'Biometric smart locker & sauna lounge access',
+          'Free membership transfer within 90 days',
+        ];
+
+    const basePerks6 = enabledServices.length > 0
+      ? enabledServices.slice(0, 5)
+      : [
+          `Unrestricted semi-annual access to ${activePlan.name}`,
+          'Free Kickstart Onboarding Pack',
+          '30 days of free membership pause',
+          'Smart workout telemetry & analytics',
+        ];
+
+    const basePerks3 = enabledServices.length > 0
+      ? enabledServices.slice(0, 4)
+      : [
+          `Quarterly starter access to ${activePlan.name}`,
+          'Complimentary baseline body composition scan',
+          '10 days of free membership pause',
+        ];
+
+    return [
+      {
+        id: `${activePlan.tierKey || 'pass'}-12m`,
+        months: 12,
+        popular: true,
+        badgeText: 'BEST VALUE • ANNUAL PASS',
+        originalPrice: Math.round(annualNum * 1.25).toLocaleString('en-IN'),
+        discountedPrice: annualNum.toLocaleString('en-IN'),
+        perMonth: Math.round(annualNum / 12).toLocaleString('en-IN'),
+        savings: (Math.round(annualNum * 1.25) - annualNum).toLocaleString('en-IN'),
+        perks: basePerks12,
+      },
+      {
+        id: `${activePlan.tierKey || 'pass'}-6m`,
+        months: 6,
+        popular: false,
+        badgeText: 'MOST FLEXIBLE',
+        originalPrice: Math.round(semiNum * 1.2).toLocaleString('en-IN'),
+        discountedPrice: semiNum.toLocaleString('en-IN'),
+        perMonth: Math.round(semiNum / 6).toLocaleString('en-IN'),
+        savings: (Math.round(semiNum * 1.2) - semiNum).toLocaleString('en-IN'),
+        perks: basePerks6,
+      },
+      {
+        id: `${activePlan.tierKey || 'pass'}-3m`,
+        months: 3,
+        popular: false,
+        badgeText: 'STARTER TRIAL • 3 MONTHS',
+        originalPrice: Math.round(quarterlyNum * 1.18).toLocaleString('en-IN'),
+        discountedPrice: quarterlyNum.toLocaleString('en-IN'),
+        perMonth: Math.round(quarterlyNum / 3).toLocaleString('en-IN'),
+        savings: (Math.round(quarterlyNum * 1.18) - quarterlyNum).toLocaleString('en-IN'),
+        perks: basePerks3,
+      },
+    ];
+  }, [activePlan]);
 
   const scroll = (direction) => {
     if (carouselRef.current) {
@@ -74,12 +201,14 @@ const PamsPassPricingSection = ({ onSelectPlan, onBuyNow }) => {
   };
 
   const handlePlanBuy = (plan) => {
+    const rawPrice = parseInt(plan.discountedPrice.replace(/,/g, ''), 10);
+    const tierName = (activePlan?.tierKey || activePlan?.id || 'ELITE').toUpperCase();
     const payload = {
       id: plan.id,
-      tier: 'ELITE',
+      tier: tierName,
       months: plan.months,
-      price: parseInt(plan.discountedPrice.replace(/,/g, ''), 10),
-      title: `PAMS PASS ELITE (${plan.months} Months)`,
+      price: rawPrice,
+      title: `${activePlan?.name || 'PAMS Pass'} (${plan.months} Months)`,
       bookingType: 'membership',
       category: 'gym',
     };
@@ -94,18 +223,42 @@ const PamsPassPricingSection = ({ onSelectPlan, onBuyNow }) => {
   return (
     <section className="pams-section pams-pass-pricing-section" id="pass-pricing" aria-label="PAMS Pass Elite Pricing Plans">
       <div className="pams-section-container">
-        {/* Clean Center-Aligned Header for Elite Pass */}
+        {/* Clean Center-Aligned Header */}
         <div className="pass-pricing-header-row center-header">
           <div className="pass-pricing-header-left">
-            <span className="pams-badge-pill">✦ PAMS PASS ELITE</span>
+            <span className="pams-badge-pill">
+              ✦ {activePlan?.badge || activePlan?.name || 'PAMS MEMBERSHIP PASS'}
+            </span>
             <h2 className="pass-pricing-main-title">
               CHOOSE YOUR <span className="title-highlight">PASS DURATION & SAVE</span>
             </h2>
             <p className="pass-pricing-subhead">
-              Unlimited access to at-centre group classes, all ELITE & PRO gyms, swimming pools, sports arenas, and 1-on-1 trainer guidance.
+              {activePlan?.description ||
+                'Unlimited access to at-centre group classes, strength & cardio arenas, biometric lockers, and certified trainer support.'}
             </p>
           </div>
         </div>
+
+        {/* Live Admin Tiers Switcher Bar */}
+        {membershipPlans.length > 0 && (
+          <div className="flex items-center justify-center gap-2.5 mb-8 flex-wrap">
+            {membershipPlans.map((plan) => (
+              <button
+                key={plan.id}
+                type="button"
+                onClick={() => setSelectedTierId(plan.id)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 border ${
+                  (activePlan?.id === plan.id || selectedTierId === plan.id)
+                    ? 'bg-gradient-to-r from-[#F59E0B] via-[#E68A00] to-[#D97706] text-black font-extrabold border-[#F59E0B] shadow-[0_4px_16px_rgba(245,158,11,0.45)] scale-105'
+                    : 'bg-[#12151E] text-[#94A3B8] border-white/10 hover:border-amber-500/40 hover:text-white'
+                }`}
+              >
+                <span>{plan.badge || plan.id}</span>
+                <span className="font-semibold text-[11px] opacity-80">• {plan.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Pricing Cards Track with Carousel Nav Arrows */}
         <div className="pass-pricing-carousel-wrap">
@@ -121,9 +274,9 @@ const PamsPassPricingSection = ({ onSelectPlan, onBuyNow }) => {
             </svg>
           </button>
 
-          {/* Cards Track (3 Duration Cards matching reference screenshot) */}
+          {/* Cards Track (3 Duration Cards dynamically bound to admin rates) */}
           <div className="pass-pricing-cards-track" ref={carouselRef}>
-            {ELITE_PLANS.map((plan) => (
+            {displayedCards.map((plan) => (
               <div
                 key={plan.id}
                 className={`pass-pricing-card ${plan.popular ? 'highlight-card' : ''}`}
@@ -146,14 +299,14 @@ const PamsPassPricingSection = ({ onSelectPlan, onBuyNow }) => {
                   {/* Right: Pricing Details */}
                   <div className="pricing-cost-box">
                     <div className="pricing-strikethrough-row">
-                      <span className="pricing-original-strike">{plan.originalPrice}</span>
+                      <span className="pricing-original-strike">₹{plan.originalPrice}</span>
                     </div>
                     <div className="pricing-final-row">
                       <span className="currency-symbol">₹</span>
                       <span className="final-price-text">{plan.discountedPrice}</span>
                     </div>
                     <div className="pricing-per-month-text">
-                      {plan.perMonth} per month*
+                      ₹{plan.perMonth} per month*
                     </div>
                   </div>
                 </div>
@@ -161,7 +314,7 @@ const PamsPassPricingSection = ({ onSelectPlan, onBuyNow }) => {
                 {/* Divider Line */}
                 <div className="pricing-card-divider" />
 
-                {/* Perk Bullet Points with + sign matching screenshot */}
+                {/* Perk Bullet Points with + sign */}
                 <ul className="pricing-perks-list">
                   {plan.perks.map((perk, idx) => (
                     <li key={idx} className="pricing-perk-item">
@@ -200,7 +353,7 @@ const PamsPassPricingSection = ({ onSelectPlan, onBuyNow }) => {
 
         {/* Pricing Footnote & Guarantee */}
         <div className="pass-pricing-bottom-note">
-          <span>*Effective monthly pricing calculated on full duration pass. Taxes applicable at checkout. Instant activation on PAMS App.</span>
+          <span>*Effective monthly pricing calculated on full duration pass. Live rates synchronized with admin dashboard. Instant activation on PAMS App.</span>
         </div>
       </div>
     </section>

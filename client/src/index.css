@@ -11,17 +11,17 @@
   --bg-glass: rgba(18, 22, 32, 0.88);
   --bg-glass-navbar: rgba(11, 13, 19, 0.95);
   
-  /* Primary Signature PAMS Pink/Crimson Accents */
-  --pams-accent: #FF3278;
-  --pams-accent-gold: #FF3278;
-  --pams-accent-light: #FF5A92;
-  --pams-accent-hover: #E02467;
-  --pams-accent-glow: rgba(255, 50, 120, 0.38);
-  --pams-accent-subtle: rgba(255, 50, 120, 0.12);
-  --pams-accent-badge: rgba(255, 50, 120, 0.16);
+  /* Primary Signature PAMS Warm Amber / Gold Accents (Matching Landing Page) */
+  --pams-accent: #F59E0B;
+  --pams-accent-gold: #F59E0B;
+  --pams-accent-light: #FBBF24;
+  --pams-accent-hover: #D97706;
+  --pams-accent-glow: rgba(245, 158, 11, 0.42);
+  --pams-accent-subtle: rgba(245, 158, 11, 0.12);
+  --pams-accent-badge: rgba(245, 158, 11, 0.18);
   --pams-accent-emerald: #10B981;
   --pams-gold: #F59E0B;
-  --pams-gold-glow: rgba(245, 158, 11, 0.35);
+  --pams-gold-glow: rgba(245, 158, 11, 0.42);
   
   /* Text System - Dark Navy / Charcoal rather than pure black */
   --text-white: #FFFFFF;
@@ -36,7 +36,7 @@
   /* Borders */
   --border-color: #232938;
   --border-light: rgba(255, 255, 255, 0.08);
-  --border-active: rgba(255, 50, 120, 0.65);
+  --border-active: rgba(245, 158, 11, 0.65);
   --border-gold: rgba(245, 158, 11, 0.5);
 
   /* Typography - Modern Clean Geometric Sans-Serif (Inter / Helvetica / Arial) */
@@ -127,6 +127,20 @@ a {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--pams-accent);
+}
+
+/* Scrollbar Removal Utilities */
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
 }
 
 /* ==========================================================================

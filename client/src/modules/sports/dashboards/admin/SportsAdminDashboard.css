@@ -343,6 +343,7 @@
   flex: 1 !important;
   height: 100% !important;
   overflow-y: auto !important;
+  overflow-x: hidden !important;
   background: var(--sports-canvas-bg) !important;
   padding: 24px 32px 48px 32px !important;
   display: flex !important;
