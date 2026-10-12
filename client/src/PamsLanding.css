@@ -1983,29 +1983,29 @@
 
 .pass-pricing-card:hover {
   transform: translateY(-6px);
-  border-color: rgba(255, 50, 120, 0.5);
-  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.8), 0 0 25px rgba(255, 50, 120, 0.2);
+  border-color: rgba(245, 158, 11, 0.5);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.8), 0 0 25px rgba(245, 158, 11, 0.2);
 }
 
 .pass-pricing-card.highlight-card {
-  border-color: rgba(255, 50, 120, 0.45);
-  background: linear-gradient(180deg, #161A24 0%, #12151E 100%);
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75), 0 0 30px rgba(255, 50, 120, 0.25);
+  border-color: rgba(245, 158, 11, 0.55);
+  background: linear-gradient(180deg, #181A22 0%, #12141C 100%);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75), 0 0 32px rgba(245, 158, 11, 0.22);
 }
 
 .pass-popular-ribbon {
   position: absolute;
   top: -12px;
   right: 22px;
-  background: linear-gradient(135deg, #FF3278 0%, #E02467 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  color: #000000;
   font-family: 'Outfit', sans-serif;
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.6px;
   padding: 4px 12px;
   border-radius: 9999px;
-  box-shadow: 0 4px 14px rgba(255, 50, 120, 0.4);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45);
 }
 
 .pricing-card-top-row {
@@ -2121,7 +2121,7 @@
 .perk-plus-icon {
   font-size: 14px;
   font-weight: 800;
-  color: #FF3278;
+  color: #F59E0B;
   line-height: 1.2;
 }
 
@@ -2134,26 +2134,26 @@
 
 .btn-pricing-buy-now {
   width: 100%;
-  background: linear-gradient(135deg, #FF3278 0%, #E02467 100%);
-  border: 1px solid #FF3278;
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  border: 1px solid #F59E0B;
+  color: #000000;
   font-family: 'Outfit', sans-serif;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 0.8px;
   padding: 13px 0;
   border-radius: 9999px;
   cursor: pointer;
   transition: all 0.25s ease;
-  box-shadow: 0 4px 16px rgba(255, 50, 120, 0.35);
+  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.35);
   text-align: center;
 }
 
 .btn-pricing-buy-now:hover {
-  background: linear-gradient(135deg, #FF5A92 0%, #FF3278 100%);
-  border-color: #FF5A92;
-  color: #FFFFFF;
-  box-shadow: 0 6px 24px rgba(255, 50, 120, 0.6);
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%);
+  border-color: #FBBF24;
+  color: #000000;
+  box-shadow: 0 6px 24px rgba(245, 158, 11, 0.6);
   transform: translateY(-2px);
 }
 
@@ -3937,8 +3937,9 @@
 }
 
 .ribbon-popular {
-  background: linear-gradient(135deg, #FF3278 0%, #E02467 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  color: #000000;
+  font-weight: 900;
 }
 
 .ribbon-elite {
@@ -3991,7 +3992,7 @@
 }
 
 .pams-pricing-card.popular .price-number {
-  color: #FF3278;
+  color: #F59E0B;
 }
 
 .pams-pricing-card.elite-card .price-number {
@@ -4071,7 +4072,7 @@
 }
 
 .check-icon {
-  color: #FF3278;
+  color: #F59E0B;
   font-weight: 900;
 }
 
@@ -4099,15 +4100,15 @@
 }
 
 .btn-popular {
-  background: linear-gradient(135deg, #FF3278 0%, #E02467 100%);
-  color: #FFFFFF;
-  box-shadow: 0 4px 18px rgba(255, 50, 120, 0.4);
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  color: #000000;
+  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.4);
 }
 
 .btn-popular:hover {
-  background: linear-gradient(135deg, #FF5A92 0%, #FF3278 100%);
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(255, 50, 120, 0.6);
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.6);
 }
 
 .btn-elite {
@@ -6124,8 +6125,8 @@
   font-weight: 800;
   letter-spacing: 0.8px;
   text-transform: uppercase;
-  color: #FF3278;
-  background: rgba(255, 50, 120, 0.08);
+  color: #F59E0B;
+  background: rgba(245, 158, 11, 0.12);
   padding: 3px 10px;
   border-radius: 9999px;
   margin-bottom: 8px;
@@ -6205,7 +6206,7 @@
 }
 
 .pack-calendar-icon-wrap {
-  color: #FF3278;
+  color: #F59E0B;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6231,7 +6232,7 @@
 }
 
 .pack-starts-chevron {
-  color: #FF3278;
+  color: #F59E0B;
   transition: transform 0.2s ease;
 }
 
@@ -6272,9 +6273,9 @@
 }
 
 .pack-date-opt-pill.active {
-  background: #FFF1F2;
-  border-color: #FECDD3;
-  color: #FF3278;
+  background: #FFFBEB;
+  border-color: #FDE68A;
+  color: #D97706;
   font-weight: 700;
 }
 
@@ -6283,15 +6284,15 @@
   margin-top: 18px;
   padding: 15px 24px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #FF3278 0%, #FF1E27 100%);
-  color: #FFFFFF;
+  background: linear-gradient(90deg, #F59E0B 0%, #D97706 100%);
+  color: #000000;
   border: none;
   font-family: var(--font-heading), 'Urbanist', 'Outfit', sans-serif;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 0.3px;
   cursor: pointer;
-  box-shadow: 0 10px 25px -5px rgba(255, 50, 120, 0.4);
+  box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.45);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
@@ -6301,7 +6302,7 @@
 
 .btn-pack-pay-cta:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 14px 28px -4px rgba(255, 50, 120, 0.5);
+  box-shadow: 0 14px 28px -4px rgba(245, 158, 11, 0.6);
   filter: brightness(1.05);
 }
 
@@ -6427,14 +6428,14 @@
   right: 0;
   width: 100px;
   height: 100px;
-  background: radial-gradient(circle, rgba(255, 50, 120, 0.25) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, transparent 70%);
   pointer-events: none;
 }
 
 .pass-card-brand {
   font-size: 11px;
   font-weight: 900;
-  color: #FF3278;
+  color: #F59E0B;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   margin-bottom: 6px;

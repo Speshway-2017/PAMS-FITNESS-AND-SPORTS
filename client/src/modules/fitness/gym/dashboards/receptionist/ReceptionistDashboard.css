@@ -1,0 +1,420 @@
+/* ==========================================================================
+   PAMS ARENA - RECEPTIONIST DASHBOARD
+   Styled to match Admin Dashboard & Cult.fit White Aesthetics (Image 2)
+   ========================================================================== */
+
+@import "../admin/AdminDashboard.css";
+
+/* Main portal wrapper for receptionist */
+.receptionist-portal-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  width: 100vw !important;
+  background-color: var(--pams-canvas-bg, #F7F8FA) !important;
+  color: var(--pams-text-body, #1E293B) !important;
+  font-family: 'Inter', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  overflow: hidden !important;
+  -webkit-font-smoothing: antialiased !important;
+}
+
+/* ==========================================================================
+   TOPBAR OVERRIDES
+   ========================================================================== */
+.receptionist-portal-wrapper .pams-modern-topbar {
+  height: 64px !important;
+  min-height: 64px !important;
+  background: #15171C !important;
+  color: #FFFFFF !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 24px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  z-index: 100 !important;
+  flex-shrink: 0 !important;
+}
+
+.receptionist-portal-wrapper .pams-modern-topbar * {
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   SIDEBAR (IMAGE 2 CULT.FIT CLEAN WHITE AESTHETICS)
+   ========================================================================== */
+.receptionist-portal-wrapper .pams-white-sidebar {
+  width: 280px !important;
+  min-width: 280px !important;
+  background: #FFFFFF !important;
+  border-right: 1px solid #ECEEF2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 24px 0 !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  flex-shrink: 0 !important;
+  box-shadow: none !important;
+}
+
+.receptionist-portal-wrapper .sidebar-profile-card {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  padding: 0 24px 22px 24px !important;
+  border-bottom: 1px solid #ECEEF2 !important;
+}
+
+.receptionist-portal-wrapper .sidebar-profile-avatar {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 50% !important;
+  border: 1.8px solid #2B2F38 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #F8FAFC !important;
+  flex-shrink: 0 !important;
+  overflow: hidden !important;
+  color: #1E2024 !important;
+}
+
+.receptionist-portal-wrapper .sidebar-profile-info {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+}
+
+.receptionist-portal-wrapper .sidebar-user-name {
+  margin: 0 !important;
+  font-size: 1.15rem !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  letter-spacing: -0.2px !important;
+  text-transform: capitalize !important;
+  line-height: 1.2 !important;
+}
+
+.receptionist-portal-wrapper .sidebar-user-role-pink {
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  color: #FA2D64 !important;
+  letter-spacing: 0.6px !important;
+  text-transform: uppercase !important;
+  margin-top: 3px !important;
+  cursor: pointer !important;
+  display: inline-block !important;
+  transition: all 0.15s ease !important;
+}
+
+.receptionist-portal-wrapper .sidebar-user-role-pink:hover {
+  color: #E62065 !important;
+  text-decoration: underline !important;
+}
+
+.receptionist-portal-wrapper .pams-clean-sidebar-menu {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 14px 0 !important;
+  gap: 3px !important;
+  flex: 1 !important;
+}
+
+/* Sidebar Nav Items */
+.receptionist-portal-wrapper .pams-sidebar-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: calc(100% - 24px) !important;
+  margin: 1px 12px !important;
+  padding: 11px 16px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 10px !important;
+  color: #4B5565 !important;
+  font-size: 0.92rem !important;
+  font-weight: 600 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: all 0.18s ease !important;
+  user-select: none !important;
+  font-family: inherit !important;
+  position: relative !important;
+}
+
+.receptionist-portal-wrapper .sidebar-item-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+
+.receptionist-portal-wrapper .sidebar-fa-icon {
+  width: 20px !important;
+  font-size: 1.1rem !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  color: #525866 !important;
+  transition: all 0.2s ease !important;
+}
+
+.receptionist-portal-wrapper .pams-sidebar-item:hover .sidebar-fa-icon {
+  color: #FA2D64 !important;
+  transform: scale(1.1) !important;
+}
+
+.receptionist-portal-wrapper .sidebar-item-label {
+  flex: 1 !important;
+  letter-spacing: -0.1px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.receptionist-portal-wrapper .pams-sidebar-item:hover {
+  background: #F4F6F8 !important;
+  color: #1E2024 !important;
+  transform: translateX(2px) !important;
+}
+
+/* ACTIVE STATE (EXACT MATCH TO IMAGE 2: Soft Pink Pill & Signature Pink Accent) */
+.receptionist-portal-wrapper .pams-sidebar-item.active {
+  color: #FA2D64 !important;
+  font-weight: 800 !important;
+  background: #FFF0F5 !important;
+  box-shadow: 0 2px 10px rgba(250, 45, 100, 0.08) !important;
+}
+
+.receptionist-portal-wrapper .pams-sidebar-item.active .sidebar-fa-icon {
+  color: #FA2D64 !important;
+  transform: scale(1.08) !important;
+  filter: drop-shadow(0 0 4px rgba(250, 45, 100, 0.3)) !important;
+}
+
+.receptionist-portal-wrapper .pams-sidebar-item.active .sidebar-item-label {
+  color: #FA2D64 !important;
+  font-weight: 800 !important;
+}
+
+/* Sidebar Count Badges */
+.receptionist-portal-wrapper .sidebar-badge-inactive {
+  font-size: 0.68rem !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-weight: 700 !important;
+  padding: 1px 7px !important;
+  border-radius: 9999px !important;
+  background: #F1F4F8 !important;
+  color: #64748B !important;
+  border: 1px solid #E2E8F0 !important;
+  flex-shrink: 0 !important;
+}
+
+.receptionist-portal-wrapper .sidebar-badge-active {
+  font-size: 0.68rem !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-weight: 800 !important;
+  padding: 1px 7px !important;
+  border-radius: 9999px !important;
+  background: #FA2D64 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 1px 6px rgba(250, 45, 100, 0.35) !important;
+  flex-shrink: 0 !important;
+}
+
+/* Logout button at bottom */
+.receptionist-portal-wrapper .pams-sidebar-item.logout-btn {
+  margin-top: 14px !important;
+  border-top: 1px solid #ECEEF2 !important;
+  padding-top: 14px !important;
+  border-radius: 0 !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 28px !important;
+  color: #64748B !important;
+}
+
+.receptionist-portal-wrapper .pams-sidebar-item.logout-btn:hover {
+  background: #FFF1F2 !important;
+  color: #E11D48 !important;
+}
+
+.receptionist-portal-wrapper .pams-sidebar-item.logout-btn:hover .sidebar-fa-icon {
+  color: #E11D48 !important;
+}
+
+/* ==========================================================================
+   MAIN CANVAS CONTAINER
+   ========================================================================== */
+.receptionist-portal-wrapper .pams-modern-canvas {
+  flex: 1 !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  background: #F7F8FA !important;
+  padding: 24px 32px 48px 32px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 20px !important;
+}
+
+.receptionist-portal-wrapper .pams-modern-canvas::-webkit-scrollbar {
+  width: 6px !important;
+}
+
+.receptionist-portal-wrapper .pams-modern-canvas::-webkit-scrollbar-thumb {
+  background: #D8DCE3 !important;
+  border-radius: 4px !important;
+}
+
+/* Tab Banner Card */
+.receptionist-portal-wrapper .receptionist-header-banner {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2 !important;
+  border-radius: 16px !important;
+  padding: 18px 24px !important;
+  gap: 20px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
+  flex-wrap: wrap !important;
+}
+
+/* ==========================================================================
+   COMPREHENSIVE LIGHT THEME CONVERSIONS FOR RECEPTIONIST TABS
+   ========================================================================== */
+/* Remap all dark containers to clean white */
+.receptionist-portal-wrapper .bg-\[\#0A0A0D\],
+.receptionist-portal-wrapper .bg-\[\#0B0B0E\],
+.receptionist-portal-wrapper .bg-\[\#090C0E\],
+.receptionist-portal-wrapper .bg-\[\#0E0E12\],
+.receptionist-portal-wrapper .bg-\[\#121217\],
+.receptionist-portal-wrapper .bg-\[\#121319\],
+.receptionist-portal-wrapper .bg-\[\#13141a\],
+.receptionist-portal-wrapper .bg-\[\#141419\],
+.receptionist-portal-wrapper .bg-\[\#14161A\],
+.receptionist-portal-wrapper .bg-\[\#151620\],
+.receptionist-portal-wrapper .bg-\[\#151720\],
+.receptionist-portal-wrapper .bg-\[\#16161D\],
+.receptionist-portal-wrapper .bg-\[\#171822\],
+.receptionist-portal-wrapper .bg-\[\#181820\],
+.receptionist-portal-wrapper .bg-\[\#181B1F\],
+.receptionist-portal-wrapper .bg-\[\#1C1C26\],
+.receptionist-portal-wrapper .bg-\[\#111315\],
+.receptionist-portal-wrapper .bg-\[\#0c0e12\],
+.receptionist-portal-wrapper .bg-\[\#0e0f14\],
+.receptionist-portal-wrapper .bg-\[\#101116\] {
+  background-color: #FFFFFF !important;
+  color: #1E293B !important;
+}
+
+/* Topbar stays dark */
+.receptionist-portal-wrapper .pams-modern-topbar,
+.receptionist-portal-wrapper .pams-modern-topbar * {
+  background-color: initial;
+}
+
+/* Borders */
+.receptionist-portal-wrapper .border-\[\#202028\],
+.receptionist-portal-wrapper .border-\[\#1E1E26\],
+.receptionist-portal-wrapper .border-white\/5,
+.receptionist-portal-wrapper .border-white\/10,
+.receptionist-portal-wrapper .border-white\/15,
+.receptionist-portal-wrapper .border-white\/\[0\.06\],
+.receptionist-portal-wrapper .border-white\/\[0\.08\],
+.receptionist-portal-wrapper .border-white\/\[0\.04\],
+.receptionist-portal-wrapper .border-white\/\[0\.12\] {
+  border-color: #ECEEF2 !important;
+}
+
+/* Text overrides */
+.receptionist-portal-wrapper .text-white:not(button):not(button *):not([class*="bg-"]):not([class*="bg-"] *) {
+  color: #0F172A !important;
+}
+
+.receptionist-portal-wrapper .text-slate-400,
+.receptionist-portal-wrapper .text-slate-500,
+.receptionist-portal-wrapper .text-\[\#8E8E98\] {
+  color: #64748B !important;
+}
+
+.receptionist-portal-wrapper .text-slate-300,
+.receptionist-portal-wrapper .text-slate-200 {
+  color: #334155 !important;
+}
+
+/* Pink brand accents */
+.receptionist-portal-wrapper .text-\[\#FF1E27\],
+.receptionist-portal-wrapper [class*="text-[#FF1E27]"],
+.receptionist-portal-wrapper .text-\[\#FF2E4C\],
+.receptionist-portal-wrapper [class*="text-[#FF2E4C]"] {
+  color: #FA2D64 !important;
+}
+
+.receptionist-portal-wrapper .bg-\[\#FF1E27\],
+.receptionist-portal-wrapper .bg-\[\#FF2E4C\] {
+  background-color: #FA2D64 !important;
+  color: #FFFFFF !important;
+}
+
+.receptionist-portal-wrapper .border-\[\#FF1E27\],
+.receptionist-portal-wrapper .border-\[\#FF2E4C\] {
+  border-color: #FA2D64 !important;
+}
+
+/* Form inputs & textareas */
+.receptionist-portal-wrapper input,
+.receptionist-portal-wrapper select,
+.receptionist-portal-wrapper textarea {
+  background-color: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  border-radius: 10px !important;
+}
+
+.receptionist-portal-wrapper input:focus,
+.receptionist-portal-wrapper select:focus,
+.receptionist-portal-wrapper textarea:focus {
+  border-color: #FA2D64 !important;
+  box-shadow: 0 0 0 3px rgba(250, 45, 100, 0.12) !important;
+  outline: none !important;
+}
+
+.receptionist-portal-wrapper input::placeholder,
+.receptionist-portal-wrapper textarea::placeholder {
+  color: #94A3B8 !important;
+}
+
+/* Table headers & striping */
+.receptionist-portal-wrapper thead tr {
+  background-color: #F8FAFC !important;
+  border-bottom: 1px solid #ECEEF2 !important;
+}
+
+.receptionist-portal-wrapper thead th {
+  color: #64748B !important;
+  font-weight: 700 !important;
+}
+
+.receptionist-portal-wrapper tbody tr {
+  border-bottom: 1px solid #ECEEF2 !important;
+}
+
+.receptionist-portal-wrapper tbody tr:hover {
+  background-color: #F8FAFC !important;
+}
+
+/* Modals & Popovers */
+.receptionist-portal-wrapper .modal-container,
+.receptionist-portal-wrapper div[class*="backdrop-blur-3xl"] {
+  background-color: #FFFFFF !important;
+  border-color: #ECEEF2 !important;
+  color: #0F172A !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
+}

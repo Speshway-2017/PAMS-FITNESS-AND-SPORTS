@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useLandingPageCMS } from '../context/LandingPageCMSContext';
 
 const MEMBERSHIP_PLANS = [
   {
@@ -84,8 +85,53 @@ const MEMBERSHIP_PLANS = [
 ];
 
 const MembershipSection = ({ onSelectPlan }) => {
+  const { cmsData } = useLandingPageCMS();
   const [billingCycle, setBillingCycle] = useState('monthly'); // 'monthly' | 'quarterly' | 'halfYearly' | 'yearly'
   const [selectedPlanId, setSelectedPlanId] = useState('plan-pro');
+
+  const dynamicPlans = useMemo(() => {
+    const cmsList = cmsData?.memberships && Array.isArray(cmsData.memberships) ? cmsData.memberships : [];
+    const pro = cmsList.find(p => p.id === 'PLN-1' || (p.tierKey || '').toLowerCase() === 'pro');
+    const elite = cmsList.find(p => p.id === 'PLN-2' || (p.tierKey || '').toLowerCase() === 'elite');
+
+    return MEMBERSHIP_PLANS.map((plan) => {
+      if (plan.id === 'plan-pro' && pro) {
+        const m = Number(pro.price) || 2499;
+        const q = Number(pro.quarterlyPrice) || (m * 3 - 500);
+        const y = Number(pro.annualPrice) || (m * 10);
+        const h = Math.round(y * 0.58);
+        return {
+          ...plan,
+          name: pro.name || plan.name,
+          badge: pro.badge || plan.badge,
+          prices: {
+            monthly: m.toLocaleString('en-IN'),
+            quarterly: q.toLocaleString('en-IN'),
+            halfYearly: h.toLocaleString('en-IN'),
+            yearly: y.toLocaleString('en-IN'),
+          },
+        };
+      }
+      if (plan.id === 'plan-elite' && elite) {
+        const m = Number(elite.price) || 4499;
+        const q = Number(elite.quarterlyPrice) || 12999;
+        const y = Number(elite.annualPrice) || 49999;
+        const h = Math.round(y * 0.58);
+        return {
+          ...plan,
+          name: elite.name || plan.name,
+          badge: elite.badge || plan.badge,
+          prices: {
+            monthly: m.toLocaleString('en-IN'),
+            quarterly: q.toLocaleString('en-IN'),
+            halfYearly: h.toLocaleString('en-IN'),
+            yearly: y.toLocaleString('en-IN'),
+          },
+        };
+      }
+      return plan;
+    });
+  }, [cmsData?.memberships]);
 
   const getBillingLabel = () => {
     if (billingCycle === 'quarterly') return '/ 3 months';
@@ -159,7 +205,7 @@ const MembershipSection = ({ onSelectPlan }) => {
 
         {/* 3 Pricing Cards Grid: PAMS BASIC, PAMS PRO, PAMS ELITE */}
         <div className="membership-cards-grid">
-          {MEMBERSHIP_PLANS.map((plan) => {
+          {dynamicPlans.map((plan) => {
             const isSelected = selectedPlanId === plan.id;
             const price = plan.prices[billingCycle];
 

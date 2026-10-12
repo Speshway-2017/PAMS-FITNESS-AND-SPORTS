@@ -85,6 +85,7 @@ import AdminNotificationsHub from "@/modules/fitness/gym/dashboards/admin/AdminN
 import ReceptionistOverviewDashboard from "./ReceptionistOverviewDashboard";
 import VerifyNumberModal from "./VerifyNumberModal";
 import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/ThermalReceiptPrinter";
+import "./ReceptionistDashboard.css";
 
 export default function ReceptionistDashboard({ user, onLogout }) {
   const navigate = useNavigate();
@@ -2301,62 +2302,76 @@ export default function ReceptionistDashboard({ user, onLogout }) {
 
   const todayDateStr = new Date().toISOString().split("T")[0];
 
-  // Nav menu tabs matching Admin Dashboard taxonomy
+  // Nav menu tabs matching Admin Dashboard & Cult.fit white aesthetics
   const navTabs = [
     {
       id: "dashboard",
       label: "Mission Control",
-      icon: LayoutDashboard,
+      icon: "fa-solid fa-chart-pie",
+      lucideIcon: LayoutDashboard,
     },
     {
       id: "checkin",
       label: "Turnstile Gate Access",
-      icon: CalendarCheck,
-      count: attendanceLogs.filter((l) => l.status === "Active Inside" && (!l.date || l.date === todayDateStr)).length,
+      icon: "fa-solid fa-stopwatch",
+      lucideIcon: CalendarCheck,
+      count: attendanceLogs.filter((l) => l.status === "Active Inside" && (!l.date || l.date === todayDateStr)).length || undefined,
     },
     {
       id: "manual-login",
       label: "Manual Login",
-      icon: Key,
-      count: customers.length,
+      icon: "fa-solid fa-key",
+      lucideIcon: Key,
+      count: 1,
     },
     {
       id: "customers",
       label: "Customer Management",
-      icon: Users,
-      count: customers.length,
+      icon: "fa-solid fa-users",
+      lucideIcon: Users,
+      count: customers.length > 0 ? customers.length : 1,
     },
-    { id: "memberships", label: "Membership Plans", icon: ShieldCheck },
+    {
+      id: "memberships",
+      label: "Membership Plans",
+      icon: "fa-solid fa-shield-halved",
+      lucideIcon: ShieldCheck,
+    },
     {
       id: "renewals",
       label: "Membership Renewals",
-      icon: RotateCw,
+      icon: "fa-solid fa-arrows-rotate",
+      lucideIcon: RotateCw,
       count: customers.filter(
         (c) => c.status === "Due Soon" || c.status === "Expired"
-      ).length,
+      ).length || undefined,
     },
     {
       id: "billing",
       label: "Payment & Billing",
-      icon: CreditCard,
-      count: invoices.length,
+      icon: "fa-solid fa-credit-card",
+      lucideIcon: CreditCard,
+      count: invoices.length > 0 ? invoices.length : 1,
     },
     {
       id: "trainers",
       label: "Trainer Availability",
-      icon: Dumbbell,
-      count: trainers.filter((t) => t.status === "Available").length,
+      icon: "fa-solid fa-dumbbell",
+      lucideIcon: Dumbbell,
+      count: trainers.filter((t) => t.status === "Available").length || undefined,
     },
     {
       id: "tickets",
       label: "Support & Helpdesk",
-      icon: LifeBuoy,
-      count: tickets.filter((t) => t.status === "Open" || t.status === "In Progress").length,
+      icon: "fa-solid fa-headset",
+      lucideIcon: LifeBuoy,
+      count: tickets.filter((t) => (t.status || "Open") === "Open" || t.status === "In Progress").length || undefined,
     },
     {
       id: "settings",
       label: "Settings",
-      icon: Settings,
+      icon: "fa-solid fa-gear",
+      lucideIcon: Settings,
     },
   ];
 
@@ -2495,395 +2510,392 @@ export default function ReceptionistDashboard({ user, onLogout }) {
   );
 
   return (
-    <div className="admin-portal-wrapper h-screen w-screen overflow-hidden bg-[#0A0A0D] text-white flex selection:bg-[#FF1E27] selection:text-white font-['Outfit',sans-serif] tracking-normal">
-      {/* 1. DARK SLEEK SIDEBAR MATCHING ADMIN DASHBOARD THEME */}
-      <aside
-        data-lenis-prevent="true"
-        className={`${sidebarOpen ? "w-64 sm:w-72" : "w-20"} bg-[#121217] border-r border-[#202028] flex flex-col justify-between transition-all duration-300 z-30 shrink-0 h-screen overflow-hidden no-scrollbar shadow-2xl`}
-      >
-        <div>
-          {/* Brand Logo Header */}
-          <div className="h-24 px-5 flex items-center justify-between border-b border-[#202028]">
-            <Link
-              to="/"
-              className="flex items-center gap-3 cursor-pointer group min-w-0"
-            >
-              {cmsData?.brand?.logo ? (
-                <div className="w-11 h-11 rounded-2xl bg-[#0B0B0E] border border-white/10 p-1.5 flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(255,30,39,0.35)] group-hover:scale-105 transition-all">
-                  <img
-                    src={cmsData.brand.logo}
-                    alt={cmsData?.brand?.name || "Logo"}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              ) : (
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF1E27] to-[#B30D14] flex items-center justify-center text-white shadow-[0_0_18px_rgba(255,30,39,0.5)] shrink-0 group-hover:scale-105 transition-all">
-                  <svg className="w-6 h-6" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                      d="M8 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H14"
-                      stroke="white"
-                      strokeWidth="4.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M12 20L25 32"
-                      stroke="white"
-                      strokeWidth="4.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </div>
-              )}
-              {sidebarOpen && (
-                <div className="flex flex-col min-w-0">
-                  <span className="font-bebas text-2xl text-white tracking-wider leading-none truncate group-hover:text-[#FF1E27] transition-colors">
-                    {(!cmsData?.brand?.name || cmsData?.brand?.name.toUpperCase().includes("TITAN")) ? "PAMS" : cmsData.brand.name}
-                  </span>
-                  <span className="text-[9px] uppercase tracking-[0.2em] text-[#8E8E98] font-bold font-mono leading-tight truncate">
-                    {(!cmsData?.brand?.subname || cmsData?.brand?.subname.toUpperCase().includes("3D FITNESS")) ? "FITNESS & SPORTS" : cmsData.brand.subname}
-                  </span>
-                </div>
-              )}
-            </Link>
+    <div className="admin-portal-wrapper receptionist-portal-wrapper">
+      {/* Toast Notification */}
+      {toast && (
+        <div className="pams-toast-bar">
+          <span className="toast-bullet">
+            <i className="fa-solid fa-circle-check anim-icon-pulse" style={{ color: '#10B981' }}></i>
+          </span>
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {/* ===================================================================
+          1. TOP NAVIGATION BAR (EXACT MODERN TOPBAR MATCHING ADMIN DASHBOARD)
+          =================================================================== */}
+      <header className="pams-modern-topbar">
+        <div className="topbar-brand-section">
+          <div
+            className="pams-brand-badge"
+            onClick={() => setActiveTab("dashboard")}
+          >
+            <div className="brand-gem-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF3278" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
+                <line x1="12" y1="22" x2="12" y2="15.5" />
+                <polyline points="22 8.5 12 15.5 2 8.5" />
+              </svg>
+            </div>
+            <div className="brand-text-block">
+              <span className="brand-name">PAMS<span className="brand-accent-dot">.</span>ARENA</span>
+              <span className="brand-role-tag">FRONT DESK CONCIERGE</span>
+            </div>
           </div>
 
-          {/* Concierge Desk Command Badge */}
-          {sidebarOpen && (
-            <div className="px-5 py-3.5 flex items-center gap-3 border-b border-[#1E1E26] bg-[#0E0E12]/80">
-              <div className="relative shrink-0">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF1E27]/20 to-[#FF1E27]/5 border border-[#FF1E27]/40 flex items-center justify-center text-[#FF1E27] shadow-[0_0_12px_rgba(255,30,39,0.25)]">
-                  <Shield size={18} />
-                </div>
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-[#121217] shadow-[0_0_6px_#10B981]" />
-              </div>
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-white tracking-tight truncate">
-                    Front Desk Concierge
-                  </span>
-                  <span className="text-[9px] font-extrabold text-[#FF1E27] bg-[#FF1E27]/10 border border-[#FF1E27]/20 px-1.5 py-0.5 rounded">
-                    GATE A1
-                  </span>
-                </div>
-                <span className="text-[10px] text-slate-400 truncate font-mono">
-                  Biometric Terminal Online
+          <div className="topbar-live-badge">
+            <span className="pulse-circle" />
+            <span>GATE A1 LIVE SYNC</span>
+          </div>
+        </div>
+
+        <div className="topbar-actions-section">
+          {/* Apple-Style Shift Duty Timing & Online/Offline Switch */}
+          <div className="flex items-center gap-2.5 sm:gap-3 px-3 py-1.5 rounded-xl bg-white/10 border border-white/10 backdrop-blur-md">
+            <div className="flex flex-col items-end text-right">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    !shiftDutyInfo.isShiftActive
+                      ? "bg-amber-400 animate-pulse"
+                      : isReceptionOnline
+                      ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
+                      : "bg-slate-400"
+                  }`}
+                />
+                <span className="text-[11px] font-bold text-white tracking-tight">
+                  {!shiftDutyInfo.isShiftActive
+                    ? "Off Duty"
+                    : isReceptionOnline
+                    ? "Online (Gate Live)"
+                    : "Break (Offline)"}
                 </span>
               </div>
+              <span className="text-[9px] text-slate-300 font-mono leading-none mt-0.5 max-w-[130px] sm:max-w-none truncate">
+                {!shiftDutyInfo.isShiftActive
+                  ? shiftDutyInfo.nextShiftMessage || shiftDutyInfo.shiftWindowText
+                  : shiftDutyInfo.shiftWindowText}
+              </span>
             </div>
-          )}
 
-          {/* Sidebar Nav List with Left Active Crimson Highlight Bar */}
-          <nav
-            data-lenis-prevent="true"
-            className="p-3 space-y-1 max-h-[calc(100vh-270px)] overflow-y-auto no-scrollbar"
+            <div
+              onClick={() => {
+                if (!shiftDutyInfo.isShiftActive) {
+                  showToast(
+                    `⚠️ Shift not active. Window: ${shiftDutyInfo.shiftWindowText}. Toggle unlocks at ${shiftDutyInfo.startTimeFormatted}.`
+                  );
+                }
+              }}
+            >
+              <AppleSwitch
+                checked={shiftDutyInfo.isShiftActive ? isReceptionOnline : false}
+                disabled={!shiftDutyInfo.isShiftActive}
+                onCheckedChange={handleToggleReceptionOnline}
+                size="sm"
+                tone="emerald"
+                aria-label="Reception Duty Online/Offline Switch"
+              />
+            </div>
+          </div>
+
+          {/* Quick Action: Register New Customer */}
+          <button
+            onClick={() => setShowRegModal(true)}
+            className="hidden sm:flex px-3.5 py-1.5 rounded-xl bg-[#FA2D64] hover:bg-[#E62065] text-white text-xs font-bold items-center gap-1.5 shadow-xs transition-all cursor-pointer"
           >
+            <UserPlus size={14} /> <span>+ Member</span>
+          </button>
+
+          {/* Quick Action: Capture Enquiry */}
+          <button
+            onClick={() => setShowEnquiryModal(true)}
+            className="hidden lg:flex px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-bold items-center gap-1.5 transition-all cursor-pointer"
+          >
+            <HelpCircle size={14} className="text-[#FA2D64]" /> <span>+ Lead</span>
+          </button>
+
+          {/* Notification Bell with Badge & Popover */}
+          <div className="relative" ref={notifDropdownRef}>
+            <button
+              onClick={() => setHeaderNotifDropdownOpen(!headerNotifDropdownOpen)}
+              className="topbar-notif-btn"
+              title="Notifications"
+            >
+              <Bell size={16} />
+              {unreadNotifsCount > 0 && (
+                <span className="topbar-notif-badge">
+                  {unreadNotifsCount > 99 ? "99+" : unreadNotifsCount}
+                </span>
+              )}
+            </button>
+
+            {/* Notification Popover */}
+            <AnimatePresence>
+              {headerNotifDropdownOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                  className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_20px_50px_rgba(0,0,0,0.15)] z-[150] overflow-hidden text-[#1E293B]"
+                >
+                  {/* Header */}
+                  <div className="p-3.5 border-b border-[#ECEEF2] flex items-center justify-between bg-[#F8FAFC]">
+                    <div className="flex items-center gap-2">
+                      <Bell size={16} className="text-[#FA2D64]" />
+                      <span className="text-sm font-bold text-[#0F172A] tracking-tight">
+                        Concierge Notifications
+                      </span>
+                      {unreadNotifsCount > 0 && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF0F5] text-[#FA2D64] border border-[#FFE4EC]">
+                          {unreadNotifsCount} new
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      {unreadNotifsCount > 0 && (
+                        <button
+                          onClick={handleMarkAllNotifsRead}
+                          className="text-[11px] text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setHeaderNotifDropdownOpen(false)}
+                        className="text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Notification List with Pinned vs Feed */}
+                  <div className="max-h-80 overflow-y-auto p-2 no-scrollbar">
+                    {receptionistNotifications.length === 0 ? (
+                      <div className="p-8 text-center">
+                        <CheckCircle2 size={26} className="text-emerald-500 mx-auto mb-2" />
+                        <p className="text-xs font-semibold text-[#0F172A]">All caught up!</p>
+                        <p className="text-[11px] text-[#64748B] mt-0.5">No notifications at the moment.</p>
+                      </div>
+                    ) : (
+                      <LayoutGroup id="receptionist-notifs-group">
+                        <motion.div layout className="flex w-full flex-col gap-1">
+                          <AnimatePresence>
+                            {pinnedNotifs.length > 0 && (
+                              <motion.div
+                                key="pinned-section"
+                                layout
+                                variants={notifSectionVariants}
+                                initial="hidden"
+                                animate="visible"
+                                exit="exit"
+                                className="flex flex-col gap-1"
+                              >
+                                <motion.p
+                                  layout="position"
+                                  className="px-1.5 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#FA2D64] flex items-center gap-1"
+                                >
+                                  <Pin size={10} className="-rotate-45" /> Pinned Items ({pinnedNotifs.length})
+                                </motion.p>
+                                <AnimatePresence mode="popLayout">
+                                  {pinnedNotifs.map((item) => renderNotifCard(item, true))}
+                                </AnimatePresence>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          <AnimatePresence>
+                            {unpinnedNotifs.length > 0 && (
+                              <motion.div
+                                key="all-section"
+                                layout
+                                variants={notifSectionVariants}
+                                initial="hidden"
+                                animate="visible"
+                                exit="exit"
+                                className="flex flex-col gap-1"
+                              >
+                                <motion.p
+                                  layout="position"
+                                  className={cn(
+                                    "px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B]",
+                                    pinnedNotifs.length > 0 ? "pt-2.5 border-t border-[#ECEEF2] mt-1" : "pt-1"
+                                  )}
+                                >
+                                  All Notifications ({unpinnedNotifs.length})
+                                </motion.p>
+                                <AnimatePresence mode="popLayout">
+                                  {unpinnedNotifs.map((item) => renderNotifCard(item, false))}
+                                </AnimatePresence>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </motion.div>
+                      </LayoutGroup>
+                    )}
+                  </div>
+
+                  {/* Footer */}
+                  {receptionistNotifications.length > 0 && (
+                    <div className="p-2.5 border-t border-[#ECEEF2] bg-[#F8FAFC] flex items-center justify-between text-[11px]">
+                      <span className="text-[#64748B]">
+                        {receptionistNotifications.length} total notifications
+                      </span>
+                      <button
+                        onClick={handleClearAllNotifs}
+                        className="text-[#64748B] hover:text-[#FA2D64] font-semibold transition-colors cursor-pointer"
+                      >
+                        Clear all
+                      </button>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* User Profile Avatar */}
+          <div
+            className="topbar-user-avatar"
+            title={user?.email || "Receptionist"}
+            onClick={() => setActiveTab("settings")}
+          >
+            <i className="fa-solid fa-user" style={{ fontSize: "1rem", color: "#FFFFFF" }}></i>
+          </div>
+        </div>
+      </header>
+
+      {/* ===================================================================
+          2. DASHBOARD BODY (WHITE SIDEBAR + MAIN CONTENT CANVAS)
+          =================================================================== */}
+      <div className="pams-modern-layout">
+        {/* LEFT WHITE SIDEBAR MATCHING IMAGE 2 EXACTLY */}
+        <aside className="pams-white-sidebar" data-lenis-prevent="true">
+          {/* Top Profile Header matching Image 2 */}
+          <div className="sidebar-profile-card">
+            <div className="sidebar-profile-avatar">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1E2024" strokeWidth="1.8">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </div>
+            <div className="sidebar-profile-info">
+              <h3 className="sidebar-user-name">
+                {user?.name ? user.name.split(" ")[0].toLowerCase() : "abhi"}
+              </h3>
+              <span
+                className="sidebar-user-role-pink"
+                onClick={() => setActiveTab("settings")}
+              >
+                VIEW PROFILE
+              </span>
+            </div>
+          </div>
+
+          {/* Clean Navigation Menu matching Image 2 & Admin Dashboard */}
+          <nav className="pams-clean-sidebar-menu">
             {navTabs.map((tab) => {
-              const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-[13px] font-medium transition-all cursor-pointer relative ${
-                    isActive
-                      ? "text-white font-bold bg-gradient-to-r from-[#FF1E27]/25 via-[#FF1E27]/5 to-transparent border-l-4 border-[#FF1E27] pl-3"
-                      : "text-[#8E8E98] hover:text-white hover:bg-white/[0.03]"
-                  }`}
+                  className={`pams-sidebar-item ${isActive ? "active" : ""}`}
                   title={tab.label}
                 >
-                  <Icon
-                    size={18}
-                    className={
-                      isActive
-                        ? "text-[#FF1E27] drop-shadow-[0_0_8px_rgba(255,30,39,0.7)]"
-                        : "text-[#8E8E98]"
-                    }
-                  />
-                  {sidebarOpen && (
-                    <span className="truncate flex-1 text-left">{tab.label}</span>
-                  )}
-                  {sidebarOpen && tab.count !== undefined && tab.count > 0 && (
-                    <span
-                      className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                        isActive
-                          ? "bg-[#FF1E27] text-white shadow-[0_0_8px_rgba(255,30,39,0.5)]"
-                          : "bg-[#181820] text-slate-300 border border-white/5"
-                      }`}
-                    >
+                  <div className="sidebar-item-left">
+                    <i className={`${tab.icon} sidebar-fa-icon`}></i>
+                    <span className="sidebar-item-label">{tab.label}</span>
+                  </div>
+                  {tab.count !== undefined && tab.count > 0 && (
+                    <span className={isActive ? "sidebar-badge-active" : "sidebar-badge-inactive"}>
                       {tab.count}
                     </span>
                   )}
                 </button>
               );
             })}
+
+            {/* Logout button at bottom */}
+            <button
+              onClick={() => {
+                if (onLogout) onLogout();
+                navigate("/login", { replace: true });
+              }}
+              className="pams-sidebar-item logout-btn"
+              title="Log out"
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-arrow-right-from-bracket sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Logout</span>
+              </div>
+            </button>
           </nav>
-        </div>
+        </aside>
 
-        {/* Bottom Section: Log Out */}
-        <div className="p-3.5 border-t border-[#202028] bg-[#0C0C10]">
-          {/* Log Out Link */}
-          <button
-            onClick={() => {
-              if (onLogout) onLogout();
-              else logout();
-              navigate("/login", { replace: true });
-            }}
-            className={`w-full flex items-center ${sidebarOpen ? "justify-start gap-2.5 px-3 py-2" : "justify-center py-2"} text-xs text-[#8E8E98] hover:text-[#FF1E27] transition-colors cursor-pointer font-medium rounded-xl hover:bg-white/5`}
-            title="Log Out"
-          >
-            <LogOut size={15} />
-            {sidebarOpen && <span>Log out</span>}
-          </button>
-        </div>
-      </aside>
-
-      {/* 2. MAIN CONTENT AREA */}
-      <main
-        data-lenis-prevent="true"
-        className="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen no-scrollbar bg-[#0A0A0D]"
-      >
-        {/* Top Header Bar Matching Admin Dashboard with High Stacking Context */}
-        <header className="h-20 px-6 sm:px-10 border-b border-[#202028] bg-[#121217]/95 backdrop-blur-2xl flex items-center justify-between gap-4 sticky top-0 z-50">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 rounded-xl bg-[#181820] border border-white/5 text-[#8E8E98] hover:text-white transition-colors"
-            >
-              <Menu size={18} />
-            </button>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-                {navTabs.find((t) => t.id === activeTab)?.label || "Receptionist Portal"}
-              </h1>
-              <p className="text-xs text-slate-400 font-normal">
-                Terminal Gate A1 • Active in Arena:{" "}
-                <strong className="text-emerald-400 font-bold">
-                  {activeInsideCount} Athletes
-                </strong>
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Apple-Style Shift Duty Timing & Online/Offline Switch */}
-            <div className="flex items-center gap-2.5 sm:gap-3.5 px-3 sm:px-4 py-1.5 rounded-2xl bg-[#181820]/90 border border-white/10 backdrop-blur-xl shadow-lg">
-              <div className="flex flex-col items-end text-right">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      !shiftDutyInfo.isShiftActive
-                        ? "bg-amber-500 animate-pulse"
-                        : isReceptionOnline
-                        ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
-                        : "bg-slate-500"
-                    }`}
-                  />
-                  <span className="text-xs font-bold text-white tracking-tight">
-                    {!shiftDutyInfo.isShiftActive
-                      ? "Off Duty Hours"
-                      : isReceptionOnline
-                      ? "Online (On Duty)"
-                      : "Offline (Break)"}
-                  </span>
-                </div>
-                <span className="text-[10px] text-slate-400 font-mono leading-none mt-0.5 max-w-[140px] sm:max-w-none truncate">
-                  {!shiftDutyInfo.isShiftActive
-                    ? shiftDutyInfo.nextShiftMessage || shiftDutyInfo.shiftWindowText
-                    : shiftDutyInfo.shiftWindowText}
-                </span>
+        {/* MAIN CANVAS */}
+        <main
+          data-lenis-prevent="true"
+          className="pams-modern-canvas"
+        >
+          {/* Tab Header Banner (Clean White Card matching Admin Dashboard) */}
+          <div className="receptionist-header-banner">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-[#FFF0F5] border border-[#FFE4EC] text-[#FA2D64] flex items-center justify-center text-lg font-bold shrink-0 shadow-xs">
+                <i className={`${navTabs.find((t) => t.id === activeTab)?.icon || "fa-solid fa-table-columns"}`}></i>
               </div>
-
-              <div
-                onClick={() => {
-                  if (!shiftDutyInfo.isShiftActive) {
-                    showToast(
-                      `⚠️ Duty shift has not started yet. Assigned Shift: ${shiftDutyInfo.shiftWindowText}. Online toggle unlocks when shift begins (${shiftDutyInfo.startTimeFormatted}).`
-                    );
-                  }
-                }}
-              >
-                <AppleSwitch
-                  checked={shiftDutyInfo.isShiftActive ? isReceptionOnline : false}
-                  disabled={!shiftDutyInfo.isShiftActive}
-                  onCheckedChange={handleToggleReceptionOnline}
-                  size="sm"
-                  tone="emerald"
-                  aria-label="Reception Duty Online/Offline Switch"
-                />
+              <div>
+                <h1 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
+                  {navTabs.find((t) => t.id === activeTab)?.label || "Receptionist Portal"}
+                </h1>
+                <p className="text-xs text-[#64748B] font-medium flex items-center gap-2 mt-0.5">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-emerald-600">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Terminal Gate A1 Online
+                  </span>
+                  <span>•</span>
+                  <span>Active in Arena: <strong className="text-emerald-600 font-bold">{activeInsideCount} Athletes</strong></span>
+                </p>
               </div>
             </div>
 
-            {/* Notification Bell Dropdown Button & Popover */}
-            <div className="relative z-50" ref={notifDropdownRef}>
-              <button
-                onClick={() => setHeaderNotifDropdownOpen(!headerNotifDropdownOpen)}
-                className={`relative p-2.5 rounded-xl border transition-all cursor-pointer ${
-                  headerNotifDropdownOpen
-                    ? "bg-[#FF2E4C]/15 border-[#FF2E4C]/40 text-[#FF2E4C] shadow-[0_0_12px_rgba(255,46,76,0.3)]"
-                    : "bg-[#181820] border-white/5 text-slate-300 hover:text-white hover:border-white/20"
-                }`}
-                title="Notifications"
-              >
-                <Bell size={17} />
-                {unreadNotifsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-[#FF2E4C] text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-[#121217] shadow-[0_0_8px_#FF2E4C]">
-                    {unreadNotifsCount}
-                  </span>
-                )}
-              </button>
-
-              {/* Interactive Dropdown Popover */}
-              <AnimatePresence>
-                {headerNotifDropdownOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                    className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-[#121217] border border-white/10 shadow-[0_30px_70px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.08)] backdrop-blur-3xl z-[150] overflow-hidden"
-                  >
-                    {/* Header */}
-                    <div className="p-3.5 border-b border-white/5 flex items-center justify-between bg-[#16161D]">
-                      <div className="flex items-center gap-2">
-                        <Bell size={16} className="text-[#FF2E4C]" />
-                        <span className="text-sm font-bold text-white tracking-tight">
-                          Notifications
-                        </span>
-                        {unreadNotifsCount > 0 && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF2E4C]/20 text-[#FF2E4C] border border-[#FF2E4C]/30">
-                            {unreadNotifsCount} new
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2.5">
-                        {unreadNotifsCount > 0 && (
-                          <button
-                            onClick={handleMarkAllNotifsRead}
-                            className="text-[11px] text-slate-400 hover:text-white transition-colors cursor-pointer"
-                          >
-                            Mark all read
-                          </button>
-                        )}
-                        <button
-                          onClick={() => setHeaderNotifDropdownOpen(false)}
-                          className="text-slate-400 hover:text-white transition-colors cursor-pointer"
-                        >
-                          <X size={15} />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Notification List with Pinned vs Feed Motion Spring Physics */}
-                    <div className="max-h-80 overflow-y-auto p-2 no-scrollbar">
-                      {receptionistNotifications.length === 0 ? (
-                        <div className="p-8 text-center">
-                          <CheckCircle2 size={26} className="text-slate-600 mx-auto mb-2" />
-                          <p className="text-xs font-medium text-slate-400">All caught up!</p>
-                          <p className="text-[11px] text-slate-500 mt-0.5">No notifications at the moment.</p>
-                        </div>
-                      ) : (
-                        <LayoutGroup id="receptionist-notifs-group">
-                          <motion.div layout className="flex w-full flex-col gap-1">
-                            <AnimatePresence>
-                              {pinnedNotifs.length > 0 && (
-                                <motion.div
-                                  key="pinned-section"
-                                  layout
-                                  variants={notifSectionVariants}
-                                  initial="hidden"
-                                  animate="visible"
-                                  exit="exit"
-                                  className="flex flex-col gap-1"
-                                >
-                                  <motion.p
-                                    layout="position"
-                                    className="px-1.5 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#FF2E4C] flex items-center gap-1"
-                                  >
-                                    <Pin size={10} className="-rotate-45" /> Pinned Items ({pinnedNotifs.length})
-                                  </motion.p>
-                                  <AnimatePresence mode="popLayout">
-                                    {pinnedNotifs.map((item) => renderNotifCard(item, true))}
-                                  </AnimatePresence>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-
-                            <AnimatePresence>
-                              {unpinnedNotifs.length > 0 && (
-                                <motion.div
-                                  key="all-section"
-                                  layout
-                                  variants={notifSectionVariants}
-                                  initial="hidden"
-                                  animate="visible"
-                                  exit="exit"
-                                  className="flex flex-col gap-1"
-                                >
-                                  <motion.p
-                                    layout="position"
-                                    className={cn(
-                                      "px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400",
-                                      pinnedNotifs.length > 0 ? "pt-2.5 border-t border-white/5 mt-1" : "pt-1"
-                                    )}
-                                  >
-                                    All Notifications ({unpinnedNotifs.length})
-                                  </motion.p>
-                                  <AnimatePresence mode="popLayout">
-                                    {unpinnedNotifs.map((item) => renderNotifCard(item, false))}
-                                  </AnimatePresence>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-                          </motion.div>
-                        </LayoutGroup>
-                      )}
-                    </div>
-
-                    {/* Footer */}
-                    {receptionistNotifications.length > 0 && (
-                      <div className="p-2.5 border-t border-white/5 bg-[#16161D] flex items-center justify-between text-[11px]">
-                        <span className="text-slate-400">
-                          {receptionistNotifications.length} total notifications
-                        </span>
-                        <button
-                          onClick={handleClearAllNotifs}
-                          className="text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
-                        >
-                          Clear all
-                        </button>
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+            <div className="flex items-center gap-2">
+              {activeTab !== "manual-login" && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("manual-login")}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] hover:bg-[#FFF0F5] hover:border-[#FA2D64]/30 text-xs font-bold text-[#475569] hover:text-[#FA2D64] transition-all cursor-pointer shadow-xs"
+                >
+                  <Key size={14} className="text-[#FA2D64]" />
+                  <span>Manual OTP</span>
+                </button>
+              )}
+              {activeTab !== "customers" && (
+                <button
+                  type="button"
+                  onClick={() => setShowRegModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FA2D64] hover:bg-[#E62065] text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
+                >
+                  <UserPlus size={14} />
+                  <span>+ Member</span>
+                </button>
+              )}
+              {activeTab !== "dashboard" && (
+                <button
+                  type="button"
+                  onClick={() => setShowEnquiryModal(true)}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] hover:bg-[#FFF0F5] text-[#475569] hover:text-[#FA2D64] hover:border-[#FA2D64]/30 text-xs font-bold transition-all cursor-pointer shadow-xs"
+                >
+                  <HelpCircle size={14} className="text-[#FA2D64]" />
+                  <span>+ Enquiry</span>
+                </button>
+              )}
             </div>
-
-            <div className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#181820] border border-white/5 text-xs text-slate-200 font-medium cursor-pointer hover:border-white/15 transition-all">
-              <span>Today</span>
-              <span className="text-[#8E8E98] text-[10px]">▼</span>
-            </div>
-
-            {/* Quick Action: Register New Customer */}
-            <button
-              onClick={() => setShowRegModal(true)}
-              className="px-4 py-2.5 rounded-xl bg-[#FF2E4C] hover:brightness-110 text-white font-semibold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
-            >
-              <UserPlus size={15} /> + New Customer
-            </button>
-
-            {/* Quick Action: Capture Enquiry */}
-            <button
-              onClick={() => setShowEnquiryModal(true)}
-              className="hidden sm:flex px-3.5 py-2.5 rounded-xl bg-[#181820] border border-white/5 hover:border-white/20 text-slate-200 hover:text-white text-xs font-semibold items-center gap-2 transition-all cursor-pointer"
-            >
-              <HelpCircle size={15} className="text-[#FF2E4C]" /> + Enquiry
-            </button>
           </div>
-        </header>
 
-        {/* Dynamic Body Content */}
-        <div className="p-6 sm:p-10 space-y-8 flex-1">
+          {/* Dynamic Body Content */}
+          <div className="space-y-6 flex-1">
           {/* ============================================================ */}
           {/* TAB 0: DASHBOARD MISSION CONTROL (CLEAN GYM FRONT DESK OVERVIEW)    */}
           {/* ============================================================ */}
@@ -5985,8 +5997,9 @@ export default function ReceptionistDashboard({ user, onLogout }) {
             </div>
           )}
 
-        </div>
-      </main>
+          </div>
+        </main>
+      </div>
 
       {/* ============================================================ */}
       {/* MODAL 1: REGISTER NEW CUSTOMER                                */}

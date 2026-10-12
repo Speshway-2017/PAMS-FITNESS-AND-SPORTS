@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 /**
- * Modern High-Precision Animated Donut & Pie Chart (Clean SVG with Glassmorphism)
+ * Modern High-Precision Animated Donut & Pie Chart (Clean Light Surface with Crisp Inter Typography)
  */
 function ModernAnimatedPieChart({ data, selectedIndex, onSelectSlice }) {
   const [hoveredIndex, setHoveredIndex] = useState(null);
@@ -60,7 +60,7 @@ function ModernAnimatedPieChart({ data, selectedIndex, onSelectSlice }) {
   const activeItem = hoveredIndex !== null ? data[hoveredIndex] : null;
 
   return (
-    <div className="flex flex-col items-center justify-center p-2 relative">
+    <div className="flex flex-col items-center justify-center p-2 relative font-['Inter',sans-serif]">
       {/* SVG Canvas */}
       <div className="relative w-[260px] h-[260px] flex items-center justify-center">
         <svg
@@ -75,11 +75,11 @@ function ModernAnimatedPieChart({ data, selectedIndex, onSelectSlice }) {
             cy={center}
             r={(radius + innerRadius) / 2}
             fill="transparent"
-            stroke="rgba(255,255,255,0.04)"
+            stroke="#ECEEF2"
             strokeWidth={strokeWidth}
           />
 
-          {/* Animated Glowing Segments */}
+          {/* Animated Segments */}
           {segments.map((seg) => {
             const isHovered = hoveredIndex === seg.idx;
             return (
@@ -96,8 +96,8 @@ function ModernAnimatedPieChart({ data, selectedIndex, onSelectSlice }) {
                 className="cursor-pointer transition-all duration-200"
                 style={{
                   filter: isHovered
-                    ? `drop-shadow(0 0 10px ${seg.color})`
-                    : `drop-shadow(0 0 2px ${seg.color}40)`,
+                    ? `drop-shadow(0 2px 8px ${seg.color}60)`
+                    : "none",
                 }}
                 onMouseEnter={() => setHoveredIndex(seg.idx)}
                 onMouseLeave={() => setHoveredIndex(null)}
@@ -109,13 +109,13 @@ function ModernAnimatedPieChart({ data, selectedIndex, onSelectSlice }) {
 
         {/* Central Metric Readout */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4">
-          <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 font-mono">
+          <span className="text-[10px] uppercase font-bold tracking-wider text-[#64748B]">
             {activeItem ? activeItem.name : "Total Gross"}
           </span>
-          <span className="text-xl font-extrabold font-mono text-white tracking-tight mt-0.5">
+          <span className="text-xl font-black text-[#0F172A] tracking-tight mt-0.5">
             ₹{(activeItem ? activeItem.value : totalValue).toLocaleString("en-IN")}
           </span>
-          <span className="text-[10px] text-emerald-400 font-semibold font-mono bg-emerald-950/70 px-2 py-0.5 rounded-full border border-emerald-800/60 mt-1">
+          <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 mt-1">
             {activeItem ? `${activeItem.percentage}% Share` : "+18.4% MoM"}
           </span>
         </div>
@@ -133,8 +133,8 @@ function ModernAnimatedPieChart({ data, selectedIndex, onSelectSlice }) {
               onClick={() => onSelectSlice && onSelectSlice(item)}
               className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
                 isHovered
-                  ? "bg-white/10 border-white/30 shadow-md"
-                  : "bg-[#0a0c10]/60 border-white/5 hover:border-white/15"
+                  ? "bg-white border-[#CBD5E1] shadow-xs"
+                  : "bg-[#F8FAFC] border-[#ECEEF2] hover:border-slate-300"
               }`}
             >
               <div className="flex items-center gap-2">
@@ -142,11 +142,11 @@ function ModernAnimatedPieChart({ data, selectedIndex, onSelectSlice }) {
                   className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: item.color }}
                 />
-                <span className="text-xs font-semibold text-white truncate max-w-[100px] sm:max-w-[120px]">
+                <span className="text-xs font-bold text-[#0F172A] truncate max-w-[100px] sm:max-w-[120px]">
                   {item.name}
                 </span>
               </div>
-              <span className="text-xs font-mono font-bold text-slate-300">
+              <span className="text-xs font-bold text-[#64748B]">
                 {item.percentage}%
               </span>
             </div>
@@ -158,7 +158,7 @@ function ModernAnimatedPieChart({ data, selectedIndex, onSelectSlice }) {
 }
 
 /**
- * Modern Animated Multi-Bar Performance Graph (Clean SVG & CSS)
+ * Modern Animated Multi-Bar Performance Graph (Clean Light SVG & CSS)
  */
 function ModernAnimatedBarGraph({ monthlyData }) {
   const [hoveredMonth, setHoveredMonth] = useState(null);
@@ -168,26 +168,26 @@ function ModernAnimatedBarGraph({ monthlyData }) {
   }, [monthlyData]);
 
   return (
-    <div className="space-y-4 p-2">
+    <div className="space-y-4 p-2 font-['Inter',sans-serif]">
       {/* Target & Benchmark Header */}
-      <div className="flex items-center justify-between text-xs text-slate-400 font-mono pb-2 border-b border-white/5">
-        <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[#FF2E4C]" /> Current Month
+      <div className="flex items-center justify-between text-xs text-[#64748B] pb-2 border-b border-[#ECEEF2]">
+        <span className="flex items-center gap-1.5 font-medium">
+          <span className="w-2 h-2 rounded-full bg-[#FF3278]" /> Current Month
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-cyan-400" /> Historical Performance
+        <span className="flex items-center gap-1.5 font-medium">
+          <span className="w-2 h-2 rounded-full bg-cyan-500" /> Historical Performance
         </span>
-        <span className="text-emerald-400 font-semibold font-mono">
+        <span className="text-emerald-700 font-bold">
           Avg: ₹1.71L / mo
         </span>
       </div>
 
       {/* Bar Chart Bars Container */}
-      <div className="h-[210px] flex items-end justify-between gap-3 sm:gap-5 pt-4 pb-2 px-2 relative bg-[#0a0c10]/70 rounded-2xl border border-white/5">
+      <div className="h-[210px] flex items-end justify-between gap-3 sm:gap-5 pt-4 pb-2 px-2 relative bg-[#F8FAFC] rounded-2xl border border-[#ECEEF2]">
         {/* Horizontal Guideline */}
-        <div className="absolute inset-x-2 top-1/2 border-b border-white/5 border-dashed pointer-events-none" />
+        <div className="absolute inset-x-2 top-1/2 border-b border-[#E2E8F0] border-dashed pointer-events-none" />
 
-        {monthlyData.map((item, idx) => {
+        {monthlyData.map((item) => {
           const heightPct = Math.min(100, Math.max(15, (item.revenue / maxVal) * 100));
           const isHovered = hoveredMonth?.month === item.month;
 
@@ -200,10 +200,10 @@ function ModernAnimatedBarGraph({ monthlyData }) {
             >
               {/* Floating Value Pill */}
               <div
-                className={`absolute -top-7 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold text-white transition-all pointer-events-none ${
+                className={`absolute -top-7 px-2 py-0.5 rounded-md text-[10px] font-bold text-white transition-all pointer-events-none ${
                   isHovered || item.isCurrent
-                    ? "opacity-100 scale-100 bg-[#FF2E4C] shadow-[0_0_10px_rgba(255,46,76,0.4)]"
-                    : "opacity-0 scale-95 bg-black/80"
+                    ? "opacity-100 scale-100 bg-[#FF3278] shadow-xs"
+                    : "opacity-0 scale-95 bg-[#0F172A]"
                 }`}
               >
                 ₹{Math.round(item.revenue / 1000)}k
@@ -213,25 +213,25 @@ function ModernAnimatedBarGraph({ monthlyData }) {
               <div
                 className={`w-full max-w-[42px] rounded-t-xl transition-all duration-300 relative overflow-hidden ${
                   item.isCurrent
-                    ? "bg-gradient-to-t from-[#FF2E4C]/40 via-[#FF2E4C]/80 to-[#FF2E4C] border-t-2 border-[#FF2E4C] shadow-[0_0_15px_rgba(255,46,76,0.3)]"
+                    ? "bg-gradient-to-t from-[#FF3278]/30 via-[#FF3278]/80 to-[#FF3278] border-t-2 border-[#FF3278] shadow-xs"
                     : isHovered
-                    ? "bg-gradient-to-t from-cyan-600/40 via-cyan-500/80 to-cyan-400 border-t-2 border-cyan-400 shadow-[0_0_15px_rgba(0,240,255,0.3)]"
-                    : "bg-gradient-to-t from-slate-800/40 to-slate-700/70 border-t border-white/20 hover:from-cyan-900/50 hover:to-cyan-500/80"
+                    ? "bg-gradient-to-t from-cyan-600/30 via-cyan-500/80 to-cyan-500 border-t-2 border-cyan-500 shadow-xs"
+                    : "bg-gradient-to-t from-slate-200 to-slate-400 border-t border-slate-300 hover:from-cyan-600/30 hover:to-cyan-500"
                 }`}
                 style={{ height: `${heightPct}%` }}
               >
-                {/* Subtle Inner Glow Highlight */}
+                {/* Subtle Inner Highlight */}
                 <div className="absolute inset-x-0 top-0 h-1 bg-white/40" />
               </div>
 
               {/* Month Label */}
               <span
-                className={`text-[11px] font-mono font-semibold mt-2.5 transition-colors ${
+                className={`text-[11px] font-semibold mt-2.5 transition-colors ${
                   item.isCurrent
-                    ? "text-[#FF2E4C] font-bold"
+                    ? "text-[#FF3278] font-bold"
                     : isHovered
-                    ? "text-white"
-                    : "text-slate-400"
+                    ? "text-[#0F172A] font-bold"
+                    : "text-[#64748B]"
                 }`}
               >
                 {item.month}
@@ -243,21 +243,21 @@ function ModernAnimatedBarGraph({ monthlyData }) {
 
       {/* Quick Summary Pill Bar */}
       {hoveredMonth ? (
-        <div className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between text-xs animate-fadeIn">
+        <div className="p-3 rounded-xl bg-white border border-[#ECEEF2] shadow-xs flex items-center justify-between text-xs animate-fadeIn">
           <div className="flex items-center gap-2">
-            <Calendar size={14} className="text-[#FF2E4C]" />
-            <span className="font-bold text-white">{hoveredMonth.month} 2026 Telemetry:</span>
+            <Calendar size={14} className="text-[#FF3278]" />
+            <span className="font-bold text-[#0F172A]">{hoveredMonth.month} 2026 Telemetry:</span>
           </div>
-          <div className="flex items-center gap-4 font-mono text-[11px]">
-            <span>Revenue: <strong className="text-emerald-400 font-bold">₹{hoveredMonth.revenue.toLocaleString("en-IN")}</strong></span>
-            <span>Check-ins: <strong className="text-cyan-400 font-bold">{hoveredMonth.scans} passes</strong></span>
-            <span>Members: <strong className="text-purple-400 font-bold">{hoveredMonth.members}</strong></span>
+          <div className="flex items-center gap-4 text-[11px]">
+            <span>Revenue: <strong className="text-emerald-700 font-bold">₹{hoveredMonth.revenue.toLocaleString("en-IN")}</strong></span>
+            <span>Check-ins: <strong className="text-cyan-700 font-bold">{hoveredMonth.scans} passes</strong></span>
+            <span>Members: <strong className="text-purple-700 font-bold">{hoveredMonth.members}</strong></span>
           </div>
         </div>
       ) : (
-        <div className="p-3 rounded-xl bg-[#0a0c10]/40 border border-white/5 flex items-center justify-between text-xs text-slate-400">
+        <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] flex items-center justify-between text-xs text-[#64748B]">
           <span>Hover any month column for granular audit breakdown</span>
-          <span className="text-emerald-400 font-mono font-semibold">100% Verified Telemetry</span>
+          <span className="text-emerald-700 font-semibold">100% Verified Telemetry</span>
         </div>
       )}
     </div>
@@ -265,7 +265,7 @@ function ModernAnimatedBarGraph({ monthlyData }) {
 }
 
 /**
- * Main Interactive Analytics & Business Intelligence Hub (Clean & Modern Design)
+ * Main Interactive Analytics & Business Intelligence Hub (Pristine Light Theme)
  */
 export default function Interactive3DAnalytics({
   customersList = [],
@@ -314,7 +314,7 @@ export default function Interactive3DAnalytics({
         value: proRev,
         percentage: Math.round((proRev / total) * 100),
         subscribers: proCount,
-        color: "#00F0FF",
+        color: "#0284C7", // Cyan / Sky Blue
         planKey: "pro",
       },
       {
@@ -322,7 +322,7 @@ export default function Interactive3DAnalytics({
         value: eliteRev,
         percentage: Math.round((eliteRev / total) * 100),
         subscribers: eliteCount,
-        color: "#FF3278",
+        color: "#FF3278", // Signature Pink
         planKey: "elite",
       },
       {
@@ -330,7 +330,7 @@ export default function Interactive3DAnalytics({
         value: ptRev,
         percentage: Math.round((ptRev / total) * 100),
         subscribers: ptCount,
-        color: "#A855F7",
+        color: "#9333EA", // Purple
         planKey: "pt",
       },
       {
@@ -338,7 +338,7 @@ export default function Interactive3DAnalytics({
         value: dayRev,
         percentage: Math.round((dayRev / total) * 100),
         subscribers: dayPassCount,
-        color: "#F59E0B",
+        color: "#F59E0B", // Amber
         planKey: "day",
       },
     ];
@@ -348,25 +348,26 @@ export default function Interactive3DAnalytics({
   const monthlyRevenueData = useMemo(() => {
     return [
       { month: "Mar", revenue: 124500, scans: 840, members: 24, isCurrent: false },
-      { month: "Apr", revenue: 148900, scans: 990, members: 29, isCurrent: false },
-      { month: "May", revenue: 165400, scans: 1120, members: 34, isCurrent: false },
-      { month: "Jun", revenue: 178200, scans: 1280, members: 39, isCurrent: false },
-      { month: "Jul", revenue: 192800, scans: 1450, members: 46, isCurrent: false },
-      { month: "Aug", revenue: 218500, scans: 1680, members: 54, isCurrent: true },
+      { month: "Apr", revenue: 148000, scans: 1020, members: 29, isCurrent: false },
+      { month: "May", revenue: 162500, scans: 1190, members: 34, isCurrent: false },
+      { month: "Jun", revenue: 175000, scans: 1350, members: 41, isCurrent: false },
+      { month: "Jul", revenue: 189000, scans: 1510, members: 48, isCurrent: false },
+      { month: "Aug", revenue: 204500, scans: 1680, members: 54, isCurrent: false },
+      { month: "Sep", revenue: totalRevenue > 0 ? totalRevenue : 219000, scans: 1850, members: 62, isCurrent: true },
     ];
-  }, []);
+  }, [totalRevenue]);
 
-  // 14-Day Waveform Telemetry Points
+  // Daily Waveform Coordinates
   const wavePoints = useMemo(() => {
     return [
-      { day: "Aug 25", revenue: 6800, scans: 48, rate: 88 },
-      { day: "Aug 26", revenue: 7400, scans: 54, rate: 91 },
-      { day: "Aug 27", revenue: 8900, scans: 62, rate: 93 },
-      { day: "Aug 28", revenue: 8100, scans: 58, rate: 89 },
-      { day: "Aug 29", revenue: 9500, scans: 68, rate: 95 },
-      { day: "Aug 30", revenue: 11200, scans: 76, rate: 98 },
-      { day: "Aug 31", revenue: 12800, scans: 82, rate: 99 },
-      { day: "Sep 01", revenue: 9900, scans: 64, rate: 92 },
+      { day: "Aug 25", revenue: 8400, scans: 58, rate: 89 },
+      { day: "Aug 26", revenue: 9200, scans: 64, rate: 91 },
+      { day: "Aug 27", revenue: 11500, scans: 78, rate: 95 },
+      { day: "Aug 28", revenue: 10200, scans: 69, rate: 92 },
+      { day: "Aug 29", revenue: 12800, scans: 85, rate: 97 },
+      { day: "Aug 30", revenue: 14200, scans: 92, rate: 98 },
+      { day: "Aug 31", revenue: 13900, scans: 90, rate: 96 },
+      { day: "Sep 01", revenue: 9800, scans: 66, rate: 90 },
       { day: "Sep 02", revenue: 10400, scans: 70, rate: 94 },
       { day: "Sep 03", revenue: 11800, scans: 79, rate: 96 },
       { day: "Sep 04", revenue: 13200, scans: 88, rate: 99 },
@@ -418,21 +419,21 @@ export default function Interactive3DAnalytics({
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn">
+    <div className="space-y-6 animate-fadeIn font-['Inter',sans-serif]">
       {/* 1. Executive Intelligence Header & Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-[#101217]/90 border border-white/10 backdrop-blur-xl shadow-xl">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF2E4C]/20 to-[#FF2E4C]/5 border border-[#FF2E4C]/30 text-[#FF2E4C] flex items-center justify-center shadow-inner shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#FFF0F5] border border-[#FF3278]/25 text-[#FF3278] flex items-center justify-center shrink-0 shadow-xs">
             <PieIcon size={22} />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
+            <h2 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight flex items-center gap-2.5">
               <span>Executive Analytics & Reports</span>
-              <span className="text-[10px] uppercase px-2.5 py-0.5 rounded-full bg-[#FF2E4C]/10 text-[#FF2E4C] border border-[#FF2E4C]/30 font-mono font-bold tracking-wider">
+              <span className="text-[10px] uppercase px-2.5 py-0.5 rounded-full bg-[#FFF0F5] text-[#FF3278] border border-[#FF3278]/30 font-bold tracking-wider">
                 Real-Time Stream
               </span>
             </h2>
-            <p className="text-xs text-slate-400 font-normal mt-0.5">
+            <p className="text-xs text-[#64748B] font-normal mt-0.5">
               Revenue distribution by tier, turnstile attendance throughput, and member retention benchmarks.
             </p>
           </div>
@@ -440,7 +441,7 @@ export default function Interactive3DAnalytics({
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Timeframe Switcher */}
-          <div className="flex items-center bg-[#0a0c10] p-1 rounded-xl border border-white/5">
+          <div className="flex items-center bg-[#F8FAFC] p-1 rounded-xl border border-[#ECEEF2]">
             {[
               { id: "7d", label: "7D" },
               { id: "30d", label: "30D" },
@@ -453,10 +454,10 @@ export default function Interactive3DAnalytics({
                   setTimeframe(t.id);
                   showToast(`✓ Filtered analytics telemetry to: ${t.label}`);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   timeframe === t.id
-                    ? "bg-[#FF2E4C] text-white font-semibold shadow-md"
-                    : "text-slate-400 hover:text-white hover:bg-white/5"
+                    ? "bg-[#FF3278] text-white shadow-xs"
+                    : "text-[#64748B] hover:text-[#0F172A] hover:bg-slate-200/50"
                 }`}
               >
                 {t.label}
@@ -466,92 +467,104 @@ export default function Interactive3DAnalytics({
 
           <button
             onClick={handleExportPDF}
-            className="px-4 py-2 rounded-xl bg-[#0a0c10] hover:bg-white/5 border border-white/10 text-white font-semibold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-sm"
+            className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-[#ECEEF2] text-[#0F172A] font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs"
           >
-            <Download size={14} className="text-[#FF2E4C]" />
+            <Download size={14} className="text-[#FF3278]" />
             <span>Export Report PDF</span>
           </button>
         </div>
       </div>
 
-      {/* 2. Top Executive Telemetry Counters */}
+      {/* 2. Top Executive Telemetry Counters (4 White KPI Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-[#101217]/80 border border-white/5 hover:border-white/20 transition-all duration-200">
+        {/* Card 1: MRR */}
+        <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs hover:border-[#CBD5E1] transition-all space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
               Monthly Run Rate (MRR)
             </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
               <DollarSign size={15} />
             </div>
           </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums tracking-tight">
+          <div className="mt-2">
+            <div className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
               ₹{(totalRevenue * 1.15).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 mt-1 font-medium">
-              <TrendingUp size={13} />
-              <span>+18.4% vs last period</span>
+            <div className="mt-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                <TrendingUp size={12} />
+                <span>+18.4% vs last period</span>
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[#101217]/80 border border-white/5 hover:border-white/20 transition-all duration-200">
+        {/* Card 2: ARPU */}
+        <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs hover:border-[#CBD5E1] transition-all space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
               Average Revenue / User
             </span>
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 flex items-center justify-center">
               <Award size={15} />
             </div>
           </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums tracking-tight">
+          <div className="mt-2">
+            <div className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
               ₹4,890
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-cyan-400 mt-1 font-medium">
-              <TrendingUp size={13} />
-              <span>+6.2% upgrade rate</span>
+            <div className="mt-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-bold">
+                <TrendingUp size={12} />
+                <span>+6.2% upgrade rate</span>
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[#101217]/80 border border-white/5 hover:border-white/20 transition-all duration-200">
+        {/* Card 3: Passes */}
+        <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs hover:border-[#CBD5E1] transition-all space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
               Turnstile Passes Logged
             </span>
-            <div className="w-8 h-8 rounded-xl bg-[#FF2E4C]/10 border border-[#FF2E4C]/20 text-[#FF2E4C] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-pink-50 border border-pink-200 text-[#FF3278] flex items-center justify-center">
               <Zap size={15} />
             </div>
           </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums tracking-tight">
+          <div className="mt-2">
+            <div className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
               1,680
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 mt-1 font-medium">
-              <TrendingUp size={13} />
-              <span>98.6% auth pass rate</span>
+            <div className="mt-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-pink-50 border border-pink-200 text-[#FF3278] text-[11px] font-bold">
+                <TrendingUp size={12} />
+                <span>98.6% auth pass rate</span>
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[#101217]/80 border border-white/5 hover:border-white/20 transition-all duration-200">
+        {/* Card 4: Retention */}
+        <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs hover:border-[#CBD5E1] transition-all space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
               Member Retention Rate
             </span>
-            <div className="w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center">
               <ShieldCheck size={15} />
             </div>
           </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums tracking-tight">
+          <div className="mt-2">
+            <div className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
               96.4%
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-purple-400 mt-1 font-medium">
-              <TrendingUp size={13} />
-              <span>Top benchmark</span>
+            <div className="mt-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-purple-50 border border-purple-200 text-purple-700 text-[11px] font-bold">
+                <TrendingUp size={12} />
+                <span>Top benchmark</span>
+              </span>
             </div>
           </div>
         </div>
@@ -560,18 +573,18 @@ export default function Interactive3DAnalytics({
       {/* 3. Primary Charts Stage: Clean Animated Donut + Animated Bar Graph */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Revenue by Tier Donut Chart */}
-        <div className="lg:col-span-6 rounded-2xl bg-[#101217]/90 border border-white/10 p-5 sm:p-6 space-y-3 shadow-xl backdrop-blur-md">
-          <div className="flex items-center justify-between border-b border-white/5 pb-3">
+        <div className="lg:col-span-6 rounded-2xl bg-white border border-[#ECEEF2] p-5 sm:p-6 space-y-3 shadow-xs">
+          <div className="flex items-center justify-between border-b border-[#ECEEF2] pb-3">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <PieIcon size={16} className="text-[#FF2E4C]" />
+              <h3 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
+                <PieIcon size={16} className="text-[#FF3278]" />
                 <span>Revenue Distribution by Tier</span>
               </h3>
-              <p className="text-xs text-slate-400 font-normal">
+              <p className="text-xs text-[#64748B] font-normal">
                 Granular contribution by membership plan
               </p>
             </div>
-            <span className="text-xs font-mono text-slate-400 bg-white/5 px-2.5 py-1 rounded-lg border border-white/5">
+            <span className="text-xs font-bold text-[#64748B] bg-[#F8FAFC] px-2.5 py-1 rounded-lg border border-[#ECEEF2]">
               4 Categories
             </span>
           </div>
@@ -587,19 +600,19 @@ export default function Interactive3DAnalytics({
         </div>
 
         {/* Right: Monthly Revenue Performance Bar Chart */}
-        <div className="lg:col-span-6 rounded-2xl bg-[#101217]/90 border border-white/10 p-5 sm:p-6 space-y-3 shadow-xl backdrop-blur-md">
-          <div className="flex items-center justify-between border-b border-white/5 pb-3">
+        <div className="lg:col-span-6 rounded-2xl bg-white border border-[#ECEEF2] p-5 sm:p-6 space-y-3 shadow-xs">
+          <div className="flex items-center justify-between border-b border-[#ECEEF2] pb-3">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <BarChart3 size={16} className="text-cyan-400" />
+              <h3 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
+                <BarChart3 size={16} className="text-cyan-600" />
                 <span>Monthly Gross Revenue Trajectory</span>
               </h3>
-              <p className="text-xs text-slate-400 font-normal">
+              <p className="text-xs text-[#64748B] font-normal">
                 Multi-month revenue growth & volume comparison
               </p>
             </div>
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               +28.5% YoY
             </div>
           </div>
@@ -609,22 +622,22 @@ export default function Interactive3DAnalytics({
       </div>
 
       {/* 4. Animated Daily Pulse & Attendance Waveform */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-[#101217]/90 border border-white/10 space-y-4 shadow-xl backdrop-blur-md">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+      <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] space-y-4 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ECEEF2] pb-3">
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Activity size={16} className="text-[#FF2E4C]" />
+            <h3 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
+              <Activity size={16} className="text-[#FF3278]" />
               <span>Real-Time 14-Day Attendance & Pulse Waveform</span>
             </h3>
-            <p className="text-xs text-slate-400 font-normal">
+            <p className="text-xs text-[#64748B] font-normal">
               Interactive telemetry curve with hover scrubber
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-slate-400">
+            <span className="text-xs text-[#64748B]">
               Selected Point:{" "}
-              <strong className="text-white">
+              <strong className="text-[#0F172A] font-bold">
                 {hoveredWaveIndex !== null ? wavePoints[hoveredWaveIndex].day : "Sep 07 (Today)"}
               </strong>
             </span>
@@ -632,7 +645,7 @@ export default function Interactive3DAnalytics({
         </div>
 
         {/* SVG Waveform Curve */}
-        <div className="relative w-full h-[160px] bg-[#0a0c10] rounded-xl border border-white/5 p-2 overflow-hidden">
+        <div className="relative w-full h-[160px] bg-[#F8FAFC] rounded-xl border border-[#ECEEF2] p-2 overflow-hidden">
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             className="w-full h-full"
@@ -640,15 +653,15 @@ export default function Interactive3DAnalytics({
           >
             <defs>
               <linearGradient id="waveGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#FF2E4C" stopOpacity="0.35" />
-                <stop offset="70%" stopColor="#FF2E4C" stopOpacity="0.05" />
-                <stop offset="100%" stopColor="#FF2E4C" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#FF3278" stopOpacity="0.25" />
+                <stop offset="70%" stopColor="#FF3278" stopOpacity="0.04" />
+                <stop offset="100%" stopColor="#FF3278" stopOpacity="0.0" />
               </linearGradient>
 
               <linearGradient id="lineStroke" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#00F0FF" />
-                <stop offset="50%" stopColor="#FF2E4C" />
-                <stop offset="100%" stopColor="#A855F7" />
+                <stop offset="0%" stopColor="#0284C7" />
+                <stop offset="50%" stopColor="#FF3278" />
+                <stop offset="100%" stopColor="#9333EA" />
               </linearGradient>
             </defs>
 
@@ -660,7 +673,7 @@ export default function Interactive3DAnalytics({
                 y1={svgHeight * pct}
                 x2={svgWidth - paddingX}
                 y2={svgHeight * pct}
-                stroke="rgba(255,255,255,0.06)"
+                stroke="#ECEEF2"
                 strokeDasharray="4 4"
               />
             ))}
@@ -688,8 +701,8 @@ export default function Interactive3DAnalytics({
                     cx={x}
                     cy={y}
                     r={isHovered ? 5.5 : 3}
-                    fill={isHovered ? "#FFFFFF" : "#FF2E4C"}
-                    stroke="#121620"
+                    fill={isHovered ? "#FF3278" : "#0F172A"}
+                    stroke="#FFFFFF"
                     strokeWidth="2"
                   />
                   {/* Invisible Hitbox */}
@@ -710,18 +723,18 @@ export default function Interactive3DAnalytics({
           {/* Floating Scrubber Tooltip */}
           {hoveredWaveIndex !== null && (
             <div
-              className="absolute top-2.5 px-3 py-1.5 rounded-lg bg-[#121620]/95 border border-[#FF2E4C]/40 text-xs text-white shadow-xl pointer-events-none transition-all"
+              className="absolute top-2.5 px-3 py-1.5 rounded-lg bg-white border border-[#ECEEF2] text-xs text-[#0F172A] shadow-md pointer-events-none transition-all"
               style={{
                 left: `${(hoveredWaveIndex / (wavePoints.length - 1)) * 80 + 10}%`,
               }}
             >
-              <div className="font-bold text-white flex items-center gap-1.5">
+              <div className="font-bold text-[#0F172A] flex items-center gap-1.5">
                 <span>{wavePoints[hoveredWaveIndex].day}</span>
-                <span className="text-[10px] text-emerald-400 font-mono">
+                <span className="text-[10px] text-emerald-700 font-bold">
                   ₹{wavePoints[hoveredWaveIndex].revenue.toLocaleString("en-IN")}
                 </span>
               </div>
-              <div className="text-[10px] text-slate-400 font-mono">
+              <div className="text-[10px] text-[#64748B]">
                 {wavePoints[hoveredWaveIndex].scans} Check-ins • {wavePoints[hoveredWaveIndex].rate}% Capacity
               </div>
             </div>
@@ -729,12 +742,12 @@ export default function Interactive3DAnalytics({
         </div>
 
         {/* X-Axis Date Range */}
-        <div className="flex justify-between text-[11px] font-mono text-slate-400 px-2">
+        <div className="flex justify-between text-[11px] font-bold text-[#64748B] px-2">
           {wavePoints.map((p, idx) => (
             <span
               key={idx}
               className={`${idx % 2 === 0 ? "block" : "hidden sm:block"} ${
-                hoveredWaveIndex === idx ? "text-[#FF2E4C] font-bold" : ""
+                hoveredWaveIndex === idx ? "text-[#FF3278] font-bold" : ""
               }`}
             >
               {p.day}

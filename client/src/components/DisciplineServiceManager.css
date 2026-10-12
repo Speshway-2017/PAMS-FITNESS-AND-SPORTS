@@ -1817,30 +1817,55 @@
   display: flex;
   background: #F8FAFC;
   border-bottom: 1px solid #E2E8F0;
-  padding: 6px 16px 0 16px;
-  gap: 6px;
+  padding: 4px 14px 0 14px;
+  gap: 4px;
   overflow-x: auto;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.customer-modal-nav-bar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 .customer-nav-tab {
+  flex: 1 1 0;
+  min-width: 0;
   background: transparent;
   border: none;
   border-bottom: 3px solid transparent;
   color: #64748B;
   font-size: 0.82rem;
   font-weight: 700;
-  padding: 10px 14px;
+  padding: 10px 6px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px;
   white-space: nowrap;
   transition: all 0.18s ease;
   font-family: inherit;
+  border-radius: 6px 6px 0 0;
+}
+
+.customer-nav-tab span:not(.customer-tab-badge) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customer-nav-tab i {
+  flex-shrink: 0;
 }
 
 .customer-nav-tab:hover {
   color: #1E293B;
+  background: rgba(0, 0, 0, 0.02);
 }
 
 .customer-nav-tab.active {

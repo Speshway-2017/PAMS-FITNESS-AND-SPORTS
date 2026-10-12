@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import api from "../lib/api";
 
-const defaultLandingData = {
+export const defaultLandingData = {
   brand: {
     name: "PAMS",
     subname: "FITNESS & SPORTS",

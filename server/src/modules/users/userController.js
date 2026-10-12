@@ -17,7 +17,7 @@ const getAllUsers = async (req, res) => {
       email: u.email,
       phone: u.phone || 'N/A',
       role: normalizeRole(u.role),
-      avatar: u.avatar || `https://images.unsplash.com/photo-${1534528741775 + (idx % 8) * 50}?auto=format&fit=crop&w=300&q=80`,
+      avatar: u.avatar || '',
       status: u.membershipStatus || (u.membershipPlan && u.membershipPlan !== 'No Active Plan' ? 'Active' : 'No Membership'),
       membershipPlan: u.membershipPlan || 'No Active Plan',
       membershipDuration: u.membershipDuration || '',
@@ -28,50 +28,19 @@ const getAllUsers = async (req, res) => {
       paymentMethod: u.paymentMethod || '',
       assignedTrainer: u.assignedTrainer ? String(u.assignedTrainer) : null,
       assignedTrainerName: u.assignedTrainerName || '',
-      height: u.height || '178 cm',
-      weight: u.weight || '76 kg',
-      bodyFat: u.bodyFat || '14.2%',
-      bloodGroup: u.bloodGroup || 'O+',
-      workoutPlan: u.workoutPlan || {
-        split: 'Push-Pull-Legs (Hypertrophy)',
-        frequency: '5 Days / Week',
-        intensity: 'High Intensity RPE 8-9',
-        cardioProtocol: '20 Mins Incline Treadmill Post-Lift',
-        customNotes: 'Focus on explosive concentric cadence and 3s eccentric squats.',
-        updatedAt: 'Recently updated by Coach',
-      },
-      dietPlan: u.dietPlan || {
-        dailyCalories: '2,800 kcal',
-        protein: '180g (2.2g/kg)',
-        carbs: '320g',
-        fats: '65g',
-        waterIntake: '4.0 Liters Daily',
-        mealProtocol: '4 Meals + 1 Pre-Workout Meal + 1 Post-Workout Whey Shake',
-        supplements: ['Hydrolyzed Whey Isolate', 'Creatine Creapure 5g', 'BCAA Electrolytes', 'Multivitamin + Omega 3'],
-        updatedAt: 'Recently updated by Coach',
-      },
-      trainerNotes: u.trainerNotes && u.trainerNotes.length > 0 ? u.trainerNotes : [
-        {
-          note: 'Great form progression on compound squats. Recommend moving working sets up by 5kg next week.',
-          date: '28 Aug 2026',
-          author: 'Master Coach',
-        },
-      ],
-      progress: u.progress || {
-        currentWeight: u.weight || '76 kg',
-        targetWeight: '80 kg Lean Mass',
-        bodyFat: u.bodyFat || '14.2%',
-        benchPressPR: '110 kg',
-        squatPR: '150 kg',
-        deadliftPR: '190 kg',
-        weeklyAttendanceScore: '96%',
-        lastAuditDate: '30 Aug 2026',
-      },
+      height: u.height || '',
+      weight: u.weight || '',
+      bodyFat: u.bodyFat || '',
+      bloodGroup: u.bloodGroup || '',
+      workoutPlan: u.workoutPlan || null,
+      dietPlan: u.dietPlan || null,
+      trainerNotes: Array.isArray(u.trainerNotes) ? u.trainerNotes : [],
+      progress: u.progress || null,
       chatMessages: u.chatMessages || [],
       shift: u.shift || '06:00 AM - 02:00 PM',
-      spec: u.specialization || 'Master Coach & Conditioning',
-      assignedRoom: u.assignedRoom || 'Main Strength & Conditioning Arena',
-      workingDays: u.workingDays && u.workingDays.length > 0 ? u.workingDays : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      spec: u.specialization || '',
+      assignedRoom: u.assignedRoom || '',
+      workingDays: Array.isArray(u.workingDays) && u.workingDays.length > 0 ? u.workingDays : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
       createdAt: u.createdAt,
     }));
 
@@ -134,12 +103,92 @@ const getUserById = async (req, res) => {
       createdAt: l.createdAt,
     }));
 
+    // Fetch genuine user payment records
+    const paymentOrConditions = [
+      { customerId: String(userDoc._id) },
+    ];
+    if (userDoc.email) paymentOrConditions.push({ customerEmail: userDoc.email });
+    if (userDoc.phone && userDoc.phone !== 'N/A') paymentOrConditions.push({ customerPhone: userDoc.phone });
+    if (userDoc.name) paymentOrConditions.push({ customerName: new RegExp(`^${userDoc.name.trim()}$`, 'i') });
+
+    let paymentDocs = [];
+    if (paymentOrConditions.length > 0) {
+      paymentDocs = await Payment.find({ $or: paymentOrConditions })
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean()
+        .exec();
+    }
+
+    const formattedPayments = paymentDocs.map((p) => ({
+      id: p.invoiceId || `INV-${String(p._id).slice(-6).toUpperCase()}`,
+      invoiceId: p.invoiceId || `INV-${String(p._id).slice(-6).toUpperCase()}`,
+      desc: p.planOrItem || p.type || 'Membership Plan Payment',
+      date: p.date || (p.createdAt ? new Date(p.createdAt).toISOString().split('T')[0] : ''),
+      method: p.paymentMethod || 'Online Payment',
+      status: p.paymentStatus || 'Paid',
+      amount: typeof p.amount === 'number' ? `₹ ${p.amount.toLocaleString('en-IN')}` : (p.amount || '₹ 0.00'),
+      createdAt: p.createdAt,
+    }));
+
+    if (userDoc.amountPaid > 0 && formattedPayments.length === 0) {
+      const formattedStartDate = userDoc.membershipStartDate
+        ? new Date(userDoc.membershipStartDate).toISOString().split('T')[0]
+        : (userDoc.createdAt ? new Date(userDoc.createdAt).toISOString().split('T')[0] : '');
+      formattedPayments.push({
+        id: `INV-MEM-${String(userDoc._id).slice(-6).toUpperCase()}`,
+        invoiceId: `INV-MEM-${String(userDoc._id).slice(-6).toUpperCase()}`,
+        desc: `${userDoc.membershipPlan || 'Membership Pass'} Subscription`,
+        date: formattedStartDate,
+        method: userDoc.paymentMethod || 'Online (UPI/Card)',
+        status: userDoc.membershipStatus === 'Active' ? 'Paid' : (userDoc.membershipStatus || 'Paid'),
+        amount: `₹ ${Number(userDoc.amountPaid).toLocaleString('en-IN')}`,
+        createdAt: userDoc.createdAt,
+      });
+    }
+
+    // Fetch genuine user booking records
+    let bookingDocs = [];
+    try {
+      const Booking = require('../../models/Booking');
+      const bookingOrConditions = [
+        { userId: userDoc._id },
+        { customerId: String(userDoc._id) },
+      ];
+      if (userDoc.email) {
+        bookingOrConditions.push({ customerEmail: userDoc.email });
+        bookingOrConditions.push({ athleteEmail: userDoc.email });
+      }
+      if (userDoc.phone && userDoc.phone !== 'N/A') {
+        bookingOrConditions.push({ customerPhone: userDoc.phone });
+        bookingOrConditions.push({ athletePhone: userDoc.phone });
+      }
+      bookingDocs = await Booking.find({ $or: bookingOrConditions })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean()
+        .exec();
+    } catch (bErr) {
+      console.warn('Booking fetch notice:', bErr.message);
+    }
+
+    const formattedBookings = bookingDocs.map((b) => ({
+      id: b.bookingId || `#BK-${String(b._id).slice(-6).toUpperCase()}`,
+      activity: b.activity || b.courtName || b.slotName || b.facility || 'Activity Session',
+      date: b.date || (b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : ''),
+      slot: b.timeSlot || b.slot || '--',
+      status: b.status || 'Confirmed',
+      amount: typeof b.amount === 'number' ? `₹ ${b.amount.toLocaleString('en-IN')}` : (b.amount || 'Included in Plan'),
+    }));
+
     res.status(200).json({
       status: 'success',
       data: {
         ...userDoc,
         id: String(userDoc._id),
         attendanceLogs: formattedAttendance,
+        payments: formattedPayments,
+        bookings: formattedBookings,
       },
     });
   } catch (error) {

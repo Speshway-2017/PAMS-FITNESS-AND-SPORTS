@@ -186,7 +186,14 @@ const PackDetailPage = ({
 }) => {
   const currentPack = (packData && (ALL_PACKS.find(p => p.id === packData.id) || (packData.months ? packData : null))) || ALL_PACKS[0];
   const [selectedPackId, setSelectedPackId] = useState(currentPack.id);
-  const activePack = ALL_PACKS.find((p) => p.id === selectedPackId) || currentPack;
+  const foundPack = ALL_PACKS.find((p) => p.id === selectedPackId) || currentPack;
+  const activePack = {
+    ...foundPack,
+    ...(packData && (packData.id === foundPack.id || packData.months === foundPack.months) && packData.price ? {
+      discountedPrice: Number(packData.price).toLocaleString('en-IN'),
+      title: packData.title || foundPack.title,
+    } : {}),
+  };
 
   // Checkout modal & payment states
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
@@ -548,14 +555,14 @@ const PackDetailPage = ({
                 >
                   <div className="pack-starts-left">
                     <div className="pack-calendar-icon-wrap">
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF3278" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="3" y="4" width="18" height="18" rx="4" ry="4" />
                         <line x1="16" y1="2" x2="16" y2="6" />
                         <line x1="8" y1="2" x2="8" y2="6" />
                         <line x1="3" y1="10" x2="21" y2="10" />
-                        <circle cx="8" cy="15" r="1" fill="#FF3278" />
-                        <circle cx="12" cy="15" r="1" fill="#FF3278" />
-                        <circle cx="16" cy="15" r="1" fill="#FF3278" />
+                        <circle cx="8" cy="15" r="1" fill="#F59E0B" />
+                        <circle cx="12" cy="15" r="1" fill="#F59E0B" />
+                        <circle cx="16" cy="15" r="1" fill="#F59E0B" />
                       </svg>
                     </div>
                     <div className="pack-starts-meta">
@@ -565,7 +572,7 @@ const PackDetailPage = ({
                   </div>
 
                   <div className={`pack-starts-chevron ${showDateDropdown ? 'open' : ''}`}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF3278" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <polyline points="6 9 12 15 18 9" />
                     </svg>
                   </div>
