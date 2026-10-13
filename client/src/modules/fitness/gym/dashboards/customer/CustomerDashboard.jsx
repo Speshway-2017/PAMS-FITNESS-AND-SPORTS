@@ -160,6 +160,21 @@ export default function CustomerDashboard({
     }
   };
 
+  // Sync dynamic PIN to localStorage for receptionist desk verification
+  useEffect(() => {
+    const cleanPin = currentDynamicPin.replace(/\s+/g, "");
+    try {
+      localStorage.setItem("pams_customer_active_pin", cleanPin);
+      localStorage.setItem("pams_otp_shiva", cleanPin);
+      if (user?.name) {
+        localStorage.setItem(`pams_otp_${user.name.toLowerCase()}`, cleanPin);
+      }
+      if (user?.id || user?._id) {
+        localStorage.setItem(`pams_otp_${user.id || user._id}`, cleanPin);
+      }
+    } catch (e) {}
+  }, [currentDynamicPin, user]);
+
   // Generate realistic authentic QR code image whenever user or PIN changes
   useEffect(() => {
     const passId =

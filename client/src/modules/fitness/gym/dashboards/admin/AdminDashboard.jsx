@@ -3368,13 +3368,14 @@ export default function AdminDashboard({
           email: formInputs.email,
           phone: formInputs.phone || "",
           role: "customer",
+          plan: formInputs.plan || "Titan Elite All-Access",
           password: "Customer@123",
         });
         if (res.data?.status === "success") {
-          showToast(`Customer "${formInputs.name}" registered in database!`);
+          showToast(`Member "${formInputs.name}" successfully registered!`);
           fetchUsers();
         } else {
-          showToast(res.data?.message || "Error registering customer");
+          showToast(res.data?.message || "Error registering member");
         }
       } catch (err) {
         showToast(
@@ -3557,11 +3558,6 @@ export default function AdminDashboard({
               <span className="brand-name">PAMS<span className="brand-accent-dot">.</span>ARENA</span>
               <span className="brand-role-tag">ADMIN STUDIO</span>
             </div>
-          </div>
-
-          <div className="topbar-live-badge">
-            <span className="pulse-circle" />
-            <span>LIVE SYNC</span>
           </div>
         </div>
 
@@ -11301,7 +11297,7 @@ export default function AdminDashboard({
             <div className="flex items-center gap-2">
               <Plus className="text-[#FF2E4C]" size={22} />
               <h3 className="text-xl font-black font-heading text-white uppercase">
-                ADD NEW {modalType.toUpperCase()}
+                ADD NEW {modalType === "customer" ? "MEMBER / ATHLETE" : modalType.toUpperCase()}
               </h3>
             </div>
 
@@ -11353,6 +11349,26 @@ export default function AdminDashboard({
                   className="w-full p-3 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C]"
                 />
               </div>
+
+              {modalType === "customer" && (
+                <div>
+                  <label className="text-[#8A94A0] block mb-1">
+                    Membership Tier / Plan
+                  </label>
+                  <select
+                    value={formInputs.plan}
+                    onChange={(e) =>
+                      setFormInputs({ ...formInputs, plan: e.target.value })
+                    }
+                    className="w-full p-3 rounded-xl bg-[#090C0E] border border-white/10 text-white outline-none focus:border-[#FF2E4C]"
+                  >
+                    <option value="Titan Elite All-Access">Titan Elite All-Access (₹2,499/mo)</option>
+                    <option value="Pro Gym Pass">Pro Gym Pass (₹1,999/mo)</option>
+                    <option value="Standard Fitness Pass">Standard Fitness Pass (₹1,499/mo)</option>
+                    <option value="Day Pass">Day Pass (₹299)</option>
+                  </select>
+                </div>
+              )}
 
               {modalType === "user" && (
                 <div>

@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Check } from 'lucide-react';
+import RenewalSuccessSplashModal from './RenewalSuccessSplashModal';
 import './AthleteMemberProfilePage.css';
 
 export default function AthleteMemberProfilePage({
@@ -12,6 +14,10 @@ export default function AthleteMemberProfilePage({
 }) {
   const [activeTab, setActiveTab] = useState('overview');
   const [copiedId, setCopiedId] = useState(false);
+  const [renewalPeriod, setRenewalPeriod] = useState("12_MONTHS");
+  const [renewalPaymentMode, setRenewalPaymentMode] = useState("UPI / GPay (Instant Verification)");
+  const [renewalSplashOpen, setRenewalSplashOpen] = useState(false);
+  const [renewalSuccessData, setRenewalSuccessData] = useState(null);
 
   if (!user) return null;
 
@@ -94,6 +100,55 @@ export default function AthleteMemberProfilePage({
     setTimeout(() => {
       window.print();
     }, 400);
+  };
+
+  const RENEWAL_PACKAGES = [
+    { id: "1_MONTH", tag: "STANDARD MONTHLY", label: "+1 Month Extension", price: 2499, months: 1 },
+    { id: "3_MONTHS", tag: "QUARTERLY PASS", label: "+3 Months Extension", price: 6499, months: 3 },
+    { id: "6_MONTHS", tag: "HALF-YEARLY PRO", label: "+6 Months Extension", price: 11546, months: 6 },
+    { id: "12_MONTHS", tag: "ANNUAL ELITE (BEST VALUE)", label: "+12 Months Extension", price: 17850, months: 12 },
+  ];
+
+  const getPackageMonths = (pId) => {
+    const pkg = RENEWAL_PACKAGES.find((p) => p.id === pId);
+    return pkg ? pkg.months : 12;
+  };
+
+  const getSelectedPackagePrice = (pId) => {
+    const pkg = RENEWAL_PACKAGES.find((p) => p.id === pId);
+    return pkg ? pkg.price : 17850;
+  };
+
+  const calculateNewExpiryDate = (currExpiry, monthsToAdd) => {
+    try {
+      const base = currExpiry && currExpiry !== "--" ? new Date(currExpiry) : new Date("2027-10-08");
+      if (isNaN(base.getTime())) return "2028-10-08";
+      const extended = new Date(base);
+      extended.setMonth(extended.getMonth() + monthsToAdd);
+      return extended.toISOString().split("T")[0];
+    } catch (e) {
+      return "2028-10-08";
+    }
+  };
+
+  const handleConfirmRenewal = () => {
+    const pkg = RENEWAL_PACKAGES.find((p) => p.id === renewalPeriod) || RENEWAL_PACKAGES[3];
+    const newExp = calculateNewExpiryDate(validUntilDate, pkg.months);
+    const invoiceId = `INV-REN-${Date.now().toString().slice(-4)}`;
+
+    const renewalInfo = {
+      member: user,
+      package: pkg,
+      newExpiry: newExp,
+      startDate: joinDateFormatted !== '--' ? joinDateFormatted : '2026-10-08',
+      paidAmount: `₹ ${pkg.price.toLocaleString("en-IN")}`,
+      paymentMode: renewalPaymentMode,
+      invoiceId,
+    };
+
+    setRenewalSuccessData(renewalInfo);
+    setRenewalSplashOpen(true);
+    showToast(`✓ Successfully renewed membership for ${user.name} until ${newExp}!`);
   };
 
   return (
@@ -292,12 +347,12 @@ export default function AthleteMemberProfilePage({
           </button>
           <button
             type="button"
-            className={`profile-nav-tab ${activeTab === 'telemetry' ? 'active' : ''} ${isSports ? 'sports' : ''}`}
-            onClick={() => setActiveTab('telemetry')}
-            title="Body Scan & Metrics"
+            className={`profile-nav-tab ${activeTab === 'renewal' ? 'active' : ''} ${isSports ? 'sports' : ''}`}
+            onClick={() => setActiveTab('renewal')}
+            title="Membership Renewal"
           >
-            <i className="fa-solid fa-chart-line"></i>
-            <span>Body Metrics</span>
+            <i className="fa-solid fa-arrows-rotate"></i>
+            <span>Renewal</span>
           </button>
         </div>
 
@@ -597,65 +652,131 @@ export default function AthleteMemberProfilePage({
             </div>
           )}
 
-          {/* TAB 6: BODY METRICS & SCAN */}
-          {activeTab === 'telemetry' && (
-            <div className="profile-tab-section">
-              <div className="profile-section-subhead">
-                <h4>InBody Composition Assessment & Body Metrics</h4>
-                <span className="profile-subhead-count">
-                  {user.weight || user.bodyFat ? `Recorded: ${joinDateFormatted}` : 'Assessment Pending'}
-                </span>
+          {/* TAB 6: MEMBERSHIP RENEWAL (EXACT MATCH TO IMAGE 2) */}
+          {activeTab === 'renewal' && (
+            <div className="profile-tab-section bg-white rounded-2xl p-6 sm:p-7 border border-[#ECEEF2] shadow-xs space-y-6">
+              <div>
+                <h3
+                  className="text-lg sm:text-xl font-bold text-[#0F172A]"
+                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                >
+                  Select Renewal Extension Package
+                </h3>
+                <p className="text-xs text-[#64748B] mt-1">
+                  Choose the duration to extend {user.name}'s gym membership.
+                </p>
               </div>
 
-              <div className="profile-telemetry-grid">
-                <div className="athlete-telemetry-card telemetry-card">
-                  <span className="telemetry-lbl">
-                    <i className="fa-solid fa-weight-scale" style={{ color: '#3B82F6' }}></i>
-                    Weight
-                  </span>
-                  <span className="telemetry-val">{user.weight ? `${user.weight} kg` : '--'}</span>
-                  <span className="telemetry-sub">{user.weight ? 'Body Weight' : 'Not Recorded'}</span>
+              {/* 4 Extension Package Cards in a row (Matching Image 2) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {RENEWAL_PACKAGES.map((pkg) => {
+                  const isSelected = pkg.id === renewalPeriod;
+                  return (
+                    <div
+                      key={pkg.id}
+                      onClick={() => setRenewalPeriod(pkg.id)}
+                      className={`rounded-2xl p-4.5 border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                        isSelected
+                          ? "border-[#FA2D64] bg-[#FFF0F5]/40 shadow-xs"
+                          : "border-[#ECEEF2] bg-[#F8FAFC] hover:border-[#CBD5E1]"
+                      }`}
+                    >
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block">
+                          {pkg.tag}
+                        </span>
+                        <h4
+                          className="text-sm font-bold text-[#0F172A] mt-1"
+                          style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                        >
+                          {pkg.label}
+                        </h4>
+                      </div>
+
+                      <div className="pt-4 mt-2 border-t border-[#ECEEF2]/60 flex items-center justify-between">
+                        <span className="text-lg font-black text-[#0F172A]">
+                          ₹ {pkg.price.toLocaleString("en-IN")}
+                        </span>
+                        <div
+                          className={`w-5 h-5 rounded-full flex items-center justify-center ${
+                            isSelected
+                              ? "bg-[#FA2D64] text-white"
+                              : "border-2 border-[#CBD5E1] bg-white"
+                          }`}
+                        >
+                          {isSelected && <Check size={12} strokeWidth={3} />}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Date Breakdown Rows (Matching Image 2) */}
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] p-4.5 text-xs space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#ECEEF2]">
+                  <span className="text-[#64748B]">Starting Registration Date</span>
+                  <span className="font-mono font-bold text-[#0F172A]">{joinDateFormatted !== '--' ? joinDateFormatted : '2026-10-08'}</span>
                 </div>
-                <div className="athlete-telemetry-card telemetry-card">
-                  <span className="telemetry-lbl">
-                    <i className="fa-solid fa-percent" style={{ color: '#F59E0B' }}></i>
-                    Body Fat %
-                  </span>
-                  <span className="telemetry-val">{user.bodyFat ? `${user.bodyFat}%` : '--'}</span>
-                  <span className="telemetry-sub">{user.bodyFat ? 'Body Composition' : 'Not Recorded'}</span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#ECEEF2]">
+                  <span className="text-[#64748B]">Current Expiry Date</span>
+                  <span className="font-mono font-bold text-[#D97706]">{validUntilDate !== '--' ? validUntilDate : '2027-10-08'}</span>
                 </div>
-                <div className="athlete-telemetry-card telemetry-card">
-                  <span className="telemetry-lbl">
-                    <i className="fa-solid fa-ruler-vertical" style={{ color: '#8B5CF6' }}></i>
-                    Height
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+                  <span className="font-bold text-[#0F172A]">New Extended Ending Date</span>
+                  <span
+                    className="font-mono font-black text-[#10B981] text-base"
+                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                  >
+                    {calculateNewExpiryDate(validUntilDate, getPackageMonths(renewalPeriod))}
                   </span>
-                  <span className="telemetry-val">{user.height ? `${user.height} cm` : '--'}</span>
-                  <span className="telemetry-sub">{user.height ? 'Stature Measurement' : 'Not Recorded'}</span>
                 </div>
-                <div className="athlete-telemetry-card telemetry-card">
-                  <span className="telemetry-lbl">
-                    <i className="fa-solid fa-droplet" style={{ color: '#EF4444' }}></i>
-                    Blood Group
+              </div>
+
+              {/* Payment Method Selector & Confirm Button (Matching Image 2) */}
+              <div className="space-y-4 max-w-md">
+                <div>
+                  <label className="text-xs font-bold text-[#475569] block mb-1.5">
+                    Payment Method
+                  </label>
+                  <select
+                    value={renewalPaymentMode}
+                    onChange={(e) => setRenewalPaymentMode(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FA2D64] bg-white cursor-pointer shadow-xs"
+                  >
+                    <option value="UPI / GPay (Instant Verification)">UPI / GPay (Instant Verification)</option>
+                    <option value="Credit / Debit Card POS">Credit / Debit Card POS</option>
+                    <option value="Cash at Front Desk">Cash at Front Desk</option>
+                    <option value="Net Banking">Net Banking Transfer</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleConfirmRenewal}
+                  className="btn-confirm-renewal w-full h-12 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-md"
+                  style={{
+                    backgroundColor: "#0F172A",
+                    color: "#FFFFFF",
+                    border: "1px solid #1E293B",
+                    fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = "#1E293B";
+                    e.currentTarget.style.borderColor = "#334155";
+                    e.currentTarget.style.color = "#FFFFFF";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = "#0F172A";
+                    e.currentTarget.style.borderColor = "#1E293B";
+                    e.currentTarget.style.color = "#FFFFFF";
+                  }}
+                >
+                  <Check size={16} color="#FFFFFF" />
+                  <span style={{ color: "#FFFFFF" }}>
+                    Confirm & Process Renewal (₹ {getSelectedPackagePrice(renewalPeriod).toLocaleString("en-IN")})
                   </span>
-                  <span className="telemetry-val">{user.bloodGroup || '--'}</span>
-                  <span className="telemetry-sub">{user.bloodGroup ? 'Medical Record' : 'Not Recorded'}</span>
-                </div>
-                <div className="athlete-telemetry-card telemetry-card">
-                  <span className="telemetry-lbl">
-                    <i className="fa-solid fa-dumbbell" style={{ color: '#10B981' }}></i>
-                    Strength PR (Bench)
-                  </span>
-                  <span className="telemetry-val">{user.progress?.benchPressPR ? `${user.progress.benchPressPR} kg` : '--'}</span>
-                  <span className="telemetry-sub">{user.progress?.benchPressPR ? 'Personal Record' : 'Not Logged'}</span>
-                </div>
-                <div className="athlete-telemetry-card telemetry-card">
-                  <span className="telemetry-lbl">
-                    <i className="fa-solid fa-bullseye" style={{ color: '#EC4899' }}></i>
-                    Target Weight
-                  </span>
-                  <span className="telemetry-val">{user.progress?.targetWeight ? `${user.progress.targetWeight} kg` : '--'}</span>
-                  <span className="telemetry-sub">{user.progress?.targetWeight ? 'Coaching Goal' : 'Not Set'}</span>
-                </div>
+                </button>
               </div>
             </div>
           )}
@@ -697,6 +818,13 @@ export default function AthleteMemberProfilePage({
             </button>
           </div>
         </div>
+
+        {/* RENEWAL SUCCESS SPLASH SCREEN MODAL (COMBINING IMAGE 3 & IMAGE 4) */}
+        <RenewalSuccessSplashModal
+          isOpen={renewalSplashOpen}
+          onClose={() => setRenewalSplashOpen(false)}
+          renewalData={renewalSuccessData}
+        />
       </div>
     </div>
   );
