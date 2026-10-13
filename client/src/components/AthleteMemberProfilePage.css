@@ -918,6 +918,24 @@
   }
 }
 
+/* Confirm Renewal Button Explicit Styles */
+.btn-confirm-renewal {
+  background-color: #0F172A !important;
+  color: #FFFFFF !important;
+  border: 1px solid #1E293B !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25) !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-confirm-renewal:hover {
+  background-color: #1E293B !important;
+  color: #FFFFFF !important;
+  border-color: #334155 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35) !important;
+}
+
 /* Print Stylesheet for Dossier Export */
 @media print {
   body * {

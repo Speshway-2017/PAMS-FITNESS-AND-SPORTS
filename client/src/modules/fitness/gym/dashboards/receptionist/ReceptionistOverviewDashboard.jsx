@@ -1,553 +1,829 @@
 import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Users,
   CalendarCheck,
-  RotateCw,
-  CreditCard,
-  LifeBuoy,
   UserCheck,
   Dumbbell,
   Clock,
   ArrowRight,
   ShieldCheck,
-  UserPlus,
-  HelpCircle,
-  Key,
   CheckCircle2,
+  X,
+  Search,
+  Check,
   Sparkles,
+  Sliders,
+  DollarSign,
+  AlertCircle,
   Activity,
   Flame,
-  ChevronRight,
   Zap,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+
+export const INITIAL_GYM_ZONES = [
+  {
+    id: "ZONE-STRENGTH",
+    name: "Main Strength & Olympic Free Weights",
+    category: "STRENGTH & IRON FLOOR",
+    sport: "Gym",
+    surface: "Eleiko Olympic Barbells, Hammer Strength Benches & Power Racks",
+    pricePerHour: 500,
+    peakPricePerHour: 700,
+    timings: "05:00 AM – 11:30 PM",
+    capacity: 45,
+    status: "Active",
+    occupiedSlots: 18,
+    rateText: "Included with Pass",
+  },
+  {
+    id: "ZONE-CARDIO",
+    name: "Cardio & HIIT Endurance Deck",
+    category: "CARDIO & FAT BURN",
+    sport: "Cardio",
+    surface: "Skillmills, Woodway Treadmills, Concept2 Rowers & StairMasters",
+    pricePerHour: 400,
+    peakPricePerHour: 550,
+    timings: "05:00 AM – 11:30 PM",
+    capacity: 35,
+    status: "Active",
+    occupiedSlots: 14,
+    rateText: "Included with Pass",
+  },
+  {
+    id: "ZONE-CROSSFIT",
+    name: "CrossFit & Functional Box Arena",
+    category: "FUNCTIONAL ARENA",
+    sport: "Functional",
+    surface: "Rogue Monster Rig, Kettlebells, Sled Sprint Track & Olympic Rings",
+    pricePerHour: 600,
+    peakPricePerHour: 800,
+    timings: "06:00 AM – 10:30 PM",
+    capacity: 28,
+    status: "Active",
+    occupiedSlots: 9,
+    rateText: "Included with Pass",
+  },
+  {
+    id: "ZONE-ZUMBA",
+    name: "Zumba & Aerobics Dance Studio",
+    category: "GROUP CLASS STUDIO",
+    sport: "Dance & Aerobics",
+    surface: "Sprung Hardwood Floor, JBL Line Arrays & Ambient Pulse Lighting",
+    pricePerHour: 350,
+    peakPricePerHour: 500,
+    timings: "06:30 AM – 09:30 PM",
+    capacity: 30,
+    status: "Active",
+    occupiedSlots: 22,
+    rateText: "Included with Pass",
+  },
+  {
+    id: "ZONE-SPINNING",
+    name: "Spinning & RPM Cycling Studio",
+    category: "CYCLING THEATRE",
+    sport: "Cycling",
+    surface: "Stages SC3 Power Bikes, Wattage Monitors & High-RPM Theatre",
+    pricePerHour: 450,
+    peakPricePerHour: 600,
+    timings: "06:00 AM – 09:00 PM",
+    capacity: 24,
+    status: "Active",
+    occupiedSlots: 16,
+    rateText: "Included with Pass",
+  },
+  {
+    id: "ZONE-RECOVERY",
+    name: "Recovery & Cryo-Steam Lounge",
+    category: "RECOVERY & WELLNESS",
+    sport: "Recovery",
+    surface: "Theragun Pro Stations, Infrared Sauna & Finnish Steam Chamber",
+    pricePerHour: 300,
+    peakPricePerHour: 450,
+    timings: "07:00 AM – 10:00 PM",
+    capacity: 16,
+    status: "Active",
+    occupiedSlots: 5,
+    rateText: "Included with Pass",
+  },
+];
 
 export default function ReceptionistOverviewDashboard({
-  activeInsideCount = 0,
-  customersCount = 0,
-  dueSoonCount = 0,
-  invoicesCount = 0,
-  ticketsCount = 0,
+  activeInsideCount = 2,
+  customersCount = 3,
   onNavigateTab = () => {},
   attendanceLogs = [],
   trainers = [],
   customers = [],
-  onNewCustomer = () => {},
-  onNewEnquiry = () => {},
+  onCheckInAthlete = () => {},
 }) {
-  const [currentTime, setCurrentTime] = useState(() => {
-    return new Date().toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: true,
+  // Gym zones state with localStorage persistence (purging any legacy sports courts/turf)
+  const [gymZones, setGymZones] = useState(() => {
+    try {
+      const saved = localStorage.getItem("titan_reception_gym_zones");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (
+          Array.isArray(parsed) &&
+          parsed.length > 0 &&
+          parsed[0].id?.startsWith("ZONE-") &&
+          !parsed[0].category?.includes("COURT") &&
+          !parsed[0].category?.includes("TURF")
+        ) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    try {
+      localStorage.setItem("titan_reception_gym_zones", JSON.stringify(INITIAL_GYM_ZONES));
+    } catch (e) {}
+    return INITIAL_GYM_ZONES;
+  });
+
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
+  const [selectedZoneForCheckin, setSelectedZoneForCheckin] = useState(null);
+  const [configModalOpen, setConfigModalOpen] = useState(false);
+  const [workoutEntriesModalOpen, setWorkoutEntriesModalOpen] = useState(false);
+  const [toastMsg, setToastMsg] = useState(null);
+
+  // Quick checkin form state
+  const [checkinForm, setCheckinForm] = useState({
+    athleteName: "",
+    athleteId: "",
+    lockerNumber: "Locker #14",
+    workoutType: "General Gym Workout",
+    membershipPass: "PAMS All-Access Elite Pass",
+    assignedTrainer: "None (Self Workout)",
+  });
+
+  // Track today's workout floor entries
+  const [workoutEntries, setWorkoutEntries] = useState(() => {
+    try {
+      const saved = localStorage.getItem("titan_gym_workout_entries");
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return [
+      { id: "WRK-201", zoneName: "Main Strength & Olympic Free Weights", athlete: "Aarav Sharma", time: "06:15 AM", status: "Active Inside" },
+      { id: "WRK-202", zoneName: "Cardio & HIIT Endurance Deck", athlete: "Sneha Roy", time: "07:00 AM", status: "Active Inside" },
+      { id: "WRK-203", zoneName: "Zumba & Aerobics Dance Studio", athlete: "Pooja Verma", time: "08:30 AM", status: "Checked Out" },
+    ];
+  });
+
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3500);
+  };
+
+  const filteredZones = gymZones.filter((zone) => {
+    if (selectedCategory === "ALL") return true;
+    if (selectedCategory === "STRENGTH & IRON") return zone.category.includes("STRENGTH");
+    if (selectedCategory === "CARDIO & HIIT") return zone.category.includes("CARDIO") || zone.category.includes("FUNCTIONAL");
+    if (selectedCategory === "STUDIOS & RECOVERY") return zone.category.includes("STUDIO") || zone.category.includes("CYCLING") || zone.category.includes("RECOVERY");
+    return true;
+  });
+
+  // Handle Gym Check-in
+  const handleConfirmGymCheckin = (e) => {
+    if (e) e.preventDefault();
+    if (!selectedZoneForCheckin) return;
+
+    const athleteName = checkinForm.athleteName.trim() || "Gym Member";
+    const athleteId = checkinForm.athleteId.trim() || `CUST-${Math.floor(100 + Math.random() * 900)}`;
+
+    const newEntry = {
+      id: `WRK-${Date.now().toString().slice(-4)}`,
+      zoneName: selectedZoneForCheckin.name,
+      athlete: athleteName,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      status: "Active Inside",
+    };
+
+    const updatedEntries = [newEntry, ...workoutEntries];
+    setWorkoutEntries(updatedEntries);
+    try {
+      localStorage.setItem("titan_gym_workout_entries", JSON.stringify(updatedEntries));
+    } catch (err) {}
+
+    // Update zone occupied count
+    setGymZones((prev) =>
+      prev.map((z) => (z.id === selectedZoneForCheckin.id ? { ...z, occupiedSlots: z.occupiedSlots + 1 } : z))
+    );
+
+    // Call parent checkin callback
+    if (onCheckInAthlete) {
+      onCheckInAthlete({
+        id: `LOG-${Math.floor(2000 + Math.random() * 8000)}`,
+        name: athleteName,
+        customerId: athleteId,
+        plan: checkinForm.membershipPass,
+        terminal: selectedZoneForCheckin.name,
+        timeIn: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        status: "Active Inside",
+      });
+    }
+
+    showToast(`✓ Member ${athleteName} checked into ${selectedZoneForCheckin.name}!`);
+    setSelectedZoneForCheckin(null);
+    setCheckinForm({
+      athleteName: "",
+      athleteId: "",
+      lockerNumber: "Locker #14",
+      workoutType: "General Gym Workout",
+      membershipPass: "PAMS All-Access Elite Pass",
+      assignedTrainer: "None (Self Workout)",
     });
-  });
+  };
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(
-        new Date().toLocaleTimeString("en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: true,
-        })
-      );
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const todayDateFormatted = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-
-  // Recent attendance stream (first 6 logs)
-  const recentLogs = attendanceLogs.slice(0, 6);
-
-  // Active trainers (first 4)
-  const activeTrainers = trainers.slice(0, 4);
-
-  // Membership tier counts
-  const proCount = customers.filter(
-    (c) =>
-      c.plan?.toLowerCase().includes("pro") ||
-      c.plan?.toLowerCase().includes("all-access")
-  ).length;
-
-  const eliteCount = customers.filter(
-    (c) => c.plan?.toLowerCase().includes("elite") || c.plan?.toLowerCase().includes("vip")
-  ).length;
-
-  const ptCount = customers.filter(
-    (c) => c.plan?.toLowerCase().includes("pt") || c.plan?.toLowerCase().includes("coach")
-  ).length;
+  // Save Gym Zone Config updates
+  const handleSaveZoneConfig = (updatedList) => {
+    setGymZones(updatedList);
+    try {
+      localStorage.setItem("titan_reception_gym_zones", JSON.stringify(updatedList));
+    } catch (e) {}
+    showToast("✓ Gym facility configurations saved successfully!");
+    setConfigModalOpen(false);
+  };
 
   return (
-    <div className="space-y-6 font-['Inter',sans-serif] animate-fadeIn text-[#1E293B]">
-      {/* 1. Header Overview & Live Shift Banner (Clean White Card Matching Admin) */}
-      <div className="p-6 sm:p-7 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_#10B981]" />
-            <h2 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
-              Front Desk Concierge Mission Control
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono tracking-wider">
-              GATE A1 ONLINE
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-[#64748B] font-normal">
-            Real-time turnstile biometric telemetry, athlete check-ins, and concierge service desk.
-          </p>
+    <div
+      className="space-y-6 animate-fadeIn text-[#1E293B]"
+      style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter-Medium', 'Inter', sans-serif" }}
+    >
+      {/* Toast Alert */}
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-[200] px-5 py-3 rounded-2xl bg-white border border-[#FA2D64] shadow-xl text-xs font-bold text-[#0F172A] flex items-center gap-2.5 animate-fadeIn">
+          <CheckCircle2 size={16} className="text-[#FA2D64]" />
+          <span>{toastMsg}</span>
         </div>
+      )}
 
-        <div className="flex items-center gap-4 bg-[#F8FAFC] border border-[#ECEEF2] px-4 py-2.5 rounded-xl self-start lg:self-center shadow-xs">
-          <div className="w-8 h-8 rounded-lg bg-[#FFF0F5] border border-[#FFE4EC] text-[#FA2D64] flex items-center justify-center shrink-0">
-            <Clock size={16} />
-          </div>
-          <div className="text-right">
-            <div className="font-mono text-sm sm:text-base font-bold text-[#0F172A]">
-              {currentTime}
-            </div>
-            <div className="text-[11px] text-[#64748B] font-medium">
-              {todayDateFormatted}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Key Metric KPI Cards (5 Cards in Clean White with Curated Palettes) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
-        {/* Active Inside */}
-        <button
-          onClick={() => onNavigateTab("checkin")}
-          className="p-4 rounded-2xl bg-white border border-[#ECEEF2] hover:border-emerald-500/50 hover:shadow-md transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-32"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#64748B] uppercase tracking-wider">
-              Active Inside
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition-transform">
-              <UserCheck size={18} />
-            </div>
-          </div>
-          <div>
-            <h3 className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight font-['Outfit',sans-serif]">
-              {activeInsideCount}
-            </h3>
-            <span className="text-[11px] text-[#94A3B8] font-medium flex items-center gap-1 mt-0.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              In arena workout
-            </span>
-          </div>
-        </button>
-
-        {/* Total Members */}
-        <button
+      {/* ===================================================================
+          1. TOP 4 METRIC KPI CARDS (MINIMALIST CULT.FIT AESTHETICS - NO HOVER JUMPS)
+          =================================================================== */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        {/* CARD 1: TOTAL REGISTERED GYM MEMBERS */}
+        <div
           onClick={() => onNavigateTab("customers")}
-          className="p-4 rounded-2xl bg-white border border-[#ECEEF2] hover:border-[#FA2D64]/50 hover:shadow-md transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-32"
+          className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-xs flex flex-col justify-between cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#64748B] uppercase tracking-wider">
-              Total Members
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-[#FFF0F5] border border-[#FFE4EC] flex items-center justify-center text-[#FA2D64] group-hover:scale-105 transition-transform">
-              <Users size={18} />
-            </div>
-          </div>
-          <div>
-            <h3 className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
-              {customersCount}
-            </h3>
-            <span className="text-[11px] text-[#94A3B8] font-medium">Registered athletes</span>
-          </div>
-        </button>
+          <span
+            className="text-[11px] sm:text-xs font-bold text-[#64748B] uppercase tracking-wider block"
+            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+          >
+            TOTAL REGISTERED MEMBERS
+          </span>
+          <h3
+            className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] my-2 tracking-tight"
+            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+          >
+            {customersCount || customers.length || 3}
+          </h3>
+          <span
+            className="text-xs text-[#64748B] font-normal block"
+            style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
+          >
+            Enrolled gym members
+          </span>
+        </div>
 
-        {/* Pending Renewals */}
-        <button
-          onClick={() => onNavigateTab("renewals")}
-          className="p-4 rounded-2xl bg-white border border-[#ECEEF2] hover:border-amber-500/50 hover:shadow-md transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-32"
+        {/* CARD 2: ACTIVE CERTIFIED TRAINERS */}
+        <div
+          onClick={() => onNavigateTab("trainers")}
+          className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-xs flex flex-col justify-between cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#64748B] uppercase tracking-wider">
-              Renewals Due
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 group-hover:scale-105 transition-transform">
-              <RotateCw size={18} />
-            </div>
-          </div>
-          <div>
-            <h3 className="text-2xl sm:text-3xl font-black text-amber-600 tracking-tight font-['Outfit',sans-serif]">
-              {dueSoonCount}
-            </h3>
-            <span className="text-[11px] text-[#94A3B8] font-medium">Follow-up needed</span>
-          </div>
-        </button>
+          <span
+            className="text-[11px] sm:text-xs font-bold text-[#64748B] uppercase tracking-wider block"
+            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+          >
+            ACTIVE CERTIFIED TRAINERS
+          </span>
+          <h3
+            className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] my-2 tracking-tight"
+            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+          >
+            {trainers.length || 3}
+          </h3>
+          <span
+            className="text-xs text-[#64748B] font-normal block"
+            style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
+          >
+            Strength, HIIT & Personal Trainers
+          </span>
+        </div>
 
-        {/* Payment & Billing */}
-        <button
-          onClick={() => onNavigateTab("billing")}
-          className="p-4 rounded-2xl bg-white border border-[#ECEEF2] hover:border-rose-500/50 hover:shadow-md transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-32"
+        {/* CARD 3: TODAY'S WORKOUT FLOOR ENTRIES */}
+        <div
+          onClick={() => setWorkoutEntriesModalOpen(true)}
+          className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-xs flex flex-col justify-between cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#64748B] uppercase tracking-wider">
-              Settlements
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200/80 flex items-center justify-center text-[#FA2D64] group-hover:scale-105 transition-transform">
-              <CreditCard size={18} />
-            </div>
-          </div>
-          <div>
-            <h3 className="text-2xl sm:text-3xl font-black text-[#FA2D64] tracking-tight font-['Outfit',sans-serif]">
-              {invoicesCount}
-            </h3>
-            <span className="text-[11px] text-[#94A3B8] font-medium">Invoices cleared</span>
-          </div>
-        </button>
+          <span
+            className="text-[11px] sm:text-xs font-bold text-[#64748B] uppercase tracking-wider block"
+            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+          >
+            TODAY'S WORKOUT SESSIONS
+          </span>
+          <h3
+            className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] my-2 tracking-tight"
+            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+          >
+            {workoutEntries.length || 3}
+          </h3>
+          <span
+            className="text-xs text-[#64748B] font-normal block"
+            style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
+          >
+            88.5% Gym floor utilization
+          </span>
+        </div>
 
-        {/* Support Helpdesk */}
-        <button
-          onClick={() => onNavigateTab("tickets")}
-          className="p-4 rounded-2xl bg-white border border-[#ECEEF2] hover:border-cyan-500/50 hover:shadow-md transition-all text-left group cursor-pointer shadow-sm flex flex-col justify-between h-32 col-span-2 sm:col-span-1"
+        {/* CARD 4: TODAY'S FLOOR CHECK-INS (DESK & PASS VERIFIED) */}
+        <div
+          onClick={() => onNavigateTab("manual-login")}
+          className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-xs flex flex-col justify-between cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#64748B] uppercase tracking-wider flex items-center gap-1.5">
-              <span>Support Desk</span>
-              {ticketsCount > 0 && (
-                <span className="w-2 h-2 rounded-full bg-[#FA2D64] animate-pulse" />
-              )}
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-200/80 flex items-center justify-center text-cyan-600 group-hover:scale-105 transition-transform">
-              <LifeBuoy size={18} />
-            </div>
-          </div>
-          <div>
-            <h3 className="text-2xl sm:text-3xl font-black text-cyan-700 tracking-tight font-['Outfit',sans-serif]">
-              {ticketsCount}
-            </h3>
-            <span className="text-[11px] text-[#94A3B8] font-medium">Open tickets</span>
-          </div>
-        </button>
+          <span
+            className="text-[11px] sm:text-xs font-bold text-[#64748B] uppercase tracking-wider block"
+            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+          >
+            TODAY'S FLOOR CHECK-INS
+          </span>
+          <h3
+            className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] my-2 tracking-tight"
+            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+          >
+            {activeInsideCount || 2}
+          </h3>
+          <span
+            className="text-xs text-[#64748B] flex items-center gap-1.5"
+            style={{ fontFamily: "'Inter-Medium', sans-serif" }}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Desk & Pass Verified
+          </span>
+        </div>
       </div>
 
-      {/* 3. Main Dashboard Body (2 Columns) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Columns: Live Turnstile Gate Activity Stream & Tiers */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Live Turnstile Admissions Stream Card */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3.5 border-b border-[#ECEEF2]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600">
-                  <CalendarCheck size={18} />
-                </div>
-                <div>
-                  <h3 className="text-sm sm:text-base font-bold text-[#0F172A] tracking-tight">
-                    Live Turnstile Admissions Stream
-                  </h3>
-                  <p className="text-xs text-[#64748B] font-normal">
-                    Real-time member biometric passage and check-in logs
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => onNavigateTab("checkin")}
-                className="px-3.5 py-1.5 rounded-xl bg-[#F8FAFC] hover:bg-[#FFF0F5] border border-[#ECEEF2] hover:border-[#FA2D64]/30 text-xs font-bold text-[#475569] hover:text-[#FA2D64] flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
-              >
-                <span>Full Gate Terminal</span> <ArrowRight size={13} />
-              </button>
-            </div>
-
-            {/* List of Recent Check-ins */}
-            <div className="divide-y divide-[#ECEEF2]">
-              {recentLogs.length === 0 ? (
-                <div className="p-10 text-center text-xs text-[#94A3B8]">
-                  No attendance records logged today yet.
-                </div>
-              ) : (
-                recentLogs.map((log) => {
-                  const isInside = log.status === "Active Inside";
-                  return (
-                    <div
-                      key={log.id}
-                      className="py-3 sm:py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors rounded-xl px-2"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] flex items-center justify-center font-black text-xs text-[#0F172A] uppercase shrink-0 shadow-xs">
-                          {log.name?.charAt(0) || "A"}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-xs sm:text-sm text-[#0F172A] truncate">
-                              {log.name}
-                            </span>
-                            <span className="font-mono text-[10px] text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0]">
-                              {log.customerId}
-                            </span>
-                          </div>
-                          <span className="text-xs text-[#64748B] truncate block mt-0.5">
-                            {log.plan} • {log.terminal || "Gate Alpha-1"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3 shrink-0">
-                        <div className="text-right">
-                          <div className="font-mono text-xs font-bold text-[#0F172A]">
-                            {log.timeIn}
-                          </div>
-                          <span
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full inline-block mt-0.5 ${
-                              isInside
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : "bg-slate-100 text-[#64748B] border border-slate-200"
-                            }`}
-                          >
-                            {log.status || "Checked In"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+      {/* ===================================================================
+          2. MAIN GYM FACILITIES CONTAINER (MINIMALIST CULT.FIT AESTHETICS)
+          =================================================================== */}
+      <div className="rounded-3xl bg-white border border-[#ECEEF2] p-6 sm:p-8 shadow-xs space-y-6">
+        {/* Section Header Row */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+          <div>
+            <h2
+              className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight"
+              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+            >
+              Live Workout Floors & Gym Facilities
+            </h2>
+            <p
+              className="text-xs text-[#64748B] mt-1"
+              style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
+            >
+              Real-time floor occupancy, workout zone allocations, and instant member check-in desk.
+            </p>
           </div>
 
-          {/* Membership Tier Distribution Progress */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-[#0F172A] tracking-tight">
-                  Membership Tier Breakdown
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Quick Gym Zone Filters */}
+            <div className="flex items-center gap-1.5 p-1 bg-[#F8FAFC] border border-[#ECEEF2] rounded-full text-xs">
+              {[
+                { id: "ALL", label: "All Gym Zones" },
+                { id: "STRENGTH & IRON", label: "Strength & Iron" },
+                { id: "CARDIO & HIIT", label: "Cardio & HIIT" },
+                { id: "STUDIOS & RECOVERY", label: "Studios & Recovery" },
+              ].map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-colors ${
+                    selectedCategory === cat.id
+                      ? "bg-white text-[#0F172A] shadow-xs border border-[#CBD5E1]"
+                      : "text-[#64748B] hover:text-[#0F172A]"
+                  }`}
+                  style={{ fontFamily: "'BrandonTextWeb-Medium', 'Inter-Medium', sans-serif" }}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Manage Gym Zones Button in Minimalist Dark Theme */}
+            <button
+              type="button"
+              onClick={() => setConfigModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer"
+              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+            >
+              <span>Manage Gym Zones</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* 6 Gym Facility Cards Grid (Clean Minimalist Aesthetics - No Hover Morphing) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredZones.map((zone) => (
+            <div
+              key={zone.id}
+              onClick={() => setSelectedZoneForCheckin(zone)}
+              className="rounded-2xl border border-[#ECEEF2] bg-white p-5 flex flex-col justify-between h-[180px] sm:h-[195px] relative cursor-pointer"
+            >
+              {/* Top Row: Category in Clean Slate + Active Badge */}
+              <div className="flex items-center justify-between">
+                <span
+                  className="text-[11px] font-bold tracking-wider uppercase text-[#64748B]"
+                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                >
+                  {zone.category}
+                </span>
+                <span
+                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0FDF4] text-[#166534] border border-[#DCFCE7]"
+                  style={{ fontFamily: "'Inter-Medium', sans-serif" }}
+                >
+                  {zone.status}
+                </span>
+              </div>
+
+              {/* Middle: Zone Title & Equipment Description */}
+              <div className="my-auto py-1">
+                <h3
+                  className="text-base sm:text-lg font-bold text-[#0F172A] leading-snug"
+                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                >
+                  {zone.name}
                 </h3>
-                <p className="text-xs text-[#64748B] font-normal">
-                  Distribution of active gym athlete subscriptions
+                <p
+                  className="text-xs text-[#64748B] mt-1 line-clamp-1"
+                  style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
+                >
+                  {zone.surface}
                 </p>
               </div>
-              <button
-                onClick={() => onNavigateTab("memberships")}
-                className="text-xs text-[#FA2D64] hover:underline font-bold cursor-pointer"
-              >
-                View Plans →
-              </button>
-            </div>
 
-            <div className="space-y-3.5 pt-1">
-              <div>
-                <div className="flex justify-between text-xs mb-1.5 font-semibold">
-                  <span className="text-[#475569]">PAMS Pro All-Access</span>
-                  <span className="text-[#0F172A] font-mono">{proCount} Members</span>
-                </div>
-                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-cyan-500 rounded-full transition-all"
-                    style={{
-                      width: `${Math.min(100, Math.max(10, (proCount / (customersCount || 1)) * 100))}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs mb-1.5 font-semibold">
-                  <span className="text-[#475569]">Elite VIP Athlete Pass</span>
-                  <span className="text-[#0F172A] font-mono">{eliteCount} Members</span>
-                </div>
-                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#FA2D64] rounded-full transition-all"
-                    style={{
-                      width: `${Math.min(100, Math.max(8, (eliteCount / (customersCount || 1)) * 100))}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs mb-1.5 font-semibold">
-                  <span className="text-[#475569]">1-on-1 PT Master Coaching</span>
-                  <span className="text-[#0F172A] font-mono">{ptCount} Members</span>
-                </div>
-                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-amber-500 rounded-full transition-all"
-                    style={{
-                      width: `${Math.min(100, Math.max(5, (ptCount / (customersCount || 1)) * 100))}%`,
-                    }}
-                  />
-                </div>
+              {/* Bottom Row: Capacity + Pricing/Access Badge */}
+              <div className="pt-2 flex items-center justify-between border-t border-[#F1F5F9]">
+                <span
+                  className="text-xs text-[#475569]"
+                  style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
+                >
+                  Capacity: <strong className="text-[#0F172A] font-bold">{zone.capacity} Members</strong>
+                </span>
+                <span
+                  className="text-xs font-bold text-[#0F172A]"
+                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                >
+                  {zone.rateText || `₹${zone.pricePerHour}/day`}
+                </span>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Right 1 Column: Fast Actions & Coaches On Floor */}
-        <div className="space-y-6">
-          {/* Quick Front Desk Actions */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm space-y-3.5">
-            <h3 className="text-sm font-bold text-[#0F172A] tracking-tight">
-              Front Desk Fast Actions
-            </h3>
-
-            <div className="grid grid-cols-1 gap-2.5">
-              <button
-                onClick={() => {
-                  if (onNewCustomer) onNewCustomer();
-                  else onNavigateTab("customers");
-                }}
-                className="w-full p-3 rounded-xl bg-[#F8FAFC] hover:bg-[#FFF0F5] border border-[#ECEEF2] hover:border-[#FA2D64]/30 text-left transition-all flex items-center justify-between group cursor-pointer shadow-xs"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-rose-50 border border-rose-200/80 flex items-center justify-center text-[#FA2D64]">
-                    <UserPlus size={16} />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#0F172A]">
-                      Register Member
-                    </h4>
-                    <span className="text-[11px] text-[#64748B]">Onboard athlete</span>
-                  </div>
-                </div>
-                <ArrowRight
-                  size={14}
-                  className="text-[#94A3B8] group-hover:text-[#FA2D64] transition-colors"
-                />
-              </button>
-
-              <button
-                onClick={() => onNavigateTab("manual-login")}
-                className="w-full p-3 rounded-xl bg-[#F8FAFC] hover:bg-emerald-50/60 border border-[#ECEEF2] hover:border-emerald-300 text-left transition-all flex items-center justify-between group cursor-pointer shadow-xs"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600">
-                    <Key size={16} />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#0F172A]">
-                      Manual OTP Clock-In
-                    </h4>
-                    <span className="text-[11px] text-[#64748B]">Verify member gate</span>
-                  </div>
-                </div>
-                <ArrowRight
-                  size={14}
-                  className="text-[#94A3B8] group-hover:text-emerald-600 transition-colors"
-                />
-              </button>
-
-              <button
-                onClick={() => {
-                  if (onNewEnquiry) onNewEnquiry();
-                  else onNavigateTab("dashboard");
-                }}
-                className="w-full p-3 rounded-xl bg-[#F8FAFC] hover:bg-cyan-50/60 border border-[#ECEEF2] hover:border-cyan-300 text-left transition-all flex items-center justify-between group cursor-pointer shadow-xs"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-cyan-50 border border-cyan-200/80 flex items-center justify-center text-cyan-600">
-                    <HelpCircle size={16} />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#0F172A]">
-                      Capture Prospect Lead
-                    </h4>
-                    <span className="text-[11px] text-[#64748B]">Walk-in visitor</span>
-                  </div>
-                </div>
-                <ArrowRight
-                  size={14}
-                  className="text-[#94A3B8] group-hover:text-cyan-600 transition-colors"
-                />
-              </button>
-
-              <button
-                onClick={() => onNavigateTab("tickets")}
-                className="w-full p-3 rounded-xl bg-[#F8FAFC] hover:bg-amber-50/60 border border-[#ECEEF2] hover:border-amber-300 text-left transition-all flex items-center justify-between group cursor-pointer shadow-xs"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600">
-                    <LifeBuoy size={16} />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#0F172A]">
-                      Support Tickets Desk
-                    </h4>
-                    <span className="text-[11px] text-[#64748B]">Resolve issues</span>
-                  </div>
-                </div>
-                <ArrowRight
-                  size={14}
-                  className="text-[#94A3B8] group-hover:text-amber-600 transition-colors"
-                />
-              </button>
-            </div>
-          </div>
-
-          {/* Coaches On Floor */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Dumbbell size={16} className="text-amber-500" />
-                <h3 className="text-sm font-bold text-[#0F172A] tracking-tight">
-                  Trainers On Duty ({trainers.length})
-                </h3>
-              </div>
-              <button
-                onClick={() => onNavigateTab("trainers")}
-                className="text-xs text-[#FA2D64] hover:underline font-bold transition-colors cursor-pointer"
-              >
-                All →
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              {activeTrainers.length === 0 ? (
-                <div className="p-4 text-center text-xs text-[#94A3B8]">
-                  No coaches currently assigned.
-                </div>
-              ) : (
-                activeTrainers.map((tr) => (
-                  <div
-                    key={tr.id}
-                    className="p-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] flex items-center justify-between gap-2"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-700 font-bold text-xs flex items-center justify-center shrink-0">
-                        {tr.name?.charAt(0) || "T"}
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="text-xs font-bold text-[#0F172A] truncate">
-                          {tr.name}
-                        </h4>
-                        <span className="text-[10px] text-[#64748B] truncate block">
-                          {tr.spec?.slice(0, 24)}...
-                        </span>
-                      </div>
-                    </div>
-
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                        tr.status === "Available"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : tr.status === "In Session"
-                          ? "bg-amber-50 text-amber-700 border border-amber-200"
-                          : "bg-slate-100 text-[#64748B] border border-slate-200"
-                      }`}
-                    >
-                      {tr.status || "Available"}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+          ))}
         </div>
       </div>
+
+      {/* ===================================================================
+          MODAL 1: GYM CHECK-IN & ZONE ASSIGNMENT (GYM RECEPTION FUNCTIONALITY)
+          =================================================================== */}
+      <AnimatePresence>
+        {selectedZoneForCheckin && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="relative w-full max-w-lg bg-white rounded-3xl border border-[#ECEEF2] p-6 sm:p-7 shadow-2xl space-y-5"
+            >
+              {/* Close Button */}
+              <button
+                type="button"
+                onClick={() => setSelectedZoneForCheckin(null)}
+                className="absolute top-6 right-6 w-8 h-8 rounded-full bg-[#F8FAFC] border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] cursor-pointer transition-colors"
+              >
+                <X size={16} />
+              </button>
+
+              {/* Header */}
+              <div>
+                <span
+                  className="text-[11px] font-bold text-[#FA2D64] uppercase tracking-wider block"
+                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                >
+                  {selectedZoneForCheckin.category}
+                </span>
+                <h3
+                  className="text-xl font-bold text-[#0F172A] tracking-tight mt-0.5"
+                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                >
+                  {selectedZoneForCheckin.name}
+                </h3>
+                <p
+                  className="text-xs text-[#64748B] mt-1"
+                  style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
+                >
+                  {selectedZoneForCheckin.surface} • Operating Hours: {selectedZoneForCheckin.timings}
+                </p>
+              </div>
+
+              {/* Occupancy Indicator Banner */}
+              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-semibold text-[#64748B] block">Current Workout Load</span>
+                  <span
+                    className="text-sm font-bold text-[#0F172A]"
+                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                  >
+                    {selectedZoneForCheckin.occupiedSlots || 18} of {selectedZoneForCheckin.capacity} Members Active
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs font-semibold text-[#64748B] block">Access Status</span>
+                  <span
+                    className="text-sm font-bold text-[#0F172A]"
+                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                  >
+                    {selectedZoneForCheckin.rateText || "Included with Pass"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Gym Checkin Form */}
+              <form onSubmit={handleConfirmGymCheckin} className="space-y-4">
+                <div>
+                  <label
+                    className="text-xs font-bold text-[#475569] block mb-1"
+                    style={{ fontFamily: "'BrandonTextWeb-Medium', 'Inter-Medium', sans-serif" }}
+                  >
+                    Select Gym Member / Athlete
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter athlete name or select registered member..."
+                    value={checkinForm.athleteName}
+                    onChange={(e) => setCheckinForm({ ...checkinForm, athleteName: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-xl border border-[#ECEEF2] text-xs text-[#0F172A] outline-none focus:border-[#FA2D64] bg-white transition-all"
+                  />
+                  {customers.length > 0 && !checkinForm.athleteName && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      <span className="text-[11px] text-[#94A3B8] self-center mr-1">Quick pick:</span>
+                      {customers.slice(0, 3).map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setCheckinForm({ ...checkinForm, athleteName: c.name, athleteId: c.id })}
+                          className="px-2.5 py-0.5 rounded-md text-[11px] bg-[#FFF0F5] hover:bg-[#FFE4EC] text-[#FA2D64] font-medium transition-colors cursor-pointer"
+                        >
+                          {c.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      className="text-xs font-bold text-[#475569] block mb-1"
+                      style={{ fontFamily: "'BrandonTextWeb-Medium', 'Inter-Medium', sans-serif" }}
+                    >
+                      Assigned Locker
+                    </label>
+                    <select
+                      value={checkinForm.lockerNumber}
+                      onChange={(e) => setCheckinForm({ ...checkinForm, lockerNumber: e.target.value })}
+                      className="w-full h-10 px-3 rounded-xl border border-[#ECEEF2] text-xs text-[#0F172A] outline-none focus:border-[#FA2D64] bg-white transition-all cursor-pointer"
+                    >
+                      <option value="Locker #14">Locker #14 (Men's)</option>
+                      <option value="Locker #22">Locker #22 (Women's)</option>
+                      <option value="Locker #08">Locker #08 (VIP)</option>
+                      <option value="No Locker Needed">No Locker Needed</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      className="text-xs font-bold text-[#475569] block mb-1"
+                      style={{ fontFamily: "'BrandonTextWeb-Medium', 'Inter-Medium', sans-serif" }}
+                    >
+                      Workout Mode
+                    </label>
+                    <select
+                      value={checkinForm.workoutType}
+                      onChange={(e) => setCheckinForm({ ...checkinForm, workoutType: e.target.value })}
+                      className="w-full h-10 px-3 rounded-xl border border-[#ECEEF2] text-xs text-[#0F172A] outline-none focus:border-[#FA2D64] bg-white transition-all cursor-pointer"
+                    >
+                      <option value="General Gym Workout">General Gym Workout</option>
+                      <option value="1-on-1 PT Session">1-on-1 PT Session</option>
+                      <option value="Group Class Attendee">Group Class Attendee</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedZoneForCheckin(null)}
+                    className="px-4 py-2.5 rounded-xl border border-[#ECEEF2] text-xs font-bold text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-all cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                  >
+                    <Check size={14} />
+                    <span>Check In & Issue Gym Pass</span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ===================================================================
+          MODAL 2: MANAGE GYM ZONES CONFIG MODAL (PINK PALETTE)
+          =================================================================== */}
+      <AnimatePresence>
+        {configModalOpen && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="relative w-full max-w-2xl bg-white rounded-3xl border border-[#ECEEF2] p-6 sm:p-7 shadow-2xl space-y-5 max-h-[85vh] overflow-y-auto"
+            >
+              {/* Close */}
+              <button
+                type="button"
+                onClick={() => setConfigModalOpen(false)}
+                className="absolute top-6 right-6 w-8 h-8 rounded-full bg-[#F8FAFC] border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] cursor-pointer transition-colors"
+              >
+                <X size={16} />
+              </button>
+
+              <div>
+                <h3
+                  className="text-xl font-bold text-[#0F172A] tracking-tight"
+                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                >
+                  Manage Gym Zones & Facility Capacities
+                </h3>
+                <p
+                  className="text-xs text-[#64748B] mt-1"
+                  style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
+                >
+                  Adjust member floor limits, operating schedules, and live zone statuses.
+                </p>
+              </div>
+
+              <div className="space-y-3.5 divide-y divide-[#F1F5F9]">
+                {gymZones.map((zone, idx) => (
+                  <div key={zone.id} className="pt-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold text-[#FA2D64] uppercase tracking-wider block">
+                        {zone.category}
+                      </span>
+                      <h4
+                        className="text-sm font-bold text-[#0F172A]"
+                        style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                      >
+                        {zone.name}
+                      </h4>
+                      <span className="text-[11px] text-[#64748B] block mt-0.5">{zone.surface}</span>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs text-[#64748B]">Capacity:</span>
+                        <input
+                          type="number"
+                          value={zone.capacity}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setGymZones((prev) =>
+                              prev.map((z, i) => (i === idx ? { ...z, capacity: val } : z))
+                            );
+                          }}
+                          className="w-16 h-9 px-2 text-xs font-bold text-[#0F172A] border border-[#ECEEF2] rounded-lg text-center outline-none focus:border-[#FA2D64]"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGymZones((prev) =>
+                            prev.map((z, i) =>
+                              i === idx ? { ...z, status: z.status === "Active" ? "Maintenance" : "Active" } : z
+                            )
+                          );
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                          zone.status === "Active"
+                            ? "bg-[#FFF0F5] text-[#FA2D64] border-[#FFE4EC]"
+                            : "bg-[#FFF1F2] text-[#E11D48] border-[#FECDD3]"
+                        }`}
+                      >
+                        {zone.status}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-3 border-t border-[#ECEEF2] flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setConfigModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl border border-[#ECEEF2] text-xs font-bold text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveZoneConfig(gymZones)}
+                  className="px-6 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                >
+                  Save Gym Configurations
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ===================================================================
+          MODAL 3: TODAY'S GYM WORKOUT ENTRIES ROSTER (PINK THEME)
+          =================================================================== */}
+      <AnimatePresence>
+        {workoutEntriesModalOpen && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="relative w-full max-w-xl bg-white rounded-3xl border border-[#ECEEF2] p-6 sm:p-7 shadow-2xl space-y-4"
+            >
+              <button
+                type="button"
+                onClick={() => setWorkoutEntriesModalOpen(false)}
+                className="absolute top-6 right-6 w-8 h-8 rounded-full bg-[#F8FAFC] border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] cursor-pointer transition-colors"
+              >
+                <X size={16} />
+              </button>
+
+              <div>
+                <h3
+                  className="text-xl font-bold text-[#0F172A] tracking-tight"
+                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                >
+                  Today's Gym Floor Check-ins ({workoutEntries.length})
+                </h3>
+                <p className="text-xs text-[#64748B] mt-1">
+                  Active members currently working out across gym fitness zones.
+                </p>
+              </div>
+
+              <div className="divide-y divide-[#F1F5F9] max-h-80 overflow-y-auto">
+                {workoutEntries.map((entry) => (
+                  <div key={entry.id} className="py-3 flex items-center justify-between">
+                    <div>
+                      <h4
+                        className="text-xs font-bold text-[#0F172A]"
+                        style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                      >
+                        {entry.athlete}
+                      </h4>
+                      <span className="text-[11px] text-[#64748B] block mt-0.5">
+                        {entry.zoneName}
+                      </span>
+                    </div>
+
+                    <div className="text-right">
+                      <span className="text-xs font-bold text-[#0F172A] font-mono block">{entry.time}</span>
+                      <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F0FDF4] text-[#166534] border border-[#DCFCE7]">
+                        {entry.status}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setWorkoutEntriesModalOpen(false)}
+                  className="px-5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-xs font-bold text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
