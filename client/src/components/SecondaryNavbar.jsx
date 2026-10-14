@@ -1,32 +1,40 @@
 import React from 'react';
 
 const SECONDARY_NAV_ITEMS = [
-  { id: 'elite', label: 'PAMS ELITE', sectionId: 'pams-elite', icon: 'fa-crown', color: '#F59E0B', anim: 'anim-icon-glow' },
-  { id: 'pro', label: 'PAMS PRO', sectionId: 'pams-pro', icon: 'fa-bolt', color: '#FF3278', anim: 'anim-icon-pulse' },
-  { id: 'programs', label: 'PROGRAMS', sectionId: 'programs', icon: 'fa-dumbbell', color: '#38BDF8', anim: 'anim-icon-float' },
-  { id: 'trainers', label: 'TRAINERS', sectionId: 'trainers', icon: 'fa-user-ninja', color: '#10B981', anim: 'anim-icon-pulse' },
-  { id: 'transform', label: 'PAMS TRANSFORM', sectionId: 'pams-transform', icon: 'fa-fire', color: '#F43F5E', anim: 'anim-icon-glow' },
+  { id: 'elite', label: 'PAMS Elite', count: '1094', sectionId: 'pams-elite' },
+  { id: 'pro', label: 'PAMS Pro', count: '66', sectionId: 'pams-pro' },
+  { id: 'programs', label: 'Programs', count: '38', sectionId: 'programs' },
+  { id: 'trainers', label: 'Trainers', count: '51', sectionId: 'trainers' },
+  { id: 'transform', label: 'PAMS Transform', count: '24', sectionId: 'pams-transform' },
 ];
 
 const SecondaryNavbar = ({ activeSection, onNavigate }) => {
+  const handleTabClick = (sectionId) => {
+    if (onNavigate) {
+      onNavigate(sectionId);
+    }
+  };
+
   return (
     <nav className="secondary-navbar" aria-label="Secondary Navigation">
       <div className="secondary-navbar-container">
-        <div className="secondary-nav-scroll-wrapper">
+        {/* Category Tabs with Underline Bar: PAMS Elite, PAMS Pro, Programs, Trainers, PAMS Transform */}
+        <div className="secondary-category-tabs-bar">
           {SECONDARY_NAV_ITEMS.map((item) => {
-            const isActive = activeSection === item.id || activeSection === item.sectionId;
+            const isActive =
+              activeSection === item.id ||
+              activeSection === item.sectionId ||
+              (item.id === 'elite' && (!activeSection || activeSection === 'fitness' || activeSection === 'home'));
+
             return (
               <button
                 key={item.id}
                 type="button"
-                className={`secondary-nav-item ${isActive ? 'active' : ''}`}
-                onClick={() => onNavigate(item.sectionId)}
+                className={`secondary-cat-tab-btn ${isActive ? 'active' : ''}`}
+                onClick={() => handleTabClick(item.sectionId)}
               >
-                <span className={`sec-nav-icon ${isActive ? item.anim : ''}`} style={{ color: item.color, fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center' }}>
-                  <i className={`fa-solid ${item.icon}`}></i>
-                </span>
-                <span className="secondary-nav-label">{item.label}</span>
-                {isActive && <span className="secondary-nav-indicator" />}
+                <span className="cat-tab-label">{item.label}</span>
+                <span className="cat-tab-count">({item.count})</span>
               </button>
             );
           })}
@@ -37,4 +45,3 @@ const SecondaryNavbar = ({ activeSection, onNavigate }) => {
 };
 
 export default SecondaryNavbar;
-

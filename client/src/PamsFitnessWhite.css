@@ -1,0 +1,764 @@
+/* ============================================================
+   PAMS FITNESS & GYM - CLEAN, ULTRA-PREMIUM WHITE THEME
+   Inspired by Sports Section Reference (Simple, Neat & Clean)
+   ============================================================ */
+
+/* --- App Root & Global Light Theme Base --- */
+.app-root {
+  background-color: #FFFFFF !important;
+  background-image: 
+    radial-gradient(circle at 85% 10%, rgba(245, 158, 11, 0.04) 0%, transparent 45%),
+    radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.03) 0%, transparent 40%),
+    radial-gradient(circle at 75% 85%, rgba(16, 185, 129, 0.03) 0%, transparent 50%) !important;
+  color: #0F172A !important;
+}
+
+/* ============================================================
+   1. NAVBAR IN FITNESS MODE (.navbar-fitness-theme)
+   ============================================================ */
+.navbar-fitness-theme {
+  background: #FFFFFF !important;
+  box-shadow: 0 2px 16px rgba(15, 23, 42, 0.04) !important;
+}
+
+.navbar-fitness-theme .main-navbar-bar {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.navbar-fitness-theme .pams-logo-main {
+  color: #0F172A !important;
+}
+
+.navbar-fitness-theme .pams-logo-sub {
+  color: #D97706 !important;
+  font-weight: 800 !important;
+}
+
+/* Neat Segmented Switcher for Center Navigation */
+.navbar-fitness-theme .main-center-nav {
+  display: inline-flex !important;
+  align-items: center !important;
+  background: #F1F5F9 !important;
+  border: 1px solid #E2E8F0 !important;
+  padding: 3.5px !important;
+  border-radius: 9999px !important;
+  gap: 3px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+.navbar-fitness-theme .main-nav-tab {
+  border: none !important;
+  background: transparent !important;
+  color: #64748B !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.6px !important;
+  padding: 6.5px 20px !important;
+  border-radius: 9999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  cursor: pointer !important;
+  position: relative !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  line-height: 1 !important;
+}
+
+.navbar-fitness-theme .main-nav-tab:hover {
+  color: #0F172A !important;
+}
+
+.navbar-fitness-theme .main-nav-tab.active {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.nav-tab-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.nav-tab-dot.fitness-dot {
+  background: #F59E0B;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+}
+
+.nav-tab-dot.sports-dot {
+  background: #10B981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+
+.navbar-fitness-theme .tab-active-glow {
+  display: none !important;
+}
+
+.navbar-fitness-theme .pams-profile-circle-btn {
+  background: #FEF3C7 !important;
+  border: 1.5px solid #FCD34D !important;
+  color: #D97706 !important;
+}
+
+.navbar-fitness-theme .pams-profile-circle-btn .user-avatar-badge {
+  background: #F59E0B !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+}
+
+.navbar-fitness-theme .pams-btn-user-icon {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #334155 !important;
+}
+
+.navbar-fitness-theme .pams-btn-user-icon:hover {
+  background: #FEF3C7 !important;
+  border-color: #F59E0B !important;
+  color: #D97706 !important;
+}
+
+.navbar-fitness-theme .pams-btn-join-primary {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3) !important;
+}
+
+.navbar-fitness-theme .pams-btn-join-primary:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%) !important;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45) !important;
+  transform: translateY(-1px) !important;
+}
+
+.navbar-fitness-theme .pams-mobile-menu-btn {
+  color: #0F172A !important;
+}
+
+/* ============================================================
+   SECONDARY NAVBAR - Exact Reference Image 2 Style (Venues, Coaching...)
+   ============================================================ */
+.secondary-navbar {
+  background: #FFFFFF !important;
+  border-bottom: 2px solid #F1F5F9 !important;
+  padding: 0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02) !important;
+}
+
+.secondary-navbar-container {
+  max-width: 1400px !important;
+  margin: 0 auto !important;
+  padding: 0 28px !important;
+}
+
+/* Category Tabs Bar (PAMS Elite, PAMS Pro, Programs, Trainers, PAMS Transform) */
+.secondary-category-tabs-bar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 32px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  padding: 0 !important;
+}
+
+.secondary-category-tabs-bar::-webkit-scrollbar {
+  display: none !important;
+}
+
+.secondary-cat-tab-btn {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  color: #475569 !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  padding: 12px 2px 14px !important;
+  cursor: pointer !important;
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  transition: color 0.2s ease !important;
+}
+
+.secondary-cat-tab-btn:hover {
+  color: #B45309 !important;
+}
+
+.secondary-cat-tab-btn.active {
+  color: #B45309 !important;
+  font-weight: 800 !important;
+}
+
+.secondary-cat-tab-btn.active::after {
+  content: '' !important;
+  position: absolute !important;
+  bottom: -2px !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 3.5px !important;
+  background: #F59E0B !important;
+  border-radius: 9999px !important;
+}
+
+.cat-tab-count {
+  color: #64748B !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+}
+
+.secondary-cat-tab-btn.active .cat-tab-count {
+  color: #B45309 !important;
+  font-weight: 700 !important;
+}
+
+/* ============================================================
+   3. HERO SPLIT SCREEN BANNER (Clean White & Amber)
+   ============================================================ */
+.pams-main-hero-banner {
+  background: #FFFFFF !important;
+  padding: 24px 0 60px !important;
+}
+
+.hero-pass-toggle-bar {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+.pass-toggle-tab {
+  color: #64748B !important;
+}
+
+.pass-toggle-tab:hover {
+  color: #0F172A !important;
+}
+
+.pass-toggle-tab.active {
+  background: #F59E0B !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.3) !important;
+}
+
+.hero-split-screen-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 24px !important;
+  box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.06), 0 2px 8px -2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.hero-left-pass-col {
+  background: #FFFFFF !important;
+  border-right: 1px solid #F1F5F9 !important;
+}
+
+.pass-prefix-text {
+  color: #0F172A !important;
+}
+
+.pass-tier-text {
+  color: #D97706 !important;
+  text-shadow: none !important;
+}
+
+.benefit-check-icon {
+  background: #FEF3C7 !important;
+  border: 1px solid #FCD34D !important;
+  color: #D97706 !important;
+}
+
+.benefit-text {
+  color: #334155 !important;
+}
+
+.price-label {
+  color: #64748B !important;
+}
+
+.price-amount {
+  color: #0F172A !important;
+}
+
+.price-period {
+  color: #64748B !important;
+}
+
+.btn-try-free {
+  background: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+.btn-try-free:hover {
+  background: #F8FAFC !important;
+  border-color: #F59E0B !important;
+  color: #D97706 !important;
+}
+
+.btn-buy-now {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  border: none !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35) !important;
+}
+
+.btn-buy-now:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%) !important;
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.5) !important;
+  transform: translateY(-2px) !important;
+}
+
+.hero-disclaimer-note {
+  color: #94A3B8 !important;
+}
+
+.promo-overlay-gradient {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.15) 100%) !important;
+}
+
+/* ============================================================
+   4. PAMS FEATURE BENTO GRID (Clean White Cards on Light Base)
+   ============================================================ */
+.pams-feature-bento-section {
+  background: #F8FAFC !important;
+  border-top: 1px solid #E2E8F0 !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+  padding: 60px 0 80px !important;
+}
+
+.pams-feature-bento-section .bento-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05) !important;
+}
+
+.pams-feature-bento-section .bento-card:hover {
+  border-color: #F59E0B !important;
+  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.09), 0 0 0 1px #F59E0B !important;
+}
+
+.card-gym-access {
+  background: #FFFFFF !important;
+}
+
+.access-lead-text {
+  color: #64748B !important;
+}
+
+.access-big-number {
+  color: #0F172A !important;
+}
+
+.access-sub-label {
+  color: #D97706 !important;
+}
+
+.card-subtle-glow {
+  background: radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.12) 0%, transparent 70%) !important;
+}
+
+.group-classes-title {
+  color: #FFFFFF !important;
+}
+
+.formats-title {
+  color: #0F172A !important;
+}
+
+.formats-bubbles-field {
+  background: #F8FAFC !important;
+  border-radius: 16px !important;
+}
+
+.bubble-ambient-halo {
+  background: #F59E0B !important;
+  opacity: 0.08 !important;
+}
+
+.workout-bubble-pill {
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #B45309 !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
+}
+
+.workout-bubble-pill .bubble-label {
+  color: #B45309 !important;
+  font-weight: 800 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.8px !important;
+}
+
+.workout-bubble-pill .bubble-icon-wrap {
+  color: #B45309 !important;
+}
+
+.workout-bubble-pill.main-bubble {
+  background: #FEF3C7 !important;
+  border: 2.5px solid #D97706 !important;
+  box-shadow: 0 8px 24px rgba(217, 119, 6, 0.22) !important;
+}
+
+.workout-bubble-pill:hover,
+.workout-bubble-pill.active {
+  background: #FEF3C7 !important;
+  border-color: #D97706 !important;
+  color: #92400E !important;
+  box-shadow: 0 8px 24px rgba(217, 119, 6, 0.3), 0 0 0 2px #F59E0B !important;
+}
+
+.workout-bubble-pill:hover .bubble-label,
+.workout-bubble-pill.active .bubble-label,
+.workout-bubble-pill.main-bubble .bubble-label {
+  color: #92400E !important;
+  font-weight: 900 !important;
+}
+
+.workout-bubble-pill:hover .bubble-icon-wrap,
+.workout-bubble-pill.active .bubble-icon-wrap,
+.workout-bubble-pill.main-bubble .bubble-icon-wrap {
+  color: #92400E !important;
+}
+
+.at-home-headline {
+  color: #0F172A !important;
+}
+
+.at-home-sublabel {
+  color: #D97706 !important;
+}
+
+.smart-pill-tag {
+  background: #FEF3C7 !important;
+  color: #D97706 !important;
+  border: 1px solid #FCD34D !important;
+}
+
+.smart-plans-headline {
+  color: #0F172A !important;
+}
+
+.wave-bar {
+  background-color: #F59E0B !important;
+}
+
+.coach-avatar-photo {
+  border: 2px solid #F59E0B !important;
+}
+
+/* ============================================================
+   5. GROUP CLASSES SECTION (Clean White Theme)
+   ============================================================ */
+.pams-group-classes-section {
+  background: #FFFFFF !important;
+  padding: 70px 0 90px !important;
+}
+
+.group-classes-main-title {
+  color: #0F172A !important;
+}
+
+.group-classes-subhead {
+  color: #475569 !important;
+}
+
+.group-class-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05) !important;
+}
+
+.group-class-card:hover {
+  border-color: #F59E0B !important;
+  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.09) !important;
+}
+
+.class-card-body {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+}
+
+.class-title-text {
+  color: #0F172A !important;
+}
+
+.class-subtitle-text {
+  color: #D97706 !important;
+}
+
+.class-spec-pill {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #334155 !important;
+}
+
+.group-classes-carousel-wrapper .carousel-arrow-btn {
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+.group-classes-carousel-wrapper .carousel-arrow-btn:hover {
+  background: #FEF3C7 !important;
+  border-color: #F59E0B !important;
+  color: #D97706 !important;
+}
+
+/* ============================================================
+   6. TRAINERS LINEUP SECTION (Soft Light Roster)
+   ============================================================ */
+.pams-trainers-lineup-section {
+  background: #F8FAFC !important;
+  border-top: 1px solid #E2E8F0 !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+  padding: 70px 0 90px !important;
+}
+
+.trainers-lineup-pill {
+  background: #FEF3C7 !important;
+  border: 1px solid #FCD34D !important;
+  color: #D97706 !important;
+}
+
+.trainers-lineup-title {
+  color: #0F172A !important;
+}
+
+.trainers-lineup-title .title-highlight {
+  color: #D97706 !important;
+}
+
+.trainers-lineup-subhead {
+  color: #475569 !important;
+}
+
+.trainer-lineup-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05) !important;
+}
+
+.trainer-lineup-card:hover {
+  border-color: #F59E0B !important;
+  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.09), 0 0 0 1px #F59E0B !important;
+}
+
+.trainer-lineup-name {
+  color: #0F172A !important;
+}
+
+.trainer-lineup-discipline {
+  color: #D97706 !important;
+}
+
+.trainers-guarantee-badges .badge-item {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+.trainers-guarantee-badges .badge-item svg {
+  color: #F59E0B !important;
+}
+
+/* ============================================================
+   7. PASS DURATION & PRICING SECTION (Clean White & Amber)
+   ============================================================ */
+.pams-pass-pricing-section {
+  background: #FFFFFF !important;
+  padding: 70px 0 100px !important;
+}
+
+.pams-pass-pricing-section .pams-badge-pill {
+  background: #FEF3C7 !important;
+  border: 1px solid #FCD34D !important;
+  color: #D97706 !important;
+}
+
+.pass-pricing-main-title {
+  color: #0F172A !important;
+}
+
+.pass-pricing-main-title .title-highlight {
+  color: #D97706 !important;
+}
+
+.pass-pricing-subhead {
+  color: #475569 !important;
+}
+
+/* Pricing Cards */
+.pricing-plan-card,
+.plan-pricing-card,
+.pricing-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.05) !important;
+}
+
+.pricing-plan-card:hover,
+.plan-pricing-card:hover,
+.pricing-card:hover {
+  border-color: #F59E0B !important;
+  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.09) !important;
+}
+
+.pricing-plan-card.popular,
+.plan-pricing-card.popular,
+.pricing-card.popular {
+  border: 2px solid #F59E0B !important;
+  box-shadow: 0 16px 40px -4px rgba(245, 158, 11, 0.16) !important;
+}
+
+.plan-title-heading {
+  color: #0F172A !important;
+}
+
+.price-main-number {
+  color: #0F172A !important;
+}
+
+.perk-bullet-item {
+  color: #334155 !important;
+}
+
+.perk-bullet-item .check-icon {
+  color: #F59E0B !important;
+}
+
+.btn-plan-buy-now {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3) !important;
+}
+
+.btn-plan-buy-now:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%) !important;
+}
+
+/* ============================================================
+   8. FAQ SECTION (Light Accordion)
+   ============================================================ */
+.pams-faq-section {
+  background: #F8FAFC !important;
+  border-top: 1px solid #E2E8F0 !important;
+  padding: 60px 0 90px !important;
+}
+
+.faq-section-title {
+  color: #0F172A !important;
+}
+
+.faq-accordion-item {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+}
+
+.faq-accordion-item:hover {
+  border-color: #CBD5E1 !important;
+}
+
+.faq-question-btn {
+  color: #0F172A !important;
+}
+
+.faq-answer-block {
+  color: #475569 !important;
+}
+
+.faq-icon-indicator {
+  color: #F59E0B !important;
+}
+
+/* ============================================================
+   9. PAMS PRO PAGE (Dedicated Gym View)
+   ============================================================ */
+.pams-pro-page {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+}
+
+.trainer-page-top-nav {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+}
+
+.trainer-breadcrumb {
+  color: #64748B !important;
+}
+
+.trainer-breadcrumb .current {
+  color: #D97706 !important;
+}
+
+.pro-page-hero .hero-split-screen-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.06) !important;
+}
+
+.pro-tier-text {
+  color: #D97706 !important;
+}
+
+/* ============================================================
+   10. FOOTER SECTION
+   ============================================================ */
+.pams-footer-section {
+  background: #FFFFFF !important;
+  border-top: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+.pams-footer-tagline {
+  color: #64748B !important;
+}
+
+.pams-footer-links-col h4,
+.footer-col-title {
+  color: #0F172A !important;
+}
+
+.pams-footer-links-col a,
+.footer-nav-link {
+  color: #475569 !important;
+}
+
+.pams-footer-links-col a:hover,
+.footer-nav-link:hover {
+  color: #D97706 !important;
+}
+
+.pams-footer-bottom {
+  border-top: 1px solid #F1F5F9 !important;
+  color: #94A3B8 !important;
+}
+
+.social-item a {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #334155 !important;
+}
+
+.social-item a:hover {
+  background: #FEF3C7 !important;
+  border-color: #F59E0B !important;
+  color: #D97706 !important;
+}

@@ -40,6 +40,7 @@ import { useAuth } from './context/AuthContext';
 import './App.css';
 import './PamsLanding.css';
 import './PamsSports.css';
+import './PamsFitnessWhite.css';
 
 function App() {
   const { user: authUser, logout: authLogout, setUser: setAuthUser } = useAuth();

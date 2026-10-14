@@ -1,12 +1,12 @@
 import React from 'react';
-import eliteLoungeImg from '../assets/pams_elite_lounge.jpg';
+import eliteGymHeroImg from '../assets/pams_elite_gym_hero.jpg';
 
 const ELITE_PASS = {
   brandPrefix: 'pams pass',
   tierName: 'ELITE',
   tierColor: '#F59E0B',
   startingPrice: '1,162',
-  image: eliteLoungeImg,
+  image: eliteGymHeroImg,
   benefits: [
     'Unlimited access to at-centre group classes',
     'All ELITE & PRO gyms and sports arenas',
