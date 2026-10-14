@@ -113,6 +113,10 @@ const PamsSportsPage = ({
 }) => {
   const [selectedSportFilter, setSelectedSportFilter] = useState('all');
   const [selectedCourtSlot, setSelectedCourtSlot] = useState({});
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState('Uppal Kalan');
+  const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
+  const [activeDiscoveryTab, setActiveDiscoveryTab] = useState('venues');
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -122,6 +126,19 @@ const PamsSportsPage = ({
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleDiscoveryTabClick = (tabKey) => {
+    setActiveDiscoveryTab(tabKey);
+    if (tabKey === 'venues') {
+      scrollToSection('sports-arenas-grid');
+    } else if (tabKey === 'coaching') {
+      scrollToSection('sports-bento');
+    } else if (tabKey === 'events') {
+      scrollToSection('sports-hero-showcase');
+    } else if (tabKey === 'memberships') {
+      scrollToSection('sports-pricing');
     }
   };
 
@@ -184,11 +201,20 @@ const PamsSportsPage = ({
     }
   };
 
-  const filteredArenas = selectedSportFilter === 'all'
-    ? SPORTS_ARENAS_DATA
-    : SPORTS_ARENAS_DATA.filter(
-        (s) => s.category.toLowerCase().includes(selectedSportFilter.toLowerCase()) || s.id === selectedSportFilter
-      );
+  const filteredArenas = SPORTS_ARENAS_DATA.filter((arena) => {
+    const matchesSport =
+      selectedSportFilter === 'all' ||
+      arena.id === selectedSportFilter ||
+      arena.category.toLowerCase().includes(selectedSportFilter.toLowerCase());
+
+    const matchesSearch =
+      !searchQuery.trim() ||
+      arena.name.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
+      arena.category.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
+      arena.description.toLowerCase().includes(searchQuery.toLowerCase().trim());
+
+    return matchesSport && matchesSearch;
+  });
 
   return (
     <div className="pams-sports-page">
@@ -217,11 +243,172 @@ const PamsSportsPage = ({
         </div>
       </div>
 
+      {/* ============================================================
+          PLAYO REFERENCE: CLEAN WHITE DISCOVERY HEADER & SEARCH BAR
+          ============================================================ */}
+      <div className="playo-discovery-header-bar">
+        <div className="sports-page-container">
+          {/* Top Title & Search / Filter Controls */}
+          <div className="playo-header-top-row">
+            <div className="playo-title-location-group">
+              <h1 className="playo-venue-title">
+                Sports Venues in <span className="location-name">{selectedLocation}</span>: Discover and Book
+              </h1>
+              {/* Location Pill Selector */}
+              <div className="playo-location-pill-wrap">
+                <button
+                  type="button"
+                  className="playo-location-pill-btn"
+                  onClick={() => setIsLocationDropdownOpen(!isLocationDropdownOpen)}
+                  aria-label="Choose Sports Location"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                  <span>{selectedLocation}</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+
+                {isLocationDropdownOpen && (
+                  <div className="location-dropdown-menu">
+                    {['Uppal Kalan', 'Gachibowli', 'Madhapur', 'Jubilee Hills', 'Banjara Hills'].map((loc) => (
+                      <button
+                        key={loc}
+                        type="button"
+                        className={`location-dropdown-item ${selectedLocation === loc ? 'active' : ''}`}
+                        onClick={() => {
+                          setSelectedLocation(loc);
+                          setIsLocationDropdownOpen(false);
+                        }}
+                      >
+                        📍 {loc}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right: Search Box & Sports Dropdown */}
+            <div className="playo-search-filter-controls">
+              <div className="playo-search-input-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Search by venue name or sport..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="playo-search-input"
+                  aria-label="Search venues"
+                />
+                {searchQuery && (
+                  <button 
+                    type="button" 
+                    className="btn-clear-search"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+
+              {/* All Sports Dropdown Picker */}
+              <div className="playo-sports-dropdown-wrap">
+                <select
+                  value={selectedSportFilter}
+                  onChange={(e) => setSelectedSportFilter(e.target.value)}
+                  className="playo-sports-select"
+                  aria-label="Filter by sport"
+                >
+                  <option value="all">⚡ All Sports</option>
+                  <option value="shuttle">🏸 Badminton / Shuttle</option>
+                  <option value="swimming">🏊 Heated Swimming</option>
+                  <option value="basketball">🏀 Basketball Arena</option>
+                  <option value="pickleball">🏓 Pickleball Court</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Category Tabs with Counts (Venues, Coaching, Events, Memberships) */}
+          <div className="playo-category-tabs-bar">
+            <button
+              type="button"
+              className={`playo-cat-tab-btn ${activeDiscoveryTab === 'venues' ? 'active' : ''}`}
+              onClick={() => handleDiscoveryTabClick('venues')}
+            >
+              <span>Venues</span>
+              <span className="tab-count-tag">({filteredArenas.length})</span>
+            </button>
+
+            <button
+              type="button"
+              className={`playo-cat-tab-btn ${activeDiscoveryTab === 'coaching' ? 'active' : ''}`}
+              onClick={() => handleDiscoveryTabClick('coaching')}
+            >
+              <span>Coaching & Academies</span>
+              <span className="tab-count-tag">(12)</span>
+            </button>
+
+            <button
+              type="button"
+              className={`playo-cat-tab-btn ${activeDiscoveryTab === 'events' ? 'active' : ''}`}
+              onClick={() => handleDiscoveryTabClick('events')}
+            >
+              <span>Tournaments & Events</span>
+              <span className="tab-count-tag">(8)</span>
+            </button>
+
+            <button
+              type="button"
+              className={`playo-cat-tab-btn ${activeDiscoveryTab === 'memberships' ? 'active' : ''}`}
+              onClick={() => handleDiscoveryTabClick('memberships')}
+            >
+              <span>Sports Passes</span>
+              <span className="tab-count-tag">(3)</span>
+            </button>
+          </div>
+
+          {/* Promotional Banner (Inspired by 2nd Reference Image) */}
+          <div className="playo-promo-banner" onClick={() => scrollToSection('sports-pricing')} role="button" tabIndex={0}>
+            <div className="promo-banner-badge">PAMS SPORTS PASS SALE IS LIVE</div>
+            <div className="promo-banner-content">
+              <div className="promo-icon-col left-icons">
+                <span className="promo-athlete-badge">🏸 Badminton</span>
+                <span className="promo-athlete-badge">🏀 Basketball</span>
+              </div>
+              <div className="promo-center-text">
+                <h3 className="promo-main-heading">Great Deals on All-Access Sports Passes</h3>
+                <p className="promo-sub-heading">Unlimited Court Bookings across Shuttle, Heated Pool, Basketball & Pickleball • <strong>Save up to 55% Off</strong></p>
+                <div className="promo-cta-pill">
+                  <span>Explore Pass Plans</span>
+                  <span className="arrow-icon">→</span>
+                </div>
+              </div>
+              <div className="promo-icon-col right-icons">
+                <span className="promo-athlete-badge">🏊 Olympic Pool</span>
+                <span className="promo-athlete-badge">🏓 Pickleball</span>
+              </div>
+            </div>
+            <span className="promo-disclaimer">*T&C Apply • Instant Slot Access</span>
+          </div>
+        </div>
+      </div>
+
       {/* Dynamic Interactive Hero Showcase (Ref: 2nd Image Aesthetics) */}
-      <PamsSportsInteractiveHero
-        onExplorePass={() => scrollToSection('sports-pricing')}
-        onBookCourt={() => scrollToSection('sports-arenas-grid')}
-      />
+      <div id="sports-hero-showcase">
+        <PamsSportsInteractiveHero
+          onExplorePass={() => scrollToSection('sports-pricing')}
+          onBookCourt={() => scrollToSection('sports-arenas-grid')}
+        />
+      </div>
 
       {/* ============================================================
           FLAGSHIP BENTO GRID INTERFACE (From User Reference Image)
@@ -268,11 +455,28 @@ const PamsSportsPage = ({
           </div>
 
           {/* Arenas Grid - Simple & Neat */}
-          <div className="sports-arenas-cards-matrix">
-            {filteredArenas.map((arena) => {
-              const activeSlot = selectedCourtSlot[arena.id] || arena.slots[0];
-              return (
-                <div key={arena.id} className="sports-arena-detail-card">
+          {filteredArenas.length === 0 ? (
+            <div className="no-arenas-found-box">
+              <span className="no-arenas-icon">🏸</span>
+              <h3 className="no-arenas-title">No venues found matching your search</h3>
+              <p className="no-arenas-desc">Try searching for badminton, swimming, basketball, or reset filters to see all arenas.</p>
+              <button
+                type="button"
+                className="btn-reset-filters"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedSportFilter('all');
+                }}
+              >
+                Reset All Filters
+              </button>
+            </div>
+          ) : (
+            <div className="sports-arenas-cards-matrix">
+              {filteredArenas.map((arena) => {
+                const activeSlot = selectedCourtSlot[arena.id] || arena.slots[0];
+                return (
+                  <div key={arena.id} className="sports-arena-detail-card">
                   <div className="arena-card-image-wrap">
                     <img src={arena.image} alt={arena.name} className="arena-card-img" loading="lazy" />
                     <span className="arena-cert-badge">{arena.badge}</span>
@@ -317,8 +521,9 @@ const PamsSportsPage = ({
               );
             })}
           </div>
-        </div>
-      </section>
+        )}
+      </div>
+    </section>
 
       {/* ============================================================
           SPORTS PASS PRICING & MEMBERSHIP TIERS

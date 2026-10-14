@@ -62,12 +62,12 @@ const PamsSportsBento = ({ onExplorePass, onBookCourt, onFindPartner }) => {
               <div className="bento-pool-icon-center">
                 <svg className="bento-swimmer-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor">
                   {/* Swimmer head & arm */}
-                  <circle cx="32" cy="18" r="4.5" stroke="#FFFFFF" strokeWidth="2.5" />
-                  <path d="M22 28L32 23L44 26L50 20" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="32" cy="18" r="4.5" stroke="currentColor" strokeWidth="2.5" />
+                  <path d="M22 28L32 23L44 26L50 20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                   {/* Ripples / Waves */}
-                  <path d="M14 36C18 33 22 33 26 36C30 39 34 39 38 36C42 33 46 33 50 36" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
-                  <path d="M14 43C18 40 22 40 26 43C30 46 34 46 38 43C42 40 46 40 50 43" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
-                  <path d="M14 50C18 47 22 47 26 50C30 53 34 53 38 50C42 47 46 47 50 50" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d="M14 36C18 33 22 33 26 36C30 39 34 39 38 36C42 33 46 33 50 36" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d="M14 43C18 40 22 40 26 43C30 46 34 46 38 43C42 40 46 40 50 43" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d="M14 50C18 47 22 47 26 50C30 53 34 53 38 50C42 47 46 47 50 50" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
                 </svg>
               </div>
 
@@ -158,7 +158,7 @@ const PamsSportsBento = ({ onExplorePass, onBookCourt, onFindPartner }) => {
                     {/* Cap profile outline */}
                     <path 
                       d="M18 36C18 24.9543 26.9543 16 38 16C46.8366 16 54.341 21.7252 56.9647 29.7424L58 33H48C46 33 44 35 44 37V40C44 44.4183 40.4183 48 36 48C30.4772 48 26 43.5228 26 38" 
-                      stroke="#FFFFFF" 
+                      stroke="currentColor" 
                       strokeWidth="2.6" 
                       strokeLinecap="round" 
                       strokeLinejoin="round" 
@@ -166,7 +166,7 @@ const PamsSportsBento = ({ onExplorePass, onBookCourt, onFindPartner }) => {
                     {/* Visor curve */}
                     <path 
                       d="M26 32C18 32 10 35 6 39L14 41C18 41 22 39 26 36V32Z" 
-                      stroke="#FFFFFF" 
+                      stroke="currentColor" 
                       strokeWidth="2.6" 
                       strokeLinecap="round" 
                       strokeLinejoin="round" 
@@ -174,7 +174,7 @@ const PamsSportsBento = ({ onExplorePass, onBookCourt, onFindPartner }) => {
                     {/* Chin / neck curve */}
                     <path 
                       d="M32 48C32 53 36 56 41 56C46 56 49 52 49 46" 
-                      stroke="#FFFFFF" 
+                      stroke="currentColor" 
                       strokeWidth="2.6" 
                       strokeLinecap="round" 
                     />

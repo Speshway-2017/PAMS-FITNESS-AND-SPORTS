@@ -135,15 +135,15 @@ const Navbar = ({
               </div>
             </div>
 
-            {/* Center Navigation: ONLY FITNESS & SPORTS */}
+            {/* Center Navigation: Clean Modern Segmented Pill Switcher */}
             <nav className="main-center-nav" aria-label="Main Navigation">
               <button
                 type="button"
                 className={`main-nav-tab ${!isSportsActive ? 'active' : ''}`}
                 onClick={() => handleScrollTo('fitness')}
               >
-                FITNESS
-                {!isSportsActive && <span className="tab-active-glow" />}
+                {!isSportsActive && <span className="nav-tab-dot fitness-dot" />}
+                <span>FITNESS</span>
               </button>
 
               <button
@@ -151,8 +151,8 @@ const Navbar = ({
                 className={`main-nav-tab ${isSportsActive ? 'active active-sports' : ''}`}
                 onClick={() => (onOpenSportsPage ? onOpenSportsPage() : handleScrollTo('sports'))}
               >
-                SPORTS
-                {isSportsActive && <span className="tab-active-glow sports-glow" />}
+                {isSportsActive && <span className="nav-tab-dot sports-dot" />}
+                <span>SPORTS</span>
               </button>
             </nav>
 
