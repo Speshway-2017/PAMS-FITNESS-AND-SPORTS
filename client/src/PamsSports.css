@@ -11,6 +11,15 @@
   overflow-x: hidden;
   position: relative;
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+/* Ensure no gap between top header and sports main */
+main:has(.pams-sports-page),
+.app-root:has(.pams-sports-page) main {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
 }
 
 /* ============================================================
@@ -18,7 +27,7 @@
    ============================================================ */
 .navbar-sports-theme {
   background: #FFFFFF !important;
-  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
 }
 
 .navbar-sports-theme .main-navbar-bar {
@@ -26,6 +35,10 @@
   border-bottom: 1px solid #F1F5F9 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+.navbar-sports-theme .main-navbar-container {
+  padding: 4px 24px !important;
 }
 
 .navbar-sports-theme .pams-logo-main {
@@ -129,17 +142,26 @@
    ============================================================ */
 .sports-page-top-nav {
   position: sticky;
-  top: 68px;
+  top: 48px;
   z-index: 95;
   background: #FFFFFF;
   border-bottom: 1px solid #F1F5F9;
-  padding: 10px 24px;
+  padding: 3px 24px 6px;
+  margin-top: 0;
 }
 
 .sports-page-container {
   max-width: 1280px;
   margin: 0 auto;
   padding: 0 24px;
+}
+
+.sports-nav-unified-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
 }
 
 .sports-nav-breadcrumb-wrap {
@@ -154,7 +176,9 @@
   color: #334155;
   font-size: 13px;
   font-weight: 700;
-  padding: 6px 15px;
+  padding: 0 16px;
+  height: 38px;
+  box-sizing: border-box;
   border-radius: 9999px;
   display: inline-flex;
   align-items: center;
@@ -162,6 +186,7 @@
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .btn-back-nav:hover {
@@ -178,6 +203,7 @@
   gap: 8px;
   font-size: 13px;
   color: #64748B;
+  white-space: nowrap;
 }
 
 .sports-breadcrumb .sep {
@@ -191,12 +217,12 @@
 }
 
 /* ============================================================
-   3. PLAYO DISCOVERY HEADER & SEARCH BAR (Exact Reference UI)
+   3. PLAYO DISCOVERY HEADER & CATEGORY TABS
    ============================================================ */
 .playo-discovery-header-bar {
   background: #FFFFFF;
   border-bottom: 1px solid #E2E8F0;
-  padding: 24px 0 16px;
+  padding: 6px 0 14px;
 }
 
 .playo-header-top-row {
@@ -297,8 +323,8 @@
 .playo-search-filter-controls {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
+  flex-wrap: nowrap;
 }
 
 .playo-search-input-wrap {
@@ -307,10 +333,11 @@
   align-items: center;
   background: #F8FAFC;
   border: 1.5px solid #E2E8F0;
-  border-radius: 12px;
+  border-radius: 9999px;
   padding: 0 14px;
-  width: 280px;
-  height: 42px;
+  width: 260px;
+  height: 38px;
+  box-sizing: border-box;
   transition: all 0.2s ease;
 }
 
@@ -325,7 +352,7 @@
   background: transparent;
   outline: none;
   width: 100%;
-  font-size: 13.5px;
+  font-size: 13px;
   color: #0F172A;
   margin-left: 8px;
 }
@@ -350,23 +377,27 @@
 
 .playo-sports-dropdown-wrap {
   position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .playo-sports-select {
   appearance: none;
   -webkit-appearance: none;
   background: #F8FAFC url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") no-repeat right 12px center;
-  background-size: 14px;
+  background-size: 13px;
   border: 1.5px solid #E2E8F0;
   color: #1E293B;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 0 36px 0 14px;
-  height: 42px;
-  border-radius: 12px;
+  padding: 0 32px 0 14px;
+  height: 38px;
+  box-sizing: border-box;
+  border-radius: 9999px;
   cursor: pointer;
   outline: none;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .playo-sports-select:focus,
@@ -433,135 +464,235 @@
   font-weight: 700;
 }
 
-/* Promotional Banner (Playo Reference Style - Smooth & Clean) */
-.playo-promo-banner {
-  margin-top: 18px;
-  background: 
-    radial-gradient(ellipse 75% 85% at 88% 18%, rgba(16, 185, 129, 0.18) 0%, transparent 60%),
-    radial-gradient(ellipse 65% 75% at 12% 82%, rgba(59, 130, 246, 0.22) 0%, transparent 60%),
-    linear-gradient(115deg, #081F4D 0%, #0C2B6A 35%, #103988 70%, #0B2C6D 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 18px;
-  padding: 22px 32px;
-  color: #FFFFFF;
-  cursor: pointer;
+/* ============================================================
+   ANIMATED PANORAMIC SPORTS BANNER (Matching Reference Image)
+   ============================================================ */
+.animated-sports-panoramic-banner {
+  margin-top: 16px;
   position: relative;
+  border-radius: 18px;
   overflow: hidden;
-  box-shadow: 0 10px 30px -4px rgba(8, 31, 77, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  box-shadow: 0 10px 28px -4px rgba(2, 27, 77, 0.28);
+  transition: box-shadow 0.25s ease, filter 0.25s ease;
+  width: 100%;
+  aspect-ratio: 1656 / 165;
+  display: block;
 }
 
-.playo-promo-banner:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 16px 36px -4px rgba(8, 31, 77, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+.animated-sports-panoramic-banner:hover {
+  box-shadow: 0 16px 36px -4px rgba(2, 27, 77, 0.38), 0 0 20px rgba(16, 185, 129, 0.22);
 }
 
-.promo-banner-badge {
-  display: inline-block;
-  background: #FACC15;
-  color: #0F172A;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 1px;
-  padding: 3.5px 10px;
-  border-radius: 5px;
-  margin-bottom: 8px;
-  text-transform: uppercase;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+.banner-panoramic-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  border-radius: 18px;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  transition: filter 0.25s ease;
 }
 
-.promo-banner-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+.animated-sports-panoramic-banner:hover .banner-panoramic-img {
+  filter: brightness(1.02);
 }
 
-.promo-icon-col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* Diagonal Laser / Shimmer Sweep Animation */
+.banner-laser-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.04) 38%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(52, 211, 153, 0.3) 54%,
+    transparent 68%
+  );
+  transform: translateX(-130%);
+  animation: bannerLaserSweep 5.5s infinite cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  z-index: 2;
 }
 
-.promo-athlete-badge {
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #FFFFFF;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 6px 14px;
-  border-radius: 9999px;
-  white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  transition: all 0.2s ease;
+@keyframes bannerLaserSweep {
+  0% {
+    transform: translateX(-130%);
+  }
+  32%, 100% {
+    transform: translateX(130%);
+  }
 }
 
-.playo-promo-banner:hover .promo-athlete-badge {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.32);
+/* Ambient Pulsing Neon Glows */
+.banner-ambient-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(44px);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.6;
 }
 
-.promo-center-text {
-  text-align: center;
-  flex: 1;
+.banner-ambient-glow.glow-left {
+  top: 15%;
+  left: 6%;
+  width: 160px;
+  height: 160px;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.45) 0%, transparent 70%);
+  animation: neonFloatGlow 4s ease-in-out infinite alternate;
 }
 
-.promo-main-heading {
-  font-family: var(--font-heading, 'Outfit', sans-serif);
-  font-size: clamp(19px, 2.3vw, 25px);
-  font-weight: 900;
-  color: #FFFFFF;
-  margin: 0 0 5px;
-  letter-spacing: 0.2px;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+.banner-ambient-glow.glow-right {
+  top: 15%;
+  right: 6%;
+  width: 160px;
+  height: 160px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.48) 0%, transparent 70%);
+  animation: neonFloatGlow 4s ease-in-out infinite alternate-reverse;
 }
 
-.promo-sub-heading {
-  font-size: 13.5px;
-  color: #E2E8F0;
-  margin: 0 0 14px;
-  line-height: 1.4;
+.banner-ambient-glow.glow-center {
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  height: 120px;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.38) 0%, transparent 70%);
+  animation: neonCenterPulse 3s ease-in-out infinite alternate;
 }
 
-.promo-sub-heading strong {
-  color: #FDE047;
+@keyframes neonFloatGlow {
+  0% { transform: scale(0.9) translateY(0); opacity: 0.45; }
+  100% { transform: scale(1.18) translateY(-6px); opacity: 0.8; }
 }
 
-.promo-cta-pill {
+@keyframes neonCenterPulse {
+  0% { transform: translateX(-50%) scale(0.92); opacity: 0.35; }
+  100% { transform: translateX(-50%) scale(1.12); opacity: 0.75; }
+}
+
+/* Animated Floating Live Badge */
+.banner-live-pill {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: #FFFFFF;
-  color: #081F4D;
-  font-size: 12.5px;
-  font-weight: 800;
-  padding: 7px 18px;
+  gap: 7px;
+  background: rgba(2, 27, 77, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  padding: 4px 12px;
   border-radius: 9999px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
-  transition: all 0.22s ease;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #FFFFFF;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
-.playo-promo-banner:hover .promo-cta-pill {
+.live-radar-dot {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 50%;
+  background: #34D399;
+  position: relative;
+  display: inline-block;
+}
+
+.live-radar-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.65);
+  animation: liveRadarRing 1.8s infinite;
+}
+
+@keyframes liveRadarRing {
+  0% { transform: scale(0.8); opacity: 1; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* Interactive Hover CTA Pill */
+.banner-hover-cta {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(2, 27, 77, 0.88);
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  color: #FACC15;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: all 0.25s ease;
+}
+
+.animated-sports-panoramic-banner:hover .banner-hover-cta {
   background: #10B981;
   color: #FFFFFF;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.4);
+  border-color: #34D399;
+  transform: translateX(-50%) translateY(-2px);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.5);
 }
 
-.promo-disclaimer {
-  position: absolute;
-  right: 18px;
-  bottom: 8px;
-  font-size: 9.5px;
-  color: rgba(255, 255, 255, 0.65);
+.banner-hover-cta svg {
+  transition: transform 0.2s ease;
 }
 
-@media (max-width: 768px) {
-  .promo-icon-col {
-    display: none;
+.animated-sports-panoramic-banner:hover .banner-hover-cta svg {
+  transform: translateX(3px);
+}
+
+@media (max-width: 900px) {
+  .animated-sports-panoramic-banner {
+    aspect-ratio: 1656 / 165;
+    border-radius: 14px;
+  }
+  .banner-panoramic-img {
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .animated-sports-panoramic-banner {
+    aspect-ratio: 1656 / 165;
+    border-radius: 12px;
+    margin-top: 10px;
+  }
+  .banner-panoramic-img {
+    border-radius: 12px;
+  }
+  .banner-live-pill {
+    top: 8px;
+    left: 10px;
+    font-size: 9.5px;
+    padding: 3px 8px;
+    letter-spacing: 0.4px;
+  }
+  .banner-hover-cta {
+    bottom: 8px;
+    font-size: 10px;
+    padding: 3px 10px;
   }
 }
 
@@ -2312,19 +2443,30 @@
   }
 }
 
+@media (max-width: 900px) {
+  .sports-breadcrumb {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
-  .playo-header-top-row {
-    flex-direction: column;
-    align-items: flex-start;
+  .sports-page-top-nav {
+    top: 52px;
+    padding: 6px 16px;
+  }
+  .sports-nav-unified-row {
+    flex-wrap: wrap;
+    gap: 10px;
   }
   .playo-search-filter-controls {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-end;
   }
   .playo-search-input-wrap {
-    width: 100%;
-  }
-  .playo-sports-select {
-    width: 100%;
+    flex: 1;
+    min-width: 140px;
+    width: auto;
   }
   .interactive-bento-matrix {
     grid-template-columns: 1fr;
@@ -2335,8 +2477,22 @@
   .hero-super-title {
     font-size: 28px;
   }
-  .sports-page-top-nav {
-    top: 56px;
-    padding: 8px 16px;
+}
+
+@media (max-width: 580px) {
+  .sports-nav-unified-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .playo-search-filter-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .playo-search-input-wrap {
+    flex: 1;
+  }
+  .playo-sports-select {
+    max-width: 130px;
   }
 }
