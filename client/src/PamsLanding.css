@@ -4405,34 +4405,28 @@
 .pams-social-icons-list li a {
   width: 44px;
   height: 44px;
-  background-color: #ffffff;
-  text-align: center;
-  line-height: 44px;
-  font-size: 19px;
-  margin: 0 2px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #E2E8F0;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
   position: relative;
   overflow: hidden;
-  border: 2px solid #ffffff;
-  z-index: 1;
   text-decoration: none;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .pams-social-icons-list li a:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  transform: translateY(-3px);
 }
 
 .pams-social-icons-list li a .icon {
-  position: relative;
-  color: #262626;
-  transition: transform 0.5s ease, color 0.5s ease;
-  z-index: 3;
+  font-size: 16px;
+  color: #E2E8F0;
+  transition: transform 0.35s ease, color 0.25s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4440,53 +4434,59 @@
 
 .pams-social-icons-list li a:hover .icon {
   color: #ffffff;
-  transform: rotateY(360deg);
+  transform: scale(1.1);
 }
 
 .pams-social-icons-list li a:before {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: #f00;
-  transition: top 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 2;
-  border-radius: 50%;
-}
-
-.pams-social-icons-list li a:hover:before {
-  top: 0;
+  display: none !important;
+  content: none !important;
 }
 
 /* Platform-specific brand colors */
-.pams-social-icons-list li:nth-child(1) a:before,
-.pams-social-icons-list li.facebook a:before {
-  background: #3b5999;
+.pams-social-icons-list li:nth-child(1) a:hover,
+.pams-social-icons-list li.facebook a:hover {
+  background: #1877F2;
+  border-color: #1877F2;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(24, 119, 242, 0.45);
 }
 
-.pams-social-icons-list li:nth-child(2) a:before,
-.pams-social-icons-list li.twitter a:before {
-  background: #55acee;
+.pams-social-icons-list li:nth-child(2) a:hover,
+.pams-social-icons-list li.twitter a:hover {
+  background: #1DA1F2;
+  border-color: #1DA1F2;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(29, 161, 242, 0.45);
 }
 
-.pams-social-icons-list li:nth-child(3) a:before,
-.pams-social-icons-list li.linkedin a:before {
-  background: #0077b5;
+.pams-social-icons-list li:nth-child(3) a:hover,
+.pams-social-icons-list li.linkedin a:hover {
+  background: #0A66C2;
+  border-color: #0A66C2;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(10, 102, 194, 0.45);
 }
 
-.pams-social-icons-list li.instagram a:before {
-  background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249d 60%, #285AEB 90%);
+.pams-social-icons-list li.instagram a:hover {
+  background: linear-gradient(45deg, #833AB4 0%, #FD1D1D 50%, #F56040 100%);
+  border-color: #FD1D1D;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(253, 29, 29, 0.45);
 }
 
-.pams-social-icons-list li.youtube a:before {
-  background: #ff0000;
+.pams-social-icons-list li.youtube a:hover {
+  background: #FF0000;
+  border-color: #FF0000;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(255, 0, 0, 0.45);
 }
 
-.pams-social-icons-list li:nth-child(4) a:before,
-.pams-social-icons-list li.google-plus a:before {
-  background: #dd4b39;
+.pams-social-icons-list li:nth-child(4) a:hover,
+.pams-social-icons-list li.google-plus a:hover {
+  background: #EA4335;
+  border-color: #EA4335;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(234, 67, 53, 0.45);
 }
 
 /* Fallback for legacy .pams-social-links */
@@ -5086,22 +5086,19 @@
    ============================================================ */
 .class-clean-page-root {
   min-height: 100vh;
-  background-color: var(--bg-main);
-  background-image: 
-    radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.06) 0%, transparent 45%),
-    radial-gradient(circle at 15% 65%, rgba(245, 158, 11, 0.03) 0%, transparent 40%);
-  color: #FFFFFF;
+  background-color: #FFFFFF;
+  color: #0F172A;
   padding-bottom: 70px;
 }
 
 .class-clean-nav-bar {
-  background: rgba(14, 15, 20, 0.95);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
   padding: 14px 0;
   position: sticky;
   top: 0;
   z-index: 50;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
 .class-clean-container {
@@ -5198,7 +5195,14 @@
 .class-clean-photo-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, #0d0e12 0%, rgba(13, 14, 18, 0.85) 45%, rgba(13, 14, 18, 0.3) 100%);
+  background: linear-gradient(
+    0deg,
+    rgba(8, 10, 16, 0.65) 0%,
+    rgba(8, 10, 16, 0.25) 28%,
+    rgba(8, 10, 16, 0.0) 50%,
+    rgba(8, 10, 16, 0.15) 100%
+  );
+  pointer-events: none;
 }
 
 .class-clean-photo-badges {
@@ -7571,18 +7575,19 @@
    ============================================================ */
 .pams-transform-page {
   min-height: 100vh;
-  background: #0B0C10;
-  color: #FFFFFF;
+  background: #FFFFFF;
+  color: #0F172A;
   padding-bottom: 80px;
 }
 
 .transform-page-content-wrap {
   position: relative;
+  background: #FFFFFF;
 }
 
 .transform-hero-showcase-section {
   padding: 30px 0 60px 0;
-  background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.12) 0%, rgba(11, 12, 16, 1) 70%);
+  background: #FFFFFF;
 }
 
 .transform-eyebrow-row {
@@ -7594,7 +7599,7 @@
   font-family: var(--font-heading);
   font-size: 34px;
   font-weight: 850;
-  color: #FFFFFF;
+  color: #0F172A;
   letter-spacing: -0.5px;
   margin: 0;
 }
@@ -8638,12 +8643,13 @@
    ============================================================ */
 .pams-transform-booking-page {
   min-height: 100vh;
-  background: #0B0C10;
-  color: #FFFFFF;
+  background: #FFFFFF;
+  color: #0F172A;
 }
 
 .transform-booking-content-wrap {
   padding: 30px 0 80px 0;
+  background: #FFFFFF;
 }
 
 .transform-booking-header {
@@ -8655,7 +8661,7 @@
   font-family: var(--font-heading);
   font-size: 34px;
   font-weight: 950;
-  color: #FFFFFF;
+  color: #0F172A;
   margin: 14px 0 8px 0;
   letter-spacing: -0.5px;
 }
