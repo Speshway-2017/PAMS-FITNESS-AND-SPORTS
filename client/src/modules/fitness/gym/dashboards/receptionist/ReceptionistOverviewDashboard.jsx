@@ -247,7 +247,6 @@ export default function ReceptionistOverviewDashboard({
   return (
     <div
       className="space-y-6 animate-fadeIn text-[#1E293B]"
-      style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter-Medium', 'Inter', sans-serif" }}
     >
       {/* Toast Alert */}
       {toastMsg && (
@@ -268,19 +267,16 @@ export default function ReceptionistOverviewDashboard({
         >
           <span
             className="text-[11px] sm:text-xs font-bold text-[#64748B] uppercase tracking-wider block"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
           >
             TOTAL REGISTERED MEMBERS
           </span>
           <h3
             className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] my-2 tracking-tight"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
           >
             {customersCount || customers.length || 3}
           </h3>
           <span
             className="text-xs text-[#64748B] font-normal block"
-            style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
           >
             Enrolled gym members
           </span>
@@ -293,19 +289,16 @@ export default function ReceptionistOverviewDashboard({
         >
           <span
             className="text-[11px] sm:text-xs font-bold text-[#64748B] uppercase tracking-wider block"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
           >
             ACTIVE CERTIFIED TRAINERS
           </span>
           <h3
             className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] my-2 tracking-tight"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
           >
             {trainers.length || 3}
           </h3>
           <span
             className="text-xs text-[#64748B] font-normal block"
-            style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
           >
             Strength, HIIT & Personal Trainers
           </span>
@@ -318,19 +311,16 @@ export default function ReceptionistOverviewDashboard({
         >
           <span
             className="text-[11px] sm:text-xs font-bold text-[#64748B] uppercase tracking-wider block"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
           >
             TODAY'S WORKOUT SESSIONS
           </span>
           <h3
             className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] my-2 tracking-tight"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
           >
             {workoutEntries.length || 3}
           </h3>
           <span
             className="text-xs text-[#64748B] font-normal block"
-            style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
           >
             88.5% Gym floor utilization
           </span>
@@ -343,19 +333,16 @@ export default function ReceptionistOverviewDashboard({
         >
           <span
             className="text-[11px] sm:text-xs font-bold text-[#64748B] uppercase tracking-wider block"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
           >
             TODAY'S FLOOR CHECK-INS
           </span>
           <h3
             className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] my-2 tracking-tight"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
           >
             {activeInsideCount || 2}
           </h3>
           <span
             className="text-xs text-[#64748B] flex items-center gap-1.5"
-            style={{ fontFamily: "'Inter-Medium', sans-serif" }}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             Desk & Pass Verified
@@ -372,13 +359,11 @@ export default function ReceptionistOverviewDashboard({
           <div>
             <h2
               className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight"
-              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
             >
               Live Workout Floors & Gym Facilities
             </h2>
             <p
               className="text-xs text-[#64748B] mt-1"
-              style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
             >
               Real-time floor occupancy, workout zone allocations, and instant member check-in desk.
             </p>
@@ -401,7 +386,6 @@ export default function ReceptionistOverviewDashboard({
                       ? "bg-white text-[#0F172A] shadow-xs border border-[#CBD5E1]"
                       : "text-[#64748B] hover:text-[#0F172A]"
                   }`}
-                  style={{ fontFamily: "'BrandonTextWeb-Medium', 'Inter-Medium', sans-serif" }}
                 >
                   {cat.label}
                 </button>
@@ -413,7 +397,6 @@ export default function ReceptionistOverviewDashboard({
               type="button"
               onClick={() => setConfigModalOpen(true)}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer"
-              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
             >
               <span>Manage Gym Zones</span>
               <ArrowRight size={14} />
@@ -433,13 +416,11 @@ export default function ReceptionistOverviewDashboard({
               <div className="flex items-center justify-between">
                 <span
                   className="text-[11px] font-bold tracking-wider uppercase text-[#64748B]"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                 >
                   {zone.category}
                 </span>
                 <span
                   className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0FDF4] text-[#166534] border border-[#DCFCE7]"
-                  style={{ fontFamily: "'Inter-Medium', sans-serif" }}
                 >
                   {zone.status}
                 </span>
@@ -449,13 +430,11 @@ export default function ReceptionistOverviewDashboard({
               <div className="my-auto py-1">
                 <h3
                   className="text-base sm:text-lg font-bold text-[#0F172A] leading-snug"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                 >
                   {zone.name}
                 </h3>
                 <p
                   className="text-xs text-[#64748B] mt-1 line-clamp-1"
-                  style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
                 >
                   {zone.surface}
                 </p>
@@ -465,13 +444,11 @@ export default function ReceptionistOverviewDashboard({
               <div className="pt-2 flex items-center justify-between border-t border-[#F1F5F9]">
                 <span
                   className="text-xs text-[#475569]"
-                  style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
                 >
                   Capacity: <strong className="text-[#0F172A] font-bold">{zone.capacity} Members</strong>
                 </span>
                 <span
                   className="text-xs font-bold text-[#0F172A]"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                 >
                   {zone.rateText || `₹${zone.pricePerHour}/day`}
                 </span>
@@ -506,19 +483,16 @@ export default function ReceptionistOverviewDashboard({
               <div>
                 <span
                   className="text-[11px] font-bold text-[#FA2D64] uppercase tracking-wider block"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                 >
                   {selectedZoneForCheckin.category}
                 </span>
                 <h3
                   className="text-xl font-bold text-[#0F172A] tracking-tight mt-0.5"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                 >
                   {selectedZoneForCheckin.name}
                 </h3>
                 <p
                   className="text-xs text-[#64748B] mt-1"
-                  style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
                 >
                   {selectedZoneForCheckin.surface} • Operating Hours: {selectedZoneForCheckin.timings}
                 </p>
@@ -530,7 +504,6 @@ export default function ReceptionistOverviewDashboard({
                   <span className="text-xs font-semibold text-[#64748B] block">Current Workout Load</span>
                   <span
                     className="text-sm font-bold text-[#0F172A]"
-                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                   >
                     {selectedZoneForCheckin.occupiedSlots || 18} of {selectedZoneForCheckin.capacity} Members Active
                   </span>
@@ -539,7 +512,6 @@ export default function ReceptionistOverviewDashboard({
                   <span className="text-xs font-semibold text-[#64748B] block">Access Status</span>
                   <span
                     className="text-sm font-bold text-[#0F172A]"
-                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                   >
                     {selectedZoneForCheckin.rateText || "Included with Pass"}
                   </span>
@@ -551,7 +523,6 @@ export default function ReceptionistOverviewDashboard({
                 <div>
                   <label
                     className="text-xs font-bold text-[#475569] block mb-1"
-                    style={{ fontFamily: "'BrandonTextWeb-Medium', 'Inter-Medium', sans-serif" }}
                   >
                     Select Gym Member / Athlete
                   </label>
@@ -584,7 +555,6 @@ export default function ReceptionistOverviewDashboard({
                   <div>
                     <label
                       className="text-xs font-bold text-[#475569] block mb-1"
-                      style={{ fontFamily: "'BrandonTextWeb-Medium', 'Inter-Medium', sans-serif" }}
                     >
                       Assigned Locker
                     </label>
@@ -603,7 +573,6 @@ export default function ReceptionistOverviewDashboard({
                   <div>
                     <label
                       className="text-xs font-bold text-[#475569] block mb-1"
-                      style={{ fontFamily: "'BrandonTextWeb-Medium', 'Inter-Medium', sans-serif" }}
                     >
                       Workout Mode
                     </label>
@@ -630,7 +599,6 @@ export default function ReceptionistOverviewDashboard({
                   <button
                     type="submit"
                     className="px-6 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
-                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                   >
                     <Check size={14} />
                     <span>Check In & Issue Gym Pass</span>
@@ -666,13 +634,11 @@ export default function ReceptionistOverviewDashboard({
               <div>
                 <h3
                   className="text-xl font-bold text-[#0F172A] tracking-tight"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                 >
                   Manage Gym Zones & Facility Capacities
                 </h3>
                 <p
                   className="text-xs text-[#64748B] mt-1"
-                  style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter', sans-serif" }}
                 >
                   Adjust member floor limits, operating schedules, and live zone statuses.
                 </p>
@@ -687,7 +653,6 @@ export default function ReceptionistOverviewDashboard({
                       </span>
                       <h4
                         className="text-sm font-bold text-[#0F172A]"
-                        style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                       >
                         {zone.name}
                       </h4>
@@ -744,7 +709,6 @@ export default function ReceptionistOverviewDashboard({
                   type="button"
                   onClick={() => handleSaveZoneConfig(gymZones)}
                   className="px-6 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                 >
                   Save Gym Configurations
                 </button>
@@ -777,7 +741,6 @@ export default function ReceptionistOverviewDashboard({
               <div>
                 <h3
                   className="text-xl font-bold text-[#0F172A] tracking-tight"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                 >
                   Today's Gym Floor Check-ins ({workoutEntries.length})
                 </h3>
@@ -792,7 +755,6 @@ export default function ReceptionistOverviewDashboard({
                     <div>
                       <h4
                         className="text-xs font-bold text-[#0F172A]"
-                        style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
                       >
                         {entry.athlete}
                       </h4>

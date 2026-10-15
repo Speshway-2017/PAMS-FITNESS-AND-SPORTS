@@ -360,7 +360,7 @@ export default function ReceptionistManualLogin({
   return (
     <div
       className="space-y-6 text-[#1E293B] relative"
-      style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter-Medium', 'Inter', sans-serif" }}
+      style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}
     >
       {/* SECTION HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[#ECEEF2]">
@@ -572,27 +572,6 @@ export default function ReceptionistManualLogin({
               </div>
             )}
 
-            {/* Live Customer Dashboard PIN Synchronizer Banner */}
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] flex items-center justify-between text-xs text-left">
-              <div>
-                <span className="text-[10px] text-[#64748B] uppercase font-bold block">
-                  Customer Dashboard Live PIN:
-                </span>
-                <span className="font-mono font-bold text-sm text-[#0F172A] tracking-wider">
-                  {getLiveCustomerOtp(selectedCustomer).slice(0, 3)}{" "}
-                  {getLiveCustomerOtp(selectedCustomer).slice(3)}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleQuickFillLiveOtp}
-                className="px-3 py-1 rounded-lg bg-white border border-[#CBD5E1] text-xs font-bold text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer transition-colors shadow-xs"
-              >
-                Auto-Fill Live PIN
-              </button>
-            </div>
-
             {/* Manual Verify Button */}
             <button
               type="button"
@@ -681,127 +660,136 @@ export default function ReceptionistManualLogin({
         </div>
 
         {/* Live Checked-In Members Table */}
-        <div className="rounded-xl border border-[#ECEEF2] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#ECEEF2] bg-[#F8FAFC] text-[#64748B] uppercase tracking-wider font-bold text-[11px]">
-                  <th className="py-3 px-4">Athlete Member</th>
-                  <th className="py-3 px-4">Membership Pass</th>
-                  <th className="py-3 px-3">Time In</th>
-                  <th className="py-3 px-3">Time Out</th>
-                  <th className="py-3 px-4">Verification</th>
-                  <th className="py-3 px-3">Floor Status</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+        <div className="overflow-x-auto">
+          <table className="profile-data-table">
+            <thead>
+              <tr>
+                <th>Athlete Member</th>
+                <th>Membership Pass</th>
+                <th>Time In</th>
+                <th>Time Out</th>
+                <th>Verification</th>
+                <th>Floor Status</th>
+                <th style={{ textAlign: "right" }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredAttendanceLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: "center", padding: "36px 16px", color: "#64748B" }}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" }}>
+                      <span style={{ fontWeight: 600, fontSize: "13px" }}>No checked-in members found</span>
+                      <span style={{ fontSize: "11px", color: "#94A3B8" }}>Members who check in today via Customer Dashboard OTP or reception desk will appear here.</span>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
-                {filteredAttendanceLogs.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
-                      No checked-in members found matching your filter.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredAttendanceLogs.map((log) => {
-                    const initials = (log.name || "A").charAt(0).toUpperCase();
-                    const isActive = log.status === "Active Inside";
+              ) : (
+                filteredAttendanceLogs.map((log) => {
+                  const initials = (log.name || "A").charAt(0).toUpperCase();
+                  const isActive = log.status === "Active Inside";
 
-                    return (
-                      <tr key={log.id} className="hover:bg-[#F8FAFC] transition-colors">
-                        {/* Member Name */}
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-[#FA2D64] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-                              {initials}
-                            </div>
-                            <div>
-                              <span
-                                className="font-bold text-[#0F172A] block text-sm"
-                                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
-                              >
-                                {log.name}
-                              </span>
-                              <span className="text-[11px] text-[#64748B] font-mono">
-                                ID: {log.customerId || "USR-104"}
-                              </span>
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Plan */}
-                        <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-bold bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]">
-                            <Dumbbell size={11} className="mr-1 text-[#FA2D64]" />
-                            {log.plan || "12 Month PAMS Pass Elite Plus"}
+                  return (
+                    <tr key={log.id}>
+                      {/* Athlete Member - In One Line */}
+                      <td>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", verticalAlign: "middle" }}>
+                          <span
+                            style={{
+                              width: "24px",
+                              height: "24px",
+                              borderRadius: "50%",
+                              backgroundColor: "#FA2D64",
+                              color: "#FFFFFF",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              flexShrink: 0,
+                            }}
+                          >
+                            {initials}
                           </span>
-                        </td>
-
-                        {/* Time In */}
-                        <td className="py-3.5 px-3 font-mono font-bold text-[#0F172A]">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock size={11} className="text-[#64748B]" />
-                            {log.timeIn || "04:15 PM"}
+                          <strong>{log.name}</strong>
+                          <span style={{ color: "#64748B", fontSize: "0.78rem", fontWeight: 400 }}>
+                            ({log.customerId || "USR-104"})
                           </span>
-                        </td>
+                        </div>
+                      </td>
 
-                        {/* Time Out */}
-                        <td className="py-3.5 px-3 font-mono text-[#64748B]">
-                          {log.timeOut && log.timeOut !== "--" ? (
-                            <span className="font-bold text-[#0F172A]">{log.timeOut}</span>
-                          ) : (
-                            <span className="text-slate-400">--</span>
-                          )}
-                        </td>
+                      {/* Membership Pass */}
+                      <td>{log.plan || "12 Month PAMS Pass Elite Plus"}</td>
 
-                        {/* Verification Mode */}
-                        <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0F172A] bg-[#F1F5F9] px-2 py-0.5 rounded-md border border-[#E2E8F0]">
-                            <KeyRound size={11} className="text-[#FA2D64]" />
-                            {log.verification || "Dynamic OTP PIN Verified"}
+                      {/* Time In */}
+                      <td>{log.timeIn || "04:15 PM"}</td>
+
+                      {/* Time Out */}
+                      <td>
+                        {log.timeOut && log.timeOut !== "--" ? (
+                          log.timeOut
+                        ) : (
+                          <span style={{ color: "#94A3B8" }}>--</span>
+                        )}
+                      </td>
+
+                      {/* Verification Mode */}
+                      <td>{log.verification || "Dynamic OTP PIN Verified"}</td>
+
+                      {/* Floor Status */}
+                      <td>
+                        {isActive ? (
+                          <span className="profile-badge-paid">
+                            <span
+                              style={{
+                                width: "6px",
+                                height: "6px",
+                                borderRadius: "50%",
+                                backgroundColor: "#10B981",
+                                display: "inline-block",
+                              }}
+                            ></span>
+                            Active Inside
                           </span>
-                        </td>
+                        ) : (
+                          <span className="profile-badge-neutral">
+                            Checked Out
+                          </span>
+                        )}
+                      </td>
 
-                        {/* Status */}
-                        <td className="py-3.5 px-3">
-                          {isActive ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0FDF4] text-[#166534] border border-[#DCFCE7]">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                              <span>Active Inside</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F1F5F9] text-[#64748B] border border-[#E2E8F0]">
-                              Checked Out
-                            </span>
-                          )}
-                        </td>
-
-                        {/* Action */}
-                        <td className="py-3.5 px-4 text-right">
-                          {isActive ? (
-                            <button
-                              type="button"
-                              onClick={() => handleCheckoutMember(log.id, log.name)}
-                              className="px-3 py-1 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shadow-xs"
-                              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
-                            >
-                              <LogOut size={12} />
-                              <span>Check Out</span>
-                            </button>
-                          ) : (
-                            <span className="text-[11px] text-[#64748B] font-medium inline-flex items-center gap-1">
-                              <CheckCircle2 size={12} className="text-emerald-500" />
-                              <span>Completed</span>
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                      {/* Action */}
+                      <td style={{ textAlign: "right" }}>
+                        {isActive ? (
+                          <button
+                            type="button"
+                            onClick={() => handleCheckoutMember(log.id, log.name)}
+                            className="btn-profile-receipt-download"
+                          >
+                            <LogOut size={12} />
+                            <span>Check Out</span>
+                          </button>
+                        ) : (
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                              color: "#059669",
+                              fontSize: "0.76rem",
+                              fontWeight: 700,
+                            }}
+                          >
+                            <CheckCircle2 size={13} style={{ color: "#10B981" }} />
+                            <span>Completed</span>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 

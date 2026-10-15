@@ -596,23 +596,42 @@ button.btn-customer-view-profile:hover {
 }
 
 /* Table headers & clean striping */
+.receptionist-portal-wrapper,
+.receptionist-portal-wrapper button,
+.receptionist-portal-wrapper input,
+.receptionist-portal-wrapper select,
+.receptionist-portal-wrapper textarea,
+.receptionist-portal-wrapper h1,
+.receptionist-portal-wrapper h2,
+.receptionist-portal-wrapper h3,
+.receptionist-portal-wrapper h4,
+.receptionist-portal-wrapper h5,
+.receptionist-portal-wrapper h6,
+.receptionist-portal-wrapper span,
+.receptionist-portal-wrapper p,
+.receptionist-portal-wrapper th,
+.receptionist-portal-wrapper td {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
 .receptionist-portal-wrapper thead,
 .receptionist-portal-wrapper thead tr {
-  background-color: #F8FAFC !important;
-  border-bottom: 1px solid #ECEEF2 !important;
+  background-color: #F1F5F9 !important;
+  border-bottom: 1px solid #E2E8F0 !important;
 }
 
 .receptionist-portal-wrapper thead th {
-  color: #64748B !important;
-  font-weight: 700 !important;
-  font-size: 11px !important;
-  letter-spacing: 0.05em !important;
+  color: #475569 !important;
+  font-weight: 800 !important;
+  font-size: 0.74rem !important;
+  letter-spacing: 0.5px !important;
   text-transform: uppercase !important;
-  font-family: 'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  padding: 12px 16px !important;
 }
 
 .receptionist-portal-wrapper tbody tr {
-  border-bottom: 1px solid #ECEEF2 !important;
+  border-bottom: 1px solid #F1F5F9 !important;
   background-color: #FFFFFF !important;
 }
 
@@ -652,4 +671,112 @@ button.btn-customer-view-profile:hover {
   background-color: #FFF0F5 !important;
   color: #FA2D64 !important;
   border: 1px solid #FFE4EC !important;
+}
+
+/* ==========================================================================
+   CLEAN LEDGER TABLE & ROWS (MATCHING IMAGE 2 / ATHLETE PROFILE LEDGER)
+   ========================================================================== */
+.receptionist-portal-wrapper .profile-data-table,
+.profile-data-table {
+  width: 100% !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  font-size: 0.84rem !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+.receptionist-portal-wrapper .profile-data-table thead,
+.receptionist-portal-wrapper .profile-data-table thead tr,
+.profile-data-table thead,
+.profile-data-table thead tr {
+  background-color: #F1F5F9 !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+}
+
+.receptionist-portal-wrapper .profile-data-table th,
+.profile-data-table th {
+  background: #F1F5F9 !important;
+  color: #475569 !important;
+  font-weight: 800 !important;
+  font-size: 0.74rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.5px !important;
+  padding: 12px 16px !important;
+  text-align: left !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  white-space: nowrap !important;
+}
+
+.receptionist-portal-wrapper .profile-data-table td,
+.profile-data-table td {
+  padding: 13px 16px !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+  color: #1E293B !important;
+  font-size: 0.84rem !important;
+  vertical-align: middle !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  white-space: nowrap !important;
+}
+
+.receptionist-portal-wrapper .profile-data-table tr:last-child td,
+.profile-data-table tr:last-child td {
+  border-bottom: none !important;
+}
+
+.receptionist-portal-wrapper .profile-data-table tr:hover td,
+.profile-data-table tr:hover td {
+  background: #F8FAFC !important;
+}
+
+.profile-badge-paid {
+  background: #ECFDF5 !important;
+  color: #059669 !important;
+  border: 1px solid rgba(16, 185, 129, 0.25) !important;
+  font-size: 0.74rem !important;
+  font-weight: 800 !important;
+  padding: 3px 8px !important;
+  border-radius: 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
+}
+
+.profile-badge-neutral {
+  background: #F1F5F9 !important;
+  color: #475569 !important;
+  border: 1px solid #CBD5E1 !important;
+  font-size: 0.74rem !important;
+  font-weight: 800 !important;
+  padding: 3px 8px !important;
+  border-radius: 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+}
+
+.btn-profile-receipt-download {
+  background: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #334155 !important;
+  border-radius: 6px !important;
+  padding: 5px 12px !important;
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  transition: all 0.15s ease !important;
+  white-space: nowrap !important;
+}
+
+.btn-profile-receipt-download:hover {
+  background: #E2E8F0 !important;
+  color: #0F172A !important;
 }

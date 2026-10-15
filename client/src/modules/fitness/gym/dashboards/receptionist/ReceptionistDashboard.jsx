@@ -86,6 +86,9 @@ import ReceptionistOverviewDashboard from "./ReceptionistOverviewDashboard";
 import ReceptionistManualLogin from "./ReceptionistManualLogin";
 import ReceptionistCustomerManagement from "./ReceptionistCustomerManagement";
 import ReceptionistMembershipRenewals from "./ReceptionistMembershipRenewals";
+import ReceptionistBilling from "./ReceptionistBilling";
+import ReceptionistTrainerAvailability from "./ReceptionistTrainerAvailability";
+import ReceptionistSettings from "./ReceptionistSettings";
 import VerifyNumberModal from "./VerifyNumberModal";
 import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/ThermalReceiptPrinter";
 import "./ReceptionistDashboard.css";
@@ -587,8 +590,40 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       timeOut: "--",
       phone: "+91 98765 43223",
       email: "rohit@pamsfitness.com",
-      room: "CrossFit & Functional Box Bay",
+      room: "CrossFit & Functional Box Arena",
       rating: "4.9 ★",
+    },
+    {
+      id: "TRN-505",
+      userId: "trn_505",
+      name: "Priya Nair",
+      spec: "Spinning, RPM & High Cadence Conditioning",
+      shift: "07:00 AM - 03:00 PM",
+      clientsToday: 3,
+      status: "Available",
+      dutyHours: "3.5 hrs",
+      timeIn: "07:00 AM",
+      timeOut: "--",
+      phone: "+91 98765 43224",
+      email: "priya.nair@pamsfitness.com",
+      room: "Spinning & RPM Cycling Studio",
+      rating: "4.9 ★",
+    },
+    {
+      id: "TRN-506",
+      userId: "trn_506",
+      name: "Kabir Mehta",
+      spec: "Mobility, Physiotherapy & Cryo-Steam Rehab",
+      shift: "01:00 PM - 09:00 PM",
+      clientsToday: 4,
+      status: "Available",
+      dutyHours: "4.0 hrs",
+      timeIn: "01:00 PM",
+      timeOut: "--",
+      phone: "+91 98765 43225",
+      email: "kabir.mehta@pamsfitness.com",
+      room: "Recovery & Cryo-Steam Lounge",
+      rating: "5.0 ★",
     },
   ];
 
@@ -2394,15 +2429,6 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       count: customers.length > 0 ? customers.length : 1,
     },
     {
-      id: "renewals",
-      label: "Membership Renewals",
-      icon: "fa-solid fa-arrows-rotate",
-      lucideIcon: RotateCw,
-      count: customers.filter(
-        (c) => c.status === "Due Soon" || c.status === "Expired"
-      ).length || undefined,
-    },
-    {
       id: "billing",
       label: "Payment & Billing",
       icon: "fa-solid fa-credit-card",
@@ -2415,13 +2441,6 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       icon: "fa-solid fa-dumbbell",
       lucideIcon: Dumbbell,
       count: trainers.filter((t) => t.status === "Available").length || undefined,
-    },
-    {
-      id: "tickets",
-      label: "Support & Helpdesk",
-      icon: "fa-solid fa-headset",
-      lucideIcon: LifeBuoy,
-      count: tickets.filter((t) => (t.status || "Open") === "Open" || t.status === "In Progress").length || undefined,
     },
     {
       id: "settings",
@@ -2889,12 +2908,30 @@ export default function ReceptionistDashboard({ user, onLogout }) {
           ) : activeTab === "customers" ? (
             <ReceptionistCustomerManagement
               customers={customers}
+              setCustomers={setCustomers}
               trainers={trainers}
               attendanceLogs={attendanceLogs}
+              setAttendanceLogs={setAttendanceLogs}
+              invoices={invoices}
+              setInvoices={setInvoices}
               onCheckInMember={(logData) => {
                 setAttendanceLogs((prev) => [logData, ...prev]);
                 showToast(`✓ Checked in ${logData.name} to ${logData.terminal}!`);
               }}
+              showToast={showToast}
+              user={user}
+            />
+          ) : activeTab === "billing" ? (
+            <ReceptionistBilling
+              onOpenReceipt={(orderData) => setReceiptModalData(orderData)}
+              showToast={showToast}
+            />
+          ) : activeTab === "trainers" ? (
+            <ReceptionistTrainerAvailability
+              trainers={trainers}
+              setTrainers={setTrainers}
+              customers={customers}
+              setCustomers={setCustomers}
               showToast={showToast}
             />
           ) : activeTab === "renewals" ? (
@@ -2907,6 +2944,21 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                 showToast(`✓ Updated membership subscription for ${updated.name}!`);
               }}
               showToast={showToast}
+            />
+          ) : activeTab === "settings" ? (
+            <ReceptionistSettings
+              user={user}
+              profileForm={profileForm}
+              setProfileForm={setProfileForm}
+              handleAvatarUpload={handleAvatarUpload}
+              handleRemoveAvatar={handleRemoveAvatar}
+              handleSaveProfile={handleSaveProfile}
+              isUploadingAvatar={isUploadingAvatar}
+              avatarFileInputRef={avatarFileInputRef}
+              generalSettings={generalSettings}
+              setGeneralSettings={setGeneralSettings}
+              showToast={showToast}
+              onLogout={onLogout}
             />
           ) : (
             <ReceptionistOverviewDashboard

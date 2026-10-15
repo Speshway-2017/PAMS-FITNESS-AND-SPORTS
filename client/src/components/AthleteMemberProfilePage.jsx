@@ -667,7 +667,7 @@ export default function AthleteMemberProfilePage({
                 </p>
               </div>
 
-              {/* 4 Extension Package Cards in a row (Matching Image 2) */}
+              {/* 4 Extension Package Cards in a row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 {RENEWAL_PACKAGES.map((pkg) => {
                   const isSelected = pkg.id === renewalPeriod;
@@ -675,30 +675,27 @@ export default function AthleteMemberProfilePage({
                     <div
                       key={pkg.id}
                       onClick={() => setRenewalPeriod(pkg.id)}
-                      className={`rounded-2xl p-4.5 border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                      className={`rounded-xl p-4 border transition-all cursor-pointer flex flex-col justify-between ${
                         isSelected
-                          ? "border-[#FA2D64] bg-[#FFF0F5]/40 shadow-xs"
-                          : "border-[#ECEEF2] bg-[#F8FAFC] hover:border-[#CBD5E1]"
+                          ? "border-[#FA2D64] bg-[#FFF0F5]/50 shadow-xs ring-1 ring-[#FA2D64]"
+                          : "border-[#E2E8F0] bg-white hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"
                       }`}
                     >
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block">
                           {pkg.tag}
                         </span>
-                        <h4
-                          className="text-sm font-bold text-[#0F172A] mt-1"
-                          style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
-                        >
+                        <h4 className="text-sm font-bold text-[#0F172A] mt-1">
                           {pkg.label}
                         </h4>
                       </div>
 
-                      <div className="pt-4 mt-2 border-t border-[#ECEEF2]/60 flex items-center justify-between">
-                        <span className="text-lg font-black text-[#0F172A]">
+                      <div className="pt-3 mt-3 border-t border-[#ECEEF2] flex items-center justify-between">
+                        <span className="text-base font-bold text-[#0F172A]">
                           ₹ {pkg.price.toLocaleString("en-IN")}
                         </span>
                         <div
-                          className={`w-5 h-5 rounded-full flex items-center justify-center ${
+                          className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
                             isSelected
                               ? "bg-[#FA2D64] text-white"
                               : "border-2 border-[#CBD5E1] bg-white"

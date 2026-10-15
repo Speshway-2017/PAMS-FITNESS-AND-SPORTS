@@ -17,15 +17,22 @@ import {
   Sparkles,
 } from "lucide-react";
 import AthleteMemberProfilePage from "@/components/AthleteMemberProfilePage";
+import ReceptionistCustomerOnboardingPage from "./ReceptionistCustomerOnboardingPage";
 
 export default function ReceptionistCustomerManagement({
   customers = [],
+  setCustomers = () => {},
   trainers = [],
   attendanceLogs = [],
+  setAttendanceLogs = () => {},
+  invoices = [],
+  setInvoices = () => {},
   onCheckInMember = () => {},
   showToast = (msg) => console.log(msg),
+  user = {},
 }) {
   const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [isOnboarding, setIsOnboarding] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
@@ -114,6 +121,21 @@ export default function ReceptionistCustomerManagement({
     );
   }
 
+  // If Onboarding mode is active, open the dedicated Customer Onboarding Page
+  if (isOnboarding) {
+    return (
+      <ReceptionistCustomerOnboardingPage
+        onBack={() => setIsOnboarding(false)}
+        customers={customers}
+        setCustomers={setCustomers}
+        trainers={trainers}
+        setInvoices={setInvoices}
+        showToast={showToast}
+        user={user}
+      />
+    );
+  }
+
   // Customer Management Directory List
   return (
     <div
@@ -134,14 +156,25 @@ export default function ReceptionistCustomerManagement({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-[#64748B]">Total Registered:</span>
-          <span
-            className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0]"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-[#64748B]">Total Registered:</span>
+            <span
+              className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0]"
+              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+            >
+              {customers.length} Members
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsOnboarding(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
           >
-            {customers.length} Members
-          </span>
+            <UserPlus size={14} className="text-[#FA2D64]" />
+            <span>+ Onboard Customer</span>
+          </button>
         </div>
       </div>
 
@@ -184,134 +217,125 @@ export default function ReceptionistCustomerManagement({
       </div>
 
       {/* CUSTOMERS DIRECTORY TABLE */}
-      <div className="rounded-2xl bg-white border border-[#ECEEF2] shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-[#ECEEF2] bg-[#F8FAFC] text-[#64748B] uppercase tracking-wider font-bold text-[11px]">
-                <th className="py-3.5 px-5">Member Name</th>
-                <th className="py-3.5 px-4">Contact Info</th>
-                <th className="py-3.5 px-4">Membership Plan</th>
-                <th className="py-3.5 px-4">Expiry Date</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-5 text-right">Actions</th>
+      <div className="overflow-x-auto">
+        <table className="profile-data-table">
+          <thead>
+            <tr>
+              <th>Athlete Member</th>
+              <th>Contact Info</th>
+              <th>Membership Plan</th>
+              <th>Expiry Date</th>
+              <th>Status</th>
+              <th style={{ textAlign: "right" }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredCustomers.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={{ textAlign: "center", padding: "36px 16px", color: "#64748B" }}>
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" }}>
+                    <span style={{ fontWeight: 600, fontSize: "13px" }}>No matching gym members found</span>
+                    <span style={{ fontSize: "11px", color: "#94A3B8" }}>
+                      Registered athletes will appear in this directory.
+                    </span>
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F1F5F9]">
-              {filteredCustomers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
-                    No matching gym members found.
-                  </td>
-                </tr>
-              ) : (
-                filteredCustomers.map((cust) => {
-                  const initials = (cust.name || "M")
-                    .split(" ")
-                    .map((w) => w[0])
-                    .slice(0, 2)
-                    .join("")
-                    .toUpperCase();
+            ) : (
+              filteredCustomers.map((cust) => {
+                const initials = (cust.name || "M")
+                  .split(" ")
+                  .map((w) => w[0])
+                  .slice(0, 2)
+                  .join("")
+                  .toUpperCase();
 
-                  return (
-                    <tr
-                      key={cust.id || cust._id}
-                      onClick={() => setSelectedCustomer(cust)}
-                      className="hover:bg-[#F8FAFC] cursor-pointer transition-colors group"
-                    >
-                      {/* Member Name with Initials Avatar */}
-                      <td className="py-4 px-5">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-[#FA2D64] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-                            {initials}
-                          </div>
-                          <div>
-                            <span
-                              className="font-bold text-[#0F172A] block text-sm group-hover:text-[#FA2D64] transition-colors"
-                              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
-                            >
-                              {cust.name}
-                            </span>
-                            <span className="text-[11px] text-[#64748B] font-mono">
-                              ID: {cust.id || cust.userId || "USR-104"}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Contact Info */}
-                      <td className="py-4 px-4 text-[#475569]">
-                        <span className="block font-medium">{cust.email || "Not Provided"}</span>
-                        <span className="text-[11px] text-[#64748B] block mt-0.5">
-                          {cust.phone && cust.phone !== "N/A" ? cust.phone : "Phone: Not Provided"}
-                        </span>
-                      </td>
-
-                      {/* Membership Plan */}
-                      <td className="py-4 px-4">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]">
-                          <Dumbbell size={12} className="mr-1.5 text-[#FA2D64]" />
-                          {cust.plan || cust.membershipPlan || "12 Month PAMS Pass Elite Plus"}
-                        </span>
-                      </td>
-
-                      {/* Expiry */}
-                      <td className="py-4 px-4 font-medium text-[#475569]">
-                        {cust.expiryDate || cust.membershipExpiry || "2027-10-08"}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-4 px-4">
+                return (
+                  <tr
+                    key={cust.id || cust._id}
+                    onClick={() => setSelectedCustomer(cust)}
+                    className="cursor-pointer"
+                  >
+                    {/* Member Name with Initials Avatar - Single Line */}
+                    <td>
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", verticalAlign: "middle" }}>
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                            cust.status === "Active" || cust.membershipStatus === "Active"
-                              ? "bg-[#F0FDF4] text-[#166534] border-[#DCFCE7]"
-                              : cust.status === "Due Soon"
-                              ? "bg-[#FEFCE8] text-[#854D0E] border-[#FEF08A]"
-                              : "bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0]"
-                          }`}
-                        >
-                          ● {cust.status || "Active"}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-4 px-5 text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedCustomer(cust);
-                          }}
-                          className="btn-customer-view-profile px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
                           style={{
-                            backgroundColor: "#0F172A",
+                            width: "24px",
+                            height: "24px",
+                            borderRadius: "50%",
+                            backgroundColor: "#FA2D64",
                             color: "#FFFFFF",
-                            border: "1px solid #1E293B",
-                            fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif",
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = "#FA2D64";
-                            e.currentTarget.style.borderColor = "#FA2D64";
-                            e.currentTarget.style.color = "#FFFFFF";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = "#0F172A";
-                            e.currentTarget.style.borderColor = "#1E293B";
-                            e.currentTarget.style.color = "#FFFFFF";
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            flexShrink: 0,
                           }}
                         >
-                          <Eye size={13} color="#FFFFFF" />
-                          <span style={{ color: "#FFFFFF" }}>View Profile</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                          {initials}
+                        </span>
+                        <strong>{cust.name}</strong>
+                        <span style={{ color: "#64748B", fontSize: "0.78rem", fontWeight: 400 }}>
+                          ({cust.id || cust.userId || "USR-104"})
+                        </span>
+                      </div>
+                    </td>
+
+                    {/* Contact Info */}
+                    <td>
+                      <span>{cust.email || cust.phone || "Not Provided"}</span>
+                    </td>
+
+                    {/* Membership Plan */}
+                    <td>{cust.plan || cust.membershipPlan || "12 Month PAMS Pass Elite Plus"}</td>
+
+                    {/* Expiry */}
+                    <td>{cust.expiryDate || cust.membershipExpiry || "2027-10-08"}</td>
+
+                    {/* Status */}
+                    <td>
+                      {cust.status === "Active" || cust.membershipStatus === "Active" ? (
+                        <span className="profile-badge-paid">
+                          <span
+                            style={{
+                              width: "6px",
+                              height: "6px",
+                              borderRadius: "50%",
+                              backgroundColor: "#10B981",
+                              display: "inline-block",
+                            }}
+                          ></span>
+                          Active
+                        </span>
+                      ) : (
+                        <span className="profile-badge-neutral">
+                          {cust.status || "Inactive"}
+                        </span>
+                      )}
+                    </td>
+
+                    {/* Actions */}
+                    <td style={{ textAlign: "right" }}>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedCustomer(cust);
+                        }}
+                        className="btn-profile-receipt-download"
+                      >
+                        <Eye size={12} />
+                        <span>View Profile</span>
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
