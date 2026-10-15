@@ -134,10 +134,13 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
         <div className="trainers-lineup-grid">
           {LINEUP_TRAINERS.map((trainer) => {
             const isHovered = hoveredTrainerId === trainer.id;
+            const isFeatured = trainer.id === 'divya-yoga';
+            const hasBeforeAfter = trainer.id === 'anil-yoga' || trainer.id === 'ishita-dance';
+
             return (
               <div
                 key={trainer.id}
-                className={`trainer-lineup-card ${isHovered ? 'hovered' : ''}`}
+                className={`trainer-lineup-card ${isHovered ? 'hovered' : ''} ${isFeatured ? 'featured' : ''}`}
                 onMouseEnter={() => setHoveredTrainerId(trainer.id)}
                 onMouseLeave={() => setHoveredTrainerId(null)}
                 onClick={() => handleTrainerClick(trainer)}
@@ -151,22 +154,49 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
                 }}
                 aria-label={`View profile of ${trainer.name}, ${trainer.discipline} trainer`}
               >
-                {/* Athletic Cutout / Studio Portrait Container */}
-                <div className="trainer-lineup-img-wrap">
-                  <img
-                    src={trainer.image}
-                    alt={trainer.name}
-                    className="trainer-lineup-img"
-                    loading="lazy"
-                  />
-                  {/* Subtle Gradient Scrim at bottom to blend seamlessly into dark background */}
-                  <div className="trainer-lineup-scrim" />
-                </div>
+                {/* Full-Bleed Atmospheric Background Photo */}
+                <img
+                  src={trainer.image}
+                  alt={trainer.name}
+                  className="trainer-card-bg-img"
+                  loading="lazy"
+                />
 
-                {/* Trainer Info (Name & Discipline) Matching Screenshot */}
-                <div className="trainer-lineup-info">
-                  <h3 className="trainer-lineup-name">{trainer.displayName}</h3>
-                  <div className="trainer-lineup-discipline">{trainer.discipline}</div>
+                {/* Multi-stage Dark Gradient Scrim */}
+                <div className="trainer-card-gradient-overlay" />
+
+                {/* Top Meta Badges (Before/After for transformation, Rating/Exp for others) */}
+                {hasBeforeAfter ? (
+                  <div className="trainer-card-top-chips before-after-row">
+                    <span className="trainer-chip-tag before-tag">BEFORE</span>
+                    <span className="trainer-chip-tag after-tag">AFTER</span>
+                  </div>
+                ) : (
+                  <div className="trainer-card-top-chips">
+                    <span className="trainer-chip-tag rating-tag">⭐ {trainer.rating}</span>
+                    <span className="trainer-chip-tag exp-tag">⏱ {trainer.experience?.replace(' Experience', '')}</span>
+                  </div>
+                )}
+
+                {/* Bottom Integrated Typography & Brand Block */}
+                <div className="trainer-card-content">
+                  <span className="trainer-role-prefix">{trainer.badge || 'PAMS MASTER'}</span>
+                  <h3 className="trainer-hero-name">{trainer.displayName}</h3>
+                  <p className="trainer-discipline-sub">{trainer.discipline}</p>
+
+                  {/* Interactive Explore / Book Button */}
+                  <div className="trainer-action-wrap">
+                    <button
+                      type="button"
+                      className="btn-explore-trainer-pill"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleTrainerClick(trainer);
+                      }}
+                    >
+                      <span className="explore-pill-dots">::</span> EXPLORE
+                    </button>
+                  </div>
                 </div>
               </div>
             );
