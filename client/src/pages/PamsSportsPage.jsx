@@ -6,6 +6,7 @@ import swimming3dImg from '../assets/bento_swimming_3d.jpg';
 import basketball3dImg from '../assets/bento_basketball_3d.jpg';
 import pickleball3dImg from '../assets/bento_pickleball_3d.jpg';
 import sportsHeroImg from '../assets/sports_banner_soccer.jpg';
+import sportsDealBannerImg from '../assets/pams_sports_deal_banner.jpg';
 
 const SPORTS_ARENAS_DATA = [
   {
@@ -218,81 +219,32 @@ const PamsSportsPage = ({
 
   return (
     <div className="pams-sports-page">
-      {/* Top Breadcrumb & Nav Bar */}
+      {/* Top Nav Bar: Back to Home + Search Bar + Dropdown in ONE Single Line */}
       <div className="sports-page-top-nav">
         <div className="sports-page-container">
-          <div className="sports-nav-breadcrumb-wrap">
-            <button 
-              type="button" 
-              className="btn-back-nav"
-              onClick={onBackToHome}
-              aria-label="Back to Home"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="19" y1="12" x2="5" y2="12"></line>
-                <polyline points="12 19 5 12 12 5"></polyline>
-              </svg>
-              <span>Back to Home</span>
-            </button>
-            <div className="sports-breadcrumb">
-              <span>Home</span>
-              <span className="sep">/</span>
-              <span className="current">PAMS SPORTS ARENAS & PASS</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ============================================================
-          PLAYO REFERENCE: CLEAN WHITE DISCOVERY HEADER & SEARCH BAR
-          ============================================================ */}
-      <div className="playo-discovery-header-bar">
-        <div className="sports-page-container">
-          {/* Top Title & Search / Filter Controls */}
-          <div className="playo-header-top-row">
-            <div className="playo-title-location-group">
-              <h1 className="playo-venue-title">
-                Sports Venues in <span className="location-name">{selectedLocation}</span>: Discover and Book
-              </h1>
-              {/* Location Pill Selector */}
-              <div className="playo-location-pill-wrap">
-                <button
-                  type="button"
-                  className="playo-location-pill-btn"
-                  onClick={() => setIsLocationDropdownOpen(!isLocationDropdownOpen)}
-                  aria-label="Choose Sports Location"
-                >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                    <circle cx="12" cy="10" r="3"></circle>
-                  </svg>
-                  <span>{selectedLocation}</span>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
-
-                {isLocationDropdownOpen && (
-                  <div className="location-dropdown-menu">
-                    {['Uppal Kalan', 'Gachibowli', 'Madhapur', 'Jubilee Hills', 'Banjara Hills'].map((loc) => (
-                      <button
-                        key={loc}
-                        type="button"
-                        className={`location-dropdown-item ${selectedLocation === loc ? 'active' : ''}`}
-                        onClick={() => {
-                          setSelectedLocation(loc);
-                          setIsLocationDropdownOpen(false);
-                        }}
-                      >
-                        📍 {loc}
-                      </button>
-                    ))}
-                  </div>
-                )}
+          <div className="sports-nav-unified-row">
+            {/* Left: Back to Home button & Breadcrumbs */}
+            <div className="sports-nav-breadcrumb-wrap">
+              <button 
+                type="button" 
+                className="btn-back-nav"
+                onClick={onBackToHome}
+                aria-label="Back to Home"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="19" y1="12" x2="5" y2="12"></line>
+                  <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Back to Home</span>
+              </button>
+              <div className="sports-breadcrumb">
+                <span>Home</span>
+                <span className="sep">/</span>
+                <span className="current">PAMS SPORTS ARENAS & PASS</span>
               </div>
             </div>
 
-            {/* Right: Search Box & Sports Dropdown */}
+            {/* Right: Search Bar & Sports Dropdown in the same line */}
             <div className="playo-search-filter-controls">
               <div className="playo-search-input-wrap">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -336,6 +288,14 @@ const PamsSportsPage = ({
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* ============================================================
+          PLAYO REFERENCE: CLEAN WHITE DISCOVERY HEADER & TABS
+          ============================================================ */}
+      <div className="playo-discovery-header-bar">
+        <div className="sports-page-container">
 
           {/* Category Tabs with Counts (Venues, Coaching, Events, Memberships) */}
           <div className="playo-category-tabs-bar">
@@ -376,28 +336,27 @@ const PamsSportsPage = ({
             </button>
           </div>
 
-          {/* Promotional Banner (Inspired by 2nd Reference Image) */}
-          <div className="playo-promo-banner" onClick={() => scrollToSection('sports-pricing')} role="button" tabIndex={0}>
-            <div className="promo-banner-badge">PAMS SPORTS PASS SALE IS LIVE</div>
-            <div className="promo-banner-content">
-              <div className="promo-icon-col left-icons">
-                <span className="promo-athlete-badge">🏸 Badminton</span>
-                <span className="promo-athlete-badge">🏀 Basketball</span>
-              </div>
-              <div className="promo-center-text">
-                <h3 className="promo-main-heading">Great Deals on All-Access Sports Passes</h3>
-                <p className="promo-sub-heading">Unlimited Court Bookings across Shuttle, Heated Pool, Basketball & Pickleball • <strong>Save up to 55% Off</strong></p>
-                <div className="promo-cta-pill">
-                  <span>Explore Pass Plans</span>
-                  <span className="arrow-icon">→</span>
-                </div>
-              </div>
-              <div className="promo-icon-col right-icons">
-                <span className="promo-athlete-badge">🏊 Olympic Pool</span>
-                <span className="promo-athlete-badge">🏓 Pickleball</span>
-              </div>
-            </div>
-            <span className="promo-disclaimer">*T&C Apply • Instant Slot Access</span>
+          {/* Animated Panoramic Sports Deal Banner (Exact Ratio - Never Cropped) */}
+          <div 
+            className="playo-promo-banner animated-sports-panoramic-banner" 
+            onClick={() => scrollToSection('sports-pricing')} 
+            role="button" 
+            tabIndex={0}
+            aria-label="Great Deals on All-Access Sports Passes - Explore Plans"
+          >
+            <img 
+              src={sportsDealBannerImg} 
+              alt="PAMS Sports Pass Sale - Great Deals on Sports Arenas & Equipment" 
+              className="banner-panoramic-img"
+              loading="eager"
+            />
+            {/* Animated Laser Light Sweep Overlay */}
+            <div className="banner-laser-sweep" />
+            
+            {/* Ambient Animated Neon Glows */}
+            <div className="banner-ambient-glow glow-left" />
+            <div className="banner-ambient-glow glow-right" />
+            <div className="banner-ambient-glow glow-center" />
           </div>
         </div>
       </div>
