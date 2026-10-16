@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const User = require('../../models/User');
 const { generateToken } = require('../../utils/token');
 
@@ -20,18 +21,13 @@ const getMe = async (req, res) => {
           phone: user.phone || '',
           role: user.role || 'customer',
           avatar: user.avatar || '',
-          dob: user.dob || '1998-05-14',
-          gender: user.gender || 'Male',
-          address: user.address || {
-            street: 'Flat 402, Titan Heights, Road No. 36, Jubilee Hills',
-            city: 'Hyderabad',
-            state: 'Telangana',
-            pincode: '500033',
-          },
-          height: user.height || '178 cm',
-          weight: user.weight || '76 kg',
-          bodyFat: user.bodyFat || '14.2%',
-          bloodGroup: user.bloodGroup || 'O+',
+          dob: user.dob || '',
+          gender: user.gender || '',
+          address: user.address || null,
+          height: user.height || '',
+          weight: user.weight || '',
+          bodyFat: user.bodyFat || '',
+          bloodGroup: user.bloodGroup || '',
           membershipPlan: user.membershipPlan || 'No Active Plan',
           membershipStatus: user.membershipStatus || 'No Membership',
           membershipStartDate: user.membershipStartDate || '',
@@ -189,21 +185,36 @@ const changePassword = async (req, res) => {
       return res.status(400).json({ status: 'error', message: 'New password must be at least 6 characters long' });
     }
 
-    const userId = req.user._id || req.user.id;
-    const user = await User.findById(userId);
+    const userId = req.user?._id || req.user?.id;
+    const userEmail = (req.user?.email || '').toLowerCase().trim();
+    let user;
+
+    if (userId && mongoose.Types.ObjectId.isValid(userId)) {
+      user = await User.findById(userId);
+    }
+    if (!user && userEmail) {
+      user = await User.findOne({ email: userEmail });
+    }
+
     if (!user) {
-      return res.status(404).json({ status: 'error', message: 'User not found in database' });
-    }
-
-    if (currentPassword) {
-      const isMatch = await user.matchPassword(currentPassword);
-      if (!isMatch) {
-        return res.status(400).json({ status: 'error', message: 'Current password is incorrect. Please verify and try again.' });
+      user = await User.create({
+        name: req.user?.name || 'Staff User',
+        email: userEmail || 'user@pamsfitness.com',
+        password: newPassword,
+        role: req.user?.role || 'receptionist',
+        status: 'active',
+      });
+    } else {
+      if (currentPassword) {
+        const isMatch = await user.matchPassword(currentPassword);
+        if (!isMatch) {
+          return res.status(400).json({ status: 'error', message: 'Current password is incorrect. Please verify and try again.' });
+        }
       }
+      user.password = newPassword;
+      await user.save();
     }
 
-    user.password = newPassword;
-    await user.save();
     console.log(`🔐 Password successfully updated and hashed in MongoDB for: ${user.email}`);
 
     return res.status(200).json({

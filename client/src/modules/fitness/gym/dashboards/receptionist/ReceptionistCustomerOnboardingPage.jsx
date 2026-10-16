@@ -1,67 +1,60 @@
 import React, { useState, useMemo } from "react";
 import {
   ArrowLeft,
-  User,
-  Mail,
-  Phone,
-  Shield,
-  Key,
-  CreditCard,
-  Calendar,
   CheckCircle2,
-  AlertCircle,
   Eye,
   EyeOff,
   Sparkles,
-  QrCode,
-  DollarSign,
-  Dumbbell,
-  Printer,
-  Send,
   UserPlus,
   RefreshCw,
   Check,
-  Building,
-  HeartPulse,
 } from "lucide-react";
 import api from "@/lib/api";
 
 const PRESET_PLANS = [
-  {
-    id: "plan-12m-elite",
-    name: "12 Month PAMS Pass Elite Plus",
-    duration: "Annual",
-    months: 12,
-    price: 17850,
-    tag: "Best Value",
-    description: "Unlimited gym arena access, biometric turnstile pass, sauna & 4 free PT sessions.",
-  },
-  {
-    id: "plan-3m-vip",
-    name: "ELITE VIP ATHLETE STATUS",
-    duration: "Quarterly",
-    months: 3,
-    price: 6999,
-    tag: "Popular",
-    description: "Full strength & conditioning zone access with dedicated locker & towel service.",
-  },
   {
     id: "plan-1m-pro",
     name: "PRO MEMBERSHIP",
     duration: "Monthly",
     months: 1,
     price: 2499,
-    tag: "Flexible",
-    description: "Peak-hour floor access, Olympic lifting bay, and cardio theater.",
+    quarterlyPrice: 6999,
+    annualPrice: 24999,
+    tag: "Most Popular",
+    description: "All-Access gym floor, Olympic free weights bay, cardio deck & sauna.",
   },
   {
-    id: "plan-1m-strength",
-    name: "Monthly Strength Pass",
+    id: "plan-3m-vip",
+    name: "ELITE VIP ATHLETE STATUS",
+    duration: "Quarterly",
+    months: 3,
+    price: 4999,
+    quarterlyPrice: 12999,
+    annualPrice: 49999,
+    tag: "VIP Status",
+    description: "Cryo-chamber access, private locker lounge, recovery spa & shake bar.",
+  },
+  {
+    id: "plan-12m-elite",
+    name: "12 Month PAMS Pass Elite Plus",
+    duration: "Annual",
+    months: 12,
+    price: 17850,
+    quarterlyPrice: 6999,
+    annualPrice: 17850,
+    tag: "Best Value",
+    description: "Unlimited gym arena access, biometric turnstile pass & 4 free PT sessions.",
+  },
+  {
+    id: "plan-pt-protocol",
+    name: "PT VIP COACHING PROTOCOL",
     duration: "Monthly",
     months: 1,
-    price: 1999,
-    tag: "Basic",
-    description: "Free weights, power racks, and standard locker room access.",
+    price: 9999,
+    quarterlyPrice: 26999,
+    annualPrice: 99999,
+    tag: "Personal Coach",
+    description: "1-on-1 certified trainer, bespoke nutrition blueprint & weekly 3D scans.",
   },
 ];
 
@@ -73,11 +66,38 @@ export default function ReceptionistCustomerOnboardingPage({
   setInvoices = () => {},
   showToast = console.log,
   user = {},
+  plans = [],
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  // Generate next unique Member ID
+  // Use dynamic plans if passed from CMS, else presets
+  const availablePlans = useMemo(() => {
+    if (plans && Array.isArray(plans) && plans.length > 0) {
+      return plans.map((p, idx) => ({
+        id: p.id || `plan-${idx}`,
+        name: p.name,
+        duration: p.duration || "Monthly",
+        months:
+          p.duration === "Annual"
+            ? 12
+            : p.duration === "Quarterly"
+            ? 3
+            : p.duration === "Half-Yearly"
+            ? 6
+            : 1,
+        price: Number(p.price) || 2499,
+        quarterlyPrice: p.quarterlyPrice,
+        annualPrice: p.annualPrice,
+        tag: p.badge || (idx === 0 ? "Popular" : undefined),
+        description:
+          p.perks || p.description || "Full access to gym equipment, cardio zone & locker room.",
+      }));
+    }
+    return PRESET_PLANS;
+  }, [plans]);
+
+  // Generate next unique Member ID & RFID
   const nextMemberNumber = 105 + (customers.length || 0);
   const defaultMemberId = `USR-${nextMemberNumber}`;
   const defaultRfidTag = `RFID-R${nextMemberNumber}`;
@@ -94,45 +114,69 @@ export default function ReceptionistCustomerOnboardingPage({
     // Credentials
     memberId: defaultMemberId,
     rfidTag: defaultRfidTag,
-    password: `TitanPass@${Math.floor(1000 + Math.random() * 9000)}`,
+    password: `PAMS@Pass${Math.floor(100 + Math.random() * 900)}`,
     sendEmailCredentials: true,
     // Membership
-    selectedPlan: PRESET_PLANS[0].name,
-    duration: PRESET_PLANS[0].duration,
+    selectedPlan: availablePlans[0]?.name || "PRO MEMBERSHIP",
+    duration: "Monthly",
     startDate: new Date().toISOString().split("T")[0],
     assignedTrainer: trainers.length > 0 ? trainers[0].name : "Vikram Singh",
     // Payment
-    amount: PRESET_PLANS[0].price,
+    amount: availablePlans[0]?.price || 2499,
     paymentMethod: "UPI / GPay",
     paymentStatus: "Paid",
     autoPrintReceipt: true,
   });
 
-  // Calculate Expiry Date automatically based on Start Date and selected duration
+  // Calculate Expiry Date automatically based on Start Date and duration
   const expiryDate = useMemo(() => {
     if (!formData.startDate) return "";
     const start = new Date(formData.startDate);
     if (isNaN(start.getTime())) return "";
 
-    const planObj = PRESET_PLANS.find((p) => p.name === formData.selectedPlan);
-    const monthsToAdd = planObj ? planObj.months : formData.duration === "Annual" ? 12 : formData.duration === "Quarterly" ? 3 : formData.duration === "Half-Yearly" ? 6 : 1;
+    const monthsToAdd =
+      formData.duration === "Annual"
+        ? 12
+        : formData.duration === "Half-Yearly"
+        ? 6
+        : formData.duration === "Quarterly"
+        ? 3
+        : 1;
 
     const expiry = new Date(start);
     expiry.setMonth(expiry.getMonth() + monthsToAdd);
     return expiry.toISOString().split("T")[0];
-  }, [formData.startDate, formData.selectedPlan, formData.duration]);
+  }, [formData.startDate, formData.duration]);
 
-  // Handle Plan Selection Change
-  const handlePlanChange = (plan) => {
+  // Recalculate price when duration or plan changes
+  const updatePrice = (planName, dur) => {
+    const p = availablePlans.find((item) => item.name === planName);
+    if (!p) return 2499;
+    if (dur === "Annual") return p.annualPrice || p.price * 10;
+    if (dur === "Half-Yearly") return p.halfYearlyPrice || Math.round(p.price * 5.2);
+    if (dur === "Quarterly") return p.quarterlyPrice || Math.round(p.price * 2.8);
+    return p.price;
+  };
+
+  const handlePlanSelect = (plan) => {
+    const newAmt = updatePrice(plan.name, formData.duration);
     setFormData((prev) => ({
       ...prev,
       selectedPlan: plan.name,
-      duration: plan.duration,
-      amount: plan.price,
+      amount: newAmt,
     }));
   };
 
-  // Auto-generate a secure random temporary password
+  const handleDurationSelect = (dur) => {
+    const newAmt = updatePrice(formData.selectedPlan, dur);
+    setFormData((prev) => ({
+      ...prev,
+      duration: dur,
+      amount: newAmt,
+    }));
+  };
+
+  // Auto-generate random secure password
   const handleRegeneratePassword = () => {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let rand = "";
@@ -141,7 +185,7 @@ export default function ReceptionistCustomerOnboardingPage({
     }
     const newPass = `PAMS@${rand}#${Math.floor(10 + Math.random() * 90)}`;
     setFormData((prev) => ({ ...prev, password: newPass }));
-    showToast("✓ Generated new temporary athlete password");
+    showToast("✓ Generated new temporary password");
   };
 
   // Regenerate RFID Biometric Tag
@@ -153,7 +197,7 @@ export default function ReceptionistCustomerOnboardingPage({
 
   // Submit & Onboard Customer
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
 
     if (!formData.name.trim()) {
       showToast("Please enter athlete's full name");
@@ -169,7 +213,7 @@ export default function ReceptionistCustomerOnboardingPage({
     }
 
     setIsSubmitting(true);
-    showToast(`⏳ Onboarding ${formData.name} & activating membership...`);
+    showToast(`⏳ Registering ${formData.name} & activating biometric pass...`);
 
     const newCustomerObj = {
       id: formData.memberId || `USR-${Date.now().toString().slice(-4)}`,
@@ -223,10 +267,17 @@ export default function ReceptionistCustomerOnboardingPage({
 
     try {
       // 1. Send to Backend API
+      const emergencyContactStr = formData.emergencyContactPhone
+        ? `${formData.emergencyContactName} (${formData.emergencyContactPhone})`.trim()
+        : formData.emergencyContactName.trim();
+
       const res = await api.post("/api/users", {
         name: formData.name.trim(),
         email: formData.email.trim().toLowerCase(),
         phone: formData.phone.trim(),
+        gender: formData.gender || "Female",
+        dob: formData.dob || "",
+        emergencyContact: emergencyContactStr,
         role: "customer",
         plan: formData.selectedPlan,
         duration: formData.duration,
@@ -248,56 +299,47 @@ export default function ReceptionistCustomerOnboardingPage({
       });
 
       // 3. Add invoice record
-      const amt = Number(formData.amount) || 0;
-      const base = Math.round(amt / 1.18);
-      const tax = amt - base;
-      const newInvoice = {
-        id: `INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-        customerName: formData.name.trim(),
-        customerId: formData.memberId,
-        plan: formData.selectedPlan,
-        amount: base,
-        tax: tax,
-        total: amt,
-        paymentMethod: formData.paymentMethod,
-        status: "Paid",
-        date: formData.startDate,
-      };
+      if (setInvoices) {
+        setInvoices((prev) => [
+          {
+            id: `INV-${Date.now().toString().slice(-4)}`,
+            memberId: formData.memberId,
+            customerName: formData.name,
+            amount: Number(formData.amount) || 0,
+            date: formData.startDate,
+            plan: formData.selectedPlan,
+            duration: formData.duration,
+            status: "Paid",
+            method: formData.paymentMethod,
+          },
+          ...prev,
+        ]);
+      }
 
-      setInvoices((prev) => {
-        const updatedInvoices = [newInvoice, ...prev];
-        try {
-          localStorage.setItem("titan_reception_invoices", JSON.stringify(updatedInvoices));
-        } catch (err) {}
-        return updatedInvoices;
-      });
-
-      // 4. Dispatch sync events for multi-tab synchronization
+      // 4. Trigger global event syncs
       try {
         window.dispatchEvent(
-          new CustomEvent("titan_customer_sync", { detail: { customer: formData.name.trim() } })
+          new CustomEvent("titan_payment_sync", {
+            detail: { customer: formData.name, amount: formData.amount },
+          })
         );
         window.dispatchEvent(
-          new CustomEvent("titan_payment_sync", {
-            detail: { customer: formData.name.trim(), amount: amt },
-          })
+          new CustomEvent("titan_customer_sync", { detail: { customer: formData.name } })
         );
         localStorage.setItem("titan_payment_sync_timestamp", String(Date.now()));
       } catch (e) {}
 
-      // 5. Success Toast
-      if (isEmailSent) {
-        showToast(`✓ Onboarded ${formData.name}! Credentials dispatched to email.`);
-      } else {
-        showToast(`✓ Successfully onboarded ${formData.name} with ${formData.selectedPlan}!`);
-      }
+      showToast(
+        `✓ Onboarded ${formData.name}! Pass active & credentials ${
+          isEmailSent ? "sent via SMTP" : "recorded"
+        }.`
+      );
 
-      // Return back to customer directory
       setTimeout(() => {
         onBack();
-      }, 300);
+      }, 350);
     } catch (err) {
-      console.warn("API registration notice (fallback applied):", err.message);
+      console.warn("API registration notice (fallback local session):", err.message);
 
       // Fallback local persistence
       setCustomers((prev) => {
@@ -308,11 +350,11 @@ export default function ReceptionistCustomerOnboardingPage({
         return updated;
       });
 
-      showToast(`✓ Onboarded ${formData.name} with ${formData.selectedPlan}! (Local Session Active)`);
+      showToast(`✓ Registered ${formData.name} with ${formData.selectedPlan}! (Local Active)`);
 
       setTimeout(() => {
         onBack();
-      }, 300);
+      }, 350);
     } finally {
       setIsSubmitting(false);
     }
@@ -322,48 +364,35 @@ export default function ReceptionistCustomerOnboardingPage({
   const baseAmount = Number(formData.amount || 0) - gstAmount;
 
   return (
-    <div
-      className="space-y-6 text-[#1E293B] pb-12"
-      style={{
-        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-      }}
-    >
+    <div className="max-w-4xl mx-auto space-y-6 pb-16 font-sans text-slate-800">
       {/* ===================================================================
-          1. TOP NAVIGATION & HEADER
+          1. TOP NAVIGATION & ACTION BAR
           =================================================================== */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#ECEEF2]">
-        <div className="flex items-center gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
           <button
             type="button"
             onClick={onBack}
-            className="w-10 h-10 rounded-xl bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] flex items-center justify-center text-[#0F172A] transition-colors cursor-pointer shadow-2xs"
-            title="Back to Customer Directory"
+            className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-700 transition-colors cursor-pointer"
+            title="Return to Dashboard"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF3278] block">
-                FRONT DESK ONBOARDING PORTAL
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Instant Pass Activation
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight mt-0.5">
-              Onboard New Athlete Member
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              Register New Athlete
             </h1>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              Register athlete profile, assign membership tier, issue biometric RFID credentials, and record payment.
+            <p className="text-sm text-slate-500 mt-0.5">
+              Fill in athlete details, assign a membership plan, and issue biometric pass.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="px-4 py-2 rounded-xl bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-xs font-bold text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
+            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors cursor-pointer"
           >
             Cancel
           </button>
@@ -371,211 +400,181 @@ export default function ReceptionistCustomerOnboardingPage({
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="px-5 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-all shadow-sm cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl bg-[#FA2D64] hover:bg-[#E02454] text-white text-sm font-semibold transition-all shadow-xs cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
           >
             {isSubmitting ? (
-              <RefreshCw size={14} className="animate-spin text-[#FF3278]" />
+              <RefreshCw size={15} className="animate-spin text-white" />
             ) : (
-              <UserPlus size={14} className="text-[#FF3278]" />
+              <UserPlus size={15} className="text-white" />
             )}
-            <span>{isSubmitting ? "Onboarding..." : "Activate & Issue Pass"}</span>
+            <span>{isSubmitting ? "Onboarding..." : "Complete Registration"}</span>
           </button>
         </div>
       </div>
 
       {/* ===================================================================
-          2. TWO-COLUMN FORM LAYOUT
+          2. SIMPLE, PLAIN, STRUCTURED FORM SECTIONS
           =================================================================== */}
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <form onSubmit={handleSubmit} className="space-y-6">
         
-        {/* LEFT COLUMN: Personal Info & Membership Plan (7 Cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          
-          {/* CARD 1: ATHLETE PERSONAL & CONTACT INFORMATION */}
-          <div className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-xs space-y-5">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#F1F5F9]">
-              <div className="w-8 h-8 rounded-xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center font-bold">
-                <User size={16} />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">Personal & Contact Details</h3>
-                <p className="text-[11px] text-[#64748B]">Primary athlete profile information for identification</p>
-              </div>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              {/* Full Name */}
-              <div>
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-1.5">
-                  FULL ATHLETE NAME <span className="text-[#FF3278]">*</span>
-                </label>
-                <div className="relative">
-                  <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Vikramaditya Sharma"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl pl-10 pr-4 py-2.5 font-semibold text-[#0F172A] text-xs outline-none focus:bg-white focus:border-[#FF3278] transition-colors"
-                  />
-                </div>
-              </div>
-
-              {/* Email & Phone Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-1.5">
-                    EMAIL ADDRESS <span className="text-[#FF3278]">*</span>
-                  </label>
-                  <div className="relative">
-                    <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="email"
-                      required
-                      placeholder="athlete@domain.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl pl-10 pr-4 py-2.5 font-semibold text-[#0F172A] text-xs outline-none focus:bg-white focus:border-[#FF3278] transition-colors"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-1.5">
-                    PHONE NUMBER <span className="text-[#FF3278]">*</span>
-                  </label>
-                  <div className="relative">
-                    <Phone size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="tel"
-                      required
-                      placeholder="+91 98765 43210"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl pl-10 pr-4 py-2.5 font-semibold text-[#0F172A] text-xs outline-none focus:bg-white focus:border-[#FF3278] transition-colors"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Gender & DOB Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-1.5">
-                    GENDER
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {["Male", "Female", "Other"].map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => setFormData({ ...formData, gender: g })}
-                        className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                          formData.gender === g
-                            ? "bg-[#0F172A] text-white border-[#0F172A] shadow-xs"
-                            : "bg-[#F8FAFC] text-[#64748B] border-[#CBD5E1] hover:text-[#0F172A]"
-                        }`}
-                      >
-                        {g}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-1.5">
-                    DATE OF BIRTH (OPTIONAL)
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.dob}
-                    onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
-                    className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 font-semibold text-[#0F172A] text-xs outline-none focus:bg-white focus:border-[#FF3278]"
-                  />
-                </div>
-              </div>
-
-              {/* Emergency Contact */}
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5">
-                <span className="text-[11px] font-bold text-[#0F172A] flex items-center gap-1.5">
-                  <HeartPulse size={14} className="text-[#FF3278]" />
-                  <span>Emergency Contact (Recommended for Gym Safety)</span>
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    placeholder="Contact Name (e.g. Parent / Spouse)"
-                    value={formData.emergencyContactName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, emergencyContactName: e.target.value })
-                    }
-                    className="w-full bg-white border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs outline-none"
-                  />
-                  <input
-                    type="tel"
-                    placeholder="Emergency Phone Number"
-                    value={formData.emergencyContactPhone}
-                    onChange={(e) =>
-                      setFormData({ ...formData, emergencyContactPhone: e.target.value })
-                    }
-                    className="w-full bg-white border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs outline-none"
-                  />
-                </div>
-              </div>
-            </div>
+        {/* CARD 1: ATHLETE PERSONAL & CONTACT INFORMATION */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-xs space-y-5">
+          <div className="border-b border-slate-100 pb-3">
+            <h2 className="text-base font-semibold text-slate-900">
+              1. Athlete Personal Information
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Primary profile and contact details for identification
+            </p>
           </div>
 
-          {/* CARD 2: MEMBERSHIP PLAN & COACH ALLOCATION */}
-          <div className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-xs space-y-5">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#F1F5F9]">
-              <div className="w-8 h-8 rounded-xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center font-bold">
-                <Dumbbell size={16} />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">Membership Subscription & Plan</h3>
-                <p className="text-[11px] text-[#64748B]">Select membership tier, duration, and personal trainer</p>
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Full Name */}
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Full Name <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Rahul Sharma"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
+              />
             </div>
 
-            {/* Plan Cards Grid */}
-            <div className="space-y-2.5">
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                CHOOSE MEMBERSHIP TIER
+            {/* Email */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Email Address <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="email"
+                required
+                placeholder="athlete@domain.com"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
+              />
+            </div>
+
+            {/* Phone */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Phone Number <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="tel"
+                required
+                placeholder="+91 98765 43210"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
+              />
+            </div>
+
+            {/* Gender */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Gender
+              </label>
+              <select
+                value={formData.gender}
+                onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
+              >
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            {/* DOB */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Date of Birth (Optional)
+              </label>
+              <input
+                type="date"
+                value={formData.dob}
+                onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
+              />
+            </div>
+
+            {/* Emergency Contact Name */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Emergency Contact Name (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Parent / Spouse Name"
+                value={formData.emergencyContactName}
+                onChange={(e) =>
+                  setFormData({ ...formData, emergencyContactName: e.target.value })
+                }
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
+              />
+            </div>
+
+            {/* Emergency Contact Phone */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Emergency Contact Phone (Optional)
+              </label>
+              <input
+                type="tel"
+                placeholder="+91 98765 00000"
+                value={formData.emergencyContactPhone}
+                onChange={(e) =>
+                  setFormData({ ...formData, emergencyContactPhone: e.target.value })
+                }
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* CARD 2: MEMBERSHIP PLAN & DURATION */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-xs space-y-5">
+          <div className="border-b border-slate-100 pb-3">
+            <h2 className="text-base font-semibold text-slate-900">
+              2. Membership Subscription & Plan
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Select membership tier, duration, and assigned trainer
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {/* Choose Membership Tier */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Choose Membership Tier <span className="text-rose-500">*</span>
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {PRESET_PLANS.map((plan) => {
+                {availablePlans.map((plan) => {
                   const isSelected = formData.selectedPlan === plan.name;
                   return (
                     <div
                       key={plan.id}
-                      onClick={() => handlePlanChange(plan)}
-                      className={`p-4 rounded-xl border transition-all cursor-pointer relative flex flex-col justify-between ${
+                      onClick={() => handlePlanSelect(plan)}
+                      className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                         isSelected
-                          ? "bg-gradient-to-br from-[#FFF5F8] to-white border-[#FF3278] shadow-xs"
-                          : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#CBD5E1]"
+                          ? "bg-rose-50/40 border-[#FA2D64] ring-1 ring-[#FA2D64]"
+                          : "bg-white border-slate-300 hover:border-slate-400"
                       }`}
                     >
-                      {plan.tag && (
-                        <span
-                          className={`absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                            isSelected
-                              ? "bg-[#FF3278] text-white"
-                              : "bg-[#E2E8F0] text-[#475569]"
-                          }`}
-                        >
-                          {plan.tag}
-                        </span>
-                      )}
-                      <div>
-                        <h4 className="font-bold text-xs text-[#0F172A] pr-12">{plan.name}</h4>
-                        <p className="text-[11px] text-[#64748B] mt-1 leading-snug">{plan.description}</p>
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-sm text-slate-900">{plan.name}</span>
+                        {isSelected && <Check size={16} className="text-[#FA2D64]" />}
                       </div>
-                      <div className="mt-3 pt-2 border-t border-[#F1F5F9] flex items-center justify-between">
-                        <span className="text-sm font-extrabold text-[#0F172A]">
-                          ₹{plan.price.toLocaleString("en-IN")}
-                        </span>
-                        <span className="text-[11px] text-[#64748B] font-semibold">{plan.duration}</span>
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-1">{plan.description}</p>
+                      <div className="mt-3 text-sm font-bold text-slate-900">
+                        ₹{(Number(plan.price) || 0).toLocaleString("en-IN")}
+                        <span className="text-xs font-normal text-slate-500"> / month</span>
                       </div>
                     </div>
                   );
@@ -583,53 +582,80 @@ export default function ReceptionistCustomerOnboardingPage({
               </div>
             </div>
 
-            {/* Dates & Trainer Selection */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs">
+            {/* Choose Duration */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Membership Duration <span className="text-rose-500">*</span>
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {[
+                  { id: "Monthly", label: "1 Month" },
+                  { id: "Quarterly", label: "3 Months" },
+                  { id: "Half-Yearly", label: "6 Months" },
+                  { id: "Annual", label: "12 Months" },
+                ].map((dur) => (
+                  <button
+                    key={dur.id}
+                    type="button"
+                    onClick={() => handleDurationSelect(dur.id)}
+                    className={`h-11 rounded-lg text-sm font-medium border transition-colors cursor-pointer flex items-center justify-center ${
+                      formData.duration === dur.id
+                        ? "bg-[#FA2D64] text-white border-[#FA2D64]"
+                        : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    {dur.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Dates & Assigned Trainer */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
               <div>
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-1.5">
-                  START DATE
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  Start Date
                 </label>
-                <div className="relative">
-                  <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="date"
-                    required
-                    value={formData.startDate}
-                    onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                    className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl pl-9 pr-3 py-2 font-semibold text-[#0F172A] text-xs outline-none focus:bg-white focus:border-[#FF3278]"
-                  />
-                </div>
+                <input
+                  type="date"
+                  required
+                  value={formData.startDate}
+                  onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
+                />
               </div>
 
               <div>
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-1.5">
-                  EXPIRY DATE (AUTO)
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  Expiry Date (Auto-calculated)
                 </label>
-                <div className="w-full bg-[#F1F5F9] border border-[#E2E8F0] rounded-xl px-3.5 py-2 font-bold text-[#0F172A] text-xs flex items-center justify-between">
-                  <span>{expiryDate || "--"}</span>
-                  <span className="text-[10px] text-emerald-600 font-extrabold">Active</span>
-                </div>
+                <input
+                  type="text"
+                  readOnly
+                  value={expiryDate || "--"}
+                  className="w-full h-11 px-3.5 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 outline-none"
+                />
               </div>
 
               <div>
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-1.5">
-                  ASSIGNED COACH
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  Assigned Coach
                 </label>
                 <select
                   value={formData.assignedTrainer}
                   onChange={(e) => setFormData({ ...formData, assignedTrainer: e.target.value })}
-                  className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 font-semibold text-[#0F172A] text-xs outline-none focus:bg-white focus:border-[#FF3278]"
+                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
                 >
                   {trainers.map((t) => (
                     <option key={t.id || t.name} value={t.name}>
-                      {t.name} ({t.status || "Available"})
+                      {t.name}
                     </option>
                   ))}
                   {trainers.length === 0 && (
                     <>
-                      <option value="Vikram Singh">Vikram Singh (Head Coach)</option>
-                      <option value="Marcus Vance">Marcus Vance (Hypertrophy)</option>
-                      <option value="Ananya Roy">Ananya Roy (Pilates)</option>
+                      <option value="Vikram Singh">Vikram Singh</option>
+                      <option value="Marcus Vance">Marcus Vance</option>
+                      <option value="Ananya Roy">Ananya Roy</option>
                     </>
                   )}
                 </select>
@@ -638,135 +664,135 @@ export default function ReceptionistCustomerOnboardingPage({
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Digital Credentials, Payment & Summary (5 Cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          
-          {/* CARD 3: DIGITAL CREDENTIALS & BIOMETRIC RFID TAG */}
-          <div className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-xs space-y-5">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#F1F5F9]">
-              <div className="w-8 h-8 rounded-xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center font-bold">
-                <Key size={16} />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">Access Credentials & Gate Pass</h3>
-                <p className="text-[11px] text-[#64748B]">Digital portal login & biometric turnstile tag</p>
-              </div>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              {/* Member ID & RFID Tag Row */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-1">
-                    MEMBER ID
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.memberId}
-                    onChange={(e) => setFormData({ ...formData, memberId: e.target.value })}
-                    className="w-full bg-[#F1F5F9] border border-[#CBD5E1] rounded-xl px-3 py-2 font-mono font-bold text-[#0F172A] text-xs outline-none"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                      RFID BIOMETRIC TAG
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleRegenerateRfid}
-                      className="text-[10px] text-[#FF3278] hover:underline font-bold cursor-pointer"
-                    >
-                      New
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    value={formData.rfidTag}
-                    onChange={(e) => setFormData({ ...formData, rfidTag: e.target.value })}
-                    className="w-full bg-[#F1F5F9] border border-[#CBD5E1] rounded-xl px-3 py-2 font-mono font-bold text-[#0F172A] text-xs outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Login Password */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                    TEMPORARY PORTAL PASSWORD
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleRegeneratePassword}
-                    className="text-[10px] font-bold text-[#FF3278] hover:text-[#E62065] inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Sparkles size={11} />
-                    <span>Auto-Generate</span>
-                  </button>
-                </div>
-                <div className="relative">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    required
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl pl-3 pr-10 py-2.5 font-mono text-xs font-bold text-[#0F172A] outline-none focus:bg-white focus:border-[#FF3278]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Auto Email Toggle */}
-              <label className="flex items-center gap-2.5 cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={formData.sendEmailCredentials}
-                  onChange={(e) =>
-                    setFormData({ ...formData, sendEmailCredentials: e.target.checked })
-                  }
-                  className="rounded text-[#FF3278] focus:ring-0 w-4 h-4 cursor-pointer"
-                />
-                <span className="text-xs text-[#475569]">
-                  Send welcome email & login credentials via SMTP
-                </span>
-              </label>
-            </div>
+        {/* CARD 3: LOGIN CREDENTIALS & ACCESS TAG */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-xs space-y-5">
+          <div className="border-b border-slate-100 pb-3">
+            <h2 className="text-base font-semibold text-slate-900">
+              3. Login Credentials & Gate Access
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Account password, member identification ID, and biometric RFID tag
+            </p>
           </div>
 
-          {/* CARD 4: PAYMENT SETTLEMENT & SUMMARY */}
-          <div className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-xs space-y-5">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#F1F5F9]">
-              <div className="w-8 h-8 rounded-xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center font-bold">
-                <CreditCard size={16} />
+          <div className="space-y-4">
+            {/* Account Password */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-sm font-medium text-slate-700">
+                  Account Login Password <span className="text-rose-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={handleRegeneratePassword}
+                  className="text-xs font-semibold text-[#FA2D64] hover:underline cursor-pointer inline-flex items-center gap-1"
+                >
+                  <Sparkles size={12} />
+                  Auto-Generate
+                </button>
               </div>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  placeholder="Enter or generate temporary password"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  className="w-full h-11 pl-3.5 pr-11 rounded-lg border border-slate-300 bg-white font-mono text-sm text-slate-900 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                This password will be dispatched to the athlete's email address upon registration.
+              </p>
+            </div>
+
+            {/* Member ID & RFID Tag */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">Payment & Tax Settlement</h3>
-                <p className="text-[11px] text-[#64748B]">Immediate fee collection and invoice generation</p>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  Member ID
+                </label>
+                <input
+                  type="text"
+                  value={formData.memberId}
+                  onChange={(e) => setFormData({ ...formData, memberId: e.target.value })}
+                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-slate-50 font-mono text-sm text-slate-900 outline-none"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-sm font-medium text-slate-700">
+                    RFID Biometric Tag
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleRegenerateRfid}
+                    className="text-xs font-semibold text-[#FA2D64] hover:underline cursor-pointer"
+                  >
+                    Generate New
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={formData.rfidTag}
+                  onChange={(e) => setFormData({ ...formData, rfidTag: e.target.value })}
+                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-slate-50 font-mono text-sm text-slate-900 outline-none"
+                />
               </div>
             </div>
 
-            {/* Payment Mode Pills */}
-            <div className="space-y-2 text-xs">
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                PAYMENT METHOD
+            {/* Email dispatch checkbox */}
+            <label className="flex items-center gap-2.5 cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={formData.sendEmailCredentials}
+                onChange={(e) =>
+                  setFormData({ ...formData, sendEmailCredentials: e.target.checked })
+                }
+                className="rounded text-[#FA2D64] focus:ring-0 w-4 h-4 cursor-pointer accent-[#FA2D64]"
+              />
+              <span className="text-sm text-slate-700">
+                Dispatch official welcome email with login credentials via SMTP
+              </span>
+            </label>
+          </div>
+        </div>
+
+        {/* CARD 4: PAYMENT METHOD & SETTLEMENT */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-xs space-y-5">
+          <div className="border-b border-slate-100 pb-3">
+            <h2 className="text-base font-semibold text-slate-900">
+              4. Payment & Fee Settlement
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Confirm registration fee, payment method, and complete enrollment
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {/* Payment Method Pills */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Payment Method
               </label>
-              <div className="grid grid-cols-2 gap-2">
-                {["UPI / GPay", "Cash at Counter", "Card (POS)", "Net Banking"].map((m) => (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {["UPI / GPay", "Credit Card", "Cash", "Net Banking"].map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setFormData({ ...formData, paymentMethod: m })}
-                    className={`p-2.5 rounded-xl text-xs font-bold border text-center transition-all cursor-pointer ${
+                    className={`h-11 rounded-lg text-sm font-medium border transition-colors cursor-pointer flex items-center justify-center ${
                       formData.paymentMethod === m
-                        ? "bg-[#0F172A] text-white border-[#0F172A] shadow-xs"
-                        : "bg-[#F8FAFC] text-[#64748B] border-[#CBD5E1] hover:text-[#0F172A]"
+                        ? "bg-[#FA2D64] text-white border-[#FA2D64]"
+                        : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
                     }`}
                   >
                     {m}
@@ -775,69 +801,58 @@ export default function ReceptionistCustomerOnboardingPage({
               </div>
             </div>
 
-            {/* Payment Summary Box */}
-            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2 text-xs">
-              <div className="flex items-center justify-between text-[#64748B]">
-                <span>Base Subscription Fee:</span>
-                <span className="font-semibold">₹{baseAmount.toLocaleString("en-IN")}</span>
+            {/* Amount & Summary */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  Amount Settled (₹)
+                </label>
+                <input
+                  type="number"
+                  value={formData.amount}
+                  onChange={(e) => setFormData({ ...formData, amount: Number(e.target.value) })}
+                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white font-bold text-sm text-slate-900 focus:outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64]"
+                />
               </div>
-              <div className="flex items-center justify-between text-[#64748B]">
-                <span>GST (18% Included):</span>
-                <span className="font-semibold">₹{gstAmount.toLocaleString("en-IN")}</span>
-              </div>
-              <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between">
-                <span className="font-bold text-[#0F172A]">Total Amount Payable:</span>
-                <span className="text-base font-extrabold text-[#0F172A]">
-                  ₹{Number(formData.amount).toLocaleString("en-IN")}
-                </span>
-              </div>
-            </div>
 
-            {/* Onboarding Confirmation Summary Card */}
-            <div className="p-4 rounded-xl bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white space-y-3">
-              <div className="flex items-center justify-between text-xs pb-2 border-b border-white/10">
-                <span className="text-slate-300">Ready to Activate</span>
-                <span className="font-mono text-[11px] text-[#FF3278] font-bold">
-                  {formData.memberId}
-                </span>
-              </div>
-              <div className="text-xs space-y-1">
-                <div className="font-bold text-sm text-white">
-                  {formData.name || "New Athlete"}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm space-y-1">
+                <div className="flex justify-between text-slate-600">
+                  <span>Base Subscription Fee:</span>
+                  <span>₹{baseAmount.toLocaleString("en-IN")}</span>
                 </div>
-                <div className="text-[11px] text-slate-300">
-                  {formData.selectedPlan} • Valid until <strong className="text-white">{expiryDate || "1 Year"}</strong>
+                <div className="flex justify-between text-slate-600">
+                  <span>GST (18% Included):</span>
+                  <span>₹{gstAmount.toLocaleString("en-IN")}</span>
                 </div>
-                <div className="text-[11px] text-slate-300">
-                  Coach: <strong className="text-white">{formData.assignedTrainer}</strong> • Method:{" "}
-                  <strong className="text-white">{formData.paymentMethod}</strong>
+                <div className="flex justify-between font-bold text-slate-900 pt-1 border-t border-slate-200">
+                  <span>Total Amount Payable:</span>
+                  <span className="text-[#FA2D64]">₹{Number(formData.amount).toLocaleString("en-IN")}</span>
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* Action Buttons */}
-            <div className="space-y-2 pt-1">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-all shadow-md cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <RefreshCw size={15} className="animate-spin text-[#FF3278]" />
-                ) : (
-                  <CheckCircle2 size={15} className="text-[#FF3278]" />
-                )}
-                <span>{isSubmitting ? "Activating Member..." : "Complete Onboarding & Issue Pass"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onBack}
-                className="w-full py-2.5 rounded-xl bg-white hover:bg-[#F8FAFC] border border-[#CBD5E1] text-[#64748B] hover:text-[#0F172A] text-xs font-bold transition-colors cursor-pointer text-center block"
-              >
-                Return to Directory
-              </button>
-            </div>
+          {/* Action Submission Buttons */}
+          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={onBack}
+              className="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors cursor-pointer"
+            >
+              Cancel & Return
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#FA2D64] hover:bg-[#E02454] text-white text-sm font-semibold transition-all shadow-xs cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {isSubmitting ? (
+                <RefreshCw size={16} className="animate-spin text-white" />
+              ) : (
+                <CheckCircle2 size={16} className="text-white" />
+              )}
+              <span>{isSubmitting ? "Onboarding Member..." : "Complete Registration & Issue Biometric Pass"}</span>
+            </button>
           </div>
         </div>
       </form>

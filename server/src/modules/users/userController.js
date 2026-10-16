@@ -200,7 +200,7 @@ const getUserById = async (req, res) => {
 // POST /api/users - Create new user from Admin panel or Receptionist onboarding
 const createUser = async (req, res) => {
   try {
-    const { name, email, phone, role, password, plan, duration, amount, paymentMethod } = req.body;
+    const { name, email, phone, role, password, plan, duration, amount, paymentMethod, dob, gender, address, emergencyContact } = req.body;
     if (!name || !email) {
       return res.status(400).json({ status: 'error', message: 'Name and email are required' });
     }
@@ -281,6 +281,10 @@ const createUser = async (req, res) => {
       name: name.trim(),
       email: lowerEmail,
       phone: (phone || '').trim(),
+      dob: dob || '',
+      gender: gender || '',
+      address: address || '',
+      emergencyContact: emergencyContact || '',
       role: requestedRole,
       activities: req.body.activities && req.body.activities.length > 0 ? req.body.activities : ['GYM'],
       branchId: req.body.branchId || 'main_branch',

@@ -165,55 +165,55 @@ const userSchema = new mongoose.Schema(
     // -------------------------------------------------------------
     dob: {
       type: String,
-      default: '1998-05-14',
+      default: '',
     },
     gender: {
       type: String,
-      default: 'Male',
+      default: '',
     },
     address: {
-      street: { type: String, default: 'Flat 402, Titan Heights, Road No. 36, Jubilee Hills' },
-      city: { type: String, default: 'Hyderabad' },
-      state: { type: String, default: 'Telangana' },
-      pincode: { type: String, default: '500033' },
+      street: { type: String, default: '' },
+      city: { type: String, default: '' },
+      state: { type: String, default: '' },
+      pincode: { type: String, default: '' },
     },
     height: {
       type: String,
-      default: '178 cm',
+      default: '',
     },
     weight: {
       type: String,
-      default: '76 kg',
+      default: '',
     },
     bodyFat: {
       type: String,
-      default: '14.2%',
+      default: '',
     },
     bloodGroup: {
       type: String,
-      default: 'O+',
+      default: '',
     },
 
     // -------------------------------------------------------------
     // Coach Management: Workout & Diet Plans
     // -------------------------------------------------------------
     workoutPlan: {
-      split: { type: String, default: 'Push-Pull-Legs (Hypertrophy)' },
-      frequency: { type: String, default: '5 Days / Week' },
-      intensity: { type: String, default: 'High Intensity RPE 8-9' },
-      cardioProtocol: { type: String, default: '20 Mins Incline Treadmill Post-Lift' },
-      customNotes: { type: String, default: 'Focus on explosive concentric cadence and 3s eccentric squats.' },
+      split: { type: String, default: '' },
+      frequency: { type: String, default: '' },
+      intensity: { type: String, default: '' },
+      cardioProtocol: { type: String, default: '' },
+      customNotes: { type: String, default: '' },
       dailySplits: { type: mongoose.Schema.Types.Mixed, default: null },
       updatedAt: { type: String, default: '' },
     },
     dietPlan: {
-      dailyCalories: { type: String, default: '2,800 kcal' },
-      protein: { type: String, default: '180g (2.2g/kg)' },
-      carbs: { type: String, default: '320g' },
-      fats: { type: String, default: '65g' },
-      waterIntake: { type: String, default: '4.0 Liters Daily' },
-      mealProtocol: { type: String, default: '4 Meals + 1 Pre-Workout Meal + 1 Post-Workout Whey Shake' },
-      supplements: { type: [String], default: ['Hydrolyzed Whey Isolate', 'Creatine Creapure 5g', 'BCAA Electrolytes', 'Multivitamin + Omega 3'] },
+      dailyCalories: { type: String, default: '' },
+      protein: { type: String, default: '' },
+      carbs: { type: String, default: '' },
+      fats: { type: String, default: '' },
+      waterIntake: { type: String, default: '' },
+      mealProtocol: { type: String, default: '' },
+      supplements: { type: [String], default: [] },
       updatedAt: { type: String, default: '' },
     },
     trainerNotes: {
@@ -227,13 +227,13 @@ const userSchema = new mongoose.Schema(
       default: [],
     },
     progress: {
-      currentWeight: { type: String, default: '76 kg' },
-      targetWeight: { type: String, default: '80 kg Lean Mass' },
-      bodyFat: { type: String, default: '14.2%' },
-      benchPressPR: { type: String, default: '110 kg' },
-      squatPR: { type: String, default: '150 kg' },
-      deadliftPR: { type: String, default: '190 kg' },
-      weeklyAttendanceScore: { type: String, default: '95%' },
+      currentWeight: { type: String, default: '' },
+      targetWeight: { type: String, default: '' },
+      bodyFat: { type: String, default: '' },
+      benchPressPR: { type: String, default: '' },
+      squatPR: { type: String, default: '' },
+      deadliftPR: { type: String, default: '' },
+      weeklyAttendanceScore: { type: String, default: '' },
       lastAuditDate: { type: String, default: '' },
     },
     chatMessages: {

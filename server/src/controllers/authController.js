@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const { User, ActivityLog } = require('../models');
 
 // Generate JWT Token helper
@@ -45,12 +46,12 @@ const formatUserPayload = (user) => {
     specialization: user.specialization || 'Master Coach & Conditioning',
     assignedRoom: user.assignedRoom || 'Main Strength & Conditioning Arena',
     workingDays: user.workingDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    dob: user.dob || '1998-05-14',
-    gender: user.gender || 'Male',
-    height: user.height || '178 cm',
-    weight: user.weight || '76 kg',
-    bodyFat: user.bodyFat || '14.2%',
-    bloodGroup: user.bloodGroup || 'O+',
+    dob: user.dob || '',
+    gender: user.gender || '',
+    height: user.height || '',
+    weight: user.weight || '',
+    bodyFat: user.bodyFat || '',
+    bloodGroup: user.bloodGroup || '',
     status: user.status || 'active',
     assignedService: user.assignedService || (user.adminDomain === 'sports' ? 'sports' : 'fitness'),
     adminDomain: user.adminDomain || (user.assignedService === 'sports' ? 'sports' : 'fitness'),
@@ -270,29 +271,42 @@ const changePassword = async (req, res) => {
       });
     }
 
-    const userId = req.user._id || req.user.id;
-    const user = await User.findById(userId);
+    const userId = req.user?._id || req.user?.id;
+    const userEmail = (req.user?.email || '').toLowerCase().trim();
+    let user;
+
+    if (userId && mongoose.Types.ObjectId.isValid(userId)) {
+      user = await User.findById(userId);
+    }
+    if (!user && userEmail) {
+      user = await User.findOne({ email: userEmail });
+    }
+
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        status: 'error',
-        message: 'User not found in database',
+      // If user document does not exist yet (e.g. offline/mock demo account), create it so password actually persists!
+      user = await User.create({
+        name: req.user?.name || 'Staff User',
+        email: userEmail || 'user@pamsfitness.com',
+        password: newPassword,
+        role: req.user?.role || 'receptionist',
+        status: 'active',
       });
-    }
-
-    if (currentPassword) {
-      const isMatch = await user.matchPassword(currentPassword);
-      if (!isMatch) {
-        return res.status(400).json({
-          success: false,
-          status: 'error',
-          message: 'Current password is incorrect. Please verify and try again.',
-        });
+    } else {
+      if (currentPassword) {
+        const isMatch = await user.matchPassword(currentPassword);
+        if (!isMatch) {
+          return res.status(400).json({
+            success: false,
+            status: 'error',
+            message: 'Current password is incorrect. Please verify and try again.',
+          });
+        }
       }
+      user.password = newPassword;
+      await user.save();
     }
 
-    user.password = newPassword;
-    await user.save();
+    console.log(`🔐 Password successfully updated and hashed in MongoDB for user: ${user.email}`);
 
     return res.status(200).json({
       success: true,
