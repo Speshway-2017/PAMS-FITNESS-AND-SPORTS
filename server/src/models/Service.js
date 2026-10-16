@@ -11,10 +11,29 @@ const serviceSchema = new mongoose.Schema(
       type: String,
       default: '🏋️',
     },
+    sport: {
+      type: String,
+      default: '',
+    },
+    surface: {
+      type: String,
+      default: '',
+    },
+    courts: {
+      type: Number,
+      default: 1,
+    },
+    pricePerHour: {
+      type: Number,
+      default: 500,
+    },
+    peakPricePerHour: {
+      type: Number,
+      default: 700,
+    },
     category: {
       type: String,
-      enum: ['fitness', 'yoga', 'dance', 'sports', 'wellness', 'other'],
-      default: 'fitness',
+      default: 'sports',
     },
     tagline: {
       type: String,
@@ -46,10 +65,26 @@ const serviceSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['active', 'inactive', 'maintenance'],
+      enum: ['active', 'inactive', 'maintenance', 'Active', 'Inactive', 'Maintenance', 'closed', 'Closed'],
       default: 'active',
     },
     features: {
+      type: [String],
+      default: [],
+    },
+    badge: {
+      type: String,
+      default: '',
+    },
+    image: {
+      type: String,
+      default: '',
+    },
+    imageKey: {
+      type: String,
+      default: '',
+    },
+    slots: {
       type: [String],
       default: [],
     },

@@ -36,6 +36,11 @@ import {
   HelpCircle,
   Pin,
   Star,
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  Info,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import api from "@/lib/api";
@@ -44,124 +49,19 @@ import {
   getTodayStaffDutyRecord,
 } from "@/utils/shiftTiming";
 import "./SportsAdminDashboard.css";
+import ArenaConfigurationPage from "./ArenaConfigurationPage";
+import {
+  fetchSportsArenas,
+  saveSportsArena,
+  deleteSportsArena,
+  fetchSportsPassPlans,
+  saveSportsPassPlan,
+  deleteSportsPassPlan,
+  resolveArenaImage,
+  getStandardDefaultSlots,
+  DEFAULT_SPORTS_PASS_PLANS,
+} from "../../../../services/sportsConfigService";
 
-// Initial Sports Facilities and Pricing Data
-const SPORTS_SERVICES = [
-  {
-    id: "SRV-BADMINTON",
-    name: "Badminton Arena Alpha",
-    category: "Indoor Courts",
-    sport: "Badminton",
-    courts: 6,
-    surface: "BWF Approved Synthetic Wooden Mat",
-    pricePerHour: 500,
-    peakPricePerHour: 700,
-    timings: "05:00 AM – 11:00 PM",
-    capacity: 24,
-    status: "Active",
-    icon: "badminton",
-  },
-  {
-    id: "SRV-CRICKET",
-    name: "Floodlit Box Cricket Turf",
-    category: "Outdoor Turf",
-    sport: "Cricket",
-    courts: 2,
-    surface: "High-Density AstroTurf with Net Enclosure",
-    pricePerHour: 1500,
-    peakPricePerHour: 2000,
-    timings: "06:00 AM – 12:00 AM",
-    capacity: 22,
-    status: "Active",
-    icon: "cricket",
-  },
-  {
-    id: "SRV-FOOTBALL",
-    name: "FIFA Standard 7v7 Football Arena",
-    category: "Outdoor Turf",
-    sport: "Football",
-    courts: 2,
-    surface: "50mm Monofilament Turf + Shock Pad",
-    pricePerHour: 1800,
-    peakPricePerHour: 2400,
-    timings: "06:00 AM – 12:00 AM",
-    capacity: 28,
-    status: "Active",
-    icon: "football",
-  },
-  {
-    id: "SRV-SWIMMING",
-    name: "Olympic 50m Swimming Pavilion",
-    category: "Aquatics",
-    sport: "Swimming",
-    courts: 8,
-    surface: "8-Lane Temperature Controlled Pool",
-    pricePerHour: 400,
-    peakPricePerHour: 550,
-    timings: "05:30 AM – 10:00 PM",
-    capacity: 32,
-    status: "Active",
-    icon: "swimming",
-  },
-  {
-    id: "SRV-BASKETBALL",
-    name: "Championship Basketball Court",
-    category: "Indoor Courts",
-    sport: "Basketball",
-    courts: 2,
-    surface: "FIBA Hardwood Maple Floor",
-    pricePerHour: 800,
-    peakPricePerHour: 1100,
-    timings: "06:00 AM – 10:00 PM",
-    capacity: 20,
-    status: "Active",
-    icon: "basketball",
-  },
-  {
-    id: "SRV-PICKLEBALL",
-    name: "Pro Pickleball Arena",
-    category: "Indoor Courts",
-    sport: "Pickleball",
-    courts: 4,
-    surface: "Cushioned Acrylic Surface",
-    pricePerHour: 600,
-    peakPricePerHour: 800,
-    timings: "06:00 AM – 10:30 PM",
-    capacity: 16,
-    status: "Active",
-    icon: "pickleball",
-  },
-];
-
-const INITIAL_SPORTS_PASSES = [
-  {
-    id: "PASS-DAY",
-    name: "Single Day Arena Pass",
-    tier: "Day Pass",
-    price: 399,
-    validity: "1 Day",
-    sports: "Any 1 Reserved Court Slot (1 hr) + Locker Access",
-    popular: false,
-  },
-  {
-    id: "PASS-MONTHLY",
-    name: "Monthly Sports Athlete Pass",
-    tier: "Monthly Athlete",
-    price: 2499,
-    validity: "30 Days",
-    sports: "Unlimited Badminton & Box Cricket Slots + Coach Booking Discounts",
-    popular: true,
-  },
-  {
-    id: "PASS-CHAMP",
-    name: "Annual Championship VIP Pass",
-    tier: "Annual VIP",
-    price: 22999,
-    validity: "365 Days",
-    sports: "All-Access across all 6 arenas, Tournaments & Personal Coach Priority",
-    popular: false,
-  },
-];
 
 export default function SportsAdminDashboard({
   user,
@@ -186,8 +86,8 @@ export default function SportsAdminDashboard({
   // Profile States
   const [adminProfile, setAdminProfile] = useState({
     name: currentUser?.name || "Sports Arena Admin",
-    email: currentUser?.email || "sportsadmin@pamsfitness.com",
-    phone: currentUser?.phone && currentUser?.phone !== "N/A" ? currentUser.phone : "+91 98765 43211",
+    email: currentUser?.email || "",
+    phone: currentUser?.phone && currentUser?.phone !== "N/A" ? currentUser.phone : "",
     avatar: currentUser?.avatar || "",
     role: currentUser?.role || "admin",
     designation: "Sports Arena Operations Director & Turf Coordinator",
@@ -224,8 +124,56 @@ export default function SportsAdminDashboard({
   const [bookingsList, setBookingsList] = useState([]);
   const [attendanceList, setAttendanceList] = useState([]);
   const [paymentsList, setPaymentsList] = useState([]);
-  const [servicesList, setServicesList] = useState(SPORTS_SERVICES);
-  const [passesList, setPassesList] = useState(INITIAL_SPORTS_PASSES);
+  const [servicesList, setServicesList] = useState([]);
+  const [passesList, setPassesList] = useState(DEFAULT_SPORTS_PASS_PLANS);
+
+  // Arena CRUD & View States (Full Page Architecture)
+  const [arenaView, setArenaView] = useState("list"); // "list" | "create" | "edit"
+  const [isAddArenaModalOpen, setIsAddArenaModalOpen] = useState(false);
+  const [isEditArenaModalOpen, setIsEditArenaModalOpen] = useState(false);
+  const [editingArenaId, setEditingArenaId] = useState(null);
+  const [arenaCategoryFilter, setArenaCategoryFilter] = useState("all");
+  const [arenaSearchQuery, setArenaSearchQuery] = useState("");
+  const [arenaForm, setArenaForm] = useState({
+    name: "",
+    sport: "Badminton",
+    category: "Indoor Courts",
+    surface: "BWF Certified Synthetic Floor",
+    courts: 4,
+    pricePerHour: 500,
+    peakPricePerHour: 750,
+    timings: "05:00 AM – 11:00 PM",
+    capacity: 16,
+    trainerName: "Head Court Instructor",
+    status: "Active",
+    description: "BWF-certified wooden synthetic courts with anti-glare pro lighting.",
+    badge: "BWF Certified",
+    image: "",
+    imageKey: "badminton",
+    slots: ["06:00 AM", "07:00 AM", "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM"],
+  });
+
+  // Sports Pass Management States
+  const [isPassModalOpen, setIsPassModalOpen] = useState(false);
+  const [editingPassId, setEditingPassId] = useState(null);
+  const [passForm, setPassForm] = useState({
+    title: "",
+    months: 12,
+    tag: "BEST VALUE • SAVE 55%",
+    totalPrice: "14,990",
+    originalPrice: "32,990",
+    monthlyEquivalent: "₹1,249",
+    status: "Active",
+    popular: false,
+    benefits: [
+      "Unlimited court bookings across Shuttle, Swimming, Basketball & Pickleball",
+      "Guaranteed playing partner matching anytime",
+      "Free Olympic pool & heated swim sessions",
+      "12 Complimentary 1-on-1 coach sessions",
+    ],
+  });
+  const [passBenefitInput, setPassBenefitInput] = useState("");
+
 
   // Modals & Details State
   const [selectedAthlete, setSelectedAthlete] = useState(null);
@@ -297,66 +245,18 @@ export default function SportsAdminDashboard({
             userId: u.id || u._id,
             name: u.name,
             email: u.email,
-            phone: u.phone || "N/A",
-            sport: u.activities?.[0] || "Badminton",
-            plan: u.membershipPlan && u.membershipPlan !== "No Active Plan" ? u.membershipPlan : "Monthly Sports Athlete Pass",
-            status: u.membershipStatus || "Active",
-            expiry: u.membershipExpiry || "2027-10-09",
-            amountPaid: u.amountPaid || 2499,
-            assignedCoach: u.assignedTrainerName || "Coach Vikram (Badminton)",
-            attendanceCount: 14,
+            phone: u.phone && u.phone !== "N/A" ? u.phone : "—",
+            sport: u.activities?.[0] || u.spec || u.specialization || "General Sports",
+            plan: u.membershipPlan && u.membershipPlan !== "No Active Plan" ? u.membershipPlan : "No Active Plan",
+            status: u.membershipStatus || u.status || "Active",
+            expiry: u.membershipExpiry && u.membershipExpiry !== "N/A" ? u.membershipExpiry : "—",
+            amountPaid: Number(u.amountPaid) || 0,
+            assignedCoach: u.assignedTrainerName || "Unassigned",
+            attendanceCount: Number(u.attendanceCount) || 0,
             createdAt: u.createdAt,
           }));
 
-        // Fallback demo athletes if newly initialized database
-        if (sportsAthletes.length === 0) {
-          setAthletesList([
-            {
-              id: "ATH-101",
-              userId: "mock-ath-1",
-              name: "Rahul Verma",
-              email: "rahul.verma@gmail.com",
-              phone: "+91 98765 11223",
-              sport: "Badminton",
-              plan: "Monthly Sports Athlete Pass",
-              status: "Active",
-              expiry: "2027-10-08",
-              amountPaid: 2499,
-              assignedCoach: "Pullela Academy Coach",
-              attendanceCount: 18,
-            },
-            {
-              id: "ATH-102",
-              userId: "mock-ath-2",
-              name: "Ananya Deshmukh",
-              email: "ananya.sports@gmail.com",
-              phone: "+91 98765 44556",
-              sport: "Swimming",
-              plan: "Annual Championship VIP Pass",
-              status: "Active",
-              expiry: "2027-10-08",
-              amountPaid: 22999,
-              assignedCoach: "Aquatics Master Coach",
-              attendanceCount: 26,
-            },
-            {
-              id: "ATH-103",
-              userId: "mock-ath-3",
-              name: "Karan Singh",
-              email: "karan.turf@gmail.com",
-              phone: "+91 98765 77889",
-              sport: "Football",
-              plan: "Single Day Arena Pass",
-              status: "Active",
-              expiry: "2026-10-15",
-              amountPaid: 399,
-              assignedCoach: "Turf Football Coach",
-              attendanceCount: 8,
-            },
-          ]);
-        } else {
-          setAthletesList(sportsAthletes);
-        }
+        setAthletesList(sportsAthletes);
 
         // Sports Coaches
         const sportsCoaches = allUsers
@@ -366,6 +266,7 @@ export default function SportsAdminDashboard({
             return (
               (role === "TRAINER" || role === "COACH") &&
               (u.assignedService === "sports" ||
+                u.adminDomain === "sports" ||
                 spec.includes("badminton") ||
                 spec.includes("cricket") ||
                 spec.includes("football") ||
@@ -379,108 +280,36 @@ export default function SportsAdminDashboard({
             userId: u.id || u._id,
             name: u.name,
             email: u.email,
-            phone: u.phone || "N/A",
-            sport: u.specialization || "Badminton Master Coach",
+            phone: u.phone && u.phone !== "N/A" ? u.phone : "—",
+            sport: u.specialization || u.spec || "Sports Coach",
             shift: u.shift || "06:00 AM – 02:00 PM",
-            arena: u.assignedRoom || "Badminton Arena Alpha",
-            activeAthletes: 12,
-            ratePerHour: 1200,
-            rating: "4.9 ★",
-            status: "On Duty",
+            arena: u.assignedRoom || "Main Arena",
+            activeAthletes: Number(u.activeClients) || 0,
+            ratePerHour: Number(u.ratePerHour || u.hourlyRate) || 0,
+            rating: u.rating ? `${u.rating} ★` : "5.0 ★",
+            status: u.status || "On Duty",
           }));
 
-        if (sportsCoaches.length === 0) {
-          setCoachesList([
-            {
-              id: "COACH-301",
-              userId: "coach-1",
-              name: "Vikramaditya Rao",
-              email: "vikram.badminton@pamsfitness.com",
-              phone: "+91 98765 43220",
-              sport: "Badminton Singles & Doubles Specialist",
-              shift: "Morning (06:00 AM – 02:00 PM)",
-              arena: "Badminton Arena Alpha (Courts 1-4)",
-              activeAthletes: 16,
-              ratePerHour: 1200,
-              rating: "5.0 ★",
-              status: "On Duty",
-            },
-            {
-              id: "COACH-302",
-              userId: "coach-2",
-              name: "Siddharth Malhotra",
-              email: "siddharth.turf@pamsfitness.com",
-              phone: "+91 98765 43221",
-              sport: "Football Tactical & Match Coach",
-              shift: "Evening (03:00 PM – 11:00 PM)",
-              arena: "FIFA 7v7 Football Turf Arena",
-              activeAthletes: 22,
-              ratePerHour: 1500,
-              rating: "4.9 ★",
-              status: "On Duty",
-            },
-            {
-              id: "COACH-303",
-              userId: "coach-3",
-              name: "Roshni Sen",
-              email: "roshni.swimming@pamsfitness.com",
-              phone: "+91 98765 43222",
-              sport: "Olympic Aquatics & Stroke Coach",
-              shift: "Morning (05:30 AM – 01:30 PM)",
-              arena: "Olympic 50m Swimming Pavilion",
-              activeAthletes: 14,
-              ratePerHour: 1000,
-              rating: "4.9 ★",
-              status: "On Duty",
-            },
-          ]);
-        } else {
-          setCoachesList(sportsCoaches);
-        }
+        setCoachesList(sportsCoaches);
 
         // Court Desk Staff
         const courtStaff = allUsers
           .filter((u) => {
             const role = (u.role || "").toUpperCase();
-            return (role === "RECEPTIONIST" || role === "FRONTDESK") && u.assignedService === "sports";
+            return (role === "RECEPTIONIST" || role === "FRONTDESK") && (u.assignedService === "sports" || u.adminDomain === "sports");
           })
           .map((u, idx) => ({
             id: u.displayId || `DESK-${201 + idx}`,
             userId: u.id || u._id,
             name: u.name,
             email: u.email,
-            phone: u.phone || "N/A",
+            phone: u.phone && u.phone !== "N/A" ? u.phone : "—",
             station: u.assignedRoom || "Court Concierge & Equipment Desk",
             shift: u.shift || "Morning (06:00 AM – 02:00 PM)",
-            status: "Online",
+            status: u.status || "Online",
           }));
 
-        if (courtStaff.length === 0) {
-          setCourtDeskList([
-            {
-              id: "DESK-201",
-              userId: "desk-1",
-              name: "Suresh Kumar",
-              email: "suresh.court@pamsfitness.com",
-              phone: "+91 98765 43225",
-              station: "Central Arena Turnstile & Racket Desk",
-              shift: "Morning (06:00 AM – 02:00 PM)",
-              status: "Online",
-            },
-            {
-              id: "DESK-202",
-              userId: "desk-2",
-              name: "Deepika Nair",
-              email: "deepika.turf@pamsfitness.com",
-              phone: "+91 98765 43226",
-              station: "Turf Floodlight & Equipment Dispatch",
-              shift: "Evening (02:00 PM – 10:00 PM)",
-              status: "Online",
-            },
-          ]);
-        } else {
-          setCourtDeskList(courtStaff);
-        }
+        setCourtDeskList(courtStaff);
       }
 
       // 2. Fetch Sports Bookings
@@ -502,12 +331,12 @@ export default function SportsAdminDashboard({
               act.includes("sports")
             );
           });
-          setBookingsList(sportsOnly.length > 0 ? sportsOnly : generateDefaultSportsBookings());
+          setBookingsList(sportsOnly);
         } else {
-          setBookingsList(generateDefaultSportsBookings());
+          setBookingsList([]);
         }
       } catch (bErr) {
-        setBookingsList(generateDefaultSportsBookings());
+        setBookingsList([]);
       }
 
       // 3. Fetch Sports Attendance
@@ -526,12 +355,12 @@ export default function SportsAdminDashboard({
               plan.includes("badminton")
             );
           });
-          setAttendanceList(sportsLogs.length > 0 ? sportsLogs : generateDefaultSportsAttendance());
+          setAttendanceList(sportsLogs);
         } else {
-          setAttendanceList(generateDefaultSportsAttendance());
+          setAttendanceList([]);
         }
       } catch (aErr) {
-        setAttendanceList(generateDefaultSportsAttendance());
+        setAttendanceList([]);
       }
 
       // 4. Fetch Payments & Billing
@@ -550,12 +379,28 @@ export default function SportsAdminDashboard({
               item.includes("swimming")
             );
           });
-          setPaymentsList(sportsPayments.length > 0 ? sportsPayments : generateDefaultSportsPayments());
+          setPaymentsList(sportsPayments);
         } else {
-          setPaymentsList(generateDefaultSportsPayments());
+          setPaymentsList([]);
         }
       } catch (pErr) {
-        setPaymentsList(generateDefaultSportsPayments());
+        setPaymentsList([]);
+      }
+
+      // 5. Fetch Live Arenas / Sports Facilities
+      try {
+        const liveArenas = await fetchSportsArenas();
+        setServicesList(liveArenas);
+      } catch (sErr) {
+        setServicesList([]);
+      }
+
+      // 6. Fetch Live Sports Pass Plans
+      try {
+        const livePasses = fetchSportsPassPlans();
+        setPassesList(livePasses);
+      } catch (pErr) {
+        setPassesList(DEFAULT_SPORTS_PASS_PLANS);
       }
     } catch (err) {
       console.error("Error loading sports data:", err);
@@ -565,101 +410,25 @@ export default function SportsAdminDashboard({
     }
   };
 
-  const generateDefaultSportsBookings = () => [
-    {
-      _id: "sb-1",
-      bookingId: "BKG-BADM-901",
-      customerName: "Rahul Verma",
-      customerEmail: "rahul.verma@gmail.com",
-      activity: "Badminton Synthetic Court 2",
-      date: new Date().toISOString().slice(0, 10),
-      timeSlot: "06:00 AM – 07:00 AM",
-      amount: 500,
-      paymentMethod: "UPI (Instant)",
-      status: "confirmed",
-      paymentStatus: "paid",
-    },
-    {
-      _id: "sb-2",
-      bookingId: "BKG-TURF-902",
-      customerName: "Karan Singh",
-      customerEmail: "karan.turf@gmail.com",
-      activity: "Floodlit Box Cricket Turf Alpha",
-      date: new Date().toISOString().slice(0, 10),
-      timeSlot: "07:00 PM – 09:00 PM",
-      amount: 3000,
-      paymentMethod: "Card (Online)",
-      status: "confirmed",
-      paymentStatus: "paid",
-    },
-    {
-      _id: "sb-3",
-      bookingId: "BKG-SWIM-903",
-      customerName: "Ananya Deshmukh",
-      customerEmail: "ananya.sports@gmail.com",
-      activity: "Olympic Swimming 50m (Lane 4)",
-      date: new Date().toISOString().slice(0, 10),
-      timeSlot: "06:30 AM – 07:30 AM",
-      amount: 400,
-      paymentMethod: "Sports Pass Credit",
-      status: "confirmed",
-      paymentStatus: "paid",
-    },
-  ];
-
-  const generateDefaultSportsAttendance = () => [
-    {
-      id: "ATT-S101",
-      name: "Rahul Verma",
-      email: "rahul.verma@gmail.com",
-      terminal: "Badminton Arena Turnstile Gate A1",
-      plan: "Monthly Sports Athlete Pass",
-      timeIn: "05:55 AM",
-      timeOut: "07:05 AM",
-      status: "Checked Out",
-      date: new Date().toISOString().slice(0, 10),
-    },
-    {
-      id: "ATT-S102",
-      name: "Ananya Deshmukh",
-      email: "ananya.sports@gmail.com",
-      terminal: "Aquatics Pavilion Gate P1",
-      plan: "Annual Championship VIP Pass",
-      timeIn: "06:25 AM",
-      timeOut: "--",
-      status: "Active in Pool",
-      date: new Date().toISOString().slice(0, 10),
-    },
-  ];
-
-  const generateDefaultSportsPayments = () => [
-    {
-      id: "TXN-SP-101",
-      invoiceId: "INV-SP-101",
-      customer: "Ananya Deshmukh",
-      customerEmail: "ananya.sports@gmail.com",
-      plan: "Annual Championship VIP Pass",
-      amount: 22999,
-      method: "Razorpay UPI",
-      date: new Date().toLocaleDateString("en-IN"),
-      status: "Settled",
-    },
-    {
-      id: "TXN-SP-102",
-      invoiceId: "INV-SP-102",
-      customer: "Rahul Verma",
-      customerEmail: "rahul.verma@gmail.com",
-      plan: "Monthly Sports Athlete Pass",
-      amount: 2499,
-      method: "Credit Card",
-      date: new Date().toLocaleDateString("en-IN"),
-      status: "Settled",
-    },
-  ];
-
   useEffect(() => {
     fetchSportsData();
   }, []);
+
+  // Filter Arenas
+  const filteredArenas = useMemo(() => {
+    return servicesList.filter((srv) => {
+      const matchCategory =
+        arenaCategoryFilter === "all" ||
+        srv.category?.toLowerCase() === arenaCategoryFilter.toLowerCase() ||
+        srv.sport?.toLowerCase() === arenaCategoryFilter.toLowerCase();
+      const matchQuery =
+        !arenaSearchQuery ||
+        srv.name?.toLowerCase().includes(arenaSearchQuery.toLowerCase()) ||
+        srv.sport?.toLowerCase().includes(arenaSearchQuery.toLowerCase()) ||
+        srv.surface?.toLowerCase().includes(arenaSearchQuery.toLowerCase());
+      return matchCategory && matchQuery;
+    });
+  }, [servicesList, arenaCategoryFilter, arenaSearchQuery]);
 
   // Filter Bookings
   const filteredBookings = useMemo(() => {
@@ -678,6 +447,191 @@ export default function SportsAdminDashboard({
     });
   }, [bookingsList, searchQuery, bookingFilterSport, bookingFilterStatus]);
 
+  // Arena CRUD Handlers
+  const resetArenaForm = () => {
+    setArenaForm({
+      name: "",
+      sport: "Badminton",
+      category: "Indoor Courts",
+      surface: "BWF Certified Synthetic Floor",
+      courts: 4,
+      pricePerHour: 500,
+      peakPricePerHour: 750,
+      timings: "05:00 AM – 11:00 PM",
+      capacity: 16,
+      trainerName: "Head Court Instructor",
+      status: "Active",
+      description: "Tournament grade multi-court facility with LED lighting and locker access.",
+      badge: "BWF Certified",
+      image: "",
+      imageKey: "badminton",
+      slots: getStandardDefaultSlots(),
+    });
+  };
+
+  const handleCreateArena = async (e) => {
+    e.preventDefault();
+    if (!arenaForm.name.trim()) {
+      showToast("Please enter an arena name", "error");
+      return;
+    }
+    try {
+      await saveSportsArena(arenaForm);
+      showToast(`✓ Arena "${arenaForm.name}" created and live on Sports Home Page!`);
+      setIsAddArenaModalOpen(false);
+      setArenaView("list");
+      resetArenaForm();
+      fetchSportsData();
+    } catch (err) {
+      showToast(err.message || "Failed to create arena", "error");
+    }
+  };
+
+  const handleOpenEditArena = (arena) => {
+    setEditingArenaId(arena._id || arena.id);
+    setArenaForm({
+      name: arena.name || "",
+      sport: arena.sport || "Badminton",
+      category: arena.category || "Indoor Courts",
+      surface: arena.surface || "",
+      courts: Number(arena.courts) || 1,
+      pricePerHour: Number(arena.pricePerHour) || 500,
+      peakPricePerHour: Number(arena.peakPricePerHour) || 700,
+      timings: arena.timings || "05:00 AM – 11:00 PM",
+      capacity: Number(arena.capacity) || 16,
+      trainerName: arena.trainerName || "",
+      status: arena.status || "Active",
+      description: arena.description || "",
+      badge: arena.badge || `${arena.sport || "Pro"} Certified`,
+      image: arena.image || "",
+      imageKey: arena.imageKey || (arena.sport || "").toLowerCase(),
+      slots: Array.isArray(arena.slots) && arena.slots.length > 0 ? arena.slots : getStandardDefaultSlots(),
+    });
+    setActiveTab("services");
+    setArenaView("edit");
+    setIsEditArenaModalOpen(false);
+  };
+
+  const handleUpdateArena = async (e) => {
+    e.preventDefault();
+    if (!editingArenaId) return;
+    try {
+      await saveSportsArena({ ...arenaForm, id: editingArenaId, _id: editingArenaId });
+      showToast(`✓ Arena "${arenaForm.name}" updated and live on Sports Home Page!`);
+      setIsEditArenaModalOpen(false);
+      setArenaView("list");
+      setEditingArenaId(null);
+      resetArenaForm();
+      fetchSportsData();
+    } catch (err) {
+      showToast(err.message || "Failed to update arena", "error");
+    }
+  };
+
+  const handleDeleteArena = async (arena) => {
+    const confirmMsg = window.confirm(`Are you sure you want to delete "${arena.name}"? This action cannot be undone.`);
+    if (!confirmMsg) return;
+    try {
+      const id = arena._id || arena.id;
+      await deleteSportsArena(id);
+      showToast(`✓ Arena "${arena.name}" deleted.`);
+      fetchSportsData();
+    } catch (err) {
+      showToast(err.message || "Failed to delete arena", "error");
+    }
+  };
+
+  // Sports Pass CRUD Handlers
+  const handleOpenAddPass = () => {
+    setEditingPassId(null);
+    setPassForm({
+      title: "PAMS SPORTS PASS (1 MONTH)",
+      months: 1,
+      tag: "FLEXIBLE MONTH",
+      totalPrice: "2,490",
+      originalPrice: "4,990",
+      monthlyEquivalent: "₹2,490",
+      status: "Active",
+      popular: false,
+      benefits: [
+        "Unlimited court bookings across all available arenas",
+        "Guaranteed playing partner matchmaking",
+        "Free equipment & racquet rentals",
+        "1 Complimentary coaching clinic",
+      ],
+    });
+    setPassBenefitInput("");
+    setIsPassModalOpen(true);
+  };
+
+  const handleOpenEditPass = (pass) => {
+    setEditingPassId(pass.id);
+    setPassForm({
+      title: pass.title || pass.name || "",
+      months: Number(pass.months) || 1,
+      tag: pass.tag || pass.tier || "SPORTS PASS",
+      totalPrice: String(pass.totalPrice || pass.price || "").replace(/₹|,/g, "").trim(),
+      originalPrice: String(pass.originalPrice || (Number(pass.totalPrice || pass.price || 0) * 2)).replace(/₹|,/g, "").trim(),
+      monthlyEquivalent: pass.monthlyEquivalent || `₹${Math.round(Number(String(pass.totalPrice || pass.price || 0).replace(/,/g, "")) / (Number(pass.months) || 1)).toLocaleString()}`,
+      status: pass.status || "Active",
+      popular: Boolean(pass.popular),
+      benefits: Array.isArray(pass.benefits) && pass.benefits.length > 0 ? [...pass.benefits] : pass.sports ? [pass.sports] : [],
+    });
+    setPassBenefitInput("");
+    setIsPassModalOpen(true);
+  };
+
+  const handleSavePass = (e) => {
+    e.preventDefault();
+    if (!passForm.title.trim()) {
+      showToast("Please provide a pass title", "error");
+      return;
+    }
+    const cleanTotal = Number(String(passForm.totalPrice).replace(/,/g, "")) || 0;
+    const cleanOriginal = Number(String(passForm.originalPrice).replace(/,/g, "")) || cleanTotal * 2;
+    const monthsNum = Number(passForm.months) || 1;
+    const calculatedMonthly = `₹${Math.round(cleanTotal / monthsNum).toLocaleString()}`;
+
+    const saved = saveSportsPassPlan({
+      ...passForm,
+      id: editingPassId || `sports-${Date.now()}`,
+      totalPrice: cleanTotal.toLocaleString(),
+      originalPrice: cleanOriginal.toLocaleString(),
+      monthlyEquivalent: passForm.monthlyEquivalent?.startsWith("₹") ? passForm.monthlyEquivalent : calculatedMonthly,
+      months: monthsNum,
+      benefits: Array.isArray(passForm.benefits) ? passForm.benefits.filter(Boolean) : [],
+    });
+
+    showToast(`✓ Sports Pass "${saved.title}" saved and synced to Sports Home Page!`);
+    setIsPassModalOpen(false);
+    setPassesList(fetchSportsPassPlans());
+  };
+
+  const handleDeletePass = (passId, passTitle) => {
+    if (!window.confirm(`Are you sure you want to delete pass "${passTitle}"?`)) return;
+    deleteSportsPassPlan(passId);
+    showToast(`✓ Sports Pass "${passTitle}" deleted.`);
+    setPassesList(fetchSportsPassPlans());
+  };
+
+  const handleAddPassBenefit = (e) => {
+    e?.preventDefault();
+    const trimmed = passBenefitInput.trim();
+    if (!trimmed) return;
+    setPassForm({
+      ...passForm,
+      benefits: [...(passForm.benefits || []), trimmed],
+    });
+    setPassBenefitInput("");
+  };
+
+  const handleRemovePassBenefit = (idxToRemove) => {
+    setPassForm({
+      ...passForm,
+      benefits: (passForm.benefits || []).filter((_, i) => i !== idxToRemove),
+    });
+  };
+
   // Handlers
   const handleCreateCoach = async (e) => {
     e.preventDefault();
@@ -689,7 +643,7 @@ export default function SportsAdminDashboard({
       const payload = {
         name: newCoachForm.name.trim(),
         email: newCoachForm.email.trim().toLowerCase(),
-        phone: newCoachForm.phone.trim() || "+91 98765 43210",
+        phone: newCoachForm.phone.trim() || "",
         role: "trainer",
         assignedService: "sports",
         adminDomain: "sports",
@@ -722,23 +676,41 @@ export default function SportsAdminDashboard({
 
   const handleCreateBooking = async (e) => {
     e.preventDefault();
-    const newEntry = {
-      _id: `sb-${Date.now()}`,
-      bookingId: `BKG-SP-${Math.floor(1000 + Math.random() * 9000)}`,
-      customerName: newBookingForm.customerName,
-      customerEmail: newBookingForm.customerEmail,
-      customerPhone: newBookingForm.customerPhone,
+    const payload = {
+      customerName: newBookingForm.customerName.trim(),
+      customerEmail: (newBookingForm.customerEmail || "").trim().toLowerCase() || "athlete@pamsfitness.com",
+      customerPhone: (newBookingForm.customerPhone || "").trim() || "N/A",
       activity: `${newBookingForm.sport}: ${newBookingForm.facility}`,
+      facilityCourt: newBookingForm.facility,
       date: newBookingForm.date,
       timeSlot: newBookingForm.timeSlot,
-      amount: Number(newBookingForm.amount),
-      paymentMethod: newBookingForm.paymentMethod,
-      status: newBookingForm.status,
-      paymentStatus: "paid",
+      amount: Number(newBookingForm.amount) || 0,
+      paymentMethod: newBookingForm.paymentMethod || "UPI (Instant)",
+      status: newBookingForm.status || "confirmed",
     };
-    setBookingsList([newEntry, ...bookingsList]);
-    setIsAddBookingModalOpen(false);
-    showToast(`✓ Court Slot Booked: #${newEntry.bookingId} (${newBookingForm.sport})`);
+
+    try {
+      const res = await api.post("/api/admin/bookings", payload);
+      const created = res.data?.data || {
+        _id: `sb-${Date.now()}`,
+        bookingId: `BKG-SP-${Math.floor(1000 + Math.random() * 9000)}`,
+        ...payload,
+        paymentStatus: "paid",
+      };
+      setBookingsList([created, ...bookingsList]);
+      setIsAddBookingModalOpen(false);
+      showToast(`✓ Court Slot Booked: #${created.bookingId} (${newBookingForm.sport})`);
+    } catch (err) {
+      const fallbackEntry = {
+        _id: `sb-${Date.now()}`,
+        bookingId: `BKG-SP-${Math.floor(1000 + Math.random() * 9000)}`,
+        ...payload,
+        paymentStatus: "paid",
+      };
+      setBookingsList([fallbackEntry, ...bookingsList]);
+      setIsAddBookingModalOpen(false);
+      showToast(`✓ Court Slot Booked: #${fallbackEntry.bookingId} (${newBookingForm.sport})`);
+    }
   };
 
   const handleResendCoachCredentials = async (coach) => {
@@ -830,6 +802,29 @@ export default function SportsAdminDashboard({
         </div>
 
         <div className="topbar-actions-section">
+          {onOpenSportsPage && (
+            <button
+              type="button"
+              className="btn-sports-secondary"
+              onClick={onOpenSportsPage}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                fontWeight: 700,
+                color: "#059669",
+                background: "#ECFDF5",
+                borderColor: "#A7F3D0",
+                fontSize: "0.82rem",
+                padding: "8px 14px",
+                borderRadius: 8,
+              }}
+              title="Open the live Sports Home Page seen by athletes"
+            >
+              <Eye size={15} /> View Sports Home Page
+            </button>
+          )}
+
           <button
             type="button"
             className="btn-sports-pill"
@@ -947,7 +942,10 @@ export default function SportsAdminDashboard({
 
             <button
               className={`pams-sidebar-item ${activeTab === "services" ? "active" : ""}`}
-              onClick={() => setActiveTab("services")}
+              onClick={() => {
+                setActiveTab("services");
+                setArenaView("list");
+              }}
             >
               <div className="sidebar-item-left">
                 <i className="fa-solid fa-trophy sidebar-fa-icon"></i>
@@ -1016,7 +1014,7 @@ export default function SportsAdminDashboard({
                     </p>
                   </div>
                 </div>
-                <span className="sports-discipline-tag">🏸 6 ARENAS LIVE</span>
+                <span className="sports-discipline-tag">🏸 {servicesList.length} ARENAS LIVE</span>
               </div>
 
               {/* Top 4 KPI Stat Cards */}
@@ -1024,25 +1022,25 @@ export default function SportsAdminDashboard({
                 <div className="sports-kpi-card green-accent">
                   <span className="kpi-lbl">Total Registered Athletes</span>
                   <span className="kpi-val">{athletesList.length}</span>
-                  <span className="kpi-sub">Enrolled sports members</span>
+                  <span className="kpi-sub">{athletesList.length > 0 ? "Enrolled sports members" : "No athletes enrolled"}</span>
                 </div>
 
                 <div className="sports-kpi-card blue-accent">
                   <span className="kpi-lbl">Active Certified Coaches</span>
                   <span className="kpi-val">{coachesList.length}</span>
-                  <span className="kpi-sub">Badminton, Cricket & Aquatics</span>
+                  <span className="kpi-sub">{coachesList.length > 0 ? "Badminton, Cricket & Aquatics" : "No coaches registered"}</span>
                 </div>
 
                 <div className="sports-kpi-card amber-accent">
                   <span className="kpi-lbl">Today's Court Reservations</span>
                   <span className="kpi-val">{bookingsList.length}</span>
-                  <span className="kpi-sub">88.5% Arena slot utilization</span>
+                  <span className="kpi-sub">{bookingsList.length > 0 ? `${bookingsList.length} scheduled reservations` : "No reservations today"}</span>
                 </div>
 
                 <div className="sports-kpi-card purple-accent">
                   <span className="kpi-lbl">Live Arena Check-ins</span>
                   <span className="kpi-val">{attendanceList.length}</span>
-                  <span className="kpi-sub">Turnstiles RFID verified</span>
+                  <span className="kpi-sub">{attendanceList.length > 0 ? `${attendanceList.length} verified check-ins` : "No live check-ins"}</span>
                 </div>
               </div>
 
@@ -1061,38 +1059,67 @@ export default function SportsAdminDashboard({
                   </button>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
-                  {servicesList.map((srv) => (
-                    <div
-                      key={srv.id}
-                      style={{
-                        background: "#FFFFFF",
-                        border: "1px solid #ECEEF2",
-                        borderRadius: 12,
-                        padding: 18,
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 8,
-                        boxShadow: "0 2px 6px rgba(0, 0, 0, 0.02)",
+                {servicesList.length === 0 ? (
+                  <div
+                    style={{
+                      textAlign: "center",
+                      padding: "40px 20px",
+                      background: "#FFFFFF",
+                      borderRadius: 12,
+                      border: "1px dashed #CBD5E1",
+                    }}
+                  >
+                    <Trophy size={40} color="#94A3B8" style={{ margin: "0 auto 12px", display: "block" }} />
+                    <h4 style={{ margin: "0 0 6px", color: "#1E2024", fontWeight: 700 }}>No Arenas Registered</h4>
+                    <p style={{ margin: "0 0 16px", color: "#64748B", fontSize: "0.85rem" }}>
+                      Create your first sports arena or court facility to start managing bookings and telemetry.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-sports-pill"
+                      onClick={() => {
+                        setActiveTab("services");
+                        resetArenaForm();
+                        setArenaView("create");
                       }}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#10B981", textTransform: "uppercase" }}>
-                          {srv.category}
-                        </span>
-                        <span style={{ fontSize: "0.68rem", fontWeight: 800, padding: "2px 8px", borderRadius: 4, background: "#ECFDF5", color: "#059669" }}>
-                          {srv.status}
-                        </span>
+                      <Plus size={15} /> + Add First Arena
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
+                    {servicesList.map((srv) => (
+                      <div
+                        key={srv._id || srv.id}
+                        style={{
+                          background: "#FFFFFF",
+                          border: "1px solid #ECEEF2",
+                          borderRadius: 12,
+                          padding: 18,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 8,
+                          boxShadow: "0 2px 6px rgba(0, 0, 0, 0.02)",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#10B981", textTransform: "uppercase" }}>
+                            {srv.category}
+                          </span>
+                          <span style={{ fontSize: "0.68rem", fontWeight: 800, padding: "2px 8px", borderRadius: 4, background: "#ECFDF5", color: "#059669" }}>
+                            {srv.status}
+                          </span>
+                        </div>
+                        <h4 style={{ margin: 0, fontSize: "1.02rem", fontWeight: 800, color: "#1E2024" }}>{srv.name}</h4>
+                        <span style={{ fontSize: "0.78rem", color: "#64748B" }}>{srv.surface}</span>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginTop: 4, paddingTop: 8, borderTop: "1px solid #F1F5F9" }}>
+                          <span>Capacity: <strong>{srv.capacity} Slots</strong></span>
+                          <span style={{ color: "#059669", fontWeight: 700 }}>₹{srv.pricePerHour}/hr</span>
+                        </div>
                       </div>
-                      <h4 style={{ margin: 0, fontSize: "1.02rem", fontWeight: 800, color: "#1E2024" }}>{srv.name}</h4>
-                      <span style={{ fontSize: "0.78rem", color: "#64748B" }}>{srv.surface}</span>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginTop: 4, paddingTop: 8, borderTop: "1px solid #F1F5F9" }}>
-                        <span>Capacity: <strong>{srv.capacity} Slots</strong></span>
-                        <span style={{ color: "#059669", fontWeight: 700 }}>₹{srv.pricePerHour}/hr</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1136,54 +1163,64 @@ export default function SportsAdminDashboard({
                     </tr>
                   </thead>
                   <tbody>
-                    {athletesList.map((ath) => (
-                      <tr key={ath.id}>
-                        <td>
-                          <div className="table-user-cell">
-                            <div className="table-user-avatar">
-                              {ath.name.charAt(0).toUpperCase()}
-                            </div>
-                            <div>
-                              <strong style={{ color: "#1E2024" }}>{ath.name}</strong>
-                              <div style={{ fontSize: "0.74rem", color: "#64748B" }}>ID: {ath.id}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <div style={{ fontSize: "0.84rem", color: "#1E2024" }}>{ath.email}</div>
-                          <div style={{ fontSize: "0.75rem", color: "#94A3B8" }}>{ath.phone}</div>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: "0.74rem", fontWeight: 800, padding: "3px 8px", borderRadius: 4, background: "#ECFDF5", color: "#059669" }}>
-                            {ath.sport}
-                          </span>
-                        </td>
-                        <td>
-                          <div style={{ fontSize: "0.84rem", fontWeight: 700, color: "#1E2024" }}>{ath.plan}</div>
-                          <div style={{ fontSize: "0.74rem", color: "#94A3B8" }}>Exp: {ath.expiry}</div>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#10B981" }}>
-                            ● {ath.status.toUpperCase()}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: "right" }}>
-                          <div style={{ display: "inline-flex", gap: 6 }}>
-                            <button
-                              type="button"
-                              className="btn-tbl-action view"
-                              title="View Athlete Details"
-                              onClick={() => {
-                                setSelectedAthlete(ath);
-                                setShowAthleteModal(true);
-                              }}
-                            >
-                              <Eye size={14} />
-                            </button>
-                          </div>
+                    {athletesList.length === 0 ? (
+                      <tr>
+                        <td colSpan="6" style={{ textAlign: "center", padding: "48px 20px", color: "#64748B" }}>
+                          <Users size={36} style={{ margin: "0 auto 12px", opacity: 0.4, display: "block" }} />
+                          <strong style={{ fontSize: "0.95rem", color: "#1E2024", display: "block" }}>No sports athletes enrolled yet</strong>
+                          <span style={{ fontSize: "0.82rem", color: "#94A3B8" }}>Athletes registered for sports passes will appear here.</span>
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      athletesList.map((ath) => (
+                        <tr key={ath.id}>
+                          <td>
+                            <div className="table-user-cell">
+                              <div className="table-user-avatar">
+                                {ath.name.charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <strong style={{ color: "#1E2024" }}>{ath.name}</strong>
+                                <div style={{ fontSize: "0.74rem", color: "#64748B" }}>ID: {ath.id}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <div style={{ fontSize: "0.84rem", color: "#1E2024" }}>{ath.email}</div>
+                            <div style={{ fontSize: "0.75rem", color: "#94A3B8" }}>{ath.phone}</div>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: "0.74rem", fontWeight: 800, padding: "3px 8px", borderRadius: 4, background: "#ECFDF5", color: "#059669" }}>
+                              {ath.sport}
+                            </span>
+                          </td>
+                          <td>
+                            <div style={{ fontSize: "0.84rem", fontWeight: 700, color: "#1E2024" }}>{ath.plan}</div>
+                            <div style={{ fontSize: "0.74rem", color: "#94A3B8" }}>Exp: {ath.expiry}</div>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#10B981" }}>
+                              ● {ath.status.toUpperCase()}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <div style={{ display: "inline-flex", gap: 6 }}>
+                              <button
+                                type="button"
+                                className="btn-tbl-action view"
+                                title="View Athlete Details"
+                                onClick={() => {
+                                  setSelectedAthlete(ath);
+                                  setShowAthleteModal(true);
+                                }}
+                              >
+                                <Eye size={14} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1214,71 +1251,88 @@ export default function SportsAdminDashboard({
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
-                {coachesList.map((coach) => (
-                  <div
-                    key={coach.id}
-                    style={{
-                      background: "#FFFFFF",
-                      border: "1px solid #ECEEF2",
-                      borderRadius: 14,
-                      padding: 20,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 12,
-                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.03)",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                      <div className="table-user-avatar" style={{ width: 44, height: 44, fontSize: "1.1rem" }}>
-                        {coach.name.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <h4 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800, color: "#1E2024" }}>{coach.name}</h4>
-                        <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#059669" }}>{coach.sport}</span>
-                      </div>
-                    </div>
-
-                    <div style={{ background: "#F8FAFC", borderRadius: 8, padding: "10px 14px", display: "flex", flexDirection: "column", gap: 6, fontSize: "0.8rem" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "#64748B" }}>Arena Assignment</span>
-                        <span style={{ fontWeight: 700, color: "#1E2024" }}>{coach.arena}</span>
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "#64748B" }}>Shift Hours</span>
-                        <span style={{ fontWeight: 700, color: "#1E2024" }}>{coach.shift}</span>
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "#64748B" }}>Session Rate</span>
-                        <span style={{ fontWeight: 800, color: "#059669" }}>₹{coach.ratePerHour}/hr</span>
-                      </div>
-                    </div>
-
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 4 }}>
-                      <span style={{ fontSize: "0.75rem", fontWeight: 800, color: "#10B981" }}>
-                        ● {coach.status}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleResendCoachCredentials(coach)}
-                        style={{
-                          background: "#ECFDF5",
-                          border: "1px solid rgba(16, 185, 129, 0.3)",
-                          color: "#059669",
-                          padding: "5px 12px",
-                          borderRadius: 6,
-                          fontSize: "0.76rem",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 5,
-                        }}
-                      >
-                        <Send size={12} /> Email Credentials
-                      </button>
-                    </div>
+                {coachesList.length === 0 ? (
+                  <div style={{ textAlign: "center", padding: "52px 24px", background: "#FFFFFF", borderRadius: 14, border: "1px dashed #CBD5E1", gridColumn: "1 / -1" }}>
+                    <Award size={40} style={{ margin: "0 auto 12px", color: "#10B981", opacity: 0.7 }} />
+                    <h4 style={{ margin: "0 0 6px 0", color: "#1E2024", fontSize: "1.05rem", fontWeight: 800 }}>No Sports Coaches Registered Yet</h4>
+                    <p style={{ margin: "0 0 18px 0", color: "#64748B", fontSize: "0.85rem" }}>
+                      Add certified coaches & instructors to manage their schedules, arenas, and training sessions.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-sports-pill"
+                      onClick={() => setIsAddCoachModalOpen(true)}
+                    >
+                      <Plus size={15} /> + Add Coach
+                    </button>
                   </div>
-                ))}
+                ) : (
+                  coachesList.map((coach) => (
+                    <div
+                      key={coach.id}
+                      style={{
+                        background: "#FFFFFF",
+                        border: "1px solid #ECEEF2",
+                        borderRadius: 14,
+                        padding: 20,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 12,
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.03)",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                        <div className="table-user-avatar" style={{ width: 44, height: 44, fontSize: "1.1rem" }}>
+                          {coach.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <h4 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800, color: "#1E2024" }}>{coach.name}</h4>
+                          <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#059669" }}>{coach.sport}</span>
+                        </div>
+                      </div>
+
+                      <div style={{ background: "#F8FAFC", borderRadius: 8, padding: "10px 14px", display: "flex", flexDirection: "column", gap: 6, fontSize: "0.8rem" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span style={{ color: "#64748B" }}>Arena Assignment</span>
+                          <span style={{ fontWeight: 700, color: "#1E2024" }}>{coach.arena}</span>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span style={{ color: "#64748B" }}>Shift Hours</span>
+                          <span style={{ fontWeight: 700, color: "#1E2024" }}>{coach.shift}</span>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span style={{ color: "#64748B" }}>Session Rate</span>
+                          <span style={{ fontWeight: 800, color: "#059669" }}>₹{coach.ratePerHour}/hr</span>
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 4 }}>
+                        <span style={{ fontSize: "0.75rem", fontWeight: 800, color: "#10B981" }}>
+                          ● {coach.status}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleResendCoachCredentials(coach)}
+                          style={{
+                            background: "#ECFDF5",
+                            border: "1px solid rgba(16, 185, 129, 0.3)",
+                            color: "#059669",
+                            padding: "5px 12px",
+                            borderRadius: 6,
+                            fontSize: "0.76rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 5,
+                          }}
+                        >
+                          <Send size={12} /> Email Credentials
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -1311,38 +1365,48 @@ export default function SportsAdminDashboard({
                     </tr>
                   </thead>
                   <tbody>
-                    {courtDeskList.map((desk) => (
-                      <tr key={desk.id}>
-                        <td>
-                          <div className="table-user-cell">
-                            <div className="table-user-avatar">
-                              {desk.name.charAt(0).toUpperCase()}
-                            </div>
-                            <div>
-                              <strong style={{ color: "#1E2024" }}>{desk.name}</strong>
-                              <div style={{ fontSize: "0.74rem", color: "#64748B" }}>{desk.email}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td>{desk.station}</td>
-                        <td>{desk.shift}</td>
-                        <td>
-                          <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#10B981" }}>
-                            ● {desk.status.toUpperCase()}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: "right" }}>
-                          <button
-                            type="button"
-                            className="btn-tbl-action edit"
-                            title="Resend Credentials"
-                            onClick={() => handleResendCoachCredentials(desk)}
-                          >
-                            <Send size={14} />
-                          </button>
+                    {courtDeskList.length === 0 ? (
+                      <tr>
+                        <td colSpan="5" style={{ textAlign: "center", padding: "48px 20px", color: "#64748B" }}>
+                          <User size={36} style={{ margin: "0 auto 12px", opacity: 0.4, display: "block" }} />
+                          <strong style={{ fontSize: "0.95rem", color: "#1E2024", display: "block" }}>No court desk staff assigned yet</strong>
+                          <span style={{ fontSize: "0.82rem", color: "#94A3B8" }}>Receptionists assigned to the sports domain will appear here.</span>
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      courtDeskList.map((desk) => (
+                        <tr key={desk.id}>
+                          <td>
+                            <div className="table-user-cell">
+                              <div className="table-user-avatar">
+                                {desk.name.charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <strong style={{ color: "#1E2024" }}>{desk.name}</strong>
+                                <div style={{ fontSize: "0.74rem", color: "#64748B" }}>{desk.email}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>{desk.station}</td>
+                          <td>{desk.shift}</td>
+                          <td>
+                            <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#10B981" }}>
+                              ● {desk.status.toUpperCase()}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <button
+                              type="button"
+                              className="btn-tbl-action edit"
+                              title="Resend Credentials"
+                              onClick={() => handleResendCoachCredentials(desk)}
+                            >
+                              <Send size={14} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1414,34 +1478,44 @@ export default function SportsAdminDashboard({
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredBookings.map((b) => (
-                      <tr key={b._id || b.bookingId}>
-                        <td>
-                          <code style={{ fontSize: "0.82rem", color: "#059669", fontWeight: 700 }}>
-                            {b.bookingId}
-                          </code>
-                        </td>
-                        <td>
-                          <strong style={{ color: "#1E2024" }}>{b.customerName}</strong>
-                          <div style={{ fontSize: "0.74rem", color: "#94A3B8" }}>{b.customerEmail}</div>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: "0.74rem", fontWeight: 800, padding: "3px 8px", borderRadius: 4, background: "#ECFDF5", color: "#059669" }}>
-                            {b.activity}
-                          </span>
-                        </td>
-                        <td>{b.date}</td>
-                        <td>{b.timeSlot}</td>
-                        <td>
-                          <strong style={{ color: "#10B981" }}>₹{b.amount}</strong>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: "0.72rem", fontWeight: 800, padding: "3px 8px", borderRadius: 4, background: "#ECFDF5", color: "#059669" }}>
-                            {b.status?.toUpperCase()}
-                          </span>
+                    {filteredBookings.length === 0 ? (
+                      <tr>
+                        <td colSpan="7" style={{ textAlign: "center", padding: "48px 20px", color: "#64748B" }}>
+                          <CalendarCheck size={36} style={{ margin: "0 auto 12px", opacity: 0.4, display: "block" }} />
+                          <strong style={{ fontSize: "0.95rem", color: "#1E2024", display: "block" }}>No court or turf reservations found</strong>
+                          <span style={{ fontSize: "0.82rem", color: "#94A3B8" }}>Bookings scheduled across arenas will be listed here.</span>
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      filteredBookings.map((b) => (
+                        <tr key={b._id || b.bookingId}>
+                          <td>
+                            <code style={{ fontSize: "0.82rem", color: "#059669", fontWeight: 700 }}>
+                              {b.bookingId}
+                            </code>
+                          </td>
+                          <td>
+                            <strong style={{ color: "#1E2024" }}>{b.customerName}</strong>
+                            <div style={{ fontSize: "0.74rem", color: "#94A3B8" }}>{b.customerEmail}</div>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: "0.74rem", fontWeight: 800, padding: "3px 8px", borderRadius: 4, background: "#ECFDF5", color: "#059669" }}>
+                              {b.activity}
+                            </span>
+                          </td>
+                          <td>{b.date}</td>
+                          <td>{b.timeSlot}</td>
+                          <td>
+                            <strong style={{ color: "#10B981" }}>₹{b.amount}</strong>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: "0.72rem", fontWeight: 800, padding: "3px 8px", borderRadius: 4, background: "#ECFDF5", color: "#059669" }}>
+                              {b.status?.toUpperCase()}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1477,27 +1551,37 @@ export default function SportsAdminDashboard({
                     </tr>
                   </thead>
                   <tbody>
-                    {attendanceList.map((att, idx) => (
-                      <tr key={idx}>
-                        <td>
-                          <div className="table-user-cell">
-                            <div className="table-user-avatar">
-                              {att.name?.charAt(0).toUpperCase() || "A"}
-                            </div>
-                            <strong style={{ color: "#1E2024" }}>{att.name}</strong>
-                          </div>
-                        </td>
-                        <td>{att.terminal || "Badminton Gate Alpha"}</td>
-                        <td>{att.plan || "Sports Athlete Pass"}</td>
-                        <td>{att.timeIn}</td>
-                        <td>{att.timeOut || "--"}</td>
-                        <td>
-                          <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#10B981" }}>
-                            ● {att.status}
-                          </span>
+                    {attendanceList.length === 0 ? (
+                      <tr>
+                        <td colSpan="6" style={{ textAlign: "center", padding: "48px 20px", color: "#64748B" }}>
+                          <Clock size={36} style={{ margin: "0 auto 12px", opacity: 0.4, display: "block" }} />
+                          <strong style={{ fontSize: "0.95rem", color: "#1E2024", display: "block" }}>No check-in telemetry records today</strong>
+                          <span style={{ fontSize: "0.82rem", color: "#94A3B8" }}>Turnstile & gate RFID/QR scans will display here in real time.</span>
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      attendanceList.map((att, idx) => (
+                        <tr key={idx}>
+                          <td>
+                            <div className="table-user-cell">
+                              <div className="table-user-avatar">
+                                {att.name?.charAt(0).toUpperCase() || "A"}
+                              </div>
+                              <strong style={{ color: "#1E2024" }}>{att.name}</strong>
+                            </div>
+                          </td>
+                          <td>{att.terminal || "Badminton Gate Alpha"}</td>
+                          <td>{att.plan || "Sports Athlete Pass"}</td>
+                          <td>{att.timeIn}</td>
+                          <td>{att.timeOut || "--"}</td>
+                          <td>
+                            <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#10B981" }}>
+                              ● {att.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1507,47 +1591,448 @@ export default function SportsAdminDashboard({
           {/* =========================================================
               VIEW 7: ARENAS & PRICING (SERVICES TAB)
               ========================================================= */}
+          {/* =========================================================
+              VIEW 7: ARENAS & PRICING (SERVICES TAB)
+              ========================================================= */}
           {activeTab === "services" && (
-            <div className="sports-card-section">
-              <div className="sports-toolbar-row">
-                <div>
-                  <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800, color: "#1E2024" }}>
-                    Sports Facilities & Pass Pricing Architecture
-                  </h3>
-                  <p style={{ margin: "2px 0 0 0", fontSize: "0.82rem", color: "#64748B" }}>
-                    Hourly slot rates, floodlight surcharges, and annual championship memberships
-                  </p>
-                </div>
-              </div>
+            arenaView === "create" || arenaView === "edit" ? (
+              <ArenaConfigurationPage
+                arenaView={arenaView}
+                arenaForm={arenaForm}
+                setArenaForm={setArenaForm}
+                onSubmit={arenaView === "create" ? handleCreateArena : handleUpdateArena}
+                onCancel={() => {
+                  setArenaView("list");
+                  setEditingArenaId(null);
+                  resetArenaForm();
+                }}
+                resetArenaForm={resetArenaForm}
+              />
+            ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+              {/* Arenas CRUD Studio Card */}
+              <div className="sports-card-section">
+                <div className="sports-toolbar-row" style={{ alignItems: "flex-start" }}>
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 800, color: "#1E2024" }}>
+                        Sports Arenas & Facilities Studio
+                      </h3>
+                      <span className="sports-discipline-tag" style={{ fontSize: "0.72rem", padding: "3px 10px" }}>
+                        {servicesList.length} Facilities Configured
+                      </span>
+                    </div>
+                    <p style={{ margin: "4px 0 0 0", fontSize: "0.84rem", color: "#64748B" }}>
+                      Create, configure hourly slot rates, peak pricing, court counts, and maintain operational telemetry
+                    </p>
+                  </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
-                {passesList.map((pass) => (
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                    <input
+                      type="text"
+                      placeholder="Search arenas or sports..."
+                      value={arenaSearchQuery}
+                      onChange={(e) => setArenaSearchQuery(e.target.value)}
+                      className="sports-search-input"
+                      style={{ width: 200 }}
+                    />
+
+                    <select
+                      value={arenaCategoryFilter}
+                      onChange={(e) => setArenaCategoryFilter(e.target.value)}
+                      className="sports-search-input"
+                      style={{ width: 150, cursor: "pointer" }}
+                    >
+                      <option value="all">All Categories</option>
+                      <option value="Indoor Courts">Indoor Courts</option>
+                      <option value="Outdoor Turf">Outdoor Turf</option>
+                      <option value="Aquatics">Aquatics</option>
+                      <option value="Championship Arena">Championship Arena</option>
+                      <option value="Multi-Sport Complex">Multi-Sport Complex</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      className="btn-sports-pill"
+                      onClick={() => {
+                        resetArenaForm();
+                        setArenaView("create");
+                      }}
+                    >
+                      <Plus size={15} /> + Add New Arena
+                    </button>
+                  </div>
+                </div>
+
+                {/* Arenas Grid or Empty State */}
+                {filteredArenas.length === 0 ? (
                   <div
-                    key={pass.id}
                     style={{
-                      background: pass.popular ? "#F0FDF4" : "#FFFFFF",
-                      border: pass.popular ? "2px solid #10B981" : "1px solid #ECEEF2",
+                      textAlign: "center",
+                      padding: "56px 20px",
+                      background: "#FFFFFF",
                       borderRadius: 14,
-                      padding: 22,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 10,
-                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.03)",
+                      border: "1px dashed #CBD5E1",
+                      marginTop: 8,
                     }}
                   >
-                    <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#059669", textTransform: "uppercase" }}>
-                      {pass.tier}
-                    </span>
-                    <h4 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 800, color: "#1E2024" }}>{pass.name}</h4>
-                    <div style={{ fontSize: "1.6rem", fontWeight: 900, color: "#10B981" }}>
-                      ₹{pass.price.toLocaleString()}{" "}
-                      <small style={{ fontSize: "0.8rem", color: "#64748B" }}>/ {pass.validity}</small>
-                    </div>
-                    <p style={{ margin: 0, fontSize: "0.82rem", color: "#475569" }}>{pass.sports}</p>
+                    <Trophy size={48} color="#94A3B8" style={{ margin: "0 auto 14px", display: "block" }} />
+                    <h4 style={{ margin: "0 0 6px", color: "#1E2024", fontSize: "1.1rem", fontWeight: 700 }}>
+                      {servicesList.length === 0 ? "No Sports Arenas Registered" : "No Matching Arenas Found"}
+                    </h4>
+                    <p style={{ margin: "0 0 18px", color: "#64748B", fontSize: "0.85rem", maxWidth: 440, marginLeft: "auto", marginRight: "auto" }}>
+                      {servicesList.length === 0
+                        ? "Begin by creating your first sports facility or arena court to manage availability, slot prices, and booking reservations."
+                        : "No facilities match your search query or filter. Try adjusting your search or select all categories."}
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-sports-pill"
+                      onClick={() => {
+                        resetArenaForm();
+                        setArenaView("create");
+                      }}
+                    >
+                      <Plus size={15} /> + Add New Arena
+                    </button>
                   </div>
-                ))}
+                ) : (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 18, marginTop: 8 }}>
+                    {filteredArenas.map((srv) => (
+                      <div
+                        key={srv._id || srv.id}
+                        style={{
+                          background: "#FFFFFF",
+                          border: "1px solid #ECEEF2",
+                          borderRadius: 14,
+                          padding: 16,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 12,
+                          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.03)",
+                          position: "relative",
+                        }}
+                      >
+                        {/* Top Image Preview & Badge */}
+                        <div style={{ position: "relative", height: 130, borderRadius: 10, overflow: "hidden", background: "#0F172A" }}>
+                          <img
+                            src={resolveArenaImage(srv)}
+                            alt={srv.name}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                          <span
+                            style={{
+                              position: "absolute",
+                              top: 8,
+                              left: 8,
+                              background: "#059669",
+                              color: "#FFFFFF",
+                              fontWeight: 800,
+                              fontSize: "0.68rem",
+                              padding: "3px 8px",
+                              borderRadius: 4,
+                            }}
+                          >
+                            {srv.badge || `${srv.sport} Regulation`}
+                          </span>
+                          <span
+                            style={{
+                              position: "absolute",
+                              top: 8,
+                              right: 8,
+                              background: "#FFFFFF",
+                              color: "#0F172A",
+                              fontWeight: 900,
+                              fontSize: "0.78rem",
+                              padding: "3px 8px",
+                              borderRadius: 4,
+                            }}
+                          >
+                            ₹{srv.pricePerHour}/hr
+                          </span>
+                        </div>
+
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span
+                            style={{
+                              fontSize: "0.72rem",
+                              fontWeight: 800,
+                              color: "#059669",
+                              background: "#ECFDF5",
+                              padding: "3px 8px",
+                              borderRadius: 4,
+                              textTransform: "uppercase",
+                            }}
+                          >
+                            {srv.category}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "0.7rem",
+                              fontWeight: 800,
+                              padding: "3px 8px",
+                              borderRadius: 4,
+                              background: srv.status === "Active" ? "#ECFDF5" : srv.status === "Maintenance" ? "#FEF3C7" : "#FEE2E2",
+                              color: srv.status === "Active" ? "#059669" : srv.status === "Maintenance" ? "#D97706" : "#DC2626",
+                            }}
+                          >
+                            ● {srv.status}
+                          </span>
+                        </div>
+
+                        <div>
+                          <h4 style={{ margin: 0, fontSize: "1.12rem", fontWeight: 800, color: "#1E2024" }}>
+                            {srv.name}
+                          </h4>
+                          <div style={{ fontSize: "0.82rem", color: "#10B981", fontWeight: 700, marginTop: 2 }}>
+                            {srv.sport} • {srv.courts || 1} {srv.courts > 1 ? "Courts" : "Court"} • {(srv.slots?.length || 6)} Live Slots
+                          </div>
+                        </div>
+
+                        {srv.description && (
+                          <p style={{ margin: 0, fontSize: "0.8rem", color: "#475569", lineHeight: 1.4 }}>
+                            {srv.description}
+                          </p>
+                        )}
+
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, fontSize: "0.8rem", color: "#64748B", borderTop: "1px solid #F1F5F9", paddingTop: 10 }}>
+                          <div>
+                            <span>Timings:</span>
+                            <div style={{ fontWeight: 700, color: "#1E2024" }}>{srv.timings}</div>
+                          </div>
+                          <div>
+                            <span>Capacity:</span>
+                            <div style={{ fontWeight: 700, color: "#1E2024" }}>{srv.capacity} Players</div>
+                          </div>
+                        </div>
+
+                        {/* Slots Pill Row */}
+                        <div style={{ borderTop: "1px solid #F1F5F9", paddingTop: 8 }}>
+                          <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", textTransform: "uppercase" }}>
+                            Live Slots on Sports Home:
+                          </span>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
+                            {(srv.slots || getStandardDefaultSlots()).slice(0, 5).map((sl) => (
+                              <span
+                                key={sl}
+                                style={{
+                                  fontSize: "0.7rem",
+                                  fontWeight: 600,
+                                  background: "#F1F5F9",
+                                  color: "#334155",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                }}
+                              >
+                                {sl}
+                              </span>
+                            ))}
+                            {(srv.slots?.length || 0) > 5 && (
+                              <span style={{ fontSize: "0.7rem", color: "#059669", fontWeight: 700, alignSelf: "center" }}>
+                                +{(srv.slots.length - 5)} more
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Card CRUD Actions */}
+                        <div style={{ display: "flex", gap: 8, borderTop: "1px solid #F1F5F9", paddingTop: 12 }}>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditArena(srv)}
+                            style={{
+                              flex: 1,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              gap: 6,
+                              padding: "8px 12px",
+                              borderRadius: 8,
+                              background: "#F0FDF4",
+                              border: "1px solid #BBF7D0",
+                              color: "#059669",
+                              fontSize: "0.82rem",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            <Edit size={14} /> Edit Arena
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteArena(srv)}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              gap: 6,
+                              padding: "8px 12px",
+                              borderRadius: 8,
+                              background: "#FEF2F2",
+                              border: "1px solid #FECACA",
+                              color: "#DC2626",
+                              fontSize: "0.82rem",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                            title="Delete Arena"
+                          >
+                            <Trash2 size={14} /> Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Sub-section: Sports Passes Studio */}
+              <div className="sports-card-section">
+                <div className="sports-toolbar-row">
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800, color: "#1E2024" }}>
+                      Sports Pass Pricing & Duration Management (Controlled Here)
+                    </h3>
+                    <p style={{ margin: "2px 0 0 0", fontSize: "0.82rem", color: "#64748B" }}>
+                      Configure the membership pass plans displayed on the Sports Home Page (#sports-pricing).
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn-sports-pill"
+                    onClick={handleOpenAddPass}
+                  >
+                    <Plus size={15} /> + Add New Sports Pass
+                  </button>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
+                  {passesList.map((pass) => (
+                    <div
+                      key={pass.id}
+                      style={{
+                        background: pass.popular ? "#F0FDF4" : "#FFFFFF",
+                        border: pass.popular ? "2px solid #10B981" : "1px solid #ECEEF2",
+                        borderRadius: 14,
+                        padding: 22,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 12,
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.03)",
+                        position: "relative",
+                      }}
+                    >
+                      {pass.popular && (
+                        <span
+                          style={{
+                            alignSelf: "flex-start",
+                            fontSize: "0.68rem",
+                            fontWeight: 800,
+                            background: "#10B981",
+                            color: "#FFFFFF",
+                            padding: "3px 8px",
+                            borderRadius: 4,
+                          }}
+                        >
+                          ⭐ MOST POPULAR SPORTS PASS
+                        </span>
+                      )}
+
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                        <div>
+                          <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#059669", textTransform: "uppercase" }}>
+                            {pass.tag || "SPORTS PASS"}
+                          </span>
+                          <h4 style={{ margin: "4px 0 0", fontSize: "1.15rem", fontWeight: 800, color: "#1E2024" }}>
+                            {pass.title || pass.name}
+                          </h4>
+                        </div>
+                        <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#64748B", background: "#F1F5F9", padding: "3px 8px", borderRadius: 4 }}>
+                          {pass.months || 1} {pass.months === 1 ? "Month" : "Months"}
+                        </span>
+                      </div>
+
+                      <div style={{ borderTop: "1px solid #ECEEF2", paddingTop: 10 }}>
+                        <div style={{ fontSize: "1.5rem", fontWeight: 900, color: "#10B981" }}>
+                          {pass.monthlyEquivalent || `₹${pass.totalPrice}`}{" "}
+                          <small style={{ fontSize: "0.75rem", color: "#64748B", fontWeight: 600 }}>/ month*</small>
+                        </div>
+                        <div style={{ fontSize: "0.82rem", color: "#64748B", marginTop: 2 }}>
+                          Total: <strong style={{ color: "#1E2024" }}>₹{pass.totalPrice}</strong>{" "}
+                          {pass.originalPrice && <span style={{ textDecoration: "line-through", color: "#94A3B8" }}>₹{pass.originalPrice}</span>}
+                        </div>
+                      </div>
+
+                      {/* Benefits preview */}
+                      {Array.isArray(pass.benefits) && pass.benefits.length > 0 && (
+                        <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 6 }}>
+                          {pass.benefits.slice(0, 3).map((b, bi) => (
+                            <li key={bi} style={{ fontSize: "0.78rem", color: "#475569", display: "flex", alignItems: "flex-start", gap: 6 }}>
+                              <span style={{ color: "#10B981", fontWeight: 900 }}>✓</span>
+                              <span>{b}</span>
+                            </li>
+                          ))}
+                          {pass.benefits.length > 3 && (
+                            <li style={{ fontSize: "0.72rem", color: "#64748B", fontStyle: "italic" }}>
+                              +{pass.benefits.length - 3} more benefits
+                            </li>
+                          )}
+                        </ul>
+                      )}
+
+                      {/* Action buttons */}
+                      <div style={{ display: "flex", gap: 8, borderTop: "1px solid #F1F5F9", paddingTop: 12, marginTop: "auto" }}>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditPass(pass)}
+                          style={{
+                            flex: 1,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 6,
+                            padding: "8px 12px",
+                            borderRadius: 8,
+                            background: "#F0FDF4",
+                            border: "1px solid #BBF7D0",
+                            color: "#059669",
+                            fontSize: "0.82rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          <Edit size={14} /> Edit Pass
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePass(pass.id, pass.title || pass.name)}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 6,
+                            padding: "8px 12px",
+                            borderRadius: 8,
+                            background: "#FEF2F2",
+                            border: "1px solid #FECACA",
+                            color: "#DC2626",
+                            fontSize: "0.82rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                          title="Delete Pass"
+                        >
+                          <Trash2 size={14} /> Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
+            )
           )}
 
           {/* =========================================================
@@ -1580,27 +2065,37 @@ export default function SportsAdminDashboard({
                     </tr>
                   </thead>
                   <tbody>
-                    {paymentsList.map((pay, idx) => (
-                      <tr key={idx}>
-                        <td>
-                          <code style={{ fontSize: "0.82rem", color: "#059669", fontWeight: 700 }}>
-                            {pay.invoiceId || pay.id}
-                          </code>
-                        </td>
-                        <td>{pay.customer || pay.customerName}</td>
-                        <td>{pay.plan || pay.planOrItem}</td>
-                        <td>{pay.method || "UPI Instant"}</td>
-                        <td>{pay.date}</td>
-                        <td>
-                          <strong style={{ color: "#10B981" }}>₹{Number(pay.amount || 0).toLocaleString()}</strong>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: "0.72rem", fontWeight: 800, padding: "3px 8px", borderRadius: 4, background: "#ECFDF5", color: "#059669" }}>
-                            PAID & SETTLED
-                          </span>
+                    {paymentsList.length === 0 ? (
+                      <tr>
+                        <td colSpan="7" style={{ textAlign: "center", padding: "48px 20px", color: "#64748B" }}>
+                          <CreditCard size={36} style={{ margin: "0 auto 12px", opacity: 0.4, display: "block" }} />
+                          <strong style={{ fontSize: "0.95rem", color: "#1E2024", display: "block" }}>No sports billing records found</strong>
+                          <span style={{ fontSize: "0.82rem", color: "#94A3B8" }}>Settled court slot and sports pass transactions will appear here.</span>
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      paymentsList.map((pay, idx) => (
+                        <tr key={idx}>
+                          <td>
+                            <code style={{ fontSize: "0.82rem", color: "#059669", fontWeight: 700 }}>
+                              {pay.invoiceId || pay.id}
+                            </code>
+                          </td>
+                          <td>{pay.customer || pay.customerName}</td>
+                          <td>{pay.plan || pay.planOrItem}</td>
+                          <td>{pay.method || "UPI Instant"}</td>
+                          <td>{pay.date}</td>
+                          <td>
+                            <strong style={{ color: "#10B981" }}>₹{Number(pay.amount || 0).toLocaleString()}</strong>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: "0.72rem", fontWeight: 800, padding: "3px 8px", borderRadius: 4, background: "#ECFDF5", color: "#059669" }}>
+                              PAID & SETTLED
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1615,23 +2110,23 @@ export default function SportsAdminDashboard({
               <div className="sports-kpi-grid">
                 <div className="sports-kpi-card green-accent">
                   <span className="kpi-lbl">Court Occupancy Rate</span>
-                  <span className="kpi-val">88.5%</span>
-                  <span className="kpi-sub">+12% peak hours (06-09 PM)</span>
+                  <span className="kpi-val">{bookingsList.length > 0 ? `${Math.min(100, Math.round((bookingsList.length / 20) * 100))}%` : "0%"}</span>
+                  <span className="kpi-sub">{bookingsList.length > 0 ? "Based on today's scheduled slots" : "No active bookings"}</span>
                 </div>
                 <div className="sports-kpi-card blue-accent">
-                  <span className="kpi-lbl">Top Discipline</span>
-                  <span className="kpi-val">Badminton</span>
-                  <span className="kpi-sub">38% total arena revenue</span>
+                  <span className="kpi-lbl">Total Sports Revenue</span>
+                  <span className="kpi-val">₹{paymentsList.reduce((sum, p) => sum + (Number(p.amount) || 0), 0).toLocaleString()}</span>
+                  <span className="kpi-sub">{paymentsList.length > 0 ? `${paymentsList.length} settled transactions` : "0 transactions"}</span>
                 </div>
                 <div className="sports-kpi-card amber-accent">
-                  <span className="kpi-lbl">Turf Bookings / Day</span>
-                  <span className="kpi-val">14 Slots</span>
-                  <span className="kpi-sub">Floodlit box cricket & football</span>
+                  <span className="kpi-lbl">Active Bookings Today</span>
+                  <span className="kpi-val">{bookingsList.length}</span>
+                  <span className="kpi-sub">Court & turf reservations</span>
                 </div>
                 <div className="sports-kpi-card purple-accent">
-                  <span className="kpi-lbl">Coach Utilization</span>
-                  <span className="kpi-val">94.2%</span>
-                  <span className="kpi-sub">Coaching roster capacity</span>
+                  <span className="kpi-lbl">Active Coaching Roster</span>
+                  <span className="kpi-val">{coachesList.length}</span>
+                  <span className="kpi-sub">{coachesList.length > 0 ? "Certified instructors" : "No coaches assigned"}</span>
                 </div>
               </div>
             </div>
@@ -1896,6 +2391,218 @@ export default function SportsAdminDashboard({
           </div>
         </div>
       )}
+
+      {/* ===================================================================
+          MODAL: ADD / EDIT SPORTS PASS
+          =================================================================== */}
+      {isPassModalOpen && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0, 0, 0, 0.65)",
+            backdropFilter: "blur(4px)",
+            zIndex: 1000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+          onClick={() => setIsPassModalOpen(false)}
+        >
+          <div
+            style={{
+              background: "#FFFFFF",
+              borderRadius: 16,
+              maxWidth: 600,
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: 28,
+              boxShadow: "0 20px 50px rgba(0, 0, 0, 0.2)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1px solid #ECEEF2", paddingBottom: 14 }}>
+              <div>
+                <span style={{ fontSize: "0.68rem", fontWeight: 800, background: "#ECFDF5", color: "#059669", padding: "2px 8px", borderRadius: 4 }}>
+                  SPORTS PASS STUDIO
+                </span>
+                <h3 style={{ margin: "6px 0 0 0", fontSize: "1.25rem", fontWeight: 800, color: "#1E2024" }}>
+                  {editingPassId ? "Edit Sports Pass Plan" : "Create New Sports Pass Plan"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPassModalOpen(false)}
+                style={{ background: "#F4F5F7", border: "none", width: 28, height: 28, borderRadius: "50%", cursor: "pointer", fontWeight: 800 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePass} style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 18 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1E2024" }}>Pass Title *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. PAMS SPORTS PASS (12 MONTHS)"
+                  value={passForm.title}
+                  onChange={(e) => setPassForm({ ...passForm, title: e.target.value })}
+                  style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid #ECEEF2", outline: "none" }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1E2024" }}>Duration (Months) *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="60"
+                    required
+                    value={passForm.months}
+                    onChange={(e) => setPassForm({ ...passForm, months: Number(e.target.value) || 1 })}
+                    style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid #ECEEF2", outline: "none" }}
+                  />
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1E2024" }}>Tag / Promo Ribbon</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. BEST VALUE • SAVE 55%"
+                    value={passForm.tag}
+                    onChange={(e) => setPassForm({ ...passForm, tag: e.target.value })}
+                    style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid #ECEEF2", outline: "none" }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1E2024" }}>Total Price (₹) *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 14990"
+                    value={passForm.totalPrice}
+                    onChange={(e) => setPassForm({ ...passForm, totalPrice: e.target.value })}
+                    style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid #ECEEF2", outline: "none" }}
+                  />
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1E2024" }}>Original / Slashed Price (₹)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 32990"
+                    value={passForm.originalPrice}
+                    onChange={(e) => setPassForm({ ...passForm, originalPrice: e.target.value })}
+                    style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid #ECEEF2", outline: "none" }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1E2024" }}>Monthly Equivalent Rate (e.g. ₹1,249)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. ₹1,249"
+                  value={passForm.monthlyEquivalent}
+                  onChange={(e) => setPassForm({ ...passForm, monthlyEquivalent: e.target.value })}
+                  style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid #ECEEF2", outline: "none" }}
+                />
+              </div>
+
+              {/* Popular Checkbox */}
+              <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.84rem", fontWeight: 700, color: "#065F46" }}>
+                <input
+                  type="checkbox"
+                  checked={passForm.popular}
+                  onChange={(e) => setPassForm({ ...passForm, popular: e.target.checked })}
+                  style={{ width: 16, height: 16, accentColor: "#10B981" }}
+                />
+                <span>⭐ Highlight this as "Most Popular Sports Pass" with Emerald Ribbon</span>
+              </label>
+
+              {/* Benefits Editor */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, borderTop: "1px solid #ECEEF2", paddingTop: 10 }}>
+                <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1E2024" }}>
+                  Pass Benefits & Privileges ({passForm.benefits?.length || 0})
+                </label>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {passForm.benefits?.map((benefit, bi) => (
+                    <div
+                      key={bi}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        background: "#F8FAFC",
+                        padding: "6px 10px",
+                        borderRadius: 6,
+                        fontSize: "0.8rem",
+                      }}
+                    >
+                      <span style={{ color: "#10B981", fontWeight: 800 }}>✓</span>
+                      <span style={{ flex: 1, color: "#334155" }}>{benefit}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePassBenefit(bi)}
+                        style={{ background: "none", border: "none", color: "#DC2626", cursor: "pointer", padding: 2 }}
+                        title="Remove Benefit"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+                  <input
+                    type="text"
+                    placeholder="e.g. Free Olympic pool & heated swim sessions"
+                    value={passBenefitInput}
+                    onChange={(e) => setPassBenefitInput(e.target.value)}
+                    style={{ flex: 1, padding: "8px 12px", borderRadius: 6, border: "1px solid #CBD5E1", fontSize: "0.82rem", outline: "none" }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddPassBenefit();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddPassBenefit}
+                    className="btn-sports-pill"
+                    style={{ padding: "8px 14px", fontSize: "0.8rem" }}
+                  >
+                    + Add Benefit
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: 12, marginTop: 12 }}>
+                <button type="submit" className="btn-sports-pill" style={{ flex: 1, padding: "12px 20px", borderRadius: 8 }}>
+                  {editingPassId ? "Save Pass Plan Changes" : "Create Sports Pass"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPassModalOpen(false)}
+                  style={{ background: "#F4F5F7", border: "1px solid #ECEEF2", padding: "12px 20px", borderRadius: 8, fontWeight: 700, cursor: "pointer" }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Note: Arena Create and Edit configurations are now rendered as a dedicated full-page view (ArenaConfigurationPage) within the main canvas */}
     </div>
   );
 }

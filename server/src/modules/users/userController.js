@@ -39,7 +39,11 @@ const getAllUsers = async (req, res) => {
       chatMessages: u.chatMessages || [],
       shift: u.shift || '06:00 AM - 02:00 PM',
       spec: u.specialization || '',
+      specialization: u.specialization || u.spec || '',
       assignedRoom: u.assignedRoom || '',
+      assignedService: u.assignedService || (u.adminDomain === 'sports' ? 'sports' : 'gym'),
+      adminDomain: u.adminDomain || 'all',
+      activities: Array.isArray(u.activities) ? u.activities : [],
       workingDays: Array.isArray(u.workingDays) && u.workingDays.length > 0 ? u.workingDays : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
       createdAt: u.createdAt,
     }));
@@ -295,6 +299,8 @@ const createUser = async (req, res) => {
       shift,
       assignedRoom,
       specialization,
+      assignedService: req.body.assignedService || (req.body.adminDomain === 'sports' ? 'sports' : 'gym'),
+      adminDomain: req.body.adminDomain || 'all',
     });
 
     await newUser.save();

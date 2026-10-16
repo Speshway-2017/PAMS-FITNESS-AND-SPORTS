@@ -240,32 +240,55 @@ const AuthPage = ({
   };
 
   return (
-    <div
-      className="auth-modal-backdrop"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          handleClose();
-        }
-      }}
-    >
-      <div className={`auth-modal-window ${isSportsMode ? 'auth-sports-theme' : ''}`} onClick={(e) => e.stopPropagation()}>
-        {/* Floating Close Button */}
+    <div className={`auth-page-root ${isSportsMode ? 'auth-sports-theme' : ''}`}>
+      {/* Top Header / Navigation on Auth Page */}
+      <header className="auth-page-header">
         <button
           type="button"
-          className="auth-modal-close-btn"
+          className="auth-back-to-home-btn"
           onClick={handleClose}
-          aria-label="Close"
-          title="Close (Esc)"
+          aria-label="Back to Home"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
           </svg>
+          <span>Back to Home</span>
         </button>
 
+        <div className="auth-header-brand" onClick={handleClose} role="button" tabIndex={0}>
+          <svg className="auth-header-logo-icon" width="28" height="28" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
+              stroke={isSportsMode ? "#10B981" : "#F59E0B"}
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M12 20L25 32"
+              stroke={isSportsMode ? "#10B981" : "#F59E0B"}
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+            <circle cx="32" cy="10" r="3" fill={isSportsMode ? "#10B981" : "#F59E0B"} />
+          </svg>
+          <span className="auth-header-brand-title">PAMS FITNESS &amp; SPORTS</span>
+        </div>
+
+        <div className="auth-header-security-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Secure Sign In</span>
+        </div>
+      </header>
+
+      {/* Main Page Content Area */}
+      <div className="auth-page-content-area">
         {/* Optional Pending Booking Bar */}
         {pendingBooking && (
-          <div className="auth-modal-pending-bar">
+          <div className="auth-page-pending-bar">
             <div className={`auth-pending-badge ${isSportsMode ? 'sports-badge' : ''}`}>
               ⚡ {pendingBooking.bookingType === 'transform' ? (
                 <>Selected Program: <strong>{pendingBooking.title}</strong> • 1:1 Consultation (₹{pendingBooking.price})</>
@@ -532,7 +555,7 @@ const AuthPage = ({
                   className="auth-social-btn btn-apple"
                   onClick={() => handleSocialAuth('Apple')}
                 >
-                  <svg className="social-icon" width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF">
+                  <svg className="social-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.87c.65-.79 1.1-1.9 1-3.01-.95.04-2.09.64-2.77 1.43-.6.69-1.12 1.82-.98 2.91 1.06.08 2.12-.54 2.75-1.33z"/>
                   </svg>
                   <span>Continue with Apple</span>

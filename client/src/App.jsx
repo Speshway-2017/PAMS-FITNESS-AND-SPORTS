@@ -61,10 +61,31 @@ function App() {
       const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
       const parsedUser = savedUser ? JSON.parse(savedUser) : null;
       const hashView = typeof window !== 'undefined' && window.location.hash ? window.location.hash.replace('#', '') : null;
-      const savedView = hashView || localStorage.getItem('pams_current_view');
+      const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+
+      const isAuthUrl = (
+        pathname === '/login' ||
+        pathname === '/auth' ||
+        pathname === '/signup' ||
+        hashView === 'login' ||
+        hashView === 'auth' ||
+        hashView === 'auth-page' ||
+        hashView === 'signup'
+      );
+
+      // If user is NOT logged in and lands on an auth URL, show AuthPage
+      if (!parsedUser && isAuthUrl) {
+        return 'auth-page';
+      }
+
+      // If user IS logged in, ignore stale auth-page hashes/URLs and clean them from address bar
+      const savedStorageView = localStorage.getItem('pams_current_view');
+      const savedView = (!isAuthUrl && hashView) 
+        ? hashView 
+        : (savedStorageView && savedStorageView !== 'auth-page' && savedStorageView !== 'login' ? savedStorageView : null);
 
       // If a view was previously active and saved
-      if (savedView && savedView !== 'auth-page') {
+      if (savedView) {
         const isProtectedDashboard =
           savedView === 'superadmin-dashboard' ||
           savedView === 'gym-admin' ||
@@ -78,11 +99,15 @@ function App() {
 
         // If it's a protected dashboard and user is logged in, or if it's a public view, restore it
         if (!isProtectedDashboard || parsedUser) {
+          if (typeof window !== 'undefined' && isAuthUrl) {
+            const cleanHash = savedView === 'home' ? '' : `#${savedView}`;
+            window.history.replaceState({ view: savedView }, '', window.location.pathname + cleanHash);
+          }
           return savedView;
         }
       }
 
-      // If user is logged in as staff, default to staff dashboard
+      // If user is logged in as staff or customer, default to their dashboard
       if (parsedUser && parsedUser.role) {
         const role = (parsedUser.role || '').toLowerCase();
         const rawSvc = (parsedUser.assignedService || parsedUser.adminDomain || parsedUser.department || '').toLowerCase();
@@ -98,11 +123,19 @@ function App() {
           } catch (e) {}
         }
 
-        if (role === 'superadmin' || role === 'super_admin') return 'superadmin-dashboard';
-        if (isSportsAdmin) return 'sports-admin';
-        if (role === 'admin') return 'gym-admin';
-        if (role === 'receptionist') return 'receptionist-dashboard';
-        if (role === 'trainer') return 'trainer-dashboard';
+        let defaultUserView = 'home';
+        if (role === 'superadmin' || role === 'super_admin') defaultUserView = 'superadmin-dashboard';
+        else if (isSportsAdmin) defaultUserView = 'sports-admin';
+        else if (role === 'admin') defaultUserView = 'gym-admin';
+        else if (role === 'receptionist') defaultUserView = 'receptionist-dashboard';
+        else if (role === 'trainer') defaultUserView = 'trainer-dashboard';
+        else if (role === 'customer' || role === 'member' || role === 'user') defaultUserView = 'customer-dashboard';
+
+        if (typeof window !== 'undefined' && isAuthUrl) {
+          const cleanHash = defaultUserView === 'home' ? '' : `#${defaultUserView}`;
+          window.history.replaceState({ view: defaultUserView }, '', window.location.pathname + cleanHash);
+        }
+        return defaultUserView;
       }
     } catch (e) {
       console.warn('Error determining initial view state:', e);
@@ -141,17 +174,9 @@ function App() {
   });
   const [selectedBookingService, setSelectedBookingService] = useState(null);
 
-  // Pop-up Auth Modal State
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(() => {
-    const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
-    if (savedUser) return false;
-    if (typeof window !== 'undefined' && (window.location.pathname === '/login' || window.location.pathname === '/auth' || window.location.pathname === '/signup')) {
-      return true;
-    }
-    return false;
-  });
+  // Dedicated Auth Page State
   const [authInitialMode, setAuthInitialMode] = useState(() => {
-    if (typeof window !== 'undefined' && window.location.pathname === '/signup') {
+    if (typeof window !== 'undefined' && (window.location.pathname === '/signup' || window.location.hash === '#signup')) {
       return 'signup';
     }
     return 'login';
@@ -159,18 +184,18 @@ function App() {
   const [pendingBooking, setPendingBooking] = useState(null);
   const [isBookingPreConfirmed, setIsBookingPreConfirmed] = useState(false);
 
-  // Helper to open the Auth Pop-up Modal
+  // Helper to open the Auth Page
   const handleOpenAuth = (mode = 'login', bookingDetails = null) => {
     setAuthInitialMode(mode);
     if (bookingDetails) {
       setPendingBooking(bookingDetails);
     }
-    setIsAuthModalOpen(true);
+    navigateToView('auth-page');
   };
 
-  // Helper to close the Auth Pop-up Modal
+  // Helper to close or leave the Auth Page
   const handleCloseAuth = () => {
-    setIsAuthModalOpen(false);
+    handleBackToHome();
   };
 
   // Sync currentUser with AuthContext whenever authUser changes
@@ -210,15 +235,28 @@ function App() {
   // Browser Back/Forward PopState Event Listener
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const initialHash = window.location.hash ? window.location.hash.replace('#', '') : null;
-      const initialEffectiveView = initialHash || currentView || 'home';
-      window.history.replaceState({ view: initialEffectiveView }, '', window.location.hash || window.location.pathname);
+      const hash = currentView === 'home' ? '' : `#${currentView}`;
+      window.history.replaceState({ view: currentView }, '', window.location.pathname + hash);
     }
 
     const handlePopState = (event) => {
+      const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
+      let parsedUser = null;
+      try {
+        parsedUser = savedUser ? JSON.parse(savedUser) : null;
+      } catch (e) {}
+
       const stateView = event.state?.view;
       const hashView = window.location.hash ? window.location.hash.replace('#', '') : null;
-      const targetView = stateView || hashView || 'home';
+      let targetView = stateView || hashView || 'home';
+      if (targetView === 'login' || targetView === 'auth' || targetView === 'signup' || targetView === 'auth-page') {
+        if (parsedUser) {
+          const savedActive = localStorage.getItem('pams_current_view');
+          targetView = (savedActive && savedActive !== 'auth-page' && savedActive !== 'login') ? savedActive : 'home';
+        } else {
+          targetView = 'auth-page';
+        }
+      }
 
       setCurrentView(targetView);
       localStorage.setItem('pams_current_view', targetView);
@@ -381,7 +419,6 @@ function App() {
   const handleAuthSuccess = (userData) => {
     setCurrentUser(userData);
     if (setAuthUser) setAuthUser(userData);
-    setIsAuthModalOpen(false);
     if (userData) {
       try {
         localStorage.setItem('pams_current_user', JSON.stringify(userData));
@@ -440,9 +477,7 @@ function App() {
       setActiveTab('home');
     }
 
-    setCurrentView(targetView);
-    localStorage.setItem('pams_current_view', targetView);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToView(targetView);
   };
 
   const handleLogout = () => {
@@ -459,7 +494,8 @@ function App() {
     sessionStorage.removeItem('titan_user');
     if (authLogout) authLogout();
     setAuthInitialMode('login');
-    setIsAuthModalOpen(false);
+    window.location.hash = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     navigateToView('home');
   };
 
@@ -889,7 +925,7 @@ function App() {
             }}
             onProceedToCheckout={(orderData) => {
               handleMembershipPurchased(orderData);
-              setCurrentView('customer-dashboard');
+              navigateToView('customer-dashboard');
             }}
             authenticatedUser={currentUser}
           />
@@ -973,9 +1009,20 @@ function App() {
             }}
             onProceedToCheckout={(orderData) => {
               handleMembershipPurchased(orderData);
-              setCurrentView('customer-dashboard');
+              navigateToView('customer-dashboard');
             }}
             authenticatedUser={currentUser}
+          />
+        </main>
+      ) : currentView === 'auth-page' ? (
+        <main className="auth-page-main">
+          <AuthPage
+            initialMode={authInitialMode}
+            pendingBooking={pendingBooking}
+            currentView={currentView}
+            onBack={handleBackToHome}
+            onClose={handleBackToHome}
+            onAuthSuccess={handleAuthSuccess}
           />
         </main>
       ) : (
@@ -1051,17 +1098,6 @@ function App() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         initialData={modalProgramData}
-      />
-
-      {/* Interactive Login / Signup Pop-up Modal */}
-      <AuthPage
-        isOpen={isAuthModalOpen}
-        initialMode={authInitialMode}
-        pendingBooking={pendingBooking}
-        currentView={currentView}
-        onClose={handleCloseAuth}
-        onBack={handleCloseAuth}
-        onAuthSuccess={handleAuthSuccess}
       />
     </div>
   );

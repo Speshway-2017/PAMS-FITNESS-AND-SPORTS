@@ -7,13 +7,34 @@ const sportsServiceSchema = new mongoose.Schema(
       required: [true, 'Please provide a sports arena name'],
       trim: true,
     },
+    sport: {
+      type: String,
+      default: 'Badminton',
+      trim: true,
+    },
+    surface: {
+      type: String,
+      default: 'Standard Synthetic Floor',
+    },
+    courts: {
+      type: Number,
+      default: 2,
+    },
+    pricePerHour: {
+      type: Number,
+      default: 500,
+    },
+    peakPricePerHour: {
+      type: Number,
+      default: 700,
+    },
     icon: {
       type: String,
       default: 'badminton',
     },
     category: {
       type: String,
-      default: 'sports',
+      default: 'Indoor Courts',
       trim: true,
     },
     tagline: {
@@ -30,7 +51,7 @@ const sportsServiceSchema = new mongoose.Schema(
     },
     capacity: {
       type: Number,
-      default: 48,
+      default: 24,
     },
     dayPassPrice: {
       type: Number,
@@ -46,10 +67,26 @@ const sportsServiceSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['active', 'inactive', 'maintenance'],
-      default: 'active',
+      enum: ['active', 'inactive', 'maintenance', 'Active', 'Inactive', 'Maintenance', 'closed', 'Closed'],
+      default: 'Active',
     },
     features: {
+      type: [String],
+      default: [],
+    },
+    badge: {
+      type: String,
+      default: '',
+    },
+    image: {
+      type: String,
+      default: '',
+    },
+    imageKey: {
+      type: String,
+      default: '',
+    },
+    slots: {
       type: [String],
       default: [],
     },

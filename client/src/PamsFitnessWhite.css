@@ -986,7 +986,7 @@
   line-height: 1.6 !important;
   color: #64748B !important;
   max-width: 660px !important;
-  margin: 0 auto 28px auto !important;
+  margin: 0 auto !important;
 }
 
 .faq-toolbar-container {

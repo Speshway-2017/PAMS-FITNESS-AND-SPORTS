@@ -1,109 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import PamsSportsBento from '../components/PamsSportsBento';
 import PamsSportsInteractiveHero from '../components/PamsSportsInteractiveHero';
-import court3dImg from '../assets/bento_sports_court.jpg';
-import swimming3dImg from '../assets/bento_swimming_3d.jpg';
-import basketball3dImg from '../assets/bento_basketball_3d.jpg';
-import pickleball3dImg from '../assets/bento_pickleball_3d.jpg';
-import sportsHeroImg from '../assets/sports_banner_soccer.jpg';
 import sportsDealBannerImg from '../assets/pams_sports_deal_banner.jpg';
-
-const SPORTS_ARENAS_DATA = [
-  {
-    id: 'shuttle',
-    name: 'Shuttle Badminton Arena',
-    category: 'Shuttle Arena',
-    description: 'BWF-certified wooden synthetic courts with anti-glare pro lighting.',
-    image: court3dImg,
-    badge: 'BWF Certified',
-    pricePerHour: 500,
-    slots: ['06:00 AM', '07:00 AM', '05:00 PM', '06:00 PM', '07:00 PM', '08:00 PM'],
-  },
-  {
-    id: 'swimming',
-    name: 'Olympic Heated Pool',
-    category: 'Heated Aquatics',
-    description: '50m 8-lane heated pool with 27°C constant temp & ozone filtration.',
-    image: swimming3dImg,
-    badge: 'FINA 50m Pool',
-    pricePerHour: 400,
-    slots: ['06:00 AM', '07:00 AM', '08:00 AM', '05:00 PM', '06:00 PM', '07:00 PM'],
-  },
-  {
-    id: 'basketball',
-    name: 'FIBA Basketball Arena',
-    category: 'Hardwood Court',
-    description: 'Spring-loaded hardwood maple court with breakaway pro rims.',
-    image: basketball3dImg,
-    badge: 'FIBA Regulation',
-    pricePerHour: 800,
-    slots: ['06:00 AM', '07:00 AM', '05:00 PM', '06:30 PM', '08:00 PM'],
-  },
-  {
-    id: 'pickleball',
-    name: 'Indoor Pickleball Arena',
-    category: 'Pickleball Court',
-    description: 'Official tournament cushioned courts with gear rental included.',
-    image: pickleball3dImg,
-    badge: 'Tournament Spec',
-    pricePerHour: 600,
-    slots: ['07:00 AM', '08:00 AM', '05:00 PM', '06:30 PM', '08:00 PM'],
-  },
-];
-
-const SPORTS_PASS_PLANS = [
-  {
-    id: 'sports-12m',
-    title: 'PAMS SPORTS PASS (12 MONTHS)',
-    months: 12,
-    tag: 'BEST VALUE • SAVE 55%',
-    monthlyEquivalent: '₹1,249',
-    totalPrice: '14,990',
-    originalPrice: '32,990',
-    benefits: [
-      'Unlimited court bookings across Shuttle, Swimming, Basketball & Pickleball',
-      'Guaranteed playing partner matching anytime',
-      'Free Olympic pool & heated swim sessions',
-      '12 Complimentary 1-on-1 coach sessions',
-      'Free tournament entry passes & gear rental',
-      '45 Days membership pause flexibility',
-    ],
-    popular: true,
-  },
-  {
-    id: 'sports-6m',
-    title: 'PAMS SPORTS PASS (6 MONTHS)',
-    months: 6,
-    tag: 'MOST POPULAR',
-    monthlyEquivalent: '₹1,499',
-    totalPrice: '8,990',
-    originalPrice: '17,990',
-    benefits: [
-      'Unlimited court bookings across Shuttle, Swimming, Basketball & Pickleball',
-      'Guaranteed playing partner matching',
-      'Olympic heated pool access',
-      '6 Complimentary coach guidance sessions',
-      '20 Days membership pause flexibility',
-    ],
-    popular: false,
-  },
-  {
-    id: 'sports-3m',
-    title: 'PAMS SPORTS PASS (3 MONTHS)',
-    months: 3,
-    tag: 'FLEXIBLE QUARTER',
-    monthlyEquivalent: '₹1,899',
-    totalPrice: '5,690',
-    originalPrice: '9,990',
-    benefits: [
-      'Unlimited access across Shuttle, Swimming, Basketball & Pickleball',
-      'Guaranteed playing partner matchmaking',
-      'Full equipment, paddles & racket access',
-      '2 Complimentary coach clinics',
-    ],
-    popular: false,
-  },
-];
+import {
+  fetchSportsArenas,
+  fetchSportsPassPlans,
+  resolveArenaImage,
+  DEFAULT_SPORTS_ARENAS,
+  DEFAULT_SPORTS_PASS_PLANS,
+} from '../services/sportsConfigService';
 
 const PamsSportsPage = ({
   onBackToHome,
@@ -112,16 +17,91 @@ const PamsSportsPage = ({
   onOpenLogin,
   currentUser,
 }) => {
+  // Live Arenas state initialized from cached storage or defaults
+  const [arenas, setArenas] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_sports_arenas_data');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return DEFAULT_SPORTS_ARENAS;
+  });
+
+  // Live Sports Pass Plans initialized from cached storage or defaults
+  const [passPlans, setPassPlans] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_sports_passes_data');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return DEFAULT_SPORTS_PASS_PLANS;
+  });
+
   const [selectedSportFilter, setSelectedSportFilter] = useState('all');
   const [selectedCourtSlot, setSelectedCourtSlot] = useState({});
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedLocation, setSelectedLocation] = useState('Uppal Kalan');
-  const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
   const [activeDiscoveryTab, setActiveDiscoveryTab] = useState('venues');
 
+  // Load latest sports arenas and passes on mount, and subscribe to real-time sports admin events
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const loadLiveSportsData = async () => {
+      const liveArenas = await fetchSportsArenas();
+      if (liveArenas && Array.isArray(liveArenas) && liveArenas.length > 0) {
+        setArenas(liveArenas);
+      }
+      const livePasses = fetchSportsPassPlans();
+      if (livePasses && Array.isArray(livePasses) && livePasses.length > 0) {
+        setPassPlans(livePasses);
+      }
+    };
+
+    loadLiveSportsData();
+
+    // Event listener for instantaneous updates from Sports Admin Dashboard
+    const handleSportsAdminSync = () => {
+      loadLiveSportsData();
+    };
+
+    window.addEventListener('pams:sports_data_updated', handleSportsAdminSync);
+    return () => window.removeEventListener('pams:sports_data_updated', handleSportsAdminSync);
   }, []);
+
+  // Compute dynamic sport filter tabs from available arenas configured by sports admin
+  const availableSportTabs = useMemo(() => {
+    const sportsMap = new Map();
+    arenas.forEach((arena) => {
+      const sportName = arena.sport || arena.name || 'Sports';
+      const sKey = (arena.sport || arena.id || '').toLowerCase().trim();
+      if (!sportsMap.has(sKey)) {
+        let emoji = '⚡';
+        if (sKey.includes('badminton') || sKey.includes('shuttle')) emoji = '🏸';
+        else if (sKey.includes('swim') || sKey.includes('pool') || sKey.includes('aquatic')) emoji = '🏊';
+        else if (sKey.includes('basketball')) emoji = '🏀';
+        else if (sKey.includes('pickleball')) emoji = '🏓';
+        else if (sKey.includes('cricket')) emoji = '🏏';
+        else if (sKey.includes('football') || sKey.includes('soccer')) emoji = '⚽';
+        else if (sKey.includes('tennis')) emoji = '🎾';
+        else if (sKey.includes('table tennis') || sKey.includes('ping pong')) emoji = '🏓';
+
+        sportsMap.set(sKey, {
+          id: sKey,
+          label: `${emoji} ${sportName}`,
+          sportName,
+        });
+      }
+    });
+
+    return [
+      { id: 'all', label: `All ${arenas.length} Sports` },
+      ...Array.from(sportsMap.values()),
+    ];
+  }, [arenas]);
 
   const scrollToSection = (id) => {
     const el = document.getElementById(id);
@@ -151,9 +131,12 @@ const PamsSportsPage = ({
   };
 
   const handleBookArena = (sport) => {
-    const chosenSlot = selectedCourtSlot[sport.id] || sport.slots[0];
+    const arenaSlots = Array.isArray(sport.slots) && sport.slots.length > 0
+      ? sport.slots
+      : ['06:00 AM', '07:00 AM', '05:00 PM', '06:00 PM', '07:00 PM'];
+    const chosenSlot = selectedCourtSlot[sport.id || sport._id] || arenaSlots[0];
     const bookingDetails = {
-      id: sport.id,
+      id: sport.id || sport._id,
       name: sport.name,
       title: `${sport.name} Slot Booking`,
       activity: `Sports Arena: ${sport.name}`,
@@ -162,7 +145,7 @@ const PamsSportsPage = ({
       pricePerHour: sport.pricePerHour,
       amount: sport.pricePerHour,
       price: sport.pricePerHour,
-      image: sport.image,
+      image: resolveArenaImage(sport),
     };
 
     if (!currentUser && onOpenLogin) {
@@ -176,17 +159,19 @@ const PamsSportsPage = ({
   };
 
   const handleBuyPass = (plan) => {
+    const rawPrice = String(plan.totalPrice || '').replace(/,/g, '');
+    const priceNumber = parseInt(rawPrice, 10) || 5000;
     const passDetails = {
       id: plan.id,
       title: plan.title,
-      price: parseInt(plan.totalPrice.replace(/,/g, ''), 10),
-      amount: parseInt(plan.totalPrice.replace(/,/g, ''), 10),
-      months: plan.months,
+      price: priceNumber,
+      amount: priceNumber,
+      months: plan.months || 1,
       bookingType: 'membership',
       category: 'sports',
       membershipTier: 'Sports Pass',
       tier: 'SPORTS_PASS',
-      membershipCycle: plan.months === 12 ? 'yearly' : plan.months === 6 ? 'halfYearly' : 'quarterly',
+      membershipCycle: plan.months === 12 ? 'yearly' : plan.months === 6 ? 'halfYearly' : plan.months === 3 ? 'quarterly' : 'monthly',
       activity: `PAMS Sports Membership: ${plan.title}`,
     };
 
@@ -202,17 +187,23 @@ const PamsSportsPage = ({
     }
   };
 
-  const filteredArenas = SPORTS_ARENAS_DATA.filter((arena) => {
+  const filteredArenas = arenas.filter((arena) => {
+    const arenaSportKey = (arena.sport || arena.id || '').toLowerCase();
+    const arenaCatKey = (arena.category || '').toLowerCase();
+    const filterKey = selectedSportFilter.toLowerCase();
+
     const matchesSport =
       selectedSportFilter === 'all' ||
-      arena.id === selectedSportFilter ||
-      arena.category.toLowerCase().includes(selectedSportFilter.toLowerCase());
+      arenaSportKey.includes(filterKey) ||
+      arenaCatKey.includes(filterKey) ||
+      (arena.id && arena.id.toLowerCase().includes(filterKey));
 
     const matchesSearch =
       !searchQuery.trim() ||
-      arena.name.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
-      arena.category.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
-      arena.description.toLowerCase().includes(searchQuery.toLowerCase().trim());
+      arena.name?.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
+      arena.sport?.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
+      arena.category?.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
+      arena.description?.toLowerCase().includes(searchQuery.toLowerCase().trim());
 
     return matchesSport && matchesSearch;
   });
@@ -244,7 +235,7 @@ const PamsSportsPage = ({
               </div>
             </div>
 
-            {/* Right: Search Bar & Sports Dropdown in the same line */}
+            {/* Right: Search Bar & Dynamic Sports Dropdown in the same line */}
             <div className="playo-search-filter-controls">
               <div className="playo-search-input-wrap">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -271,7 +262,7 @@ const PamsSportsPage = ({
                 )}
               </div>
 
-              {/* All Sports Dropdown Picker */}
+              {/* Dynamic Sports Dropdown Picker controlled by Sports Admin */}
               <div className="playo-sports-dropdown-wrap">
                 <select
                   value={selectedSportFilter}
@@ -279,11 +270,12 @@ const PamsSportsPage = ({
                   className="playo-sports-select"
                   aria-label="Filter by sport"
                 >
-                  <option value="all">⚡ All Sports</option>
-                  <option value="shuttle">🏸 Badminton / Shuttle</option>
-                  <option value="swimming">🏊 Heated Swimming</option>
-                  <option value="basketball">🏀 Basketball Arena</option>
-                  <option value="pickleball">🏓 Pickleball Court</option>
+                  <option value="all">⚡ All Sports ({arenas.length})</option>
+                  {availableSportTabs.filter((t) => t.id !== 'all').map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -292,12 +284,11 @@ const PamsSportsPage = ({
       </div>
 
       {/* ============================================================
-          PLAYO REFERENCE: CLEAN WHITE DISCOVERY HEADER & TABS
+          CLEAN WHITE DISCOVERY HEADER & TABS
           ============================================================ */}
       <div className="playo-discovery-header-bar">
         <div className="sports-page-container">
-
-          {/* Category Tabs with Counts (Venues, Coaching, Events, Memberships) */}
+          {/* Category Tabs with Dynamic Live Counts */}
           <div className="playo-category-tabs-bar">
             <button
               type="button"
@@ -305,7 +296,7 @@ const PamsSportsPage = ({
               onClick={() => handleDiscoveryTabClick('venues')}
             >
               <span>Venues</span>
-              <span className="tab-count-tag">({filteredArenas.length})</span>
+              <span className="tab-count-tag">({arenas.length})</span>
             </button>
 
             <button
@@ -332,11 +323,11 @@ const PamsSportsPage = ({
               onClick={() => handleDiscoveryTabClick('memberships')}
             >
               <span>Sports Passes</span>
-              <span className="tab-count-tag">(3)</span>
+              <span className="tab-count-tag">({passPlans.length})</span>
             </button>
           </div>
 
-          {/* Animated Panoramic Sports Deal Banner (Exact Ratio - Never Cropped) */}
+          {/* Animated Panoramic Sports Deal Banner */}
           <div 
             className="playo-promo-banner animated-sports-panoramic-banner" 
             onClick={() => scrollToSection('sports-pricing')} 
@@ -350,10 +341,7 @@ const PamsSportsPage = ({
               className="banner-panoramic-img"
               loading="eager"
             />
-            {/* Animated Laser Light Sweep Overlay */}
             <div className="banner-laser-sweep" />
-            
-            {/* Ambient Animated Neon Glows */}
             <div className="banner-ambient-glow glow-left" />
             <div className="banner-ambient-glow glow-right" />
             <div className="banner-ambient-glow glow-center" />
@@ -361,7 +349,7 @@ const PamsSportsPage = ({
         </div>
       </div>
 
-      {/* Dynamic Interactive Hero Showcase (Ref: 2nd Image Aesthetics) */}
+      {/* Dynamic Interactive Hero Showcase */}
       <div id="sports-hero-showcase">
         <PamsSportsInteractiveHero
           onExplorePass={() => scrollToSection('sports-pricing')}
@@ -369,9 +357,7 @@ const PamsSportsPage = ({
         />
       </div>
 
-      {/* ============================================================
-          FLAGSHIP BENTO GRID INTERFACE (From User Reference Image)
-          ============================================================ */}
+      {/* Flagship Bento Grid Interface */}
       <PamsSportsBento
         onExplorePass={() => scrollToSection('sports-pricing')}
         onBookCourt={() => scrollToSection('sports-arenas-grid')}
@@ -380,6 +366,7 @@ const PamsSportsPage = ({
 
       {/* ============================================================
           INTERACTIVE PRO SPORTS ARENAS & LIVE SLOT BOOKING
+          (CONTROLLED LIVE FROM SPORTS ADMIN DASHBOARD)
           ============================================================ */}
       <section className="sports-arenas-hub-section" id="sports-arenas-grid">
         <div className="sports-page-container">
@@ -393,15 +380,9 @@ const PamsSportsPage = ({
             </p>
           </div>
 
-          {/* Filter Pills - Strictly Basketball, Swimming, Shuttle, Pickleball */}
+          {/* Dynamic Filter Pills - Controlled from Sports Admin */}
           <div className="sports-filter-scroll-row">
-            {[
-              { id: 'all', label: 'All 4 Sports' },
-              { id: 'shuttle', label: '🏸 Shuttle / Badminton' },
-              { id: 'swimming', label: '🏊 Heated Swimming' },
-              { id: 'basketball', label: '🏀 Basketball' },
-              { id: 'pickleball', label: '🏓 Pickleball' },
-            ].map((tab) => (
+            {availableSportTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
@@ -413,12 +394,12 @@ const PamsSportsPage = ({
             ))}
           </div>
 
-          {/* Arenas Grid - Simple & Neat */}
+          {/* Arenas Grid */}
           {filteredArenas.length === 0 ? (
             <div className="no-arenas-found-box">
               <span className="no-arenas-icon">🏸</span>
               <h3 className="no-arenas-title">No venues found matching your search</h3>
-              <p className="no-arenas-desc">Try searching for badminton, swimming, basketball, or reset filters to see all arenas.</p>
+              <p className="no-arenas-desc">Try searching for another sport or reset filters to view all arenas.</p>
               <button
                 type="button"
                 className="btn-reset-filters"
@@ -433,59 +414,103 @@ const PamsSportsPage = ({
           ) : (
             <div className="sports-arenas-cards-matrix">
               {filteredArenas.map((arena) => {
-                const activeSlot = selectedCourtSlot[arena.id] || arena.slots[0];
+                const arenaKey = arena.id || arena._id;
+                const arenaImage = resolveArenaImage(arena);
+                const arenaSlots = Array.isArray(arena.slots) && arena.slots.length > 0
+                  ? arena.slots
+                  : ['06:00 AM', '07:00 AM', '05:00 PM', '06:00 PM', '07:00 PM'];
+                const activeSlot = selectedCourtSlot[arenaKey] || arenaSlots[0];
+                const isMaintenance = arena.status === 'Maintenance';
+                const isClosed = arena.status === 'Closed';
+
                 return (
-                  <div key={arena.id} className="sports-arena-detail-card">
-                  <div className="arena-card-image-wrap">
-                    <img src={arena.image} alt={arena.name} className="arena-card-img" loading="lazy" />
-                    <span className="arena-cert-badge">{arena.badge}</span>
-                    <span className="arena-price-badge">₹{arena.pricePerHour}/hr</span>
-                  </div>
-
-                  <div className="arena-card-body">
-                    <h3 className="arena-name-text">{arena.name}</h3>
-                    <p className="arena-court-spec-line">{arena.description}</p>
-
-                    {/* Clean Slot Picker */}
-                    <div className="arena-slot-picker-wrap">
-                      <span className="slot-picker-label">Select Slot:</span>
-                      <div className="arena-slots-row">
-                        {arena.slots.map((slot) => (
-                          <button
-                            key={slot}
-                            type="button"
-                            className={`arena-slot-btn ${activeSlot === slot ? 'active' : ''}`}
-                            onClick={() => handleSlotSelect(arena.id, slot)}
-                          >
-                            {slot}
-                          </button>
-                        ))}
-                      </div>
+                  <div key={arenaKey} className="sports-arena-detail-card">
+                    <div className="arena-card-image-wrap">
+                      <img src={arenaImage} alt={arena.name} className="arena-card-img" loading="lazy" />
+                      <span className="arena-cert-badge">{arena.badge || `${arena.sport || 'Pro'} Certified`}</span>
+                      <span className="arena-price-badge">₹{arena.pricePerHour}/hr</span>
+                      {isMaintenance && (
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: 10,
+                            left: 10,
+                            background: '#FEF3C7',
+                            color: '#92400E',
+                            fontWeight: 800,
+                            fontSize: '0.72rem',
+                            padding: '3px 8px',
+                            borderRadius: 4,
+                            border: '1px solid #FCD34D',
+                          }}
+                        >
+                          🟡 Under Maintenance
+                        </span>
+                      )}
                     </div>
 
-                    {/* Action Button */}
-                    <button
-                      type="button"
-                      className="btn-arena-book-now"
-                      onClick={() => handleBookArena(arena)}
-                    >
-                      <span>Book Slot ({activeSlot})</span>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                        <polyline points="12 5 19 12 12 19"></polyline>
-                      </svg>
-                    </button>
+                    <div className="arena-card-body">
+                      <h3 className="arena-name-text">{arena.name}</h3>
+                      <p className="arena-court-spec-line">
+                        {arena.description || arena.surface || 'High-performance sports court with professional lighting and equipment.'}
+                      </p>
+
+                      {/* Clean Slot Picker - Driven from Sports Admin */}
+                      <div className="arena-slot-picker-wrap">
+                        <span className="slot-picker-label">Select Slot:</span>
+                        <div className="arena-slots-row">
+                          {arenaSlots.map((slot) => (
+                            <button
+                              key={slot}
+                              type="button"
+                              className={`arena-slot-btn ${activeSlot === slot ? 'active' : ''}`}
+                              onClick={() => handleSlotSelect(arenaKey, slot)}
+                              disabled={isMaintenance || isClosed}
+                            >
+                              {slot}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Action Button */}
+                      <button
+                        type="button"
+                        className="btn-arena-book-now"
+                        onClick={() => handleBookArena(arena)}
+                        disabled={isMaintenance || isClosed}
+                        style={{
+                          opacity: isMaintenance || isClosed ? 0.75 : 1,
+                          cursor: isMaintenance || isClosed ? 'not-allowed' : 'pointer',
+                          background: isMaintenance ? '#D97706' : isClosed ? '#DC2626' : undefined,
+                        }}
+                      >
+                        <span>
+                          {isMaintenance
+                            ? 'Temporarily Under Maintenance'
+                            : isClosed
+                            ? 'Closed for Season'
+                            : `Book Slot (${activeSlot})`}
+                        </span>
+                        {!isMaintenance && !isClosed && (
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                          </svg>
+                        )}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </section>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* ============================================================
           SPORTS PASS PRICING & MEMBERSHIP TIERS
+          (CONTROLLED LIVE FROM SPORTS ADMIN DASHBOARD)
           ============================================================ */}
       <section className="sports-pass-pricing-section" id="sports-pricing">
         <div className="sports-page-container">
@@ -500,7 +525,7 @@ const PamsSportsPage = ({
           </div>
 
           <div className="sports-pricing-cards-grid">
-            {SPORTS_PASS_PLANS.map((plan) => (
+            {passPlans.map((plan) => (
               <div 
                 key={plan.id} 
                 className={`sports-pricing-card ${plan.popular ? 'popular-card' : ''}`}
@@ -508,23 +533,25 @@ const PamsSportsPage = ({
                 {plan.popular && <div className="popular-badge-ribbon">⭐ MOST POPULAR SPORTS PASS</div>}
 
                 <div className="pricing-header">
-                  <span className="plan-tag-pill">{plan.tag}</span>
+                  <span className="plan-tag-pill">{plan.tag || 'ALL ACCESS PASS'}</span>
                   <h3 className="plan-name-title">{plan.title}</h3>
                   <div className="price-number-block">
-                    <span className="price-effective">{plan.monthlyEquivalent}</span>
+                    <span className="price-effective">{plan.monthlyEquivalent || `₹${plan.totalPrice}`}</span>
                     <span className="price-period">/ month*</span>
                   </div>
                   <div className="price-total-line">
                     <span className="price-actual">₹{plan.totalPrice}</span>
-                    <span className="price-slashed">₹{plan.originalPrice}</span>
-                    <span className="price-total-note">billed upfront for {plan.months} months</span>
+                    {plan.originalPrice && <span className="price-slashed">₹{plan.originalPrice}</span>}
+                    <span className="price-total-note">
+                      billed upfront for {plan.months || 1} {plan.months === 1 ? 'month' : 'months'}
+                    </span>
                   </div>
                 </div>
 
                 <div className="pricing-divider" />
 
                 <ul className="sports-benefits-list">
-                  {plan.benefits.map((benefit, i) => (
+                  {(plan.benefits || []).map((benefit, i) => (
                     <li key={i} className="sports-benefit-bullet">
                       <span className="bullet-check">✓</span>
                       <span>{benefit}</span>

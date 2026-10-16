@@ -16,6 +16,6 @@ router.get('/:id', getServiceById);
 // Admin & Super Admin Protected Routes
 router.post('/', protect, authorize('superadmin', 'admin'), createService);
 router.put('/:id', protect, authorize('superadmin', 'admin'), updateService);
-router.delete('/:id', protect, requireSuperAdmin, deleteService);
+router.delete('/:id', protect, authorize('superadmin', 'admin'), deleteService);
 
 module.exports = router;

@@ -388,6 +388,51 @@ const getAllBookings = async (req, res) => {
   }
 };
 
+// @desc    Create booking
+// @route   POST /api/admin/bookings
+// @access  Private (Admin / SuperAdmin)
+const createBooking = async (req, res) => {
+  try {
+    const {
+      customerName,
+      customerEmail,
+      customerPhone,
+      activity,
+      facilityCourt,
+      date,
+      timeSlot,
+      amount,
+      paymentMethod,
+      status,
+    } = req.body;
+
+    const bookingId = `BKG-SP-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const newBooking = await Booking.create({
+      bookingId,
+      customerName,
+      customerEmail: (customerEmail || '').toLowerCase(),
+      customerPhone: customerPhone || '',
+      activity: activity || 'Sports Arena Court',
+      facilityCourt: facilityCourt || 'Main Arena',
+      date: date || new Date().toISOString().slice(0, 10),
+      timeSlot: timeSlot || '06:00 AM - 07:00 AM',
+      amount: Number(amount) || 0,
+      paymentStatus: 'paid',
+      paymentMethod: paymentMethod || 'UPI (Instant)',
+      status: status || 'confirmed',
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: newBooking,
+      message: 'Booking created successfully',
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // @desc    Update booking status (confirmed, completed, cancelled)
 // @route   PUT /api/admin/bookings/:id/status
 // @access  Private (Admin / SuperAdmin)
@@ -750,6 +795,7 @@ module.exports = {
   updateUser,
   deleteUser,
   getAllBookings,
+  createBooking,
   updateBookingStatus,
   getAllTrainers,
   createTrainer,
