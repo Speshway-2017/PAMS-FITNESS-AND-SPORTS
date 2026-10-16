@@ -25,10 +25,83 @@ const getAllServices = async (req, res) => {
     let services = [];
 
     if (category === 'sports') {
-      const [sportsFromModel, generalSports] = await Promise.all([
-        SportsService.find(query).sort({ createdAt: -1 }),
-        Service.find({ ...query, category: { $in: ['sports', 'badminton', 'cricket', 'football', 'swimming', 'basketball', 'tennis'] } }).sort({ createdAt: -1 }),
-      ]);
+      let sportsFromModel = await SportsService.find(query).sort({ createdAt: -1 });
+      let generalSports = await Service.find({ ...query, category: { $in: ['sports', 'badminton', 'cricket', 'football', 'swimming', 'basketball', 'tennis', 'Indoor Courts', 'Outdoor Turf', 'Aquatics', 'Championship Arena'] } }).sort({ createdAt: -1 });
+
+      if (sportsFromModel.length === 0 && generalSports.length === 0 && (!status || status === 'all' || status === 'Active' || status === 'active') && !search) {
+        try {
+          const DEFAULT_INITIAL_SPORTS = [
+            {
+              name: 'Shuttle Badminton Arena',
+              sport: 'Badminton',
+              category: 'Shuttle Arena',
+              surface: 'BWF Certified Synthetic Floor',
+              courts: 6,
+              pricePerHour: 500,
+              peakPricePerHour: 750,
+              badge: 'BWF Certified',
+              imageKey: 'badminton',
+              timings: '05:00 AM – 11:00 PM',
+              capacity: 24,
+              status: 'Active',
+              description: 'BWF-certified wooden synthetic courts with anti-glare pro lighting.',
+              slots: ['06:00 AM', '07:00 AM', '05:00 PM', '06:00 PM', '07:00 PM', '08:00 PM'],
+            },
+            {
+              name: 'Olympic Heated Pool',
+              sport: 'Swimming',
+              category: 'Heated Aquatics',
+              surface: 'Olympic Ceramic Anti-Slip 8-Lane Pool',
+              courts: 1,
+              pricePerHour: 400,
+              peakPricePerHour: 600,
+              badge: 'FINA 50m Pool',
+              imageKey: 'swimming',
+              timings: '05:30 AM – 10:30 PM',
+              capacity: 30,
+              status: 'Active',
+              description: '50m 8-lane heated pool with 27°C constant temp & ozone filtration.',
+              slots: ['06:00 AM', '07:00 AM', '08:00 AM', '05:00 PM', '06:00 PM', '07:00 PM'],
+            },
+            {
+              name: 'FIBA Basketball Arena',
+              sport: 'Basketball',
+              category: 'Hardwood Court',
+              surface: 'Hardwood Maple Cushioned Court',
+              courts: 2,
+              pricePerHour: 800,
+              peakPricePerHour: 1100,
+              badge: 'FIBA Regulation',
+              imageKey: 'basketball',
+              timings: '06:00 AM – 10:00 PM',
+              capacity: 20,
+              status: 'Active',
+              description: 'Spring-loaded hardwood maple court with breakaway pro rims.',
+              slots: ['06:00 AM', '07:00 AM', '05:00 PM', '06:30 PM', '08:00 PM'],
+            },
+            {
+              name: 'Indoor Pickleball Arena',
+              sport: 'Pickleball',
+              category: 'Pickleball Court',
+              surface: 'Acrylic Non-Slip Tournament Cushion',
+              courts: 4,
+              pricePerHour: 600,
+              peakPricePerHour: 850,
+              badge: 'Tournament Spec',
+              imageKey: 'pickleball',
+              timings: '06:00 AM – 11:00 PM',
+              capacity: 16,
+              status: 'Active',
+              description: 'Official tournament cushioned courts with gear rental included.',
+              slots: ['07:00 AM', '08:00 AM', '05:00 PM', '06:30 PM', '08:00 PM'],
+            },
+          ];
+          sportsFromModel = await SportsService.insertMany(DEFAULT_INITIAL_SPORTS);
+        } catch (seedErr) {
+          console.warn('Auto-seed sports services notice:', seedErr.message);
+        }
+      }
+
       // Deduplicate by ID/name
       const map = new Map();
       sportsFromModel.forEach(s => map.set(s._id.toString(), s));
@@ -123,23 +196,40 @@ const createService = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Service name is required' });
     }
 
+    const isSportCategory =
+      category === 'sports' ||
+      category === 'Indoor Courts' ||
+      category === 'Outdoor Turf' ||
+      category === 'Aquatics' ||
+      category === 'Championship Arena' ||
+      Boolean(req.body.sport);
+
     const payload = {
       name: name.trim(),
-      icon: icon || (category === 'sports' ? 'badminton' : 'dumbbell'),
-      category: category || 'fitness',
-      tagline: tagline || '',
+      sport: req.body.sport || 'Badminton',
+      surface: req.body.surface || 'Standard Synthetic Floor',
+      courts: Number(req.body.courts) || 2,
+      pricePerHour: Number(req.body.pricePerHour) || 500,
+      peakPricePerHour: Number(req.body.peakPricePerHour) || (Number(req.body.pricePerHour) || 500) + 200,
+      icon: icon || (isSportCategory ? (req.body.sport || 'badminton').toLowerCase() : 'dumbbell'),
+      category: category || (isSportCategory ? 'Indoor Courts' : 'fitness'),
+      tagline: tagline || req.body.surface || '',
       description: description || '',
       timings: timings || '06:00 AM - 10:00 PM',
-      capacity: Number(capacity) || 40,
+      capacity: Number(capacity) || 24,
       dayPassPrice: Number(dayPassPrice) || 299,
       monthlyPrice: Number(monthlyPrice) || 2499,
       trainerName: trainerName || 'Assigned Instructor',
-      status: status || 'active',
+      status: status || 'Active',
       features: Array.isArray(features) ? features : (typeof features === 'string' ? features.split(',').map(s => s.trim()).filter(Boolean) : []),
+      badge: req.body.badge || '',
+      image: req.body.image || '',
+      imageKey: req.body.imageKey || '',
+      slots: Array.isArray(req.body.slots) ? req.body.slots : (typeof req.body.slots === 'string' ? req.body.slots.split(',').map(s => s.trim()).filter(Boolean) : []),
     };
 
     let service;
-    if (category === 'sports') {
+    if (isSportCategory) {
       service = await SportsService.create(payload);
       try { await Service.create(payload); } catch (e) {}
     } else {
@@ -150,9 +240,9 @@ const createService = async (req, res) => {
     try {
       await ActivityLog.create({
         action: 'CREATE_SERVICE',
-        category: category === 'sports' ? 'Sports Services' : 'Fitness Services',
+        category: isSportCategory ? 'Sports Services' : 'Fitness Services',
         performedBy: req.user?.email || 'Super Admin',
-        details: `Created new service: "${service.name}" in ${category === 'sports' ? 'sports_services' : 'fitness_services'} table`,
+        details: `Created new service: "${service.name}" in ${isSportCategory ? 'sports_services' : 'fitness_services'} table`,
       });
     } catch (e) {}
 
@@ -180,9 +270,17 @@ const updateService = async (req, res) => {
       req.body.features = req.body.features.split(',').map(s => s.trim()).filter(Boolean);
     }
 
-    let service = await SportsService.findByIdAndUpdate(req.params.id, req.body, { new: true }) ||
-                  await FitnessService.findByIdAndUpdate(req.params.id, req.body, { new: true }) ||
-                  await Service.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    let service = await SportsService.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!service) {
+      service = await FitnessService.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    }
+    if (!service) {
+      service = await Service.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    } else {
+      try {
+        await Service.findOneAndUpdate({ name: service.name }, req.body);
+      } catch (e) {}
+    }
 
     if (!service) {
       return res.status(404).json({ success: false, message: 'Service not found' });
@@ -214,15 +312,23 @@ const updateService = async (req, res) => {
 
 // @desc    Delete service
 // @route   DELETE /api/services/:id
-// @access  Super Admin
+// @access  Super Admin / Admin
 const deleteService = async (req, res) => {
   try {
-    const deleted = await SportsService.findByIdAndDelete(req.params.id) ||
-                    await FitnessService.findByIdAndDelete(req.params.id) ||
-                    await Service.findByIdAndDelete(req.params.id);
+    const deletedSports = await SportsService.findByIdAndDelete(req.params.id);
+    const deletedFitness = await FitnessService.findByIdAndDelete(req.params.id);
+    const deletedGen = await Service.findByIdAndDelete(req.params.id);
+    const deleted = deletedSports || deletedFitness || deletedGen;
 
     if (!deleted) {
       return res.status(404).json({ success: false, message: 'Service not found' });
+    }
+
+    if (deleted.name) {
+      try {
+        await Service.deleteMany({ name: deleted.name });
+        await SportsService.deleteMany({ name: deleted.name });
+      } catch (e) {}
     }
 
     try {
