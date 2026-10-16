@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Crown,
@@ -41,6 +41,10 @@ import {
   Heart,
   ZoomIn,
   Maximize2,
+  Key,
+  Eye,
+  EyeOff,
+  Lock,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { useAuth } from "@/context/AuthContext";
@@ -285,6 +289,50 @@ export default function CustomerDashboard({
   const [supportMessage, setSupportMessage] = useState("");
   const [supportCategory, setSupportCategory] = useState("General Query");
 
+  // Change Password Form State (keeping only password & confirm password)
+  const [passwordForm, setPasswordForm] = useState({
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [passwordLoading, setPasswordLoading] = useState(false);
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (!passwordForm.newPassword) {
+      showToast("Please enter a new password", "error");
+      return;
+    }
+    if (passwordForm.newPassword.length < 6) {
+      showToast("Password must be at least 6 characters long", "error");
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      showToast("Passwords do not match. Please verify and retry.", "error");
+      return;
+    }
+
+    setPasswordLoading(true);
+    try {
+      const res = await api.post("/api/auth/change-password", {
+        newPassword: passwordForm.newPassword,
+      });
+
+      if (res.data?.status === "success" || res.data?.success) {
+        showToast("✓ Password changed successfully! Your new password is now active.", "success");
+        setPasswordForm({ newPassword: "", confirmPassword: "" });
+      } else {
+        showToast(res.data?.message || "Failed to update password", "error");
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || "Failed to update password";
+      showToast(`Error: ${msg}`, "error");
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
+
   // Toast Notifications
   const [toastsList, setToastsList] = useState([]);
   const showToast = (msg, type = "info") => {
@@ -349,50 +397,85 @@ export default function CustomerDashboard({
   const fetchPayments = async () => {
     setPaymentsLoading(true);
     try {
-      const res = await api.get("/api/payments");
-      if (res.data?.data) {
-        const myEmail = (user.email || "").toLowerCase().trim();
-        const myName = (user.name || user.fullName || "").toLowerCase().trim();
-        const myId = String(user._id || "");
+      let fetchedPayments = [];
+      try {
+        const res = await api.get("/api/payments");
+        if (res.data?.data && Array.isArray(res.data.data)) {
+          const myEmail = (user.email || "").toLowerCase().trim();
+          const myName = (user.name || user.fullName || "").toLowerCase().trim();
+          const myId = String(user._id || user.id || "");
 
-        const myPayments = res.data.data.filter((p) => {
-          if (p.userId && String(p.userId) === myId) return true;
-          if (p.customerEmail && p.customerEmail.toLowerCase().trim() === myEmail) return true;
-          if (p.customer && p.customer.toLowerCase().trim() === myName) return true;
-          return false;
-        });
-
-        if (myPayments.length === 0 && hasActiveMembership && user.amountPaid) {
-          const invId = `INV-MEM-${String(user._id || "9482").slice(-6).toUpperCase()}`;
-          const planName = user.membershipPlan || "Membership Pass";
-          const amountNum = typeof user.amountPaid === "number" ? user.amountPaid : parseInt(String(user.amountPaid).replace(/[^\d]/g, ""), 10);
-          if (amountNum > 0) {
-            const dateStr = user.membershipStartDate
-              ? new Date(user.membershipStartDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
-              : (user.createdAt ? new Date(user.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "--");
-
-            setPaymentsList([
-              {
-                id: invId,
-                invoiceId: invId,
-                customer: user.name || user.fullName || "Member",
-                customerEmail: user.email || "--",
-                customerPhone: user.phone || "--",
-                type: "Membership",
-                plan: planName,
-                amount: amountNum,
-                method: user.paymentMethod || "Online / UPI",
-                date: dateStr,
-                status: "Paid",
-              },
-            ]);
-          } else {
-            setPaymentsList([]);
-          }
-        } else {
-          setPaymentsList(myPayments);
+          fetchedPayments = res.data.data.filter((p) => {
+            if (p.userId && String(p.userId) === myId) return true;
+            if (p.customerEmail && p.customerEmail.toLowerCase().trim() === myEmail) return true;
+            if (p.customer && p.customer.toLowerCase().trim() === myName) return true;
+            if (p.customerName && p.customerName.toLowerCase().trim() === myName) return true;
+            return false;
+          });
         }
+      } catch (apiErr) {
+        console.warn("API payments fetch notice:", apiErr.message);
       }
+
+      // Check receptionist customer registry for local/offline payments
+      if (fetchedPayments.length === 0) {
+        try {
+          const savedCusts = localStorage.getItem("titan_reception_customers");
+          if (savedCusts) {
+            const list = JSON.parse(savedCusts);
+            const myEmail = (user.email || "").toLowerCase().trim();
+            const myName = (user.name || user.fullName || "").toLowerCase().trim();
+            const match = list.find(
+              (c) =>
+                (c.email && c.email.toLowerCase().trim() === myEmail) ||
+                (c.name && c.name.toLowerCase().trim() === myName)
+            );
+            if (match && match.payments && match.payments.length > 0) {
+              fetchedPayments = match.payments.map((p) => ({
+                id: p.id || p.invoiceId,
+                invoiceId: p.id || p.invoiceId,
+                customer: match.name,
+                customerEmail: match.email,
+                customerPhone: match.phone,
+                type: "Membership",
+                plan: p.desc || match.plan || "Membership Plan",
+                amount: typeof p.amount === "number" ? p.amount : parseInt(String(p.amount || "").replace(/[^\d]/g, ""), 10) || match.amountPaid || 0,
+                method: p.method || match.paymentMethod || "Online / UPI",
+                date: p.date || match.startDate || "Today",
+                status: p.status || "Paid",
+              }));
+            }
+          }
+        } catch (e) {}
+      }
+
+      // Fallback: If user has recorded amountPaid in User database/profile
+      if (fetchedPayments.length === 0 && user.amountPaid && Number(user.amountPaid) > 0) {
+        const invId = `INV-MEM-${String(user._id || "9482").slice(-6).toUpperCase()}`;
+        const planName = user.membershipPlan || user.plan || "PRO ALL-ACCESS BIOMETRIC";
+        const amountNum = Number(user.amountPaid);
+        const dateStr = user.membershipStartDate
+          ? new Date(user.membershipStartDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+          : (user.createdAt ? new Date(user.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "Today");
+
+        fetchedPayments = [
+          {
+            id: invId,
+            invoiceId: invId,
+            customer: user.name || user.fullName || "Member",
+            customerEmail: user.email || "--",
+            customerPhone: user.phone || "--",
+            type: "Membership",
+            plan: planName,
+            amount: amountNum,
+            method: user.paymentMethod || "Cash",
+            date: dateStr,
+            status: "Paid",
+          },
+        ];
+      }
+
+      setPaymentsList(fetchedPayments);
     } catch (err) {
       console.warn("Fetch payments error:", err.message);
     } finally {
@@ -597,7 +680,7 @@ export default function CustomerDashboard({
   const displayName = user.name || user.fullName || (user.email ? user.email.split("@")[0] : "Member");
 
   return (
-    <div className="h-screen w-full bg-[#FAFAFA] text-slate-900 font-['Outfit',sans-serif] flex flex-col antialiased overflow-hidden">
+    <div className="h-screen w-full bg-[#FAFAFA] text-slate-900 font-sans flex flex-col antialiased overflow-hidden">
       {/* Mobile Top Bar */}
       <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-xs shrink-0">
         <div className="flex items-center gap-2.5">
@@ -609,7 +692,7 @@ export default function CustomerDashboard({
           >
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <span className="font-extrabold text-lg text-slate-900 tracking-tight uppercase">
+          <span className="font-bold text-base text-slate-900 tracking-tight">
             {navItems.find((n) => n.id === activeTab)?.label || "Member Portal"}
           </span>
         </div>
@@ -745,20 +828,20 @@ export default function CustomerDashboard({
           {/* Header Title Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-8 border-b border-slate-200/70">
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight uppercase">
-                {activeTab === "orders" && "ALL ORDERS"}
-                {activeTab === "attendance" && "ATTENDANCE & CHECK-IN"}
-                {activeTab === "payments" && "PAYMENTS & BILLING"}
-                {activeTab === "subscriptions" && "ACTIVE PACKS AND SUBSCRIPTION"}
-                {activeTab === "account" && "ACCOUNT & PROFILE SETTINGS"}
-                {activeTab === "support" && "MEMBER SUPPORT & CONCIERGE"}
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                {activeTab === "orders" && "All Orders"}
+                {activeTab === "attendance" && "Attendance & Check-In"}
+                {activeTab === "payments" && "Payment & Billing History"}
+                {activeTab === "subscriptions" && "Active Packs & Subscriptions"}
+                {activeTab === "account" && "Account & Profile Settings"}
+                {activeTab === "support" && "Member Support & Concierge"}
               </h1>
               <p className="text-xs text-slate-500 mt-1">
                 {activeTab === "orders" && "View all your active fitness pass receipts, payment summaries, and tax invoices."}
                 {activeTab === "attendance" && "Live turnstile check-in status, RFID scan gate entry, workout streak matrix, and attendance logs."}
-                {activeTab === "payments" && "Track verified pass payment receipts, tax breakdown invoices, wallet credits, and renewal statements."}
+                {activeTab === "payments" && "Track verified pass payment receipts, tax breakdown invoices, and renewal statements."}
                 {activeTab === "subscriptions" && "Your active arena access passes, turnstile biometric RFID gate access & QR scanner."}
-                {activeTab === "account" && "Manage your personal profile details, emergency numbers, and contact preferences."}
+                {activeTab === "account" && "Manage your personal profile details, password, and contact preferences."}
                 {activeTab === "support" && "Connect with PAMS front desk, trainers, or raise an immediate assistance request."}
               </p>
             </div>
@@ -1472,6 +1555,95 @@ export default function CustomerDashboard({
                     <div className="text-sm font-bold text-slate-900">{profileForm.address || "Not provided"}</div>
                   </div>
                 </div>
+              </div>
+
+              {/* CHANGE PASSWORD CARD */}
+              <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-5">
+                <div className="border-b border-slate-100 pb-4 flex items-center justify-between">
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-base">Change Password</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Update your account login password. Keep your credentials secure.
+                    </p>
+                  </div>
+                  <div className="w-9 h-9 rounded-xl bg-rose-50 text-[#FF3278] flex items-center justify-center font-bold">
+                    <Key size={18} />
+                  </div>
+                </div>
+
+                <form onSubmit={handleChangePassword} className="space-y-4 max-w-xl">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                        New Password <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showNewPassword ? "text" : "password"}
+                          value={passwordForm.newPassword}
+                          onChange={(e) =>
+                            setPasswordForm({ ...passwordForm, newPassword: e.target.value })
+                          }
+                          placeholder="Enter new password"
+                          required
+                          className="w-full h-10 px-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF3278]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPassword(!showNewPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        >
+                          {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Confirm Password <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showConfirmPassword ? "text" : "password"}
+                          value={passwordForm.confirmPassword}
+                          onChange={(e) =>
+                            setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })
+                          }
+                          placeholder="Re-type new password"
+                          required
+                          className="w-full h-10 px-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF3278]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        >
+                          {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 pt-2">
+                    <button
+                      type="submit"
+                      disabled={passwordLoading}
+                      className="px-5 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white text-xs font-bold transition-all shadow-xs cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
+                    >
+                      {passwordLoading ? (
+                        <>
+                          <RefreshCw size={13} className="animate-spin" />
+                          <span>Updating...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Key size={13} />
+                          <span>Change Password</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           )}

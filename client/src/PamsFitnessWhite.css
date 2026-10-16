@@ -1922,6 +1922,85 @@
   font-size: 12.5px !important;
 }
 
+/* Sidebar Price Showcase Box */
+.pack-sidebar-price-card {
+  background: rgba(8, 10, 16, 0.8) !important;
+  border: 1px solid rgba(245, 158, 11, 0.25) !important;
+  border-radius: 14px !important;
+  padding: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin: 6px 0 !important;
+}
+
+.pack-sidebar-price-card .price-row-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 12px !important;
+  color: #94A3B8 !important;
+}
+
+.pack-sidebar-price-card .original-strike {
+  text-decoration: line-through !important;
+  color: #64748B !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+
+.pack-sidebar-price-card .price-row-main {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 10px !important;
+}
+
+.pack-sidebar-price-card .final-price {
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 28px !important;
+  font-weight: 900 !important;
+  color: #F59E0B !important;
+  line-height: 1 !important;
+}
+
+.pack-sidebar-price-card .save-badge {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  color: #10B981 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  padding: 2px 8px !important;
+  border-radius: 9999px !important;
+  text-transform: uppercase !important;
+}
+
+.pack-sidebar-price-card .per-month-text {
+  font-size: 12px !important;
+  color: #94A3B8 !important;
+}
+
+.booking-trust-perks {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  margin-top: 14px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.booking-trust-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 12px !important;
+  color: #94A3B8 !important;
+}
+
+.booking-trust-item svg {
+  color: #10B981 !important;
+  flex-shrink: 0 !important;
+}
+
 @media (max-width: 900px) {
   .trainer-page-hero-card {
     flex-direction: column !important;

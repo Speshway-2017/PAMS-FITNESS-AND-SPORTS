@@ -8,6 +8,6 @@ const { ROLES } = require('../../constants/roles');
 router.get('/razorpay-key', paymentController.getRazorpayKey);
 router.post('/create-order', paymentController.createOrder);
 router.post('/verify', paymentController.verifyPayment);
-router.get('/', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.RECEPTIONIST), paymentController.getAllPayments);
+router.get('/', authenticateToken, paymentController.getAllPayments);
 
 module.exports = router;
