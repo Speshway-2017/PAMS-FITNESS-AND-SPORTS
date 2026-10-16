@@ -328,156 +328,278 @@ const PackDetailPage = ({
   const siblingPacks = ALL_PACKS.filter((p) => p.tier === (activePack.tier || 'ELITE'));
 
   return (
-    <div className="pack-detail-page">
-      {/* Main 2-Column Split Content */}
-      <div className="pack-page-container pack-main-container">
-        {/* Sleek, Clean Back Button */}
-        <div className="pack-back-bar">
-          <button
-            type="button"
-            className="btn-pack-back-clean"
-            onClick={onBackToHome}
-            aria-label="Back to Previous Screen"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            <span>Back to Packs</span>
-          </button>
-        </div>
-
-        <div className="pack-split-grid">
-          {/* Left Column: Big Workout Hero Card */}
-          <div className="pack-hero-col">
-            <div className="pack-hero-img-box">
-              <img
-                src={activePack.heroImage || eliteLoungeImg}
-                alt={activePack.title}
-                className="pack-hero-img"
-              />
-              {/* Overlay Brand Logo */}
-              <div className="pack-hero-brand-tag">
-                <span className="brand-prefix">pams pass</span>
-                <span className="brand-elite">{activePack.tier || 'ELITE'}</span>
-              </div>
-              <div className="pack-hero-gradient-overlay" />
-            </div>
-
-            {/* Duration Switcher Pills below image */}
-            <div className="pack-duration-selector-row">
-              <span className="selector-label">SELECT DURATION:</span>
-              <div className="duration-pills-wrap">
-                {siblingPacks.map((pack) => (
-                  <button
-                    key={pack.id}
-                    type="button"
-                    className={`pack-duration-pill ${selectedPackId === pack.id ? 'active' : ''}`}
-                    onClick={() => handleSwitchPack(pack)}
-                  >
-                    {pack.months} Months
-                    {pack.months === 12 && (
-                      <span className="mini-save-tag">
-                        {pack.tier === 'PRO' ? '40% OFF' : '35% OFF'}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
+    <div className="trainer-profile-page">
+      {/* Top Breadcrumb & Navigation Bar */}
+      <div className="trainer-page-top-nav">
+        <div className="trainer-page-container">
+          <div className="trainer-nav-breadcrumb-wrap">
+            <button 
+              type="button" 
+              className="btn-back-nav"
+              onClick={onBackToHome}
+              aria-label="Back to Packs"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              <span>Back to Packs</span>
+            </button>
+            <div className="trainer-breadcrumb">
+              <span>Home</span>
+              <span className="sep">/</span>
+              <span>Membership Packs</span>
+              <span className="sep">/</span>
+              <span className="current">{activePack.title}</span>
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* Right Column: Title, Price, Offers & About Pack */}
-          <div className="pack-info-col">
-            {/* Title & Price Header Strip */}
-            <div className="pack-header-block">
-              <div className="pack-title-and-price-row">
-                <h1 className="pack-main-title">{activePack.title}</h1>
+      {/* Hero Showcase Banner */}
+      <section className="trainer-page-hero">
+        <div className="trainer-page-container">
+          <div className="trainer-page-hero-card">
+            <div className="trainer-hero-img-box">
+              <img 
+                src={activePack.heroImage || eliteLoungeImg} 
+                alt={activePack.title} 
+                className="trainer-hero-img" 
+              />
+              <div className="trainer-hero-verified" title="PAMS Certified Official Pass">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+            </div>
 
-                <div className="pack-price-action-box">
-                  <div className="pack-price-display">
-                    <span className="pack-original-strike">₹{activePack.originalPrice}</span>
-                    <span className="pack-discounted-price">₹{activePack.discountedPrice}</span>
+            <div className="trainer-hero-content">
+              <div className="trainer-hero-tag-wrap">
+                <span className="trainer-hero-badge">
+                  {activePack.brandBadge || `PAMS PASS ${activePack.tier || 'ELITE'}`}
+                </span>
+                <span className="trainer-hero-avail-badge">● Available for Coaching & Access</span>
+              </div>
+              <h1 className="trainer-hero-name">{activePack.title.toUpperCase()}</h1>
+              <p className="trainer-hero-role">{activePack.tagline}</p>
+
+              {/* Key Metrics Strip */}
+              <div className="trainer-hero-stats">
+                <div className="hero-stat-box">
+                  <div className="stat-val-row">
+                    <span className="stat-star">★</span>
+                    <span className="stat-val">4.9</span>
                   </div>
-                  <button
-                    type="button"
-                    className="btn-get-pack-primary"
-                    onClick={handleOpenCheckout}
-                  >
-                    Get Pack
-                  </button>
+                  <span className="stat-label">(1,094 reviews)</span>
+                </div>
+                <div className="stat-divider-line" />
+                <div className="hero-stat-box">
+                  <span className="stat-val">{activePack.months} Months</span>
+                  <span className="stat-label">Full Validity</span>
+                </div>
+                <div className="stat-divider-line" />
+                <div className="hero-stat-box">
+                  <span className="stat-val">₹{activePack.perMonth}/mo</span>
+                  <span className="stat-label">Effective Rate</span>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
 
-            {/* Divider Line */}
-            <div className="pack-section-divider" />
+      {/* Main Two-Column Detailed Layout */}
+      <div className="trainer-page-container trainer-page-body-grid">
+        {/* Left Column: Details & Benefits */}
+        <div className="trainer-page-main-col">
+          {/* About Pack */}
+          <div className="trainer-details-card">
+            <h3 className="section-subtitle-amber">OVERVIEW</h3>
+            <h2 className="section-title-white">About the Coach & Pass</h2>
+            <div className="certs-list-wrap">
+              {activePack.aboutPack.map((bullet, idx) => (
+                <div key={idx} className="cert-row-box">
+                  <div className="cert-icon-circle">✓</div>
+                  <span className="cert-name">{bullet}</span>
+                </div>
+              ))}
+            </div>
+          </div>
 
-            {/* 1. Offers Section */}
-            <div className="pack-section-block">
-              <h2 className="pack-block-heading">Offer</h2>
-              <div className="pack-offers-list">
+          {/* Offers & Perks */}
+          {activePack.offers && activePack.offers.length > 0 && (
+            <div className="trainer-details-card">
+              <h3 className="section-subtitle-amber">OFFERS & DISCOUNTS</h3>
+              <h2 className="section-title-white">Exclusive Membership Benefits</h2>
+              <div className="certs-list-wrap">
                 {activePack.offers.map((offer, idx) => (
-                  <div key={idx} className="pack-offer-item">
-                    <div className="offer-tag-icon">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41s-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z" />
-                      </svg>
+                  <div key={idx} className="cert-row-box" style={{ background: '#161926' }}>
+                    <div className="cert-icon-circle" style={{ background: 'rgba(245, 158, 11, 0.16)', color: '#F59E0B' }}>
+                      ⚡
                     </div>
-                    <span className="offer-text-span">
-                      {offer.text} <span className="tc-link">{offer.highlight}</span>
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px', flexWrap: 'wrap' }}>
+                      <span className="cert-name">{offer.text}</span>
+                      <span style={{ fontSize: '11px', fontWeight: 800, color: '#F59E0B', background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.3)', padding: '2px 8px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
+                        {offer.highlight}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
+          )}
 
-            {/* 2. About this pack Section */}
-            <div className="pack-section-block">
-              <h2 className="pack-block-heading">About this pack</h2>
-              <ul className="pack-about-bullets-list">
-                {activePack.aboutPack.map((bullet, idx) => (
-                  <li key={idx} className="pack-about-bullet-item">
-                    <div className="bullet-shield-icon">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1 14.5l-4-4 1.41-1.41L11 13.67l6.59-6.59L19 8.5l-8 8z" />
-                      </svg>
-                    </div>
-                    <span className="bullet-text-span">{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* 3. Included Amenities Strip */}
-            <div className="pack-amenities-strip">
-              <div className="amenities-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
-                <span>{activePack.centresCount}</span>
-              </div>
-              <div className="amenities-pills">
+          {/* Included Amenities */}
+          {activePack.amenities && activePack.amenities.length > 0 && (
+            <div className="trainer-details-card">
+              <h3 className="section-subtitle-amber">FACILITIES & ACCESS</h3>
+              <h2 className="section-title-white">Included Amenities ({activePack.centresCount})</h2>
+              <div className="specialties-pills-wrap">
                 {activePack.amenities.map((item, idx) => (
-                  <span key={idx} className="amenity-pill-tag">✓ {item}</span>
+                  <span key={idx} className="spec-pill-item">
+                    <span className="pill-dot">⚡</span> {item}
+                  </span>
                 ))}
               </div>
             </div>
+          )}
+        </div>
 
-            {/* Bottom Buy Floating Bar on Mobile */}
-            <div className="pack-mobile-bottom-buy">
-              <div className="mobile-price-box">
-                <span className="mobile-strike">₹{activePack.originalPrice}</span>
-                <span className="mobile-final">₹{activePack.discountedPrice}</span>
+        {/* Right Column: Sticky Booking & Pricing Card */}
+        <div className="trainer-page-sidebar-col">
+          <div className="trainer-booking-card-sticky">
+            <div className="booking-card-header">
+              <span className="booking-mini-tag">1-ON-1 SESSIONS & PASS</span>
+              <h3 className="booking-title">Get {activePack.tier} Pass</h3>
+              <p className="booking-desc">Select your preferred duration & activation date.</p>
+            </div>
+
+            <div className="booking-page-form">
+              {/* Duration Switcher */}
+              <div className="form-field-group">
+                <label>Select Duration</label>
+                <div className="slots-selector-grid">
+                  {siblingPacks.map((pack) => (
+                    <button
+                      key={pack.id}
+                      type="button"
+                      className={`slot-select-btn ${selectedPackId === pack.id ? 'active' : ''}`}
+                      onClick={() => handleSwitchPack(pack)}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                        <span>
+                          {pack.months} Months Pass
+                          {pack.months === 12 && (
+                            <span style={{ marginLeft: '8px', fontSize: '10.5px', color: '#F59E0B', background: 'rgba(245, 158, 11, 0.15)', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>
+                              {pack.tier === 'PRO' ? '40% OFF' : '35% OFF'}
+                            </span>
+                          )}
+                        </span>
+                        <span style={{ color: selectedPackId === pack.id ? '#F59E0B' : '#FFFFFF', fontWeight: 800 }}>
+                          ₹{pack.discountedPrice}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              {/* Price Details Box */}
+              <div className="pack-sidebar-price-card">
+                <div className="price-row-top">
+                  <span>Total Membership Price</span>
+                  <span className="original-strike">₹{activePack.originalPrice}</span>
+                </div>
+                <div className="price-row-main">
+                  <span className="final-price">₹{activePack.discountedPrice}</span>
+                  <span className="save-badge">Save ₹{activePack.savings}</span>
+                </div>
+                <div className="per-month-text">
+                  Only ₹{activePack.perMonth}/mo • Zero registration fees
+                </div>
+              </div>
+
+              {/* Activation Date Selector */}
+              <div className="form-field-group">
+                <label>Membership Starts On</label>
+                <div
+                  className="form-input-field"
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}
+                  onClick={() => setShowDateDropdown(!showDateDropdown)}
+                >
+                  <span style={{ color: '#F8FAFC' }}>📅 Starts: <strong>{selectedStartDate}</strong></span>
+                  <span style={{ color: '#F59E0B', fontSize: '12px' }}>{showDateDropdown ? '▲' : '▼'}</span>
+                </div>
+
+                {showDateDropdown && (
+                  <div style={{ background: '#0C0E17', border: '1px solid rgba(255, 255, 255, 0.12)', borderRadius: '12px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '4px' }}>
+                    <button
+                      type="button"
+                      className={`slot-select-btn ${selectedStartDate === formatDateDisplay(today) ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedStartDate(formatDateDisplay(today));
+                        setShowDateDropdown(false);
+                      }}
+                      style={{ padding: '8px 12px', fontSize: '12px' }}
+                    >
+                      Starts Today ({formatDateDisplay(today)})
+                    </button>
+                    <button
+                      type="button"
+                      className={`slot-select-btn ${selectedStartDate === formatDateDisplay(tomorrow) ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedStartDate(formatDateDisplay(tomorrow));
+                        setShowDateDropdown(false);
+                      }}
+                      style={{ padding: '8px 12px', fontSize: '12px' }}
+                    >
+                      Starts Tomorrow ({formatDateDisplay(tomorrow)})
+                    </button>
+                    <button
+                      type="button"
+                      className={`slot-select-btn ${selectedStartDate === formatDateDisplay(nextWeek) ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedStartDate(formatDateDisplay(nextWeek));
+                        setShowDateDropdown(false);
+                      }}
+                      style={{ padding: '8px 12px', fontSize: '12px' }}
+                    >
+                      Next Week ({formatDateDisplay(nextWeek)})
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Primary CTA Button */}
               <button
                 type="button"
-                className="btn-get-pack-mobile"
+                className="btn-confirm-page-booking"
                 onClick={handleOpenCheckout}
               >
-                Buy Now
+                Get Pack (₹{activePack.discountedPrice}) →
               </button>
+
+              {/* Trust & Guarantee Notes */}
+              <div className="booking-trust-perks">
+                <div className="booking-trust-item">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span>Instant biometric RFID pass on PAMS App</span>
+                </div>
+                <div className="booking-trust-item">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span>100% Safe Razorpay SSL Checkout</span>
+                </div>
+                <div className="booking-trust-item">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span>Up to 60 days free membership pause</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -285,6 +285,7 @@ const getAllPayments = async (req, res) => {
       customer: p.customerName,
       customerEmail: p.customerEmail,
       customerPhone: p.customerPhone,
+      userId: p.userId ? String(p.userId) : '',
       type: p.type,
       plan: p.planOrItem,
       amount: p.amount,
@@ -306,10 +307,28 @@ const getAllPayments = async (req, res) => {
       return timeB - timeA;
     });
 
+    // If caller is a customer, return only their own payments
+    const callerRole = req.user ? String(req.user.role).toLowerCase() : '';
+    const isCustomer = callerRole === 'customer' || callerRole === 'member' || callerRole === 'athlete';
+
+    let result = combined;
+    if (isCustomer) {
+      const myEmail = (req.user?.email || '').toLowerCase().trim();
+      const myName = (req.user?.name || '').toLowerCase().trim();
+      const myId = req.user?._id ? String(req.user._id) : '';
+
+      result = combined.filter((p) => {
+        if (p.userId && String(p.userId) === myId) return true;
+        if (p.customerEmail && p.customerEmail.toLowerCase().trim() === myEmail) return true;
+        if (p.customer && p.customer.toLowerCase().trim() === myName) return true;
+        return false;
+      });
+    }
+
     res.status(200).json({
       status: 'success',
-      count: combined.length,
-      data: combined,
+      count: result.length,
+      data: result,
     });
   } catch (error) {
     console.error('Fetch payments error:', error);
