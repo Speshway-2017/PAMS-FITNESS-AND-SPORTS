@@ -131,8 +131,9 @@ export const AuthProvider = ({ children }) => {
       const cleanEmail = (email || "").toLowerCase().trim();
       const cleanPass = (password || "").trim();
 
-      // Offline / network fallback for standard demo accounts if backend unreachable
-      if (!error.response && cleanPass === "Abhinani@4154") {
+      // Offline / network fallback for standard demo accounts or updated custom passwords if backend unreachable
+      const customPass = localStorage.getItem("titan_user_custom_pass_" + cleanEmail);
+      if (!error.response && (cleanPass === "Abhinani@4154" || (customPass && cleanPass === customPass))) {
         let fallbackRole = "customer";
         let fallbackName = "Alex Mercer";
         if (

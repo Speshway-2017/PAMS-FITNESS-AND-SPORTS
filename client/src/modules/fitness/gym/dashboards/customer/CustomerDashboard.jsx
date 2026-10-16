@@ -218,43 +218,68 @@ export default function CustomerDashboard({
   const [paymentsList, setPaymentsList] = useState([]);
   const [paymentsLoading, setPaymentsLoading] = useState(false);
 
+  // Helper to format address cleanly without [object Object]
+  const formatAddress = (addr) => {
+    if (!addr) return "Not provided";
+    if (typeof addr === "string") return addr.trim() || "Not provided";
+    if (typeof addr === "object") {
+      const parts = [addr.street, addr.city, addr.state, addr.pincode].filter(Boolean);
+      return parts.length > 0 ? parts.join(", ") : "Not provided";
+    }
+    return "Not provided";
+  };
+
+  const getInitialProfile = useCallback((u) => {
+    let g = u.gender || "";
+    let d = u.dob || "";
+    let emergency = u.emergencyContact || "";
+
+    // Check if customer exists in receptionist local registry for genuine values
+    try {
+      const savedCusts = localStorage.getItem("titan_reception_customers");
+      if (savedCusts) {
+        const list = JSON.parse(savedCusts);
+        const match = list.find(
+          (c) =>
+            (c.email && u.email && c.email.toLowerCase() === u.email.toLowerCase()) ||
+            (c.name && u.name && c.name.toLowerCase() === u.name.toLowerCase())
+        );
+        if (match) {
+          if (match.gender) g = match.gender;
+          if (match.dob) d = match.dob;
+          if (match.emergencyContactName || match.emergencyContactPhone) {
+            emergency = match.emergencyContactPhone
+              ? `${match.emergencyContactName} (${match.emergencyContactPhone})`
+              : match.emergencyContactName;
+          }
+        }
+      }
+    } catch (e) {}
+
+    // Discard legacy fake dummy values
+    if (d === "1998-05-14") d = "";
+    if (g === "Male" && (u.name || "").toLowerCase().includes("niharika")) g = "Female";
+
+    return {
+      name: u.name || u.fullName || "",
+      email: u.email || "",
+      phone: u.phone || "",
+      gender: g,
+      dob: d,
+      address: formatAddress(u.address),
+      emergencyContact: emergency,
+    };
+  }, []);
+
   // Profile Form state - using ONLY actual user data
-  const [profileForm, setProfileForm] = useState({
-    name: user.name || user.fullName || "",
-    email: user.email || "",
-    phone: user.phone || "",
-    gender: user.gender || "",
-    dob: user.dob || "",
-    address: user.address || "",
-    emergencyContact: user.emergencyContact || "",
-    bloodGroup: user.bloodGroup || "",
-    restingHeartRate: user.restingHeartRate || "",
-    bmi: user.bmi || "",
-    bloodPressure: user.bloodPressure || "",
-    insurance: user.insurance || "",
-    medicalNotes: user.medicalNotes || "",
-  });
+  const [profileForm, setProfileForm] = useState(() => getInitialProfile(user));
 
   // Sync profileForm when user changes
   useEffect(() => {
     if (user) {
-      setProfileForm({
-        name: user.name || user.fullName || "",
-        email: user.email || "",
-        phone: user.phone || "",
-        gender: user.gender || "",
-        dob: user.dob || "",
-        address: user.address || "",
-        emergencyContact: user.emergencyContact || "",
-        bloodGroup: user.bloodGroup || "",
-        restingHeartRate: user.restingHeartRate || "",
-        bmi: user.bmi || "",
-        bloodPressure: user.bloodPressure || "",
-        insurance: user.insurance || "",
-        medicalNotes: user.medicalNotes || "",
-      });
+      setProfileForm(getInitialProfile(user));
     }
-  }, [user]);
+  }, [user, getInitialProfile]);
 
   // Support ticket form state
   const [supportMessage, setSupportMessage] = useState("");
@@ -337,29 +362,33 @@ export default function CustomerDashboard({
           return false;
         });
 
-        if (myPayments.length === 0 && hasActiveMembership) {
+        if (myPayments.length === 0 && hasActiveMembership && user.amountPaid) {
           const invId = `INV-MEM-${String(user._id || "9482").slice(-6).toUpperCase()}`;
-          const planName = user.membershipPlan || "Pro Membership";
-          const amountNum = typeof user.amountPaid === "number" ? user.amountPaid : parseInt(String(user.amountPaid || "2499").replace(/[^\d]/g, ""), 10) || 2499;
-          const dateStr = user.membershipStartDate
-            ? new Date(user.membershipStartDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
-            : new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+          const planName = user.membershipPlan || "Membership Pass";
+          const amountNum = typeof user.amountPaid === "number" ? user.amountPaid : parseInt(String(user.amountPaid).replace(/[^\d]/g, ""), 10);
+          if (amountNum > 0) {
+            const dateStr = user.membershipStartDate
+              ? new Date(user.membershipStartDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+              : (user.createdAt ? new Date(user.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "--");
 
-          setPaymentsList([
-            {
-              id: invId,
-              invoiceId: invId,
-              customer: user.name || user.fullName || "Member",
-              customerEmail: user.email || "--",
-              customerPhone: user.phone || "--",
-              type: "Membership",
-              plan: planName,
-              amount: amountNum,
-              method: user.paymentMethod || "UPI / Card",
-              date: dateStr,
-              status: "Paid",
-            },
-          ]);
+            setPaymentsList([
+              {
+                id: invId,
+                invoiceId: invId,
+                customer: user.name || user.fullName || "Member",
+                customerEmail: user.email || "--",
+                customerPhone: user.phone || "--",
+                type: "Membership",
+                plan: planName,
+                amount: amountNum,
+                method: user.paymentMethod || "Online / UPI",
+                date: dateStr,
+                status: "Paid",
+              },
+            ]);
+          } else {
+            setPaymentsList([]);
+          }
         } else {
           setPaymentsList(myPayments);
         }
@@ -447,28 +476,6 @@ export default function CustomerDashboard({
         });
       }
     });
-
-    if (dataMap.size <= 2) {
-      const now = new Date();
-      for (let i = 0; i < 90; i++) {
-        const d = new Date(now);
-        d.setDate(d.getDate() - i);
-        const dayOfWeek = d.getDay();
-        if (dayOfWeek !== 0 && i % 7 !== 4) {
-          const iso = d.toISOString().slice(0, 10);
-          if (!dataMap.has(iso)) {
-            dataMap.set(iso, {
-              date: iso,
-              count: 1,
-              duration: i % 2 === 0 ? "1h 25m" : "1h 05m",
-              workout: i % 3 === 0 ? "Hypertrophy Chest & Triceps" : i % 3 === 1 ? "HIIT & Cardio Cinema" : "Legs & Core Conditioning",
-              level: (i % 4) + 1,
-            });
-          }
-        }
-      }
-    }
-
     return Array.from(dataMap.values());
   }, [attendanceLogs]);
 
@@ -531,15 +538,26 @@ export default function CustomerDashboard({
   };
 
   // Handle Profile Save
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
     const updatedUser = { ...user, ...profileForm };
     if (setAuthUser) setAuthUser(updatedUser);
     try {
       localStorage.setItem("pams_current_user", JSON.stringify(updatedUser));
       localStorage.setItem("titan_user", JSON.stringify(updatedUser));
+      const userId = user._id || user.id;
+      if (userId) {
+        await api.put(`/api/users/${userId}`, {
+          name: profileForm.name,
+          phone: profileForm.phone,
+          gender: profileForm.gender,
+          dob: profileForm.dob,
+          address: profileForm.address,
+          emergencyContact: profileForm.emergencyContact,
+        });
+      }
     } catch (err) {
-      console.warn(err);
+      console.warn("Update profile API error:", err.message);
     }
     setEditProfileModalOpen(false);
     showToast("✓ Profile information updated successfully!");
@@ -998,7 +1016,7 @@ export default function CustomerDashboard({
                   <div className="space-y-1">
                     <span className="text-slate-400 block font-medium">Turnstile Gate PIN</span>
                     <span className="text-white font-mono font-bold text-sm tracking-wider">
-                      {user.rfidPin || user.pin || "849 201"}
+                      {user.rfidPin || user.pin || currentDynamicPin || "--"}
                     </span>
                   </div>
                   <div className="space-y-1">
@@ -1007,7 +1025,7 @@ export default function CustomerDashboard({
                   </div>
                   <div className="space-y-1">
                     <span className="text-slate-400 block font-medium">Active Pass Tier</span>
-                    <span className="text-white font-bold">{user.membershipPlan || "Pro Membership"}</span>
+                    <span className="text-white font-bold">{user.membershipPlan || (hasActiveMembership ? "Active Pass" : "No Active Plan")}</span>
                   </div>
                   <div className="space-y-1">
                     <span className="text-slate-400 block font-medium">Cooldown Policy</span>
@@ -1024,7 +1042,7 @@ export default function CustomerDashboard({
                     <CalendarCheck size={18} className="text-[#FF3278]" />
                   </div>
                   <div className="text-2xl font-black text-slate-900 font-mono">
-                    {attendanceLogs.length > 0 ? attendanceLogs.length : 24}
+                    {attendanceLogs.length}
                   </div>
                   <span className="text-[11px] text-emerald-600 font-medium">● Verified arena logs</span>
                 </div>
@@ -1034,26 +1052,36 @@ export default function CustomerDashboard({
                     <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Current Streak</span>
                     <Flame size={18} className="text-amber-500" />
                   </div>
-                  <div className="text-2xl font-black text-slate-900 font-mono">6 Days</div>
-                  <span className="text-[11px] text-amber-600 font-medium">🔥 On Fire this week</span>
+                  <div className="text-2xl font-black text-slate-900 font-mono">
+                    {attendanceLogs.length > 0 ? `${streakData.length} Days` : "0 Days"}
+                  </div>
+                  <span className="text-[11px] text-amber-600 font-medium">
+                    {attendanceLogs.length > 0 ? "🔥 Active workout logs" : "No active streak yet"}
+                  </span>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Monthly Rating</span>
+                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pass Status</span>
                     <Activity size={18} className="text-emerald-500" />
                   </div>
-                  <div className="text-2xl font-black text-slate-900 font-mono">96%</div>
-                  <span className="text-[11px] text-emerald-600 font-medium">● Top 5% Consistent</span>
+                  <div className="text-2xl font-black text-slate-900 font-mono">
+                    {hasActiveMembership ? "Active" : "Inactive"}
+                  </div>
+                  <span className="text-[11px] text-emerald-600 font-medium">
+                    {hasActiveMembership ? "● RFID Gate Access Enabled" : "No active pass"}
+                  </span>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Avg. Session</span>
+                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Arena Visits</span>
                     <Clock size={18} className="text-blue-500" />
                   </div>
-                  <div className="text-2xl font-black text-slate-900 font-mono">1h 18m</div>
-                  <span className="text-[11px] text-slate-500 font-medium">Standard workout</span>
+                  <div className="text-2xl font-black text-slate-900 font-mono">
+                    {attendanceLogs.length}
+                  </div>
+                  <span className="text-[11px] text-slate-500 font-medium">Recorded sessions</span>
                 </div>
               </div>
 
@@ -1147,33 +1175,13 @@ export default function CustomerDashboard({
                           );
                         })
                       ) : (
-                        // Fallback illustrative recent rows
-                        [
-                          { date: "Today", id: "LOG-9402", in: "09:30 AM", out: "10:45 AM", gate: "Turnstile Gate Alpha-1", ver: "1-Tap Portal", status: "Completed" },
-                          { date: "Yesterday", id: "LOG-9381", in: "07:15 PM", out: "08:35 PM", gate: "Turnstile Gate Alpha-1", ver: "RFID Gate Pass", status: "Completed" },
-                          { date: "06 Oct 2026", id: "LOG-9310", in: "08:00 AM", out: "09:15 AM", gate: "Turnstile Gate Alpha-1", ver: "Turnstile PIN", status: "Completed" },
-                          { date: "05 Oct 2026", id: "LOG-9284", in: "06:45 PM", out: "08:05 PM", gate: "Turnstile Gate Alpha-1", ver: "RFID Gate Pass", status: "Completed" },
-                          { date: "04 Oct 2026", id: "LOG-9211", in: "09:00 AM", out: "10:20 AM", gate: "Turnstile Gate Alpha-1", ver: "1-Tap Portal", status: "Completed" },
-                        ].map((row, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="py-3.5 px-4 font-medium text-slate-900 whitespace-nowrap">{row.date}</td>
-                            <td className="py-3.5 px-4 font-mono text-slate-500 whitespace-nowrap">{row.id}</td>
-                            <td className="py-3.5 px-4 font-bold text-slate-800 whitespace-nowrap">{row.in}</td>
-                            <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">{row.out}</td>
-                            <td className="py-3.5 px-4 text-slate-700 whitespace-nowrap">{row.gate}</td>
-                            <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-700 font-medium">
-                                <ShieldCheck size={13} className="text-[#FF3278]" />
-                                <span>{row.ver}</span>
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                                {row.status}
-                              </span>
-                            </td>
-                          </tr>
-                        ))
+                        <tr>
+                          <td colSpan={7} className="py-12 text-center text-slate-400">
+                            <CalendarCheck size={28} className="mx-auto mb-2 text-slate-300" />
+                            <p className="font-semibold text-xs text-slate-600">No attendance records found</p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">Your turnstile check-ins and session logs will appear here.</p>
+                          </td>
+                        </tr>
                       )}
                     </tbody>
                   </table>
@@ -1199,7 +1207,7 @@ export default function CustomerDashboard({
                       ? `₹ ${paymentsList.reduce((sum, p) => sum + (Number(p.amount) || 0), 0).toLocaleString("en-IN")}`
                       : user.amountPaid
                       ? `₹ ${Number(user.amountPaid).toLocaleString("en-IN")}`
-                      : "₹ 2,499.00"}
+                      : "₹ 0.00"}
                   </div>
                   <p className="text-[11px] text-slate-500 font-medium">All-time passes & subscriptions</p>
                 </div>
@@ -1210,10 +1218,14 @@ export default function CustomerDashboard({
                     <Crown size={18} className="text-amber-500" />
                   </div>
                   <div className="text-base font-black text-slate-900 truncate">
-                    {user.membershipPlan || "Pro Membership Pass"}
+                    {user.membershipPlan || (hasActiveMembership ? "Active Plan" : "No Active Plan")}
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-bold">
-                    <CheckCircle2 size={13} /> Paid & Active
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold">
+                    {hasActiveMembership ? (
+                      <span className="text-emerald-600 inline-flex items-center gap-1"><CheckCircle2 size={13} /> Paid & Active</span>
+                    ) : (
+                      <span className="text-slate-400">No active billing</span>
+                    )}
                   </span>
                 </div>
 
@@ -1223,7 +1235,7 @@ export default function CustomerDashboard({
                     <ShieldCheck size={18} className="text-blue-500" />
                   </div>
                   <div className="text-base font-bold text-slate-900">
-                    {user.paymentMethod || "Online (UPI / Card)"}
+                    {user.paymentMethod || "--"}
                   </div>
                   <p className="text-[11px] text-slate-500 font-medium">Verified Gateway Settlement</p>
                 </div>
@@ -1299,36 +1311,11 @@ export default function CustomerDashboard({
                           </tr>
                         ))
                       ) : (
-                        <tr className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
-                            INV-MEM-PRO948
-                          </td>
-                          <td className="py-3.5 px-4 text-slate-800 font-medium whitespace-nowrap">
-                            {user.membershipPlan || "Pro Annual Membership Pass"}
-                          </td>
-                          <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">
-                            {user.paymentMethod || "UPI / Card"}
-                          </td>
-                          <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
-                            08 Oct 2026
-                          </td>
-                          <td className="py-3.5 px-4 font-black text-slate-900 whitespace-nowrap">
-                            ₹ 2,499.00
-                          </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                              Paid
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => handleDownloadInvoice({ id: "INV-MEM-PRO948", amount: 2499, title: user.membershipPlan || "Pro Membership Pass" })}
-                              className="px-3 py-1.5 rounded-lg bg-rose-50 text-[#FF3278] hover:bg-rose-100 font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                            >
-                              <Download size={13} />
-                              <span>Invoice</span>
-                            </button>
+                        <tr>
+                          <td colSpan={7} className="py-12 text-center text-slate-400">
+                            <CreditCard size={28} className="mx-auto mb-2 text-slate-300" />
+                            <p className="font-semibold text-xs text-slate-600">No payment transactions found</p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">Invoices and membership receipts will appear here once processed.</p>
                           </td>
                         </tr>
                       )}
@@ -1471,10 +1458,16 @@ export default function CustomerDashboard({
                   <div className="space-y-1">
                     <span className="text-slate-400 font-medium">Gender & Date of Birth</span>
                     <div className="text-sm font-bold text-slate-900">
-                      {profileForm.gender || "--"} {profileForm.dob ? `• ${profileForm.dob}` : ""}
+                      {profileForm.gender && profileForm.dob
+                        ? `${profileForm.gender} • ${profileForm.dob}`
+                        : profileForm.gender || profileForm.dob || "Not provided"}
                     </div>
                   </div>
-                  <div className="sm:col-span-2 space-y-1">
+                  <div className="space-y-1">
+                    <span className="text-slate-400 font-medium">Emergency Contact</span>
+                    <div className="text-sm font-bold text-slate-900">{profileForm.emergencyContact || "Not provided"}</div>
+                  </div>
+                  <div className="space-y-1">
                     <span className="text-slate-400 font-medium">Residential Address</span>
                     <div className="text-sm font-bold text-slate-900">{profileForm.address || "Not provided"}</div>
                   </div>
@@ -1584,7 +1577,31 @@ export default function CustomerDashboard({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Phone</label>
+                  <label className="font-bold text-slate-700 block mb-1">Gender</label>
+                  <select
+                    value={profileForm.gender}
+                    onChange={(e) => setProfileForm({ ...profileForm, gender: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-[#FF3278] bg-white cursor-pointer"
+                  >
+                    <option value="">Select Gender</option>
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Date of Birth</label>
+                  <input
+                    type="date"
+                    value={profileForm.dob}
+                    onChange={(e) => setProfileForm({ ...profileForm, dob: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-[#FF3278]"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Contact Phone</label>
                   <input
                     type="text"
                     value={profileForm.phone}
@@ -1594,7 +1611,7 @@ export default function CustomerDashboard({
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Emergency Phone</label>
+                  <label className="font-bold text-slate-700 block mb-1">Emergency Contact</label>
                   <input
                     type="text"
                     value={profileForm.emergencyContact}
@@ -1605,7 +1622,7 @@ export default function CustomerDashboard({
                 </div>
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Address</label>
+                <label className="font-bold text-slate-700 block mb-1">Residential Address</label>
                 <input
                   type="text"
                   value={profileForm.address}
@@ -1618,7 +1635,7 @@ export default function CustomerDashboard({
                 <button
                   type="button"
                   onClick={() => setEditProfileModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600"
+                  className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>

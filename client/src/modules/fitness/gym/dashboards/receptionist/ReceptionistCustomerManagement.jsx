@@ -30,6 +30,7 @@ export default function ReceptionistCustomerManagement({
   onCheckInMember = () => {},
   showToast = (msg) => console.log(msg),
   user = {},
+  plans = [],
 }) {
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [isOnboarding, setIsOnboarding] = useState(false);
@@ -132,6 +133,7 @@ export default function ReceptionistCustomerManagement({
         setInvoices={setInvoices}
         showToast={showToast}
         user={user}
+        plans={plans}
       />
     );
   }
