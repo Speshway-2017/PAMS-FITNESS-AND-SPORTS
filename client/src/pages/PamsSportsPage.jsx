@@ -15,6 +15,7 @@ const PamsSportsPage = ({
   onBookCourtSlot,
   onBuySportsPass,
   onOpenLogin,
+  onSelectArena,
   currentUser,
 }) => {
   // Live Arenas state initialized from cached storage or defaults
@@ -135,6 +136,18 @@ const PamsSportsPage = ({
       ? sport.slots
       : ['06:00 AM', '07:00 AM', '05:00 PM', '06:00 PM', '07:00 PM'];
     const chosenSlot = selectedCourtSlot[sport.id || sport._id] || arenaSlots[0];
+    const arenaDetails = {
+      ...sport,
+      selectedSlot: chosenSlot,
+      image: resolveArenaImage(sport),
+    };
+
+    // Open in dedicated Sport Detail & Pass Booking page
+    if (onSelectArena) {
+      onSelectArena(arenaDetails);
+      return;
+    }
+
     const bookingDetails = {
       id: sport.id || sport._id,
       name: sport.name,
@@ -424,7 +437,15 @@ const PamsSportsPage = ({
                 const isClosed = arena.status === 'Closed';
 
                 return (
-                  <div key={arenaKey} className="sports-arena-detail-card">
+                  <div
+                    key={arenaKey}
+                    className="sports-arena-detail-card"
+                    onClick={() => handleBookArena(arena)}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`View details and book slots for ${arena.name}`}
+                    style={{ cursor: isMaintenance || isClosed ? 'default' : 'pointer' }}
+                  >
                     <div className="arena-card-image-wrap">
                       <img src={arenaImage} alt={arena.name} className="arena-card-img" loading="lazy" />
                       <span className="arena-cert-badge">{arena.badge || `${arena.sport || 'Pro'} Certified`}</span>
@@ -464,7 +485,10 @@ const PamsSportsPage = ({
                               key={slot}
                               type="button"
                               className={`arena-slot-btn ${activeSlot === slot ? 'active' : ''}`}
-                              onClick={() => handleSlotSelect(arenaKey, slot)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSlotSelect(arenaKey, slot);
+                              }}
                               disabled={isMaintenance || isClosed}
                             >
                               {slot}
@@ -477,7 +501,10 @@ const PamsSportsPage = ({
                       <button
                         type="button"
                         className="btn-arena-book-now"
-                        onClick={() => handleBookArena(arena)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleBookArena(arena);
+                        }}
                         disabled={isMaintenance || isClosed}
                         style={{
                           opacity: isMaintenance || isClosed ? 0.75 : 1,

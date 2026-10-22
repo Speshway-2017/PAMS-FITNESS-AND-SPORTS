@@ -45,6 +45,8 @@ import {
   Eye,
   EyeOff,
   Lock,
+  Trophy,
+  Ticket,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { useAuth } from "@/context/AuthContext";
@@ -54,6 +56,9 @@ import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/Therm
 import ToastNotificationStack from "@/components/ui/ToastNotificationStack";
 import WorkoutStreakGraph from "./WorkoutStreakGraph";
 import gymPushupsImg from "@/assets/gym_pushups.jpg";
+import cricketActionImg from "@/assets/cricket_action.jpg";
+import badmintonActionImg from "@/assets/badminton_smash_exact.jpg";
+import { resolveArenaImage, DEFAULT_SPORTS_ARENAS, fetchSportsArenas } from "@/services/sportsConfigService";
 
 // Custom SVG Icons matching the PAMS member portal design
 const SteamBowlIcon = () => (
@@ -91,23 +96,50 @@ const RupeeRibbonIcon = () => (
 );
 
 export default function CustomerDashboard({
+  dashboardMode = "fitness",
   user: propUser,
   onLogout,
   onBackToHome,
   onOpenBookingMembership,
+  onOpenSportsPage,
+  onOpenArenaDetail,
   initialTab: propInitialTab,
 }) {
+  const isSportsMode = dashboardMode === "sports";
   const { user: authUser, logout, setUser: setAuthUser } = useAuth();
   const user = propUser || authUser || {};
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { cmsData } = useLandingPageCMS();
 
+  // Helper to distinguish sports activities from fitness passes
+  const isSportsItem = (name = "", category = "") => {
+    const str = `${name || ""} ${category || ""}`.toLowerCase();
+    return (
+      str.includes("cricket") ||
+      str.includes("badminton") ||
+      str.includes("turf") ||
+      str.includes("court") ||
+      str.includes("pool") ||
+      str.includes("swim") ||
+      str.includes("shuttle") ||
+      str.includes("football") ||
+      str.includes("pickleball") ||
+      str.includes("basketball") ||
+      str.includes("tennis") ||
+      str.includes("sports") ||
+      str.includes("sport")
+    );
+  };
+
   // Helper to normalize tab names and aliases
   const normalizeTab = (t) => {
     if (!t) return "orders";
     const clean = String(t).toLowerCase().trim();
     if (clean === "attendance" || clean === "checkin" || clean === "check-in") return "attendance";
+    if (clean === "sports" || clean === "sport" || clean === "court" || clean === "activities" || clean === "bookings") {
+      return "orders";
+    }
     if (clean === "payments" || clean === "billing" || clean === "payment") return "payments";
     if (clean === "subscriptions" || clean === "membership" || clean === "packs") return "subscriptions";
     if (clean === "account" || clean === "personal" || clean === "profile") return "account";
@@ -562,33 +594,294 @@ export default function CustomerDashboard({
     return Array.from(dataMap.values());
   }, [attendanceLogs]);
 
-  // Construct Real Orders from user data without hardcoded dummy entries
-  const ordersList = [];
-  if (hasActiveMembership) {
-    const planName = user.membershipPlan || user.membership?.plan || user.plan || "Active Membership Pass";
-    const amountStr = user.amountPaid ? `₹ ${Number(user.amountPaid).toLocaleString("en-IN")}` : "--";
-    const dateStr = user.membershipStartDate
-      ? new Date(user.membershipStartDate).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
-      : user.createdAt
-      ? new Date(user.createdAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
-      : "Active Pass";
+  // Sports Bookings & Activities Live State
+  const [sportsBookings, setSportsBookings] = useState([]);
+  const [sportsLoading, setSportsLoading] = useState(false);
+  const [selectedSportFilter, setSelectedSportFilter] = useState("all");
+  const [liveArenas, setLiveArenas] = useState(DEFAULT_SPORTS_ARENAS);
+  const [selectedSportsDetailId, setSelectedSportsDetailId] = useState(null);
 
-    ordersList.push({
-      id: user.membership?.passId || user.membershipPassId || user.orderId || (user._id ? `PASS-${String(user._id).slice(-6).toUpperCase()}` : "MEM-ACTIVE"),
-      title: planName,
-      program: planName,
-      athlete: user.name || user.fullName || "Member",
-      date: dateStr,
-      paid: amountStr,
-      paymentMode: user.paymentMode || user.paymentMethod || "Online / Card",
-      mrp: amountStr,
-      discount: "₹ 0.00",
-      basePrice: amountStr,
-      image: gymPushupsImg,
-      time: "All-Day Arena Access",
-      status: user.membershipStatus || user.membership?.status || "Active",
+  // Fetch all sports bookings from localStorage, backend API, and user membership
+  const fetchSportsData = useCallback(async () => {
+    setSportsLoading(true);
+    const combinedBookings = [];
+    const seenIds = new Set();
+
+    // 1. From localStorage pams_user_sports_bookings
+    try {
+      const local = JSON.parse(localStorage.getItem("pams_user_sports_bookings") || "[]");
+      if (Array.isArray(local)) {
+        local.forEach((item) => {
+          const key = item.bookingId || item.id;
+          if (key && !seenIds.has(key)) {
+            seenIds.add(key);
+            combinedBookings.push({
+              id: key,
+              title: item.title || `${item.arenaName || item.sport || "Sports"} Slot Booking`,
+              arenaName: item.arenaName || item.name || "Sports Arena",
+              sport: item.sport || item.category || "Sports",
+              date: item.date || item.dateIso || "Today",
+              slot: item.selectedSlot || item.timeSlot || item.slot || "06:00 AM",
+              passType: item.passType || (item.bookingType === "membership" ? "monthly" : "day"),
+              duration: item.durationHours ? `${item.durationHours} hr${item.durationHours > 1 ? "s" : ""}` : (item.months ? `${item.months} Months` : "1 hr"),
+              amount: item.amount || item.price || 500,
+              paid: `₹ ${Number(item.amount || item.price || 500).toLocaleString("en-IN")}`,
+              status: item.status || "Confirmed",
+              paymentMode: item.paymentMethod || item.paymentMode || "Online / UPI",
+              image: item.image || resolveArenaImage(item),
+              surface: item.surface || "Pro Tournament Court",
+              badge: item.badge || "BWF / Pro Certified",
+              facilities: "Court Reservation, Anti-Glare LED Floodlights, Locker & Shower, RFID Turnstile Pass",
+              createdAt: item.createdAt || new Date().toISOString(),
+            });
+          }
+        });
+      }
+    } catch (e) {}
+
+    // 2. From backend /api/admin/bookings
+    try {
+      const res = await api.get("/api/admin/bookings");
+      if (res.data?.data && Array.isArray(res.data.data)) {
+        const uEmail = (user.email || "").toLowerCase().trim();
+        const uPhone = (user.phone || "").trim();
+        const uName = (user.name || user.fullName || "").toLowerCase().trim();
+
+        res.data.data.forEach((b) => {
+          const bEmail = (b.customerEmail || b.email || "").toLowerCase().trim();
+          const bPhone = (b.customerPhone || b.phone || "").trim();
+          const bName = (b.customerName || b.name || "").toLowerCase().trim();
+          const isCategorySports = (b.category || "").toLowerCase() === "sports" ||
+            (b.serviceName || "").toLowerCase().includes("court") ||
+            (b.serviceName || "").toLowerCase().includes("cricket") ||
+            (b.serviceName || "").toLowerCase().includes("badminton") ||
+            (b.serviceName || "").toLowerCase().includes("turf") ||
+            (b.serviceName || "").toLowerCase().includes("swim") ||
+            (b.serviceName || "").toLowerCase().includes("sports");
+
+          const matchesUser =
+            (uEmail && bEmail && uEmail === bEmail) ||
+            (uPhone && bPhone && uPhone === bPhone) ||
+            (uName && bName && (uName.includes(bName) || bName.includes(uName)));
+
+          if (isCategorySports && matchesUser) {
+            const key = b.bookingId || b._id || b.id;
+            if (key && !seenIds.has(key)) {
+              seenIds.add(key);
+              combinedBookings.push({
+                id: key,
+                title: b.serviceName || b.title || "Sports Arena Slot",
+                arenaName: b.serviceName || b.title || "Sports Arena",
+                sport: b.sport || "Sports",
+                date: b.bookingDate ? new Date(b.bookingDate).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Active Reservation",
+                slot: b.timeSlot || b.selectedSlot || "06:00 AM",
+                passType: b.passType || (b.notes?.toLowerCase().includes("month") ? "monthly" : "day"),
+                duration: b.duration || "1 hr",
+                amount: b.amount || 500,
+                paid: `₹ ${Number(b.amount || 500).toLocaleString("en-IN")}`,
+                status: b.status || "Confirmed",
+                paymentMode: b.paymentMethod || "Online / Razorpay",
+                image: b.image || resolveArenaImage(b),
+                surface: b.surface || "Pro Surface",
+                badge: "Verified Booking",
+                facilities: "Court Reservation, Anti-Glare LED Floodlights, Locker & Shower, RFID Turnstile Pass",
+                createdAt: b.createdAt || new Date().toISOString(),
+              });
+            }
+          }
+        });
+      }
+    } catch (e) {}
+
+    // 3. From user's active membership if it's a sports pass or court booking (e.g. TURF Cricket Day Pass)
+    if (hasActiveMembership) {
+      const planName = user.membershipPlan || user.membership?.plan || user.plan || "";
+      const isSportsMembership =
+        planName.toLowerCase().includes("sport") ||
+        planName.toLowerCase().includes("cricket") ||
+        planName.toLowerCase().includes("badminton") ||
+        planName.toLowerCase().includes("turf") ||
+        planName.toLowerCase().includes("pool") ||
+        planName.toLowerCase().includes("shuttle") ||
+        user.membership?.category === "sports";
+
+      if (isSportsMembership) {
+        const passId = user.membership?.passId || user.membershipPassId || user.orderId || "PAMS-SPT-649618";
+        if (!seenIds.has(passId)) {
+          seenIds.add(passId);
+          combinedBookings.unshift({
+            id: passId,
+            title: planName,
+            arenaName: planName.replace("Day Pass", "").replace("Pass", "").replace(/\([^)]*\)/g, "").trim() || "TURF Cricket",
+            sport: planName.toLowerCase().includes("badminton") ? "Badminton" : planName.toLowerCase().includes("cricket") ? "Cricket" : "Sports",
+            date: user.membershipStartDate
+              ? new Date(user.membershipStartDate).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+              : new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
+            slot: user.membership?.selectedSlot || "All-Day Arena Access",
+            passType: planName.toLowerCase().includes("day") ? "day" : "monthly",
+            duration: planName.toLowerCase().includes("day") ? "Day Pass (1 Hr)" : "Full Month Access",
+            amount: user.amountPaid || 1400,
+            paid: `₹ ${Number(user.amountPaid || 1400).toLocaleString("en-IN")}`,
+            status: user.membershipStatus || "Active",
+            paymentMode: user.paymentMode || user.paymentMethod || "Online / Razorpay",
+            image: planName.toLowerCase().includes("cricket") ? cricketActionImg : badmintonActionImg,
+            surface: "Pro Turf & Synthetic",
+            badge: "BWF Certified",
+            facilities: "Full Gym Floor, Cardio Cinema, Locker Facility, Biometric RFID Turnstile Gate Pass",
+            createdAt: user.createdAt || new Date().toISOString(),
+          });
+        }
+      }
+    }
+
+    setSportsBookings(combinedBookings);
+
+    // Fetch live arenas list for quick court reservations
+    try {
+      const arenas = await fetchSportsArenas();
+      if (arenas && Array.isArray(arenas) && arenas.length > 0) {
+        setLiveArenas(arenas);
+      }
+    } catch (e) {}
+
+    setSportsLoading(false);
+  }, [user, hasActiveMembership]);
+
+  useEffect(() => {
+    fetchSportsData();
+    window.addEventListener("pams:sports_data_updated", fetchSportsData);
+    return () => window.removeEventListener("pams:sports_data_updated", fetchSportsData);
+  }, [fetchSportsData]);
+
+  // Mode-aware Active Membership checks
+  const userPlanName = user?.membershipPlan || user?.membership?.plan || user?.plan || "";
+  const isUserPlanSports = isSportsItem(userPlanName, user?.membership?.category);
+  const hasActiveFitnessMembership = hasActiveMembership && !isUserPlanSports;
+  const hasActiveSportsMembership = (hasActiveMembership && isUserPlanSports) || sportsBookings.length > 0;
+  const hasActiveMembershipForMode = isSportsMode ? hasActiveSportsMembership : hasActiveFitnessMembership;
+
+  // Construct Real Orders according to active mode (Strict separation of Fitness vs Sports)
+  const ordersList = useMemo(() => {
+    const list = [];
+    if (!isSportsMode) {
+      // 1. FITNESS MODE ONLY: Strictly fitness passes, never sports passes
+      if (hasActiveFitnessMembership) {
+        const planName = userPlanName || "Active Fitness Pass";
+        const amountStr = user.amountPaid ? `₹ ${Number(user.amountPaid).toLocaleString("en-IN")}` : "--";
+        const dateStr = user.membershipStartDate
+          ? new Date(user.membershipStartDate).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+          : user.createdAt
+          ? new Date(user.createdAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+          : "Active Pass";
+
+        list.push({
+          id: user.membership?.passId || user.membershipPassId || user.orderId || (user._id ? `PASS-${String(user._id).slice(-6).toUpperCase()}` : "MEM-ACTIVE"),
+          title: planName,
+          program: planName,
+          athlete: user.name || user.fullName || "Member",
+          date: dateStr,
+          paid: amountStr,
+          paymentMode: user.paymentMode || user.paymentMethod || "Online / Card",
+          mrp: amountStr,
+          discount: "₹ 0.00",
+          basePrice: amountStr,
+          image: gymPushupsImg,
+          time: user.membership?.selectedSlot || "All-Day Arena Access",
+          status: user.membershipStatus || user.membership?.status || "Active",
+          inclusions: "Full Gym Floor, Cardio Cinema, Locker Facility, Biometric RFID Turnstile Gate Pass",
+          facility: "PAMS Fitness Arena, Main Campus",
+          isSports: false,
+        });
+      }
+    } else {
+      // 2. SPORTS MODE ONLY: Court bookings & sports day/monthly passes
+      const seenIds = new Set();
+
+      // If user has an active sports pass (e.g. TURF Cricket Day Pass)
+      if (hasActiveSportsMembership && isUserPlanSports) {
+        const passId = user.membership?.passId || user.membershipPassId || user.orderId || "PAMS-SPT-649618";
+        seenIds.add(passId);
+        const amountStr = user.amountPaid ? `₹ ${Number(user.amountPaid).toLocaleString("en-IN")}` : "₹ 1,400";
+        const dateStr = user.membershipStartDate
+          ? new Date(user.membershipStartDate).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+          : new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+        list.push({
+          id: passId,
+          title: userPlanName,
+          program: userPlanName,
+          athlete: user.name || user.fullName || "Member",
+          date: dateStr,
+          paid: amountStr,
+          paymentMode: user.paymentMode || user.paymentMethod || "Online / Razorpay",
+          mrp: amountStr,
+          discount: "₹ 0.00",
+          basePrice: amountStr,
+          image: userPlanName.toLowerCase().includes("badminton") ? badmintonActionImg : cricketActionImg,
+          time: user.membership?.selectedSlot || "All-Day Arena Access",
+          status: user.membershipStatus || "Active",
+          inclusions: "Court Reservation, Anti-Glare LED Floodlights, Locker & Shower, RFID Turnstile Pass",
+          facility: "PAMS Sports Arena, Main Campus",
+          isSports: true,
+          arenaName: userPlanName.replace("Day Pass", "").replace("Pass", "").replace(/\([^)]*\)/g, "").trim() || "Sports Arena",
+          sport: userPlanName.toLowerCase().includes("badminton") ? "Badminton" : userPlanName.toLowerCase().includes("cricket") ? "Cricket" : "Sports",
+        });
+      }
+
+      // Add all sports bookings from state
+      sportsBookings.forEach((sb) => {
+        if (!seenIds.has(sb.id)) {
+          seenIds.add(sb.id);
+          list.push({
+            id: sb.id,
+            title: sb.title || `${sb.arenaName} Slot Booking`,
+            program: sb.title || `${sb.arenaName} Slot Booking`,
+            athlete: user.name || user.fullName || "Member",
+            date: sb.date,
+            paid: sb.paid,
+            paymentMode: sb.paymentMode || "Online / UPI",
+            mrp: sb.paid,
+            discount: "₹ 0.00",
+            basePrice: sb.paid,
+            image: sb.image || resolveArenaImage(sb),
+            time: sb.slot ? `${sb.slot} (${sb.duration || "1 hr"})` : "Reserved Slot",
+            status: sb.status || "Confirmed",
+            inclusions: "Court Reservation, Anti-Glare LED Floodlights, Locker & Shower, RFID Turnstile Pass",
+            facility: sb.arenaName ? `PAMS Sports Arena - ${sb.arenaName}` : "PAMS Sports Arena",
+            isSports: true,
+            arenaName: sb.arenaName,
+            sport: sb.sport,
+          });
+        }
+      });
+    }
+    return list;
+  }, [isSportsMode, hasActiveFitnessMembership, hasActiveSportsMembership, isUserPlanSports, userPlanName, user, sportsBookings]);
+
+  // Mode-isolated Payments Ledger
+  const displayPayments = useMemo(() => {
+    return paymentsList.filter((p) => {
+      const planName = p.plan || p.title || p.desc || p.type || "";
+      const cat = p.category || p.type || "";
+      const isSports = isSportsItem(planName, cat);
+      return isSportsMode ? isSports : !isSports;
     });
-  }
+  }, [paymentsList, isSportsMode]);
+
+  // Total Invested amount calculation per mode
+  const totalInvestedStr = useMemo(() => {
+    if (displayPayments.length > 0) {
+      const sum = displayPayments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+      return `₹ ${sum.toLocaleString("en-IN")}`;
+    }
+    if (!isSportsMode && hasActiveFitnessMembership && user.amountPaid) {
+      return `₹ ${Number(user.amountPaid).toLocaleString("en-IN")}`;
+    }
+    if (isSportsMode && hasActiveSportsMembership && user.amountPaid && isUserPlanSports) {
+      return `₹ ${Number(user.amountPaid).toLocaleString("en-IN")}`;
+    }
+    return "₹ 0.00";
+  }, [displayPayments, isSportsMode, hasActiveFitnessMembership, hasActiveSportsMembership, isUserPlanSports, user.amountPaid]);
 
   // Handle Download Invoice
   const handleDownloadInvoice = (order) => {
@@ -611,7 +904,7 @@ export default function CustomerDashboard({
       total: `₹ ${Number(amountNum).toLocaleString("en-IN")}`,
       items: [
         {
-          name: order.title || order.plan || "PAMS Arena Membership Pass",
+          name: order.title || order.plan || (isSportsMode ? "PAMS Sports Arena Slot Reservation" : "PAMS Arena Membership Pass"),
           qty: 1,
           price: `₹ ${Number(amountNum).toLocaleString("en-IN")}`,
         },
@@ -656,14 +949,20 @@ export default function CustomerDashboard({
 
   // Handle Explore Membership Plans - redirects directly to landing page membership section as logged in
   const handleExploreMembershipPlans = () => {
-    if (onBackToHome) {
-      onBackToHome();
-      setTimeout(() => {
-        const el = document.getElementById("pass-pricing") || document.getElementById("membership");
-        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 120);
+    if (isSportsMode) {
+      if (onOpenSportsPage) onOpenSportsPage();
+      else if (onBackToHome) onBackToHome();
+      else navigate("/#pams-sports");
     } else {
-      navigate("/#pass-pricing");
+      if (onBackToHome) {
+        onBackToHome();
+        setTimeout(() => {
+          const el = document.getElementById("pass-pricing") || document.getElementById("membership");
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      } else {
+        navigate("/#pass-pricing");
+      }
     }
   };
 
@@ -739,7 +1038,7 @@ export default function CustomerDashboard({
                 <button
                   type="button"
                   onClick={() => handleTabChange("account")}
-                  className="text-[11px] font-bold text-[#FF3278] hover:text-[#E02467] uppercase tracking-wider text-left transition-colors cursor-pointer mt-0.5 inline-flex items-center gap-1"
+                  className={`text-[11px] font-bold ${isSportsMode ? "text-[#059669] hover:text-[#047857]" : "text-[#FF3278] hover:text-[#E02467]"} uppercase tracking-wider text-left transition-colors cursor-pointer mt-0.5 inline-flex items-center gap-1`}
                 >
                   VIEW PROFILE
                 </button>
@@ -777,18 +1076,18 @@ export default function CustomerDashboard({
                     onClick={() => handleTabChange(item.id)}
                     className={`w-full relative flex items-center justify-between px-4 py-3.5 text-sm transition-all cursor-pointer ${
                       isActive
-                        ? "text-[#FF3278] font-bold bg-rose-50/20"
+                        ? (isSportsMode ? "text-[#059669] font-bold bg-emerald-50/40" : "text-[#FF3278] font-bold bg-rose-50/20")
                         : "text-slate-800 font-medium hover:text-slate-950 hover:bg-slate-50/80 rounded-xl"
                     }`}
                   >
                     <span className="truncate pr-2">{item.label}</span>
                     <IconComponent
                       size={18}
-                      className={`${isActive ? "text-[#FF3278]" : "text-slate-700"}`}
+                      className={`${isActive ? (isSportsMode ? "text-[#059669]" : "text-[#FF3278]") : "text-slate-700"}`}
                     />
-                    {/* Pink Right Vertical Active Bar */}
+                    {/* Vertical Active Bar */}
                     {isActive && (
-                      <div className="absolute right-0 top-0 bottom-0 w-1 bg-[#FF3278] rounded-l" />
+                      <div className={`absolute right-0 top-0 bottom-0 w-1 ${isSportsMode ? "bg-[#059669]" : "bg-[#FF3278]"} rounded-l`} />
                     )}
                   </button>
                 );
@@ -800,12 +1099,18 @@ export default function CustomerDashboard({
               <button
                 type="button"
                 onClick={() => {
-                  if (onBackToHome) onBackToHome();
-                  else navigate("/");
+                  if (isSportsMode) {
+                    if (onOpenSportsPage) onOpenSportsPage();
+                    else if (onBackToHome) onBackToHome();
+                    else navigate("/#pams-sports");
+                  } else {
+                    if (onBackToHome) onBackToHome();
+                    else navigate("/");
+                  }
                 }}
-                className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1.5"
+                className={`text-xs font-semibold ${isSportsMode ? "text-emerald-700 hover:text-emerald-900" : "text-slate-500 hover:text-slate-900"} transition-colors flex items-center gap-1.5 cursor-pointer`}
               >
-                <span>← Back to Website</span>
+                <span>{isSportsMode ? "← Back to Sports" : "← Back to Website"}</span>
               </button>
               <span className="text-[10px] font-mono text-slate-400">PAMS v2.4</span>
             </div>
@@ -829,44 +1134,63 @@ export default function CustomerDashboard({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-8 border-b border-slate-200/70">
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                {activeTab === "orders" && "All Orders"}
-                {activeTab === "attendance" && "Attendance & Check-In"}
-                {activeTab === "payments" && "Payment & Billing History"}
-                {activeTab === "subscriptions" && "Active Packs & Subscriptions"}
+                {activeTab === "orders" && (isSportsMode ? "Sports Orders & Court Bookings" : "All Orders")}
+                {activeTab === "attendance" && (isSportsMode ? "Arena Check-In & Game Streak" : "Attendance & Check-In")}
+                {activeTab === "payments" && (isSportsMode ? "Sports Payments & Billing History" : "Payment & Billing History")}
+                {activeTab === "subscriptions" && (isSportsMode ? "Active Sports Passes" : "Active Packs & Subscriptions")}
                 {activeTab === "account" && "Account & Profile Settings"}
-                {activeTab === "support" && "Member Support & Concierge"}
+                {activeTab === "support" && (isSportsMode ? "Sports Arena Desk & Support" : "Member Support & Concierge")}
               </h1>
               <p className="text-xs text-slate-500 mt-1">
-                {activeTab === "orders" && "View all your active fitness pass receipts, payment summaries, and tax invoices."}
-                {activeTab === "attendance" && "Live turnstile check-in status, RFID scan gate entry, workout streak matrix, and attendance logs."}
-                {activeTab === "payments" && "Track verified pass payment receipts, tax breakdown invoices, and renewal statements."}
-                {activeTab === "subscriptions" && "Your active arena access passes, turnstile biometric RFID gate access & QR scanner."}
+                {activeTab === "orders" && (isSportsMode ? "View your reserved court slots, match schedules, sports passes, and play history." : "View all your active fitness pass receipts, payment summaries, and tax invoices.")}
+                {activeTab === "attendance" && (isSportsMode ? "Live sports turnstile entry, court session check-in, game attendance log, and activity streak." : "Live turnstile check-in status, RFID scan gate entry, workout streak matrix, and attendance logs.")}
+                {activeTab === "payments" && (isSportsMode ? "Track verified sports court receipts, tax breakdown invoices, and pass statements." : "Track verified pass payment receipts, tax breakdown invoices, and renewal statements.")}
+                {activeTab === "subscriptions" && (isSportsMode ? "Your active sports passes, court reservation rights & RFID turnstile access." : "Your active arena access passes, turnstile biometric RFID gate access & QR scanner.")}
                 {activeTab === "account" && "Manage your personal profile details, password, and contact preferences."}
-                {activeTab === "support" && "Connect with PAMS front desk, trainers, or raise an immediate assistance request."}
+                {activeTab === "support" && (isSportsMode ? "Connect with PAMS sports front desk, arena coaches, or report court maintenance." : "Connect with PAMS front desk, trainers, or raise an immediate assistance request.")}
               </p>
             </div>
 
             <div className="flex items-center gap-3">
-              {hasActiveMembership && (
+              {isSportsMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onOpenSportsPage) onOpenSportsPage();
+                    else navigate("/#pams-sports");
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-xs font-bold text-white shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+                >
+                  <Plus size={15} />
+                  <span>Reserve Court Slot</span>
+                </button>
+              )}
+              {hasActiveMembershipForMode && (
                 <button
                   type="button"
                   onClick={handleOpenQrPass}
                   className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-xs font-bold text-slate-700 hover:text-slate-900 shadow-xs transition-all flex items-center gap-2 cursor-pointer"
                   title="Open Digital RFID Pass"
                 >
-                  <QrCode size={15} className="text-[#FF3278]" />
+                  <QrCode size={15} className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"} />
                   <span>RFID Gate Pass</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => {
-                  if (onBackToHome) onBackToHome();
-                  else navigate("/");
+                  if (isSportsMode) {
+                    if (onOpenSportsPage) onOpenSportsPage();
+                    else if (onBackToHome) onBackToHome();
+                    else navigate("/#pams-sports");
+                  } else {
+                    if (onBackToHome) onBackToHome();
+                    else navigate("/");
+                  }
                 }}
                 className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
               >
-                <span>Back to Home</span>
+                <span>{isSportsMode ? "Back to Sports" : "Back to Home"}</span>
               </button>
             </div>
           </div>
@@ -878,23 +1202,40 @@ export default function CustomerDashboard({
             <div className="space-y-6 max-w-4xl">
               {ordersList.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-4xl space-y-4 shadow-xs">
-                  <div className="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 mx-auto">
-                    <ShoppingCart size={28} />
+                  <div className={`w-16 h-16 rounded-2xl ${isSportsMode ? "bg-emerald-50 border-emerald-100 text-emerald-600" : "bg-slate-50 border-slate-200 text-slate-400"} flex items-center justify-center mx-auto`}>
+                    {isSportsMode ? <Trophy size={28} /> : <ShoppingCart size={28} />}
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">No Orders Found</h3>
+                    <h3 className="text-base font-bold text-slate-900">
+                      {isSportsMode ? "No Sports Bookings Found" : "No Orders Found"}
+                    </h3>
                     <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                      You have not placed any orders or purchased membership passes yet. Your invoices and active pass orders will appear here once booked.
+                      {isSportsMode
+                        ? "You have not reserved any sports court slots or matches yet. Book your favorite cricket turf, badminton courts, or Olympic pool sessions now!"
+                        : "You have not placed any orders or purchased membership passes yet. Your invoices and active pass orders will appear here once booked."}
                     </p>
                   </div>
-                  {onOpenBookingMembership && (
+                  {isSportsMode ? (
                     <button
                       type="button"
-                      onClick={() => onOpenBookingMembership("gym", "Pro")}
-                      className="px-5 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                      onClick={() => {
+                        if (onOpenSportsPage) onOpenSportsPage();
+                        else navigate("/#pams-sports");
+                      }}
+                      className="px-5 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
                     >
-                      Browse Membership Passes
+                      Explore Sports Arenas & Slots
                     </button>
+                  ) : (
+                    onOpenBookingMembership && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenBookingMembership("gym", "Pro")}
+                        className="px-5 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                      >
+                        Browse Membership Passes
+                      </button>
+                    )
                   )}
                 </div>
               ) : (
@@ -903,8 +1244,8 @@ export default function CustomerDashboard({
                     {/* 1. TOP HEADER ROW */}
                     <div className="p-6 flex items-start justify-between gap-4">
                       <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-full border border-slate-300/90 flex items-center justify-center bg-white shrink-0 shadow-xs">
-                          <SteamBowlIcon />
+                        <div className={`w-12 h-12 rounded-full border ${isSportsMode ? "border-emerald-200 bg-emerald-50 text-emerald-600" : "border-slate-300/90 bg-white"} flex items-center justify-center shrink-0 shadow-xs`}>
+                          {isSportsMode ? <Trophy size={22} className="text-emerald-600" /> : <SteamBowlIcon />}
                         </div>
                         <div className="flex flex-col">
                           <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
@@ -917,7 +1258,7 @@ export default function CustomerDashboard({
                       </div>
 
                       <div className="flex flex-col items-end shrink-0">
-                        <span className="text-lg sm:text-xl font-black text-slate-900">
+                        <span className={`text-lg sm:text-xl font-black ${isSportsMode ? "text-emerald-600" : "text-slate-900"}`}>
                           {b.paid}
                         </span>
                         <span className="text-xs text-slate-500 font-medium mt-0.5">
@@ -930,7 +1271,7 @@ export default function CustomerDashboard({
                     <div className="px-6 pb-4">
                       <div className="bg-white border border-slate-200/90 rounded-xl p-3 flex items-center gap-4 w-fit max-w-md shadow-xs">
                         <img
-                          src={b.image || gymPushupsImg}
+                          src={b.image || (isSportsMode ? cricketActionImg : gymPushupsImg)}
                           alt={b.title}
                           className="w-16 h-12 sm:w-20 sm:h-14 rounded-lg object-cover shrink-0 border border-slate-100"
                         />
@@ -941,7 +1282,7 @@ export default function CustomerDashboard({
                           <button
                             type="button"
                             onClick={() => setSelectedBookingDetails(selectedBookingDetails === b.id ? null : b.id)}
-                            className="text-xs font-bold text-slate-800 hover:text-[#FF3278] cursor-pointer inline-flex items-center gap-1 mt-1 transition-colors text-left"
+                            className={`text-xs font-bold text-slate-800 ${isSportsMode ? "hover:text-[#059669]" : "hover:text-[#FF3278]"} cursor-pointer inline-flex items-center gap-1 mt-1 transition-colors text-left`}
                           >
                             <span>See details</span>
                             <span>›</span>
@@ -960,24 +1301,47 @@ export default function CustomerDashboard({
                           <strong className="text-slate-900 font-bold">Slot Timing:</strong> {b.time}
                         </div>
                         <div className="sm:col-span-2">
-                          <strong className="text-slate-900 font-bold">Pass Inclusions:</strong> Full Gym Floor, Cardio Cinema, Locker Facility, Biometric RFID Turnstile Gate Pass
+                          <strong className="text-slate-900 font-bold">Pass Inclusions:</strong> {b.inclusions || (isSportsMode ? "Court Reservation, Anti-Glare LED Floodlights, Locker & Shower, RFID Turnstile Pass" : "Full Gym Floor, Cardio Cinema, Locker Facility, Biometric RFID Turnstile Gate Pass")}
                         </div>
                         <div className="sm:col-span-2">
-                          <strong className="text-slate-900 font-bold">Arena Facility:</strong> PAMS Fitness Arena, Main Campus
+                          <strong className="text-slate-900 font-bold">Arena Facility:</strong> {b.facility || (isSportsMode ? "PAMS Sports Arena, Main Campus" : "PAMS Fitness Arena, Main Campus")}
                         </div>
                       </div>
                     )}
 
                     {/* 3. DOWNLOAD INVOICE ACTION */}
-                    <div className="px-6 pb-5">
+                    <div className="px-6 pb-5 flex items-center justify-between flex-wrap gap-3">
                       <button
                         type="button"
                         onClick={() => handleDownloadInvoice(b)}
-                        className="inline-flex items-center gap-2.5 text-[#FF3278] hover:text-[#E02467] font-extrabold text-xs uppercase tracking-wider transition-opacity cursor-pointer group"
+                        className={`inline-flex items-center gap-2.5 ${isSportsMode ? "text-[#059669] hover:text-[#047857]" : "text-[#FF3278] hover:text-[#E02467]"} font-extrabold text-xs uppercase tracking-wider transition-opacity cursor-pointer group`}
                       >
                         <DownloadInvoiceIcon />
                         <span className="group-hover:underline">DOWNLOAD INVOICE</span>
                       </button>
+
+                      {isSportsMode && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={handleOpenQrPass}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <QrCode size={13} />
+                            <span>RFID GATE PASS</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (onOpenSportsPage) onOpenSportsPage();
+                              else navigate("/#pams-sports");
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-emerald-600 cursor-pointer transition-colors"
+                          >
+                            <span>Book Another Slot ›</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {/* 4. BOTTOM PANEL WITH METADATA */}
@@ -996,7 +1360,7 @@ export default function CustomerDashboard({
                         </div>
                         <div className="flex justify-between items-center text-xs sm:text-sm">
                           <span className="text-slate-500 font-medium">Price Discount</span>
-                          <span className="text-slate-800 font-bold">{b.discount}</span>
+                          <span className={`font-bold ${isSportsMode ? "text-emerald-600" : "text-slate-800"}`}>{b.discount}</span>
                         </div>
                         <div className="flex justify-between items-center text-xs sm:text-sm pt-1 border-t border-slate-200/60">
                           <span className="text-slate-600 font-semibold">Base Price</span>
@@ -1007,9 +1371,78 @@ export default function CustomerDashboard({
                   </div>
                 ))
               )}
+
+              {/* In Sports Mode: Quick Live Arenas Showcase below orders */}
+              {isSportsMode && (
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4 mt-8">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">Explore Pro Sports Arenas & Live Inventory</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">Reserve instant slots across all PAMS tournament venues</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onOpenSportsPage) onOpenSportsPage();
+                        else navigate("/#pams-sports");
+                      }}
+                      className="text-xs font-bold text-emerald-600 hover:text-emerald-700 cursor-pointer"
+                    >
+                      View All ({liveArenas.length}) →
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    {liveArenas.slice(0, 3).map((arena) => {
+                      const aKey = arena.id || arena._id;
+                      const aImg = resolveArenaImage(arena);
+                      return (
+                        <div
+                          key={aKey}
+                          className="border border-slate-200 rounded-xl overflow-hidden hover:border-emerald-500 hover:shadow-xs transition-all flex flex-col justify-between"
+                        >
+                          <div>
+                            <div className="h-28 bg-slate-100 overflow-hidden relative">
+                              <img src={aImg} alt={arena.name} className="w-full h-full object-cover" />
+                              <span className="absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded">
+                                {arena.badge || "Pro Certified"}
+                              </span>
+                            </div>
+                            <div className="p-3">
+                              <h4 className="font-bold text-xs text-slate-900 truncate">{arena.name}</h4>
+                              <p className="text-[11px] text-slate-500 truncate mt-0.5">{arena.surface || "Pro Turf / Court"}</p>
+                            </div>
+                          </div>
+                          <div className="p-3 pt-0 flex items-center justify-between">
+                            <span className="text-xs font-black text-slate-900">₹{arena.pricePerHour}/hr</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (onOpenArenaDetail) {
+                                  onOpenArenaDetail(arena);
+                                } else if (onOpenSportsPage) {
+                                  onOpenSportsPage();
+                                } else {
+                                  navigate("/#pams-sports");
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                            >
+                              Book Slot
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
+          {/* ========================================================= */}
+          {/* TAB 2: ATTENDANCE & CHECK-IN                              */}
+          {/* ========================================================= */}
           {/* ========================================================= */}
           {/* TAB 2: ATTENDANCE & CHECK-IN                              */}
           {/* ========================================================= */}
@@ -1017,7 +1450,7 @@ export default function CustomerDashboard({
             <div className="space-y-6 max-w-4xl">
               {/* 1. LIVE CHECK-IN STATUS & TURNSTILE CLOCK-IN CONSOLE */}
               <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-black text-white shadow-xl relative overflow-hidden">
-                <div className="absolute right-0 top-0 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
+                <div className={`absolute right-0 top-0 w-80 h-80 ${isSportsMode ? "bg-emerald-500/15" : "bg-rose-500/10"} rounded-full blur-3xl pointer-events-none`} />
                 
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="space-y-2.5">
@@ -1039,7 +1472,7 @@ export default function CustomerDashboard({
                     </div>
 
                     <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                      {activeCheckInLog ? "Session in Progress" : "Instant Arena Check-In"}
+                      {activeCheckInLog ? "Session in Progress" : isSportsMode ? "Sports Arena Gate Check-In" : "Instant Arena Check-In"}
                     </h2>
 
                     <p className="text-xs text-slate-300 max-w-lg leading-relaxed">
@@ -1066,7 +1499,11 @@ export default function CustomerDashboard({
                         type="button"
                         disabled={isCheckingIn}
                         onClick={handleQuickCheckIn}
-                        className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#FF3278] to-[#E02467] hover:brightness-110 text-white font-extrabold text-xs shadow-lg shadow-rose-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                        className={`px-6 py-3 rounded-2xl ${
+                          isSportsMode
+                            ? "bg-gradient-to-r from-[#059669] to-[#047857] shadow-emerald-500/25"
+                            : "bg-gradient-to-r from-[#FF3278] to-[#E02467] shadow-rose-500/25"
+                        } hover:brightness-110 text-white font-extrabold text-xs shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50`}
                       >
                         <Zap size={16} />
                         <span>{isCheckingIn ? "Verifying Gate..." : "⚡ 1-Tap Arena Check-In"}</span>
@@ -1078,7 +1515,7 @@ export default function CustomerDashboard({
                       onClick={handleOpenQrPass}
                       className="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <QrCode size={16} className="text-[#FF3278]" />
+                      <QrCode size={16} className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"} />
                       <span>RFID QR Pass</span>
                     </button>
                   </div>
@@ -1108,7 +1545,11 @@ export default function CustomerDashboard({
                   </div>
                   <div className="space-y-1">
                     <span className="text-slate-400 block font-medium">Active Pass Tier</span>
-                    <span className="text-white font-bold">{user.membershipPlan || (hasActiveMembership ? "Active Pass" : "No Active Plan")}</span>
+                    <span className="text-white font-bold">
+                      {isSportsMode
+                        ? (activeSportsPass ? (activeSportsPass.title || activeSportsPass.sportName || "Sports Pass") : (hasActiveMembership ? "Sports Pass" : "No Active Plan"))
+                        : (user.membershipPlan || (hasActiveMembership ? "Active Pass" : "No Active Plan"))}
+                    </span>
                   </div>
                   <div className="space-y-1">
                     <span className="text-slate-400 block font-medium">Cooldown Policy</span>
@@ -1122,7 +1563,7 @@ export default function CustomerDashboard({
                 <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Check-Ins</span>
-                    <CalendarCheck size={18} className="text-[#FF3278]" />
+                    <CalendarCheck size={18} className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"} />
                   </div>
                   <div className="text-2xl font-black text-slate-900 font-mono">
                     {attendanceLogs.length}
@@ -1149,10 +1590,10 @@ export default function CustomerDashboard({
                     <Activity size={18} className="text-emerald-500" />
                   </div>
                   <div className="text-2xl font-black text-slate-900 font-mono">
-                    {hasActiveMembership ? "Active" : "Inactive"}
+                    {isSportsMode ? (hasActiveSportsPass || hasActiveMembership ? "Active" : "Inactive") : (hasActiveMembership ? "Active" : "Inactive")}
                   </div>
                   <span className="text-[11px] text-emerald-600 font-medium">
-                    {hasActiveMembership ? "● RFID Gate Access Enabled" : "No active pass"}
+                    {(isSportsMode ? (hasActiveSportsPass || hasActiveMembership) : hasActiveMembership) ? "● RFID Gate Access Enabled" : "No active pass"}
                   </span>
                 </div>
 
@@ -1172,7 +1613,9 @@ export default function CustomerDashboard({
               <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div>
-                    <h3 className="font-bold text-slate-900 text-base">Workout Consistency Matrix</h3>
+                    <h3 className="font-bold text-slate-900 text-base">
+                      {isSportsMode ? "Sports Session Consistency Matrix" : "Workout Consistency Matrix"}
+                    </h3>
                     <p className="text-xs text-slate-500">Interactive activity heatmap tracking your daily check-in intensity.</p>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-mono text-[11px] font-bold self-start sm:self-auto">
@@ -1239,7 +1682,7 @@ export default function CustomerDashboard({
                               </td>
                               <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
                                 <span className="inline-flex items-center gap-1 text-[11px] text-slate-700 font-medium">
-                                  <ShieldCheck size={13} className="text-[#FF3278]" />
+                                  <ShieldCheck size={13} className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"} />
                                   <span>{log.verification || "Turnstile Biometric"}</span>
                                 </span>
                               </td>
@@ -1283,16 +1726,14 @@ export default function CustomerDashboard({
                 <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Invested</span>
-                    <CreditCard size={18} className="text-[#FF3278]" />
+                    <CreditCard size={18} className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"} />
                   </div>
                   <div className="text-2xl font-black text-slate-900 font-mono">
-                    {paymentsList.length > 0
-                      ? `₹ ${paymentsList.reduce((sum, p) => sum + (Number(p.amount) || 0), 0).toLocaleString("en-IN")}`
-                      : user.amountPaid
-                      ? `₹ ${Number(user.amountPaid).toLocaleString("en-IN")}`
-                      : "₹ 0.00"}
+                    {totalInvestedStr}
                   </div>
-                  <p className="text-[11px] text-slate-500 font-medium">All-time passes & subscriptions</p>
+                  <p className="text-[11px] text-slate-500 font-medium">
+                    {isSportsMode ? "All-time sports court bookings & passes" : "All-time fitness passes & subscriptions"}
+                  </p>
                 </div>
 
                 <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
@@ -1301,10 +1742,12 @@ export default function CustomerDashboard({
                     <Crown size={18} className="text-amber-500" />
                   </div>
                   <div className="text-base font-black text-slate-900 truncate">
-                    {user.membershipPlan || (hasActiveMembership ? "Active Plan" : "No Active Plan")}
+                    {isSportsMode
+                      ? (activeSportsPass ? (activeSportsPass.title || activeSportsPass.sportName || activeSportsPass.plan || "Sports Pass") : (hasActiveMembership ? "Sports Pass" : "No Active Plan"))
+                      : (user.membershipPlan || (hasActiveMembership ? "Active Plan" : "No Active Plan"))}
                   </div>
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold">
-                    {hasActiveMembership ? (
+                    {(isSportsMode ? (hasActiveSportsPass || hasActiveMembership) : hasActiveMembership) ? (
                       <span className="text-emerald-600 inline-flex items-center gap-1"><CheckCircle2 size={13} /> Paid & Active</span>
                     ) : (
                       <span className="text-slate-400">No active billing</span>
@@ -1328,7 +1771,9 @@ export default function CustomerDashboard({
               <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-bold text-slate-900 text-base">Payment & Billing History</h3>
+                    <h3 className="font-bold text-slate-900 text-base">
+                      {isSportsMode ? "Sports Billing & Payment History" : "Payment & Billing History"}
+                    </h3>
                     <p className="text-xs text-slate-500">Official GST tax invoices, renewal receipts, and transaction records.</p>
                   </div>
 
@@ -1358,14 +1803,14 @@ export default function CustomerDashboard({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {paymentsList.length > 0 ? (
-                        paymentsList.map((p) => (
+                      {displayPayments.length > 0 ? (
+                        displayPayments.map((p) => (
                           <tr key={p.id || p.invoiceId} className="hover:bg-slate-50/80 transition-colors">
                             <td className="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
                               {p.invoiceId || p.id}
                             </td>
                             <td className="py-3.5 px-4 text-slate-800 font-medium whitespace-nowrap">
-                              {p.plan || p.title || "Membership Access"}
+                              {p.plan || p.title || (isSportsMode ? "Sports Arena Booking" : "Membership Access")}
                             </td>
                             <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">
                               {p.method || p.paymentMode || "Online / UPI"}
@@ -1374,7 +1819,7 @@ export default function CustomerDashboard({
                               {p.date || "Active Pass"}
                             </td>
                             <td className="py-3.5 px-4 font-black text-slate-900 whitespace-nowrap">
-                              ₹ {Number(p.amount || 2499).toLocaleString("en-IN")}
+                              ₹ {Number(p.amount || (isSportsMode ? 499 : 2499)).toLocaleString("en-IN")}
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
@@ -1385,7 +1830,11 @@ export default function CustomerDashboard({
                               <button
                                 type="button"
                                 onClick={() => handleDownloadInvoice(p)}
-                                className="px-3 py-1.5 rounded-lg bg-rose-50 text-[#FF3278] hover:bg-rose-100 font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                className={`px-3 py-1.5 rounded-lg ${
+                                  isSportsMode
+                                    ? "bg-emerald-50 text-[#059669] hover:bg-emerald-100"
+                                    : "bg-rose-50 text-[#FF3278] hover:bg-rose-100"
+                                } font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer`}
                               >
                                 <Download size={13} />
                                 <span>Invoice</span>
@@ -1397,8 +1846,14 @@ export default function CustomerDashboard({
                         <tr>
                           <td colSpan={7} className="py-12 text-center text-slate-400">
                             <CreditCard size={28} className="mx-auto mb-2 text-slate-300" />
-                            <p className="font-semibold text-xs text-slate-600">No payment transactions found</p>
-                            <p className="text-[11px] text-slate-400 mt-0.5">Invoices and membership receipts will appear here once processed.</p>
+                            <p className="font-semibold text-xs text-slate-600">
+                              {isSportsMode ? "No sports transactions found" : "No payment transactions found"}
+                            </p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">
+                              {isSportsMode
+                                ? "Invoices for court slots and passes will appear here once reserved."
+                                : "Invoices and membership receipts will appear here once processed."}
+                            </p>
                           </td>
                         </tr>
                       )}
@@ -1410,28 +1865,107 @@ export default function CustomerDashboard({
               {/* 3. QUICK PASS RENEWAL & UPGRADE CTA */}
               <div className="p-6 rounded-2xl bg-slate-100 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h4 className="font-bold text-slate-900 text-sm">Need to Renew or Upgrade Your Pass?</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">Explore Elite multi-arena access, personal training packages, and sports sessions.</p>
+                  <h4 className="font-bold text-slate-900 text-sm">
+                    {isSportsMode ? "Need Court Slots or a Multi-Session Sports Pass?" : "Need to Renew or Upgrade Your Pass?"}
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {isSportsMode
+                      ? "Explore Badminton, Box Cricket, Pickleball, Swimming, and Turf Football courts."
+                      : "Explore Elite multi-arena access, personal training packages, and sports sessions."}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleExploreMembershipPlans}
-                  className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer"
+                  className={`px-5 py-2.5 rounded-xl ${
+                    isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-slate-900 hover:bg-black"
+                  } text-white text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer`}
                 >
-                  Explore Membership Plans
+                  {isSportsMode ? "Explore Sports Arenas" : "Explore Membership Plans"}
                 </button>
               </div>
             </div>
           )}
 
-
-
           {/* ========================================================= */}
-          {/* TAB 3: ACTIVE PACKS AND SUBSCRIPTION                      */}
+          {/* TAB 4: ACTIVE PACKS AND SUBSCRIPTION                      */}
           {/* ========================================================= */}
           {activeTab === "subscriptions" && (
             <div className="space-y-6 max-w-4xl">
-              {hasActiveMembership ? (
+              {isSportsMode ? (
+                hasActiveSportsPass ? (
+                  <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-slate-900 via-emerald-950 to-black text-white shadow-xl relative overflow-hidden">
+                    <div className="absolute right-0 top-0 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <span className="px-3 py-0.5 rounded-full bg-[#059669] text-white text-[10px] font-black uppercase tracking-wider">
+                            ACTIVE SPORTS PASS
+                          </span>
+                          <span className="text-xs text-emerald-400 font-bold">● Active Status</span>
+                        </div>
+                        <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                          {activeSportsPass?.title || activeSportsPass?.sportName || "Sports Arena Multi-Slot Pass"}
+                        </h2>
+                        <p className="text-xs text-slate-300 font-mono">
+                          Booking ID: {activeSportsPass?.bookingId || activeSportsPass?.id || "--"} • Slot: {activeSportsPass?.slot || activeSportsPass?.timeSlot || "Confirmed Session"}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleOpenQrPass}
+                        className="px-5 py-3 rounded-2xl bg-white text-slate-900 font-extrabold text-xs shadow-lg hover:bg-slate-100 transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                      >
+                        <QrCode size={16} className="text-[#059669]" />
+                        <span>Scan Biometric Gate QR</span>
+                      </button>
+                    </div>
+
+                    {/* Included Disciplines */}
+                    <div className="mt-8 pt-6 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                      <div className="space-y-1">
+                        <span className="text-slate-400 block font-medium">Reserved Sport / Arena</span>
+                        <span className="text-white font-bold">{activeSportsPass?.sportName || "Turf & Court Access"}</span>
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-slate-400 block font-medium">Court Reservation</span>
+                        <span className="text-emerald-400 font-bold">{activeSportsPass?.court || "Official Court Slot"}</span>
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-slate-400 block font-medium">Equipment & Lights</span>
+                        <span className="text-white font-bold">Included</span>
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-slate-400 block font-medium">RFID Turnstile Access</span>
+                        <span className="text-white font-bold">24/7 Gate Entry</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-4xl space-y-4 shadow-xs">
+                    <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[#059669] mx-auto">
+                      <Trophy size={28} />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">No Active Sports Pass</h3>
+                      <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
+                        You do not have an active sports court reservation or day pass. Book an arena court to enjoy turnkey tournament lighting and digital turnstile entry.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onNavigateHome) onNavigateHome();
+                        window.location.hash = "#pams-sports";
+                      }}
+                      className="px-5 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                    >
+                      Book Sports Slot or Pass
+                    </button>
+                  </div>
+                )
+              ) : hasActiveMembership ? (
                 <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-black text-white shadow-xl relative overflow-hidden">
                   <div className="absolute right-0 top-0 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
                   <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -1488,7 +2022,7 @@ export default function CustomerDashboard({
                   <div>
                     <h3 className="text-base font-bold text-slate-900">No Active Membership Pass</h3>
                     <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                      You do not have an active fitness or sports membership pass. Activate a membership to enjoy full arena access and digital turnstile entry.
+                      You do not have an active fitness membership pass. Activate a membership to enjoy full gym floor access and digital turnstile entry.
                     </p>
                   </div>
                   {onOpenBookingMembership && (
@@ -1518,7 +2052,11 @@ export default function CustomerDashboard({
                   <button
                     type="button"
                     onClick={() => setEditProfileModalOpen(true)}
-                    className="px-3.5 py-1.5 rounded-lg bg-rose-50 text-[#FF3278] border border-rose-200 hover:bg-rose-100 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                    className={`px-3.5 py-1.5 rounded-lg ${
+                      isSportsMode
+                        ? "bg-emerald-50 text-[#059669] border-emerald-200 hover:bg-emerald-100"
+                        : "bg-rose-50 text-[#FF3278] border-rose-200 hover:bg-rose-100"
+                    } border text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5`}
                   >
                     <Edit2 size={13} />
                     <span>Edit Profile</span>
@@ -1566,7 +2104,7 @@ export default function CustomerDashboard({
                       Update your account login password. Keep your credentials secure.
                     </p>
                   </div>
-                  <div className="w-9 h-9 rounded-xl bg-rose-50 text-[#FF3278] flex items-center justify-center font-bold">
+                  <div className={`w-9 h-9 rounded-xl ${isSportsMode ? "bg-emerald-50 text-[#059669]" : "bg-rose-50 text-[#FF3278]"} flex items-center justify-center font-bold`}>
                     <Key size={18} />
                   </div>
                 </div>
@@ -1586,7 +2124,7 @@ export default function CustomerDashboard({
                           }
                           placeholder="Enter new password"
                           required
-                          className="w-full h-10 px-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF3278]"
+                          className={`w-full h-10 px-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none ${isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"}`}
                         />
                         <button
                           type="button"
@@ -1611,7 +2149,7 @@ export default function CustomerDashboard({
                           }
                           placeholder="Re-type new password"
                           required
-                          className="w-full h-10 px-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF3278]"
+                          className={`w-full h-10 px-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none ${isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"}`}
                         />
                         <button
                           type="button"
@@ -1628,7 +2166,11 @@ export default function CustomerDashboard({
                     <button
                       type="submit"
                       disabled={passwordLoading}
-                      className="px-5 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white text-xs font-bold transition-all shadow-xs cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
+                      className={`px-5 py-2.5 rounded-xl ${
+                        isSportsMode
+                          ? "bg-[#059669] hover:bg-[#047857]"
+                          : "bg-[#FF3278] hover:bg-[#E02467]"
+                      } text-white text-xs font-bold transition-all shadow-xs cursor-pointer inline-flex items-center gap-2 disabled:opacity-50`}
                     >
                       {passwordLoading ? (
                         <>
@@ -1655,7 +2197,7 @@ export default function CustomerDashboard({
             <div className="space-y-6 max-w-4xl">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
-                  <div className="w-10 h-10 rounded-xl bg-rose-50 text-[#FF3278] flex items-center justify-center font-bold">
+                  <div className={`w-10 h-10 rounded-xl ${isSportsMode ? "bg-emerald-50 text-[#059669]" : "bg-rose-50 text-[#FF3278]"} flex items-center justify-center font-bold`}>
                     <Phone size={18} />
                   </div>
                   <h4 className="font-bold text-slate-900 text-sm">24/7 Front Desk</h4>
@@ -1691,7 +2233,9 @@ export default function CustomerDashboard({
                       >
                         <option value="General Query">General Query</option>
                         <option value="Gate Turnstile Pass Issue">Gate Turnstile Pass Issue</option>
-                        <option value="Personal Trainer Request">Personal Trainer Request</option>
+                        <option value="Personal Trainer Request">
+                          {isSportsMode ? "Sports Coach / Court Assistance" : "Personal Trainer Request"}
+                        </option>
                         <option value="Invoice & Payment Support">Invoice & Payment Support</option>
                       </select>
                     </div>
@@ -1702,13 +2246,21 @@ export default function CustomerDashboard({
                       rows={3}
                       value={supportMessage}
                       onChange={(e) => setSupportMessage(e.target.value)}
-                      placeholder="Describe your request or feedback for the fitness team..."
-                      className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:bg-white focus:border-[#FF3278]"
+                      placeholder={
+                        isSportsMode
+                          ? "Describe your request or feedback for the sports arena team..."
+                          : "Describe your request or feedback for the fitness team..."
+                      }
+                      className={`w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:bg-white ${
+                        isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                      }`}
                     />
                   </div>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-colors cursor-pointer"
+                    className={`px-6 py-2.5 rounded-xl ${
+                      isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-slate-900 hover:bg-black"
+                    } text-white text-xs font-bold transition-colors cursor-pointer`}
                   >
                     Send Query to Front Desk
                   </button>
@@ -1744,7 +2296,9 @@ export default function CustomerDashboard({
                   value={profileForm.name}
                   onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
                   placeholder="Enter full name"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-[#FF3278]"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none ${
+                    isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                  }`}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1753,7 +2307,9 @@ export default function CustomerDashboard({
                   <select
                     value={profileForm.gender}
                     onChange={(e) => setProfileForm({ ...profileForm, gender: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-[#FF3278] bg-white cursor-pointer"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none bg-white cursor-pointer ${
+                      isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                    }`}
                   >
                     <option value="">Select Gender</option>
                     <option value="Female">Female</option>
@@ -1767,7 +2323,9 @@ export default function CustomerDashboard({
                     type="date"
                     value={profileForm.dob}
                     onChange={(e) => setProfileForm({ ...profileForm, dob: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-[#FF3278]"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none ${
+                      isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                    }`}
                   />
                 </div>
               </div>
@@ -1779,7 +2337,9 @@ export default function CustomerDashboard({
                     value={profileForm.phone}
                     onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
                     placeholder="Enter phone number"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-[#FF3278]"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none ${
+                      isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                    }`}
                   />
                 </div>
                 <div>
@@ -1789,7 +2349,9 @@ export default function CustomerDashboard({
                     value={profileForm.emergencyContact}
                     onChange={(e) => setProfileForm({ ...profileForm, emergencyContact: e.target.value })}
                     placeholder="Enter emergency contact"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-[#FF3278]"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none ${
+                      isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                    }`}
                   />
                 </div>
               </div>
@@ -1800,7 +2362,9 @@ export default function CustomerDashboard({
                   value={profileForm.address}
                   onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
                   placeholder="Enter address"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-[#FF3278]"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none ${
+                    isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                  }`}
                 />
               </div>
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
@@ -1813,7 +2377,9 @@ export default function CustomerDashboard({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white font-bold transition-colors cursor-pointer"
+                  className={`px-5 py-2 rounded-xl ${
+                    isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-[#FF3278] hover:bg-[#E02467]"
+                  } text-white font-bold transition-colors cursor-pointer`}
                 >
                   Save Changes
                 </button>
@@ -1822,8 +2388,6 @@ export default function CustomerDashboard({
           </div>
         </div>
       )}
-
-
 
       {/* ========================================================= */}
       {/* MODAL: RFID GATE TURNSTILE DIGITAL ATHLETE PASS            */}
@@ -1839,14 +2403,16 @@ export default function CustomerDashboard({
             {/* Top Pass Brand Bar */}
             <div className="bg-slate-950 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#FF3278] flex items-center justify-center text-white font-black text-sm shadow-md">
-                  P
+                <div className={`w-8 h-8 rounded-xl ${isSportsMode ? "bg-[#059669]" : "bg-[#FF3278]"} flex items-center justify-center text-white font-black text-sm shadow-md`}>
+                  {isSportsMode ? "S" : "P"}
                 </div>
                 <div>
                   <h3 className="font-extrabold text-sm tracking-tight text-white uppercase">
                     {cmsData?.brand?.name || "PAMS FITNESS & SPORTS"}
                   </h3>
-                  <p className="text-[11px] text-slate-400">Official Digital Athlete Turnstile Pass</p>
+                  <p className="text-[11px] text-slate-400">
+                    {isSportsMode ? "Official Sports Arena Digital Athlete Pass" : "Official Digital Athlete Turnstile Pass"}
+                  </p>
                 </div>
               </div>
 
@@ -1875,16 +2441,20 @@ export default function CustomerDashboard({
                     {user.avatar && user.avatar.trim() ? (
                       <img src={user.avatar} alt="" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-[#FF3278]">{displayName.charAt(0).toUpperCase()}</span>
+                      <span className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"}>
+                        {displayName.charAt(0).toUpperCase()}
+                      </span>
                     )}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <h4 className="font-black text-lg text-white tracking-tight">{displayName}</h4>
-                      <CheckCircle2 size={15} className="text-[#FF3278]" />
+                      <CheckCircle2 size={15} className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"} />
                     </div>
-                    <div className="text-xs text-rose-300 font-bold mt-0.5">
-                      {user.membershipPlan || user.membership?.plan || user.plan || "Annual All-Access Arena Membership"}
+                    <div className={`text-xs ${isSportsMode ? "text-emerald-300" : "text-rose-300"} font-bold mt-0.5`}>
+                      {isSportsMode
+                        ? (activeSportsPass?.title || activeSportsPass?.sportName || "Sports Arena Access Pass")
+                        : (user.membershipPlan || user.membership?.plan || user.plan || "Annual All-Access Arena Membership")}
                     </div>
                   </div>
                 </div>
@@ -1892,7 +2462,9 @@ export default function CustomerDashboard({
                 <div className="sm:text-right text-xs">
                   <span className="text-slate-400 block font-medium">Pass Identifier</span>
                   <span className="font-mono font-bold text-sm text-emerald-400 tracking-wider block mt-0.5">
-                    {user.membership?.passId || user.membershipPassId || (user._id ? `PAMS-MB-${String(user._id).slice(-6).toUpperCase()}` : "PAMS-MB-849201")}
+                    {isSportsMode
+                      ? (activeSportsPass?.bookingId || (user._id ? `PAMS-SP-${String(user._id).slice(-6).toUpperCase()}` : "PAMS-SP-849201"))
+                      : (user.membership?.passId || user.membershipPassId || (user._id ? `PAMS-MB-${String(user._id).slice(-6).toUpperCase()}` : "PAMS-MB-849201"))}
                   </span>
                 </div>
               </div>
@@ -1905,7 +2477,9 @@ export default function CustomerDashboard({
                     <button
                       type="button"
                       onClick={() => setZoomedQrOpen(true)}
-                      className="w-36 h-36 bg-white rounded-2xl p-2 flex items-center justify-center shadow-xl relative group cursor-pointer hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-transparent hover:border-[#FF3278]"
+                      className={`w-36 h-36 bg-white rounded-2xl p-2 flex items-center justify-center shadow-xl relative group cursor-pointer hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-transparent ${
+                        isSportsMode ? "hover:border-[#059669]" : "hover:border-[#FF3278]"
+                      }`}
                       title="Click to Enlarge Realistic QR"
                     >
                       {qrDataUrl ? (
@@ -1922,7 +2496,7 @@ export default function CustomerDashboard({
 
                       {/* Floating Zoom Badge Overlay on Hover */}
                       <div className="absolute inset-0 bg-black/40 backdrop-blur-xs rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white gap-1 text-[10px] font-bold">
-                        <ZoomIn size={20} className="text-[#FF3278]" />
+                        <ZoomIn size={20} className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"} />
                         <span>Click to Enlarge</span>
                       </div>
                     </button>
@@ -1955,7 +2529,11 @@ export default function CustomerDashboard({
                       <button
                         type="button"
                         onClick={generateRandomPin}
-                        className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#FF3278] to-[#E02467] hover:brightness-110 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-md cursor-pointer"
+                        className={`px-3 py-1.5 rounded-xl ${
+                          isSportsMode
+                            ? "bg-gradient-to-r from-[#059669] to-[#047857]"
+                            : "bg-gradient-to-r from-[#FF3278] to-[#E02467]"
+                        } hover:brightness-110 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-md cursor-pointer`}
                         title="Generate a fresh randomized gate PIN"
                       >
                         <RefreshCw size={13} className="animate-spin-once" />
@@ -2018,13 +2596,15 @@ export default function CustomerDashboard({
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-[#FF3278] text-white flex items-center justify-center font-black text-xs">
-                  P
+                <div className={`w-7 h-7 rounded-lg ${isSportsMode ? "bg-[#059669]" : "bg-[#FF3278]"} text-white flex items-center justify-center font-black text-xs`}>
+                  {isSportsMode ? "S" : "P"}
                 </div>
                 <div className="text-left">
                   <h4 className="font-black text-sm text-slate-900 tracking-tight uppercase">Turnstile QR Pass</h4>
                   <span className="text-[10px] font-mono text-slate-500 font-bold">
-                    {user.membership?.passId || user.membershipPassId || (user._id ? `PAMS-MB-${String(user._id).slice(-6).toUpperCase()}` : "PAMS-MB-0A129F")}
+                    {isSportsMode
+                      ? (activeSportsPass?.bookingId || (user._id ? `PAMS-SP-${String(user._id).slice(-6).toUpperCase()}` : "PAMS-SP-0A129F"))
+                      : (user.membership?.passId || user.membershipPassId || (user._id ? `PAMS-MB-${String(user._id).slice(-6).toUpperCase()}` : "PAMS-MB-0A129F"))}
                   </span>
                 </div>
               </div>
@@ -2040,10 +2620,10 @@ export default function CustomerDashboard({
             {/* Enlarged High-Resolution Realistic QR Card */}
             <div className="relative mx-auto w-64 h-64 sm:w-72 sm:h-72 bg-white rounded-2xl p-3 border-2 border-slate-200/90 shadow-xl flex items-center justify-center">
               {/* Corner alignment guide lines */}
-              <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#FF3278]" />
-              <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-[#FF3278]" />
-              <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-[#FF3278]" />
-              <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#FF3278]" />
+              <div className={`absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 ${isSportsMode ? "border-[#059669]" : "border-[#FF3278]"}`} />
+              <div className={`absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 ${isSportsMode ? "border-[#059669]" : "border-[#FF3278]"}`} />
+              <div className={`absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 ${isSportsMode ? "border-[#059669]" : "border-[#FF3278]"}`} />
+              <div className={`absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 ${isSportsMode ? "border-[#059669]" : "border-[#FF3278]"}`} />
 
               {qrDataUrl && (
                 <img
@@ -2058,7 +2638,7 @@ export default function CustomerDashboard({
             <div className="p-3.5 rounded-2xl bg-slate-900 text-white flex items-center justify-between px-5">
               <div className="text-left">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Dynamic Gate PIN</span>
-                <span className="text-2xl font-black font-mono tracking-widest text-[#FF3278]">
+                <span className={`text-2xl font-black font-mono tracking-widest ${isSportsMode ? "text-[#059669]" : "text-[#FF3278]"}`}>
                   {currentDynamicPin}
                 </span>
               </div>

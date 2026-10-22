@@ -18,7 +18,13 @@ const Navbar = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const isSportsActive = currentView === 'pams-sports' || activeTab === 'sports' || activeTab === 'pams-sports';
+  const isSportsActive =
+    currentView === 'pams-sports' ||
+    currentView === 'sport-detail' ||
+    currentView === 'sports-customer-dashboard' ||
+    currentView === 'sports-profile' ||
+    activeTab === 'sports' ||
+    activeTab === 'pams-sports';
 
   const userRole = (currentUser?.role || '').toLowerCase();
   const rawSvc = (currentUser?.assignedService || currentUser?.adminDomain || currentUser?.department || '').toLowerCase();
@@ -53,7 +59,11 @@ const Navbar = ({
     } else if (isTrainer) {
       if (onOpenDashboard) onOpenDashboard('trainer-dashboard');
     } else {
-      if (onOpenDashboard) onOpenDashboard('customer-dashboard');
+      if (isSportsActive) {
+        if (onOpenDashboard) onOpenDashboard('sports-customer-dashboard');
+      } else {
+        if (onOpenDashboard) onOpenDashboard('customer-dashboard');
+      }
     }
   };
 
@@ -140,7 +150,13 @@ const Navbar = ({
               <button
                 type="button"
                 className={`main-nav-tab ${!isSportsActive ? 'active' : ''}`}
-                onClick={() => handleScrollTo('fitness')}
+                onClick={() => {
+                  if (currentView === 'sports-customer-dashboard' || currentView === 'sports-profile') {
+                    if (onOpenDashboard) onOpenDashboard('customer-dashboard');
+                  } else {
+                    handleScrollTo('fitness');
+                  }
+                }}
               >
                 {!isSportsActive && <span className="nav-tab-dot fitness-dot" />}
                 <span>FITNESS</span>
@@ -149,7 +165,15 @@ const Navbar = ({
               <button
                 type="button"
                 className={`main-nav-tab ${isSportsActive ? 'active active-sports' : ''}`}
-                onClick={() => (onOpenSportsPage ? onOpenSportsPage() : handleScrollTo('sports'))}
+                onClick={() => {
+                  if (currentView === 'customer-dashboard') {
+                    if (onOpenDashboard) onOpenDashboard('sports-customer-dashboard');
+                  } else if (onOpenSportsPage) {
+                    onOpenSportsPage();
+                  } else {
+                    handleScrollTo('sports');
+                  }
+                }}
               >
                 {isSportsActive && <span className="nav-tab-dot sports-dot" />}
                 <span>SPORTS</span>
@@ -166,9 +190,17 @@ const Navbar = ({
                   aria-label="Open Dashboard"
                   title={`Open ${isSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : isReceptionist ? 'Receptionist' : isTrainer ? 'Trainer' : 'Customer'} Dashboard (${currentUser.name || 'User'})`}
                 >
-                  <span className="user-avatar-badge">
-                    {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
-                  </span>
+                  {currentUser.avatar && currentUser.avatar.trim() ? (
+                    <img
+                      src={currentUser.avatar}
+                      alt={currentUser.name || 'User'}
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  ) : (
+                    <span className="user-avatar-badge">
+                      {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
+                    </span>
+                  )}
                 </button>
               ) : (
                 <div className="auth-action-group">
