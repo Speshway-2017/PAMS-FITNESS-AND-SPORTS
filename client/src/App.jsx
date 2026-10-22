@@ -24,6 +24,8 @@ import PackDetailPage, { ALL_PACKS } from './pages/PackDetailPage';
 import PamsProPage from './pages/PamsProPage';
 import PamsTransformPage from './pages/PamsTransformPage';
 import PamsSportsPage from './pages/PamsSportsPage';
+import SportDetailPage from './pages/SportDetailPage';
+import { DEFAULT_SPORTS_ARENAS, fetchSportsArenas } from './services/sportsConfigService';
 import TransformBookingPage from './pages/TransformBookingPage';
 import BookingPage from './pages/BookingPage';
 import AuthPage from './pages/AuthPage';
@@ -93,6 +95,8 @@ function App() {
           savedView === 'receptionist-dashboard' ||
           savedView === 'trainer-dashboard' ||
           savedView === 'customer-dashboard' ||
+          savedView === 'sports-customer-dashboard' ||
+          savedView === 'sports-profile' ||
           savedView === 'fitness-dashboard' ||
           savedView === 'sports-dashboard' ||
           savedView === 'landing-dashboard';
@@ -173,6 +177,39 @@ function App() {
     }
   });
   const [selectedBookingService, setSelectedBookingService] = useState(null);
+  const [selectedSportsArena, setSelectedSportsArena] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_selected_sports_arena');
+      return saved ? JSON.parse(saved) : DEFAULT_SPORTS_ARENAS[0];
+    } catch (e) {
+      return DEFAULT_SPORTS_ARENAS[0];
+    }
+  });
+  const [allSportsArenas, setAllSportsArenas] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_sports_arenas_data');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return DEFAULT_SPORTS_ARENAS;
+  });
+
+  // Sync latest arenas for sport detail and selection
+  useEffect(() => {
+    const loadArenas = async () => {
+      const live = await fetchSportsArenas();
+      if (live && Array.isArray(live) && live.length > 0) {
+        setAllSportsArenas(live);
+      }
+    };
+    loadArenas();
+
+    const handleSync = () => loadArenas();
+    window.addEventListener('pams:sports_data_updated', handleSync);
+    return () => window.removeEventListener('pams:sports_data_updated', handleSync);
+  }, []);
 
   // Dedicated Auth Page State
   const [authInitialMode, setAuthInitialMode] = useState(() => {
@@ -313,6 +350,11 @@ function App() {
 
   const handleOpenDashboard = (dashboardKey, initialTab = null, initialSub = null) => {
     const key = (dashboardKey || '').toLowerCase();
+    if (key === 'sports-customer-dashboard' || key === 'sports-profile' || key === 'sports-customer') {
+      setCustomerInitialNav({ tab: initialTab || 'orders', sub: initialSub });
+      navigateToView('sports-customer-dashboard');
+      return;
+    }
     if (key === 'customer-dashboard' || key === 'customer' || key === 'athlete' || key === 'member') {
       setCustomerInitialNav({ tab: initialTab, sub: initialSub });
       navigateToView('customer-dashboard');
@@ -576,6 +618,24 @@ function App() {
     navigateToView('pams-sports');
   };
 
+  const handleOpenArenaDetail = (arena) => {
+    setSelectedSportsArena(arena);
+    try {
+      localStorage.setItem('pams_selected_sports_arena', JSON.stringify(arena));
+    } catch (e) {}
+    navigateToView('sport-detail');
+  };
+
+  const handleBackToSports = () => {
+    navigateToView('pams-sports');
+    setTimeout(() => {
+      const arenaSection = document.getElementById('sports-arenas-grid');
+      if (arenaSection) {
+        arenaSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 100);
+  };
+
   const handleOpenTransformBooking = (plan) => {
     setSelectedTransformPlan(plan);
     try {
@@ -765,11 +825,28 @@ function App() {
       ) : currentView === 'customer-dashboard' ? (
         <main>
           <CustomerDashboard
+            dashboardMode="fitness"
             user={currentUser}
             onLogout={handleLogout}
             onBackToHome={handleBackToHome}
+            onOpenSportsPage={handleOpenSportsPage}
+            onOpenArenaDetail={handleOpenArenaDetail}
             onOpenBookingMembership={(category, tier) => handleOpenBookingMembership(category || 'gym', tier || 'Pro')}
             initialTab={customerInitialNav.tab}
+            initialSubTab={customerInitialNav.sub}
+          />
+        </main>
+      ) : (currentView === 'sports-customer-dashboard' || currentView === 'sports-profile') ? (
+        <main>
+          <CustomerDashboard
+            dashboardMode="sports"
+            user={currentUser}
+            onLogout={handleLogout}
+            onBackToHome={handleOpenSportsPage}
+            onOpenSportsPage={handleOpenSportsPage}
+            onOpenArenaDetail={handleOpenArenaDetail}
+            onOpenBookingMembership={(category, tier) => handleOpenBookingMembership(category || 'sports', tier || 'Pro')}
+            initialTab={customerInitialNav.tab || 'orders'}
             initialSubTab={customerInitialNav.sub}
           />
         </main>
@@ -945,20 +1022,9 @@ function App() {
             currentUser={currentUser}
             onBackToHome={handleBackToHome}
             onOpenLogin={(bookingData) => handleOpenAuth('login', bookingData)}
+            onSelectArena={handleOpenArenaDetail}
             onBookCourtSlot={(courtData) => {
-              if (!currentUser) {
-                handleOpenAuth('login', {
-                  bookingType: 'sports',
-                  id: courtData.id,
-                  title: courtData.title || `${courtData.name} Court Slot`,
-                  activity: courtData.activity || `Sports: ${courtData.name}`,
-                  selectedSlot: courtData.selectedSlot,
-                  price: courtData.pricePerHour || 500,
-                  amount: courtData.amount || 500,
-                });
-              } else {
-                handleBookItem(courtData);
-              }
+              handleOpenArenaDetail(courtData);
             }}
             onBuySportsPass={(plan) => {
               const passData = {
@@ -978,6 +1044,29 @@ function App() {
                 handleBookItem(passData);
               }
             }}
+          />
+        </main>
+      ) : currentView === 'sport-detail' ? (
+        <main>
+          <SportDetailPage
+            arenaData={selectedSportsArena}
+            allArenas={allSportsArenas}
+            onBackToSports={handleBackToSports}
+            onSelectOtherArena={(arena) => {
+              setSelectedSportsArena(arena);
+              try {
+                localStorage.setItem('pams_selected_sports_arena', JSON.stringify(arena));
+              } catch (e) {}
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onProceedToLogin={(bookingData) => {
+              handleOpenAuth('login', bookingData);
+            }}
+            onBookingSuccess={(orderData) => {
+              handleMembershipPurchased(orderData);
+              navigateToView('sports-customer-dashboard');
+            }}
+            authenticatedUser={currentUser}
           />
         </main>
       ) : currentView === 'pams-transform' ? (
