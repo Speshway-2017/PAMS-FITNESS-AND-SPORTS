@@ -1,5 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { fetchAdminUsers } from '../services/api';
+import {
+  fetchAdminUsers,
+  fetchAdminBookings,
+  createAdminBooking,
+  updateAdminBookingStatus,
+  deleteAdminBooking,
+  fetchAdminAttendance,
+  fetchAdminPayments,
+  deleteAdminPayment,
+} from '../services/api';
 import AthleteMemberProfilePage from './AthleteMemberProfilePage';
 import StaffMemberProfilePage from './StaffMemberProfilePage';
 import gymPushupsImg from '../assets/gym_pushups.jpg';
@@ -103,6 +112,30 @@ const DISCIPLINE_CONFIGS = {
     defaultImg: zumbaDanceImg,
     defaultPrograms: ['Zumba Dance Party', 'Latin Cardio Rhythm', 'Zumba Toning & Sculpt', 'Aqua Zumba Splash'],
   },
+  cardio: {
+    id: 'cardio',
+    name: 'Cardio & HIIT Zone',
+    shortName: 'Cardio & HIIT',
+    icon: '⚡',
+    color: '#06B6D4',
+    accentClass: 'gym',
+    tagline: 'Treadmill Sprints, Rowers, Assault Bikes & Metabolic Circuits',
+    defaultDayPassPrice: 249,
+    defaultImg: gymPushupsImg,
+    defaultPrograms: ['HIIT Tabata Burnout', 'Endurance Treadmill Sprints', 'Concept2 Rowing Circuits', 'Assault Bike VO2 Max'],
+  },
+  crossfit: {
+    id: 'crossfit',
+    name: 'CrossFit & Functional Arena',
+    shortName: 'CrossFit',
+    icon: '🔥',
+    color: '#F97316',
+    accentClass: 'gym',
+    tagline: 'Olympic Lifting, Kettlebells, Sled Pushes & Calisthenics',
+    defaultDayPassPrice: 399,
+    defaultImg: groupClassStrengthImg,
+    defaultPrograms: ['Daily WOD (Workout of the Day)', 'Olympic Barbell Snatch & Clean', 'Kettlebell Complex', 'Plyometric Box & Rig Calisthenics'],
+  },
 };
 
 export default function DisciplineServiceManager({
@@ -110,6 +143,7 @@ export default function DisciplineServiceManager({
   initialDiscipline = 'gym',
   initialAccordion = 'users',
   singleSection = null,
+  isSuperAdmin = false,
   onSwitchDiscipline,
   showToast,
 }) {
@@ -148,7 +182,16 @@ export default function DisciplineServiceManager({
             !(s.name && s.name.toLowerCase().includes('super admin'))
         )
       : [];
-  const cleanLegacyDummyBookings = (list) => Array.isArray(list) ? list.filter(b => !['#3820149870', '#3820149871', '#3820149872'].includes(b?.id)) : [];
+  const cleanLegacyDummyBookings = (list) =>
+    Array.isArray(list)
+      ? list.filter(
+          (b) =>
+            b &&
+            !['#3820149870', '#3820149871', '#3820149872'].includes(b?.id) &&
+            b?.mrp !== '₹ 24130.00' &&
+            b?.program !== '12 Months PAMS Pass PRO'
+        )
+      : [];
   const cleanLegacyDummyDayPasses = (list) => Array.isArray(list) ? list.filter(p => !['DP-901', 'DP-902'].includes(p?.id)) : [];
   const cleanLegacyDummyAttendance = (list) => Array.isArray(list) ? list.filter(a => !['att-1', 'att-2', 'att-3'].includes(a?.id)) : [];
 
@@ -458,6 +501,92 @@ export default function DisciplineServiceManager({
 
           const finalUsers = extractAndMapUsers(adminList, customUsers, currentDiscipline);
           setUsersList(finalUsers);
+
+          try {
+            const bRes = await fetchAdminBookings(token);
+            if (bRes?.data && Array.isArray(bRes.data)) {
+              const liveBookings = bRes.data.map((b) => ({
+                id: b.bookingId || b._id,
+                _id: b._id,
+                customerName: b.customerName || 'Athlete Member',
+                customerEmail: b.customerEmail || '',
+                customerPhone: b.customerPhone || '',
+                activity: b.activity || (isSports ? 'Sports Arena Session' : 'Gym & Fitness Access'),
+                facilityCourt: b.facilityCourt || (isSports ? 'Court 1 / Main Arena' : 'Main Strength Floor'),
+                date: b.date || (b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : 'Today'),
+                timeSlot: b.timeSlot || '06:00 AM - 07:00 AM',
+                amount: b.amount ? `₹ ${Number(b.amount).toLocaleString('en-IN')}` : '₹ 0',
+                numericAmount: Number(b.amount) || 0,
+                paymentStatus: b.paymentStatus || 'paid',
+                paymentMode: b.paymentMethod || 'Online / UPI',
+                status: b.status || 'confirmed',
+                notes: b.notes || '',
+              }));
+
+              const disciplineBookings = liveBookings.filter((b) => {
+                const act = (b.activity || '').toLowerCase();
+                if (isSports) {
+                  return (
+                    act.includes('sport') ||
+                    act.includes('badminton') ||
+                    act.includes('cricket') ||
+                    act.includes('football') ||
+                    act.includes('swim') ||
+                    act.includes('court') ||
+                    act.includes('turf')
+                  );
+                } else {
+                  return (
+                    !act.includes('badminton') &&
+                    !act.includes('cricket') &&
+                    !act.includes('football') &&
+                    !act.includes('swim')
+                  );
+                }
+              });
+
+                            setBookingsList(disciplineBookings.length > 0 ? disciplineBookings : liveBookings);
+            }
+          } catch (bErr) {
+            console.error('Error fetching admin bookings:', bErr);
+          }
+
+          try {
+            const attRes = await fetchAdminAttendance(token);
+            if (attRes?.data && Array.isArray(attRes.data)) {
+              const liveAttendance = attRes.data.map((l) => ({
+                id: l.id || l.logId || `LOG-${String(l._id).slice(-4)}`,
+                _id: l._id,
+                logId: l.logId || l.id,
+                customerId: l.customerId || '',
+                userId: l.userId || '',
+                name: l.name || 'Member Athlete',
+                email: l.email || '',
+                phone: l.phone || '',
+                plan: l.plan || 'Standard Membership',
+                gate: l.gate || l.terminal || 'Turnstile Gate Alpha-1',
+                terminal: l.terminal || l.gate || 'Turnstile Gate Alpha-1',
+                timeIn: l.timeIn || l.in || '--',
+                timeOut: l.timeOut || l.out || '--',
+                in: l.in || l.timeIn || '--',
+                out: l.out || l.timeOut || '--',
+                time: l.timeIn || l.in || '--',
+                date: l.date || (l.createdAt ? new Date(l.createdAt).toISOString().split('T')[0] : ''),
+                status: l.status || 'Active Inside',
+                duration: l.duration || 'Active In Arena',
+                verification: l.verification || 'Manual OTP Verified',
+                checkInTimestamp: l.checkInTimestamp || l.createdAt,
+                method: l.verification || 'Turnstile Scan',
+              }));
+
+              if (liveAttendance.length > 0) {
+                setAttendanceLog(liveAttendance);
+                localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(liveAttendance));
+              }
+            }
+          } catch (attErr) {
+            console.error('Error fetching admin attendance:', attErr);
+          }
         }
       } catch (e) {
         console.error('Error loading discipline data:', e);
@@ -484,15 +613,19 @@ export default function DisciplineServiceManager({
 
   // 3. Instant Booking State
   const [bookingSearch, setBookingSearch] = useState('');
+  const [bookingStatusFilter, setBookingStatusFilter] = useState('ALL');
   const [showBookingForm, setShowBookingForm] = useState(false);
   const [bookingForm, setBookingForm] = useState({
     athleteName: '',
     athletePhone: '',
+    customerEmail: '',
     program: config.defaultPrograms[0],
+    facilityCourt: (currentDiscipline || '').toLowerCase() === 'sports' ? 'Badminton Court 1' : 'Main Strength Floor',
     date: new Date().toISOString().split('T')[0],
-    timeSlot: '06:30 AM - 07:30 AM',
-    paymentMode: 'MANUAL',
-    amount: '₹ 11546',
+    timeSlot: '06:00 AM - 07:00 AM',
+    paymentMode: 'UPI / QR Code',
+    amount: '1200',
+    status: 'confirmed',
   });
 
   // 4. Bookings & Passes Cards Stack State (Empty default, no dummy data)
@@ -521,7 +654,7 @@ export default function DisciplineServiceManager({
   });
 
   // 6. Attendance Ledger State (Empty default, no dummy data)
-  const [attendanceLog, setAttendanceLog] = useState(() => {
+    const [attendanceLog, setAttendanceLog] = useState(() => {
     try {
       const stored = localStorage.getItem(ATTENDANCE_KEY);
       if (stored) return cleanLegacyDummyAttendance(JSON.parse(stored));
@@ -529,6 +662,77 @@ export default function DisciplineServiceManager({
     return [];
   });
   const [checkInName, setCheckInName] = useState('');
+    // 6. Payments State (Live Original Database Transactions)
+  const [paymentsList, setPaymentsList] = useState([]);
+  const [paymentSearch, setPaymentSearch] = useState('');
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState('ALL');
+  const [paymentDateFilter, setPaymentDateFilter] = useState('');
+
+  const refreshPayments = async () => {
+    try {
+      const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+      const payRes = await fetchAdminPayments(token);
+      if (payRes?.data && Array.isArray(payRes.data)) {
+        setPaymentsList(payRes.data);
+        if (showToast) showToast('Payment records synchronized from database');
+      }
+    } catch (err) {
+      console.error('Error refreshing payments:', err);
+    }
+  };
+
+  const handleDeletePayment = async (p) => {
+    if (!window.confirm(`Are you sure you want to remove payment record ${p.invoiceId || p.id} for ${p.customer || 'customer'}?`)) return;
+    try {
+      const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+      await deleteAdminPayment(token, p._id || p.id || p.invoiceId);
+      setPaymentsList(paymentsList.filter((item) => (item.id !== p.id && item._id !== p._id && item.invoiceId !== p.invoiceId)));
+      if (showToast) showToast('Payment transaction deleted successfully');
+    } catch (err) {
+      console.error('Error deleting payment:', err);
+      if (showToast) showToast('Failed to delete payment', 'error');
+    }
+  };
+  const [attendanceDateFilter, setAttendanceDateFilter] = useState(''); // '' means All Dates
+  const [attendanceSearch, setAttendanceSearch] = useState('');
+  const [attendanceStatusFilter, setAttendanceStatusFilter] = useState('ALL');
+
+  const refreshAttendance = async () => {
+    try {
+      const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+      const attRes = await fetchAdminAttendance(token);
+      if (attRes?.data && Array.isArray(attRes.data)) {
+        const liveAttendance = attRes.data.map((l) => ({
+          id: l.id || l.logId || `LOG-${String(l._id).slice(-4)}`,
+          _id: l._id,
+          logId: l.logId || l.id,
+          customerId: l.customerId || '',
+          userId: l.userId || '',
+          name: l.name || 'Member Athlete',
+          email: l.email || '',
+          phone: l.phone || '',
+          plan: l.plan || 'Standard Membership',
+          gate: l.gate || l.terminal || 'Turnstile Gate Alpha-1',
+          terminal: l.terminal || l.gate || 'Turnstile Gate Alpha-1',
+          timeIn: l.timeIn || l.in || '--',
+          timeOut: l.timeOut || l.out || '--',
+          in: l.in || l.timeIn || '--',
+          out: l.out || l.timeOut || '--',
+          time: l.timeIn || l.in || '--',
+          date: l.date || (l.createdAt ? new Date(l.createdAt).toISOString().split('T')[0] : ''),
+          status: l.status || 'Active Inside',
+          duration: l.duration || 'Active In Arena',
+          verification: l.verification || 'Manual OTP Verified',
+          checkInTimestamp: l.checkInTimestamp || l.createdAt,
+          method: l.verification || 'Turnstile Scan',
+        }));
+        setAttendanceLog(liveAttendance);
+        if (showToast) showToast('Attendance logs updated from database');
+      }
+    } catch (err) {
+      console.error('Error refreshing attendance:', err);
+    }
+  };
 
   // Save changes helpers
   const saveUsers = (newList) => {
@@ -645,48 +849,101 @@ export default function DisciplineServiceManager({
   };
 
   // 3. Book Session Handlers
-  const handleCreateBooking = (e) => {
+  const handleCreateBooking = async (e) => {
     e.preventDefault();
     if (!bookingForm.athleteName.trim() || !bookingForm.athletePhone.trim()) {
-      if (showToast) showToast('Please provide athlete name and phone number', 'error');
+      if (showToast) showToast('Please provide customer name and phone number', 'error');
       return;
     }
-    const now = new Date();
-    const formattedDate = now.toLocaleDateString('en-GB', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    });
-    const randId = `#${Math.floor(3800000000 + Math.random() * 90000000)}`;
 
-    const newBooking = {
-      id: randId,
-      title: `${bookingForm.program}`,
-      athlete: bookingForm.athleteName.trim(),
-      program: bookingForm.program,
-      date: formattedDate,
-      time: bookingForm.timeSlot,
-      status: 'Confirmed',
-      paid: bookingForm.amount,
-      paymentMode: bookingForm.paymentMode,
-      mrp: '₹ 24130.00',
-      discount: '₹ 12584.00',
-      basePrice: '₹ 9666.10',
-      image: config.defaultImg || gymPushupsImg,
+    const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+    const amountVal = Number(String(bookingForm.amount).replace(/[^0-9.]/g, '')) || 1200;
+
+    const payload = {
+      customerName: bookingForm.athleteName.trim(),
+      customerPhone: bookingForm.athletePhone.trim(),
+      customerEmail: bookingForm.customerEmail ? bookingForm.customerEmail.trim().toLowerCase() : '',
+      activity: bookingForm.program || (currentDiscipline === 'sports' ? 'Badminton Court' : 'Gym & Fitness'),
+      facilityCourt: bookingForm.facilityCourt || (currentDiscipline === 'sports' ? 'Court 1 / Main Arena' : 'Main Strength Floor'),
+      date: bookingForm.date || new Date().toISOString().split('T')[0],
+      timeSlot: bookingForm.timeSlot || '06:00 AM - 07:00 AM',
+      amount: amountVal,
+      paymentMethod: bookingForm.paymentMode || 'UPI / QR Code',
+      status: bookingForm.status || 'confirmed',
     };
-    saveBookings([newBooking, ...bookingsList]);
-    setBookingForm({
-      ...bookingForm,
-      athleteName: '',
-      athletePhone: '',
-    });
-    setShowBookingForm(false);
-    if (showToast) showToast(`Pass issued for ${newBooking.athlete}! ID: ${newBooking.id}`);
+
+    try {
+      const res = await createAdminBooking(token, payload);
+      const createdItem = res?.data || {
+        ...payload,
+        bookingId: `BKG-SP-${Math.floor(1000 + Math.random() * 9000)}`,
+        _id: `bkg-${Date.now()}`,
+      };
+
+      const normalizedBooking = {
+        id: createdItem.bookingId || createdItem._id,
+        _id: createdItem._id,
+        customerName: createdItem.customerName,
+        customerPhone: createdItem.customerPhone,
+        customerEmail: createdItem.customerEmail,
+        activity: createdItem.activity,
+        facilityCourt: createdItem.facilityCourt,
+        date: createdItem.date,
+        timeSlot: createdItem.timeSlot,
+        amount: `₹ ${Number(createdItem.amount || amountVal).toLocaleString('en-IN')}`,
+        numericAmount: Number(createdItem.amount || amountVal),
+        paymentStatus: createdItem.paymentStatus || 'paid',
+        paymentMode: createdItem.paymentMethod || payload.paymentMethod,
+        status: createdItem.status || 'confirmed',
+      };
+
+      const updated = [normalizedBooking, ...bookingsList];
+      saveBookings(updated);
+      setBookingForm({
+        ...bookingForm,
+        athleteName: '',
+        athletePhone: '',
+        customerEmail: '',
+      });
+      setShowBookingForm(false);
+      if (showToast) showToast(`✓ Booking #${normalizedBooking.id} recorded in database!`);
+    } catch (err) {
+      console.error('Error creating booking:', err);
+      if (showToast) showToast('Failed to record booking', 'error');
+    }
   };
 
-  const handleDeleteBooking = (id) => {
-    saveBookings(bookingsList.filter((b) => b.id !== id));
+  const handleDeleteBooking = async (target) => {
+    const targetId = typeof target === 'object' ? (target._id || target.id) : target;
+    const mongoId = typeof target === 'object' ? target._id : null;
+    const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+    try {
+      if (mongoId) {
+        await deleteAdminBooking(token, mongoId);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    const updated = bookingsList.filter((b) => (b._id || b.id) !== targetId);
+    saveBookings(updated);
     if (showToast) showToast('Booking reservation removed.');
+  };
+
+  const handleUpdateBookingStatus = async (target, newStatus) => {
+    const mongoId = target._id;
+    const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+    try {
+      if (mongoId) {
+        await updateAdminBookingStatus(token, mongoId, { status: newStatus });
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    const updated = bookingsList.map((b) =>
+      (b._id || b.id) === (target._id || target.id) ? { ...b, status: newStatus } : b
+    );
+    saveBookings(updated);
+    if (showToast) showToast(`Booking #${target.id} marked as ${newStatus.toUpperCase()}!`);
   };
 
   const handleDownloadInvoice = (booking) => {
@@ -732,26 +989,23 @@ export default function DisciplineServiceManager({
                 <tr>
                   <th>Description</th>
                   <th>Payment Mode</th>
-                  <th>MRP</th>
-                  <th>Discount</th>
-                  <th style="text-align: right;">Final Paid</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>${booking.title}</td>
-                  <td>${booking.paymentMode || 'MANUAL'}</td>
-                  <td>${booking.mrp || '₹ 24130.00'}</td>
-                  <td style="color: #10B981;">-${booking.discount || '₹ 12584.00'}</td>
-                  <td style="text-align: right;" class="total-row">${booking.paid || '₹ 11546'}</td>
+                  <td>${booking.activity || booking.title || booking.program || 'Session Booking'}</td>
+                  <td>${booking.paymentMode || 'UPI / Online'}</td>
+                  <td style="color: #10B981; font-weight: 700;">${(booking.status || 'Confirmed').toUpperCase()}</td>
+                  <td style="text-align: right;" class="total-row">${booking.amount || booking.paid || '₹ 0'}</td>
                 </tr>
               </tbody>
             </table>
             <div style="margin-top: 20px; text-align: right;">
-              <div>Base Price: ${booking.basePrice || '₹ 9666.10'}</div>
-              <div>GST @ 18%: Included</div>
+              <div>Taxes: Included</div>
               <div style="font-size: 20px; font-weight: 900; color: #FF3278; margin-top: 8px;">
-                Total Amount Paid: ${booking.paid || '₹ 11546'}
+                Total Amount Paid: ${booking.amount || booking.paid || '₹ 0'}
               </div>
             </div>
             <div class="footer">
@@ -837,13 +1091,18 @@ export default function DisciplineServiceManager({
     return true;
   });
 
-  const filteredBookings = bookingsList.filter(
-    (b) =>
-      b.athlete.toLowerCase().includes(bookingSearch.toLowerCase()) ||
-      b.program.toLowerCase().includes(bookingSearch.toLowerCase()) ||
-      b.id.toLowerCase().includes(bookingSearch.toLowerCase()) ||
-      (b.title && b.title.toLowerCase().includes(bookingSearch.toLowerCase()))
-  );
+  const filteredBookings = bookingsList.filter((b) => {
+    const q = (bookingSearch || '').toLowerCase().trim();
+    const nameStr = (b.customerName || b.athlete || '').toLowerCase();
+    const actStr = (b.activity || b.program || b.title || '').toLowerCase();
+    const idStr = (b.id || b.bookingId || '').toLowerCase();
+    const phoneStr = (b.customerPhone || '').toLowerCase();
+    const matchesSearch = !q || nameStr.includes(q) || actStr.includes(q) || idStr.includes(q) || phoneStr.includes(q);
+
+    if (!matchesSearch) return false;
+    if (bookingStatusFilter === 'ALL') return true;
+    return (b.status || '').toLowerCase() === bookingStatusFilter.toLowerCase();
+  });
 
   // =========================================================================
   // ATHLETE / CUSTOMER 360° PROFILE (NOW RENDERED AS FULL PAGE VIEW)
@@ -1093,37 +1352,63 @@ export default function DisciplineServiceManager({
   }
 
   // =========================================================================
-  // ISOLATED VIEW 1: STAFF ONLY (RESTRUCTURED SIMPLE, NEAT & CLEAR LAYOUT)
+  // ISOLATED VIEW 1: STAFF ONLY (EXACT SAME LIKE USER MANAGEMENT)
   // =========================================================================
   if (singleSection === 'staff') {
     const morningCount = staffList.filter((s) => (s.shift || '').toLowerCase().includes('06:00') || (s.shift || '').toLowerCase().includes('morning') || (s.shift || '').toLowerCase().includes('07:00')).length;
     const eveningCount = staffList.filter((s) => (s.shift || '').toLowerCase().includes('02:00') || (s.shift || '').toLowerCase().includes('evening') || (s.shift || '').toLowerCase().includes('10:00') || (s.shift || '').toLowerCase().includes('09:00')).length;
 
     return (
-      <div className="discipline-manager-wrapper">
+      <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
         <div className="isolated-module-card">
-          {/* 1. Header Banner */}
+          {/* Header Banner */}
           <div className="isolated-header-banner">
             <div className="isolated-title-left">
-              <div className="staff-header-avatar-box">
-                <i className="fa-solid fa-users-gear" style={{ color: '#FF3278', fontSize: '1.4rem' }}></i>
-              </div>
+              <span className="isolated-main-icon anim-icon-bounce">
+                <i className="fa-solid fa-users-gear" style={{ color: currentDiscipline === 'sports' ? '#10B981' : '#FF3278' }}></i>
+              </span>
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <h2>Staff & Coach Roster</h2>
-                  <span className="isolated-discipline-tag">{config.shortName}</span>
-                </div>
-                <p>Manage on-floor trainers, assigned shift allocations, and coaching credentials</p>
+                <h2>Staff & Coach Management ({config.shortName})</h2>
+                <p>On-floor trainers directory, assigned shift allocations, certifications, and duty records</p>
               </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div className={`isolated-discipline-tag ${config.accentClass || ''}`}>{config.name}</div>
+              <button
+                type="button"
+                className="btn-acc-primary"
+                onClick={() => setShowStaffForm(!showStaffForm)}
+              >
+                {showStaffForm ? '✕ Close Form' : '＋ Add Coach / Staff'}
+              </button>
             </div>
           </div>
 
-          {/* 2. Add Coach Collapsible Form */}
+          {/* KPI Stat Cards (3 Boxes Matching User Management) */}
+          <div className="isolated-kpi-row">
+            <div className="isolated-kpi-box">
+              <span className="kpi-lbl">TOTAL REGISTERED COACHES</span>
+              <span className="kpi-val">{staffList.length}</span>
+              <span className="kpi-sub">Certified instructors on roster</span>
+            </div>
+            <div className="isolated-kpi-box">
+              <span className="kpi-lbl">MORNING PRIME SHIFTS</span>
+              <span className="kpi-val" style={{ color: '#10B981' }}>{morningCount}</span>
+              <span className="kpi-sub">06:00 AM – 02:00 PM slot</span>
+            </div>
+            <div className="isolated-kpi-box">
+              <span className="kpi-lbl">EVENING & OTHER SHIFTS</span>
+              <span className="kpi-val" style={{ color: '#F59E0B' }}>{eveningCount}</span>
+              <span className="kpi-sub">02:00 PM – 10:00 PM slot</span>
+            </div>
+          </div>
+
+          {/* Add Coach Collapsible Form */}
           {showStaffForm && (
             <div className="isolated-section-box highlight-box" style={{ animation: 'accFade 0.2s ease-out' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <h4 className="section-subtitle">
-                  <i className="fa-solid fa-user-plus" style={{ color: '#FF3278', marginRight: 8 }}></i>
+                <h4 className="section-subtitle" style={{ margin: 0 }}>
+                  <i className="fa-solid fa-user-plus" style={{ color: currentDiscipline === 'sports' ? '#10B981' : '#FF3278', marginRight: 8 }}></i>
                   Add New Coach / Instructor ({config.shortName})
                 </h4>
                 <button
@@ -1151,7 +1436,7 @@ export default function DisciplineServiceManager({
                   <label>Coaching Role / Specialty *</label>
                   <input
                     type="text"
-                    placeholder="e.g. Strength & Conditioning Coach"
+                    placeholder="e.g. Senior Fitness Coach"
                     value={newStaffRole}
                     onChange={(e) => setNewStaffRole(e.target.value)}
                     required
@@ -1220,55 +1505,13 @@ export default function DisciplineServiceManager({
             </div>
           )}
 
-          {/* 3. Balanced KPI Stat Row (3 Uniform Cards) */}
-          <div className="isolated-kpi-row">
-            <div className="isolated-kpi-box">
-              <div className="kpi-header-row">
-                <span className="kpi-lbl">TOTAL COACHES ON DUTY</span>
-                <span className="kpi-icon-pill" style={{ background: currentDiscipline === 'sports' ? '#ECFDF5' : '#FFF0F5', color: currentDiscipline === 'sports' ? '#10B981' : '#FF3278' }}>
-                  <i className="fa-solid fa-users"></i>
-                </span>
-              </div>
-              <span className="kpi-val">{staffList.length}</span>
-              <span className="kpi-sub">Certified instructors on roster</span>
-            </div>
-
-            <div className="isolated-kpi-box">
-              <div className="kpi-header-row">
-                <span className="kpi-lbl">MORNING PRIME SHIFTS</span>
-                <span className="kpi-icon-pill" style={{ background: '#FEF3C7', color: '#D97706' }}>
-                  <i className="fa-solid fa-sun"></i>
-                </span>
-              </div>
-              <span className="kpi-val">{morningCount}</span>
-              <span className="kpi-sub">06:00 AM – 02:00 PM slot</span>
-            </div>
-
-            <div className="isolated-kpi-box">
-              <div className="kpi-header-row">
-                <span className="kpi-lbl">EVENING & OTHER SHIFTS</span>
-                <span className="kpi-icon-pill" style={{ background: '#EEF2FF', color: '#4F46E5' }}>
-                  <i className="fa-solid fa-moon"></i>
-                </span>
-              </div>
-              <span className="kpi-val">{eveningCount}</span>
-              <span className="kpi-sub">02:00 PM – 10:00 PM slot</span>
-            </div>
-          </div>
-
-          {/* 4. Active Roster Section */}
+          {/* Staff Table (Matching User Management Exactly) */}
           <div className="isolated-section-box">
-            {/* Toolbar */}
             <div className="isolated-toolbar-row">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h4 className="section-subtitle" style={{ margin: 0 }}>
-                  Active Coaches Roster
-                </h4>
-                <span className="count-pill-badge">{filteredStaff.length} Active</span>
-              </div>
-
+              <h4 className="section-subtitle" style={{ margin: 0 }}>
+                Staff & Coaches Directory ({filteredStaff.length})
+              </h4>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                {/* Shift Filter */}
                 <div className="staff-filter-tabs">
                   <button
                     type="button"
@@ -1292,156 +1535,135 @@ export default function DisciplineServiceManager({
                     Evening
                   </button>
                 </div>
-
-                {/* Search Bar */}
-                <div className="staff-search-box">
-                  <i className="fa-solid fa-magnifying-glass search-icon"></i>
-                  <input
-                    type="text"
-                    placeholder="Search by name, role, phone..."
-                    value={staffSearch}
-                    onChange={(e) => setStaffSearch(e.target.value)}
-                    className="staff-search-input"
-                  />
-                  {staffSearch && (
-                    <button
-                      type="button"
-                      className="search-clear-btn"
-                      onClick={() => setStaffSearch('')}
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
+                <input
+                  type="text"
+                  placeholder="Search coaches by name, role, phone..."
+                  value={staffSearch}
+                  onChange={(e) => setStaffSearch(e.target.value)}
+                  className="acc-search-input"
+                  style={{ width: '300px' }}
+                />
               </div>
             </div>
 
-            {/* Coach Cards Grid */}
-            <div className="staff-cards-grid">
-              {filteredStaff.length === 0 ? (
-                <div className="staff-empty-state">
-                  <div className="empty-icon-circle">
-                    <i className="fa-solid fa-user-ninja"></i>
-                  </div>
-                  <h3>No Coaches Found</h3>
-                  <p>
-                    {staffSearch || staffShiftFilter !== 'ALL'
-                      ? 'No coaches match your search criteria. Try adjusting filters.'
-                      : `No coaches or instructors assigned to ${config.name} yet.`}
-                  </p>
-                  <button
-                    type="button"
-                    className="btn-acc-primary"
-                    onClick={() => {
-                      setStaffSearch('');
-                      setStaffShiftFilter('ALL');
-                      setShowStaffForm(true);
-                    }}
-                  >
-                    ＋ Add New Coach
-                  </button>
-                </div>
-              ) : (
-                filteredStaff.map((s) => {
-                  const initials = (s.name || 'C')
-                    .split(' ')
-                    .map((n) => n[0])
-                    .slice(0, 2)
-                    .join('')
-                    .toUpperCase();
+            <div className="acc-table-wrapper">
+              <table className="acc-data-table">
+                <thead>
+                  <tr>
+                    <th>Coach / Staff Name</th>
+                    <th>Role & Specialty</th>
+                    <th>Assigned Shift Timing</th>
+                    <th>Contact Info</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredStaff.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" style={{ textAlign: 'center', padding: '36px 20px', color: '#94A3B8' }}>
+                        <i className="fa-solid fa-users-gear" style={{ fontSize: '1.8rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
+                        No coaches or staff found in {config.name}.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredStaff.map((s) => {
+                      const initials = (s.name || 'C')
+                        .split(' ')
+                        .map((n) => n[0])
+                        .slice(0, 2)
+                        .join('')
+                        .toUpperCase();
 
-                  return (
-                    <div
-                      key={s.id}
-                      className="staff-roster-card"
-                      onClick={() => setViewingStaff(s)}
-                      title="Click to view complete 360° staff dossier"
-                    >
-                      {/* Top Row: Avatar + Name/Role + Action Icons */}
-                      <div className="staff-card-header">
-                        <div className="staff-card-avatar-wrap">
-                          <div className="staff-initials-avatar">{initials}</div>
-                          <span className="staff-online-dot" title="Active on duty"></span>
-                        </div>
-
-                        <div className="staff-card-title-box">
-                          <h4 className="staff-card-name">{s.name}</h4>
-                          <span className="staff-role-chip">{s.role}</span>
-                        </div>
-
-                        <div className="staff-card-actions">
-                          <button
-                            type="button"
-                            className="btn-staff-icon-edit"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setViewingStaff(s);
-                            }}
-                            title="View Complete Staff 360° Dossier"
-                            aria-label="View Complete Staff 360° Dossier"
-                          >
-                            <i className="fa-solid fa-eye"></i>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-staff-icon-edit"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditingStaff(s);
-                            }}
-                            title="Edit Coach Details"
-                            aria-label="Edit Coach Details"
-                          >
-                            <i className="fa-solid fa-pen-to-square"></i>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-staff-icon-delete"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteStaff(s.id);
-                            }}
-                            title="Remove Coach"
-                            aria-label="Remove Coach"
-                          >
-                            <i className="fa-solid fa-trash-can"></i>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Middle Details Grid */}
-                      <div className="staff-card-details-grid">
-                        <div className="staff-detail-item">
-                          <i className="fa-regular fa-clock" style={{ color: '#F59E0B' }}></i>
-                          <span><strong>Shift:</strong> {s.shift}</span>
-                        </div>
-                        <div className="staff-detail-item">
-                          <i className="fa-solid fa-phone" style={{ color: '#3B82F6' }}></i>
-                          <span><strong>Phone:</strong> {s.phone}</span>
-                        </div>
-                        {s.email && (
-                          <div className="staff-detail-item full">
-                            <i className="fa-regular fa-envelope" style={{ color: '#8B5CF6' }}></i>
-                            <span><strong>Email:</strong> {s.email}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Bottom Footer: Rating + Status Badge */}
-                      <div className="staff-card-footer">
-                        <div className="staff-rating-pill">
-                          <i className="fa-solid fa-star"></i>
-                          <span>{s.rating || '5.0 ★'}</span>
-                        </div>
-                        <span className="staff-status-pill">
-                          <span className="dot-pulse"></span>
-                          On Duty
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
+                      return (
+                        <tr key={s.id} className="clickable-athlete-row">
+                          <td onClick={() => setViewingStaff(s)} style={{ cursor: 'pointer' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                              <div
+                                className="table-user-avatar"
+                                style={{
+                                  width: 32,
+                                  height: 32,
+                                  fontSize: '0.8rem',
+                                  background: currentDiscipline === 'sports'
+                                    ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)'
+                                    : 'linear-gradient(135deg, #FF3278 0%, #E62065 100%)',
+                                }}
+                              >
+                                {initials}
+                              </div>
+                              <div>
+                                <strong style={{ color: '#1E293B', cursor: 'pointer', display: 'block' }}>{s.name}</strong>
+                                <small style={{ color: '#94A3B8', fontSize: '0.72rem' }}>ID: {s.id}</small>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="badge-plan-tier">{s.role || 'Fitness Coach'}</span>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <i className="fa-regular fa-clock" style={{ color: '#F59E0B' }}></i>
+                              <span>{s.shift || '06:00 AM - 02:00 PM'}</span>
+                            </div>
+                          </td>
+                          <td>
+                            <div>{s.phone}</div>
+                            <small style={{ color: '#94A3B8' }}>{s.email || 'N/A'}</small>
+                          </td>
+                          <td>
+                            <span className="badge-status-pill active">
+                              <span
+                                className="dot-pulse"
+                                style={{
+                                  display: 'inline-block',
+                                  width: 6,
+                                  height: 6,
+                                  borderRadius: '50%',
+                                  background: '#10B981',
+                                  marginRight: 6,
+                                }}
+                              ></span>
+                              On Duty
+                            </span>
+                          </td>
+                          <td>
+                            <div className="table-action-btn-group">
+                              <button
+                                type="button"
+                                className="btn-table-action view"
+                                onClick={() => setViewingStaff(s)}
+                                title="View Complete Staff 360° Dossier"
+                                aria-label="View Complete Staff 360° Dossier"
+                              >
+                                <i className="fa-solid fa-eye"></i>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-table-action edit"
+                                onClick={() => setEditingStaff({ ...s })}
+                                title="Edit Coach Details"
+                                aria-label="Edit Coach Details"
+                              >
+                                <i className="fa-solid fa-pen-to-square"></i>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-table-action delete"
+                                onClick={() => handleDeleteStaff(s.id)}
+                                title="Remove Coach"
+                                aria-label="Remove Coach"
+                              >
+                                <i className="fa-solid fa-trash-can"></i>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -1476,7 +1698,7 @@ export default function DisciplineServiceManager({
                   </div>
 
                   <div className="form-group-custom">
-                    <label>Coaching Role / Specialty</label>
+                    <label>Role / Specialty</label>
                     <input
                       type="text"
                       value={editingStaff.role}
@@ -1485,31 +1707,17 @@ export default function DisciplineServiceManager({
                     />
                   </div>
 
-                  <div className="form-row-2">
-                    <div className="form-group-custom">
-                      <label>Shift Timing</label>
-                      <select
-                        value={editingStaff.shift}
-                        onChange={(e) => setEditingStaff({ ...editingStaff, shift: e.target.value })}
-                      >
-                        <option value="06:00 AM - 02:00 PM (Morning)">06:00 AM - 02:00 PM (Morning)</option>
-                        <option value="02:00 PM - 10:00 PM (Evening)">02:00 PM - 10:00 PM (Evening)</option>
-                        <option value="09:00 AM - 05:00 PM (General)">09:00 AM - 05:00 PM (General)</option>
-                        <option value="06:00 AM - 10:00 PM (Full Day)">06:00 AM - 10:00 PM (Full Day)</option>
-                      </select>
-                    </div>
-                    <div className="form-group-custom">
-                      <label>Rating</label>
-                      <select
-                        value={editingStaff.rating || '5.0 ★'}
-                        onChange={(e) => setEditingStaff({ ...editingStaff, rating: e.target.value })}
-                      >
-                        <option value="5.0 ★">5.0 ★</option>
-                        <option value="4.9 ★">4.9 ★</option>
-                        <option value="4.8 ★">4.8 ★</option>
-                        <option value="4.5 ★">4.5 ★</option>
-                      </select>
-                    </div>
+                  <div className="form-group-custom">
+                    <label>Assigned Shift</label>
+                    <select
+                      value={editingStaff.shift}
+                      onChange={(e) => setEditingStaff({ ...editingStaff, shift: e.target.value })}
+                    >
+                      <option value="06:00 AM - 02:00 PM (Morning)">06:00 AM - 02:00 PM (Morning Prime)</option>
+                      <option value="02:00 PM - 10:00 PM (Evening)">02:00 PM - 10:00 PM (Evening Prime)</option>
+                      <option value="09:00 AM - 05:00 PM (General)">09:00 AM - 05:00 PM (General Shift)</option>
+                      <option value="06:00 AM - 10:00 PM (Full Day)">06:00 AM - 10:00 PM (Full Day / Split)</option>
+                    </select>
                   </div>
 
                   <div className="form-row-2">
@@ -1553,212 +1761,374 @@ export default function DisciplineServiceManager({
   }
 
   // =========================================================================
-  // ISOLATED VIEW 2: BOOKINGS ONLY (EXACT CARD LAYOUT FROM SCREENSHOT)
+  // ISOLATED VIEW 2: PAYMENTS ONLY (ORIGINAL DATABASE TRANSACTIONS - NO DUMMY DATA)
   // =========================================================================
-  if (singleSection === 'bookings') {
+  if (singleSection === 'payments' || singleSection === 'bookings') {
+    const todayDateStr = new Date().toISOString().split('T')[0];
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayDateStr = yesterdayDate.toISOString().split('T')[0];
+
+    const totalGross = paymentsList.reduce(
+      (acc, p) => acc + (Number(p.amount) || 0),
+      0
+    );
+    const avgGross = paymentsList.length > 0 ? Math.round(totalGross / paymentsList.length) : 0;
+
+    const filteredPayments = paymentsList.filter((p) => {
+      // Date filter
+      if (paymentDateFilter) {
+        const pDate = p.date || (p.createdAt ? new Date(p.createdAt).toISOString().split('T')[0] : '');
+        if (paymentDateFilter === todayDateStr) {
+          const isToday = pDate.includes(todayDateStr) || (p.createdAt && p.createdAt.startsWith(todayDateStr));
+          if (!isToday) return false;
+        } else if (paymentDateFilter === yesterdayDateStr) {
+          const isYest = pDate.includes(yesterdayDateStr) || (p.createdAt && p.createdAt.startsWith(yesterdayDateStr));
+          if (!isYest) return false;
+        } else {
+          if (!pDate.includes(paymentDateFilter) && !(p.createdAt && p.createdAt.startsWith(paymentDateFilter))) return false;
+        }
+      }
+
+      // Method filter
+      if (paymentMethodFilter && paymentMethodFilter !== 'ALL') {
+        const m = (p.method || '').toLowerCase();
+        if (paymentMethodFilter === 'Online' && !m.includes('online') && !m.includes('prepaid') && !m.includes('upi') && !m.includes('razorpay')) return false;
+        if (paymentMethodFilter === 'Cash' && !m.includes('cash')) return false;
+        if (paymentMethodFilter === 'Card' && !m.includes('card')) return false;
+        if (paymentMethodFilter === 'UPI' && !m.includes('upi')) return false;
+      }
+
+      // Search filter
+      if (paymentSearch.trim()) {
+        const q = paymentSearch.toLowerCase().trim();
+        const cName = (p.customer || p.customerName || '').toLowerCase();
+        const cEmail = (p.customerEmail || '').toLowerCase();
+        const cPhone = (p.customerPhone || '').toLowerCase();
+        const invId = (p.invoiceId || p.id || '').toLowerCase();
+        const pPlan = (p.plan || p.planOrItem || '').toLowerCase();
+        if (!cName.includes(q) && !cEmail.includes(q) && !cPhone.includes(q) && !invId.includes(q) && !pPlan.includes(q)) return false;
+      }
+
+      return true;
+    });
+
     return (
       <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
         <div className="isolated-module-card">
           {/* Header Banner */}
           <div className="isolated-header-banner">
             <div className="isolated-title-left">
-              <span className="isolated-main-icon anim-icon-float"><i className="fa-solid fa-calendar-check" style={{ color: '#F59E0B' }}></i></span>
+              <span className="isolated-main-icon anim-icon-float">
+                <i className="fa-solid fa-credit-card" style={{ color: currentDiscipline === 'sports' ? '#10B981' : '#FF3278' }}></i>
+              </span>
               <div>
-                <h2>Bookings & Active Pass Orders ({config.shortName})</h2>
-                <p>Track membership packages, order receipts, and confirmed session bookings</p>
+                <h2>Payment & Financial Transactions Ledger ({config.shortName})</h2>
+                <p>Original database payments ledger, member subscription receipts, and verified settlements</p>
               </div>
             </div>
-            <button
-              type="button"
-              className="btn-acc-primary"
-              onClick={() => setShowBookingForm(!showBookingForm)}
-            >
-              {showBookingForm ? '✕ Close Form' : '＋ New Booking / Walk-In'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div className={`isolated-discipline-tag ${config.accentClass || ''}`}>{config.name}</div>
+              <button
+                type="button"
+                className="btn-acc-chip"
+                onClick={refreshPayments}
+                title="Synchronize payments from database"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px' }}
+              >
+                <i className="fa-solid fa-arrows-rotate anim-icon-spin-hover"></i>
+                <span>Refresh Data</span>
+              </button>
+            </div>
           </div>
 
-          {/* New Booking Form Drawer / Box */}
-          {showBookingForm && (
-            <div className="isolated-section-box highlight-box">
-              <h4 className="section-subtitle"><i className="fa-solid fa-bolt anim-icon-glow" style={{ color: '#F59E0B', marginRight: 6 }}></i> Issue New Active Pass / Session Booking</h4>
-              <form className="acc-booking-form-grid" onSubmit={handleCreateBooking}>
-                <div className="form-group">
-                  <label>Athlete Name *</label>
-                  <input
-                    type="text"
-                    placeholder="Enter athlete full name"
-                    value={bookingForm.athleteName}
-                    onChange={(e) => setBookingForm({ ...bookingForm, athleteName: e.target.value })}
-                    required
-                  />
-                </div>
+          {/* KPI Stat Cards (Compact Single-Line Standard) */}
+          <div className="isolated-kpi-row compact-single-line-row">
+            <div className="isolated-kpi-box compact-kpi-card">
+              <div className="kpi-left-group">
+                <span className="kpi-mini-icon" style={{ color: '#10B981' }}><i className="fa-solid fa-wallet"></i></span>
+                <span className="kpi-lbl-inline">TOTAL SETTLED REVENUE:</span>
+                <span className="kpi-val-inline" style={{ color: '#10B981' }}>₹ {totalGross.toLocaleString('en-IN')}</span>
+              </div>
+              <span className="kpi-sub-inline">Verified database payments</span>
+            </div>
 
-                <div className="form-group">
-                  <label>Phone Number *</label>
-                  <input
-                    type="text"
-                    placeholder="+91 98765 00000"
-                    value={bookingForm.athletePhone}
-                    onChange={(e) => setBookingForm({ ...bookingForm, athletePhone: e.target.value })}
-                    required
-                  />
-                </div>
+            <div className="isolated-kpi-box compact-kpi-card">
+              <div className="kpi-left-group">
+                <span className="kpi-mini-icon" style={{ color: '#3B82F6' }}><i className="fa-solid fa-receipt"></i></span>
+                <span className="kpi-lbl-inline">PAID TRANSACTIONS:</span>
+                <span className="kpi-val-inline" style={{ color: '#3B82F6' }}>{paymentsList.length}</span>
+              </div>
+              <span className="kpi-sub-inline">Cleared member receipts</span>
+            </div>
 
-                <div className="form-group">
-                  <label>Program / Pass Tier</label>
-                  <select
-                    value={bookingForm.program}
-                    onChange={(e) => setBookingForm({ ...bookingForm, program: e.target.value })}
+            <div className="isolated-kpi-box compact-kpi-card">
+              <div className="kpi-left-group">
+                <span className="kpi-mini-icon" style={{ color: '#F59E0B' }}><i className="fa-solid fa-arrow-trend-up"></i></span>
+                <span className="kpi-lbl-inline">AVERAGE INFLOW:</span>
+                <span className="kpi-val-inline" style={{ color: '#F59E0B' }}>₹ {avgGross.toLocaleString('en-IN')}</span>
+              </div>
+              <span className="kpi-sub-inline">Per customer settlement</span>
+            </div>
+          </div>
+
+          {/* Payment Filter Toolbar */}
+          <div className="isolated-section-box">
+            <div className="attendance-toolbar-header">
+              <div>
+                <h4 className="section-subtitle" style={{ margin: 0 }}>
+                  <i className="fa-solid fa-file-invoice-dollar" style={{ color: currentDiscipline === 'sports' ? '#10B981' : '#FF3278', marginRight: 8 }}></i>
+                  Verified Payment Receipts ({filteredPayments.length})
+                </h4>
+                <p style={{ margin: '4px 0 0 0', fontSize: '0.8rem', color: '#64748B' }}>
+                  Live original transaction records synchronized directly from MongoDB
+                </p>
+              </div>
+            </div>
+
+            <div className="attendance-filter-bar">
+              {/* Date Presets & Custom Date Picker */}
+              <div className="att-filter-group">
+                <span className="att-filter-label">
+                  <i className="fa-regular fa-calendar" style={{ marginRight: 6 }}></i> Date:
+                </span>
+                <div className="att-date-presets">
+                  <button
+                    type="button"
+                    className={`btn-att-pill ${!paymentDateFilter || paymentDateFilter === 'ALL' ? 'active' : ''}`}
+                    onClick={() => setPaymentDateFilter('')}
                   >
-                    <option value="12 Months PAMS Pass PRO">12 Months PAMS Pass PRO (₹ 11546)</option>
-                    <option value="6 Months PAMS Pass ELITE">6 Months PAMS Pass ELITE (₹ 8499)</option>
-                    <option value="3 Months Studio Pass">3 Months Studio Pass (₹ 4999)</option>
-                    {config.defaultPrograms.map((prog, idx) => (
-                      <option key={idx} value={prog}>{prog}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label>Payment Mode</label>
-                  <select
-                    value={bookingForm.paymentMode}
-                    onChange={(e) => setBookingForm({ ...bookingForm, paymentMode: e.target.value })}
+                    All Dates
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn-att-pill ${paymentDateFilter === todayDateStr ? 'active' : ''}`}
+                    onClick={() => setPaymentDateFilter(todayDateStr)}
                   >
-                    <option value="MANUAL">MANUAL</option>
-                    <option value="UPI / QR Code">UPI / QR Code</option>
-                    <option value="Credit / Debit Card">Credit / Debit Card</option>
-                    <option value="Cash at Reception">Cash at Reception</option>
-                  </select>
-                </div>
-
-                <div className="form-group full-width">
-                  <button type="submit" className="btn-acc-primary large">
-                    ✓ Confirm & Issue Pass
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn-att-pill ${paymentDateFilter === yesterdayDateStr ? 'active' : ''}`}
+                    onClick={() => setPaymentDateFilter(yesterdayDateStr)}
+                  >
+                    Yesterday
                   </button>
                 </div>
-              </form>
-            </div>
-          )}
 
-          {/* Search Toolbar */}
-          <div className="isolated-toolbar-row" style={{ marginTop: 4 }}>
-            <h4 className="section-subtitle" style={{ margin: 0 }}>
-              Active Passes & Orders ({filteredBookings.length})
-            </h4>
-            <input
-              type="text"
-              placeholder="Search by order ID, pass title, or athlete..."
-              value={bookingSearch}
-              onChange={(e) => setBookingSearch(e.target.value)}
-              className="acc-search-input"
-              style={{ width: '320px' }}
-            />
-          </div>
-
-          {/* EXACT CARD LAYOUT STACK (MATCHING SCREENSHOT) */}
-          <div className="pams-cards-stack">
-            {filteredBookings.length === 0 ? (
-              <div style={{ padding: '36px 20px', textAlign: 'center', color: '#94A3B8', background: '#F8FAFC', borderRadius: 12, border: '1px dashed #CBD5E1' }}>
-                <i className="fa-solid fa-receipt" style={{ fontSize: '2rem', color: '#CBD5E1', marginBottom: 10, display: 'block' }}></i>
-                No active pass orders or bookings scheduled yet for {config.name}.
-              </div>
-            ) : (
-              filteredBookings.map((b) => (
-                <div key={b.id} className="pams-order-card">
-                  {/* 1. TOP HEADER ROW */}
-                  <div className="order-card-top">
-                    <div className="order-top-left">
-                      <div className="order-circle-icon">
-                        <SteamBowlIcon />
-                      </div>
-                      <div className="order-heading-box">
-                        <h3 className="order-title">{b.title || b.program}</h3>
-                        <span className="order-id">{b.id}</span>
-                      </div>
-                    </div>
-
-                    <div className="order-top-right">
-                      <span className="order-price">{b.paid || '₹ 11546'}</span>
-                      <span className="order-date">{b.date || 'Thu, 17th Jul'}</span>
-                    </div>
-                  </div>
-
-                  {/* 2. MIDDLE NESTED PREVIEW CARD */}
-                  <div className="order-nested-preview">
-                    <img
-                      src={b.image || config.defaultImg || gymPushupsImg}
-                      alt={b.title}
-                      className="preview-thumb-img"
-                    />
-                    <div className="preview-info-box">
-                      <h4 className="preview-plan-title">{b.title || b.program}</h4>
-                      <span
-                        className="preview-link-pink"
-                        onClick={() => setSelectedBookingDetails(selectedBookingDetails === b.id ? null : b.id)}
-                      >
-                        See details ›
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Optional expanded details */}
-                  {selectedBookingDetails === b.id && (
-                    <div className="order-expanded-details-pane">
-                      <div className="expanded-detail-item">
-                        <strong>Athlete:</strong> {b.athlete || 'Registered Member'}
-                      </div>
-                      <div className="expanded-detail-item">
-                        <strong>Slot Timing:</strong> {b.time || 'All-Day Floor Access'}
-                      </div>
-                      <div className="expanded-detail-item">
-                        <strong>Inclusions:</strong> Unlimited Arena Access, Locker Facility, Fitness Assessment, Bio-metric Sync
-                      </div>
-                      <div className="expanded-detail-item">
-                        <strong>Discipline:</strong> {config.name}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 3. DOWNLOAD INVOICE ACTION */}
-                  <div className="order-action-row">
+                <div className="att-custom-date-picker">
+                  <input
+                    type="date"
+                    className="att-date-input"
+                    value={paymentDateFilter || ''}
+                    onChange={(e) => setPaymentDateFilter(e.target.value)}
+                    title="Filter payments by custom date"
+                  />
+                  {paymentDateFilter && (
                     <button
                       type="button"
-                      className="btn-download-invoice-pink"
-                      onClick={() => handleDownloadInvoice(b)}
+                      className="btn-clear-date"
+                      onClick={() => setPaymentDateFilter('')}
+                      title="Clear date filter"
                     >
-                      <DownloadInvoiceIcon color={currentDiscipline === 'sports' ? '#10B981' : '#FF3278'} />
-                      <span>DOWNLOAD INVOICE</span>
+                      ✕
                     </button>
-                  </div>
-
-                  {/* 4. BOTTOM PANEL WITH METADATA */}
-                  <div className="order-bottom-panel">
-                    <div className="bottom-panel-mark">
-                      <RupeeRibbonIcon color={currentDiscipline === 'sports' ? '#10B981' : '#FF3278'} />
-                    </div>
-                    <div className="order-meta-grid">
-                      <div className="meta-row">
-                        <span className="meta-lbl">Payment Mode</span>
-                        <span className="meta-txt">{b.paymentMode || 'MANUAL'}</span>
-                      </div>
-                      <div className="meta-row">
-                        <span className="meta-lbl">MRP</span>
-                        <span className="meta-txt">{b.mrp || '₹ 24130.00'}</span>
-                      </div>
-                      <div className="meta-row">
-                        <span className="meta-lbl">Price Discount</span>
-                        <span className="meta-txt">{b.discount || '₹ 12584.00'}</span>
-                      </div>
-                      <div className="meta-row">
-                        <span className="meta-lbl">Base Price</span>
-                        <span className="meta-txt">{b.basePrice || '₹ 9666.10'}</span>
-                      </div>
-                    </div>
-                  </div>
+                  )}
                 </div>
-              ))
+              </div>
+
+              {/* Method Selector & Search */}
+              <div className="att-filter-right">
+                <div className="att-status-select-wrap">
+                  <select
+                    className="att-status-select"
+                    value={paymentMethodFilter}
+                    onChange={(e) => setPaymentMethodFilter(e.target.value)}
+                  >
+                    <option value="ALL">All Methods</option>
+                    <option value="Online">Online / UPI / Card</option>
+                    <option value="Cash">Cash (Manual)</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Card">Card</option>
+                  </select>
+                </div>
+
+                <div className="att-search-input-wrap">
+                  <i className="fa-solid fa-magnifying-glass search-icon"></i>
+                  <input
+                    type="text"
+                    className="att-search-input"
+                    placeholder="Search customer, invoice, plan..."
+                    value={paymentSearch}
+                    onChange={(e) => setPaymentSearch(e.target.value)}
+                  />
+                  {paymentSearch && (
+                    <button
+                      type="button"
+                      className="att-search-clear"
+                      onClick={() => setPaymentSearch('')}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Active filters row */}
+            {(paymentDateFilter || paymentSearch || paymentMethodFilter !== 'ALL') && (
+              <div className="att-active-filters-row">
+                <span style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600 }}>Active Filters:</span>
+                {paymentDateFilter && (
+                  <span className="att-active-tag">
+                    Date: {paymentDateFilter === todayDateStr ? `Today (${paymentDateFilter})` : paymentDateFilter === yesterdayDateStr ? `Yesterday (${paymentDateFilter})` : paymentDateFilter}
+                    <button type="button" onClick={() => setPaymentDateFilter('')}>×</button>
+                  </span>
+                )}
+                {paymentMethodFilter !== 'ALL' && (
+                  <span className="att-active-tag">
+                    Method: {paymentMethodFilter}
+                    <button type="button" onClick={() => setPaymentMethodFilter('ALL')}>×</button>
+                  </span>
+                )}
+                {paymentSearch && (
+                  <span className="att-active-tag">
+                    Query: "{paymentSearch}"
+                    <button type="button" onClick={() => setPaymentSearch('')}>×</button>
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="att-reset-link"
+                  onClick={() => {
+                    setPaymentDateFilter('');
+                    setPaymentMethodFilter('ALL');
+                    setPaymentSearch('');
+                  }}
+                >
+                  Reset Filters
+                </button>
+              </div>
             )}
+
+            {/* Payments Data Table */}
+            <div className="acc-table-wrapper" style={{ marginTop: 12 }}>
+              <table className="acc-data-table">
+                <thead>
+                  <tr>
+                    <th style={{ whiteSpace: 'nowrap' }}>Invoice ID</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Customer / Member</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Type & Plan</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Amount</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Payment Method</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Date</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Status</th>
+                    <th style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPayments.length === 0 ? (
+                    <tr>
+                      <td colSpan="8" style={{ textAlign: 'center', padding: '38px 20px', color: '#94A3B8' }}>
+                        <i className="fa-solid fa-receipt" style={{ fontSize: '2rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
+                        <div style={{ fontWeight: 700, color: '#475569', fontSize: '0.92rem' }}>No payment records found</div>
+                        <div style={{ fontSize: '0.8rem', color: '#94A3B8', marginTop: 4 }}>
+                          {paymentDateFilter || paymentSearch || paymentMethodFilter !== 'ALL' ? 'No transactions match the selected filters.' : 'No verified payments in the database.'}
+                        </div>
+                        {(paymentDateFilter || paymentSearch || paymentMethodFilter !== 'ALL') && (
+                          <div style={{ marginTop: 12 }}>
+                            <button
+                              type="button"
+                              className="btn-acc-chip"
+                              onClick={() => {
+                                setPaymentDateFilter('');
+                                setPaymentMethodFilter('ALL');
+                                setPaymentSearch('');
+                              }}
+                            >
+                              Show All Transactions
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredPayments.map((p) => (
+                      <tr key={p.id || p.invoiceId || p._id}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <code style={{ fontWeight: 700, color: '#1E293B', background: '#F1F5F9', padding: '3px 7px', borderRadius: 6 }}>
+                            {p.invoiceId || p.id}
+                          </code>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}>
+                            <div className="att-user-avatar">
+                              {(p.customer || p.customerName || 'C').charAt(0).toUpperCase()}
+                            </div>
+                            <strong style={{ color: '#0F172A', fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
+                              {p.customer || p.customerName || 'Customer'}
+                            </strong>
+                            <span style={{ fontSize: '0.74rem', color: '#64748B', whiteSpace: 'nowrap' }}>
+                              ({p.customerPhone || p.customerEmail || 'Verified User'})
+                            </span>
+                          </div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className="badge-plan-tier" style={{ whiteSpace: 'nowrap' }}>
+                            {p.type || 'Membership'} • {p.plan || p.planOrItem || 'Pro Access'}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <strong style={{ color: '#0F172A', fontSize: '0.94rem', whiteSpace: 'nowrap' }}>
+                            ₹ {Number(p.amount || 0).toLocaleString('en-IN')}
+                          </strong>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '0.8rem', color: '#475569', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
+                            <i className="fa-solid fa-wallet" style={{ color: '#94A3B8' }}></i>
+                            {p.method || 'Online Payment'}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span style={{ fontWeight: 600, color: '#334155', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
+                            {p.date}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className="badge-status-pill confirmed" style={{ whiteSpace: 'nowrap' }}>
+                            {p.status || 'Paid'}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
+                          <div className="table-action-btn-group" style={{ justifyContent: 'center' }}>
+                            <button
+                              type="button"
+                              className="btn-table-action"
+                              onClick={() => {
+                                window.print();
+                              }}
+                              title="Print / Download Official Receipt"
+                              aria-label="Download Receipt"
+                            >
+                              <i className="fa-solid fa-receipt"></i>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-table-action delete"
+                              onClick={() => handleDeletePayment(p)}
+                              title="Delete Transaction"
+                              aria-label="Delete Transaction"
+                            >
+                              <i className="fa-solid fa-trash-can"></i>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -1906,105 +2276,327 @@ export default function DisciplineServiceManager({
   }
 
   // =========================================================================
-  // ISOLATED VIEW 4: ATTENDANCE ONLY
+  // ISOLATED VIEW 4: ATTENDANCE ONLY (SUPER ADMIN ATTENDANCE LEDGER)
   // =========================================================================
   if (singleSection === 'attendance') {
+    const todayDateStr = new Date().toISOString().split('T')[0];
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayDateStr = yesterdayDate.toISOString().split('T')[0];
+
+    const todayCheckinsCount = attendanceLog.filter((a) => {
+      const d = a.date || (a.createdAt ? new Date(a.createdAt).toISOString().split('T')[0] : '');
+      return d === todayDateStr;
+    }).length;
+
+    const filteredAttendance = attendanceLog.filter((log) => {
+      if (attendanceDateFilter && attendanceDateFilter !== 'ALL') {
+        const logDate = log.date || (log.createdAt ? new Date(log.createdAt).toISOString().split('T')[0] : '');
+        if (logDate !== attendanceDateFilter) return false;
+      }
+      if (attendanceStatusFilter && attendanceStatusFilter !== 'ALL') {
+        if ((log.status || '').toLowerCase() !== attendanceStatusFilter.toLowerCase()) return false;
+      }
+      if (attendanceSearch.trim()) {
+        const q = attendanceSearch.toLowerCase().trim();
+        const nameMatch = (log.name || '').toLowerCase().includes(q);
+        const emailMatch = (log.email || '').toLowerCase().includes(q);
+        const phoneMatch = (log.phone || '').includes(q);
+        const idMatch = (log.id || log.logId || log.customerId || '').toLowerCase().includes(q);
+        const planMatch = (log.plan || '').toLowerCase().includes(q);
+        if (!nameMatch && !emailMatch && !phoneMatch && !idMatch && !planMatch) return false;
+      }
+      return true;
+    });
+
     return (
       <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
         <div className="isolated-module-card">
           {/* Header Banner */}
           <div className="isolated-header-banner">
             <div className="isolated-title-left">
-              <span className="isolated-main-icon anim-icon-spin-slow"><i className="fa-solid fa-stopwatch" style={{ color: '#10B981' }}></i></span>
+              <span className="isolated-main-icon anim-icon-spin-slow">
+                <i className="fa-solid fa-stopwatch" style={{ color: '#10B981' }}></i>
+              </span>
               <div>
                 <h2>Attendance & Digital Check-In Ledger ({config.shortName})</h2>
-                <p>Real-time entry verification, digital barcode punch-in, and daily log records</p>
+                <p>Real-time customer turnstile entries, biometric access verification, and historical logs</p>
               </div>
             </div>
             <div className={`isolated-discipline-tag ${config.accentClass || ''}`}>{config.name}</div>
           </div>
 
-          {/* KPI Stat Cards */}
-          <div className="isolated-kpi-row">
-            <div className="isolated-kpi-box">
-              <span className="kpi-lbl">TODAY'S CHECK-INS</span>
-              <span className="kpi-val" style={{ color: '#10B981' }}>{attendanceLog.length}</span>
-              <span className="kpi-sub">Verified floor entries</span>
+          {/* KPI Stat Cards (Compact & Single-Line Layout) */}
+          <div className="isolated-kpi-row compact-single-line-row">
+            <div className="isolated-kpi-box compact-kpi-card">
+              <div className="kpi-left-group">
+                <span className="kpi-mini-icon" style={{ color: '#10B981' }}><i className="fa-solid fa-users"></i></span>
+                <span className="kpi-lbl-inline">TODAY'S CHECK-INS:</span>
+                <span className="kpi-val-inline" style={{ color: '#10B981' }}>{todayCheckinsCount}</span>
+              </div>
+              <span className="kpi-sub-inline">Verified floor entries</span>
             </div>
-            <div className="isolated-kpi-box">
-              <span className="kpi-lbl">VENUE STATUS</span>
-              <span className="kpi-val" style={{ color: '#3B82F6' }}>OPEN</span>
-              <span className="kpi-sub">Live turnstile active</span>
+
+            <div className="isolated-kpi-box compact-kpi-card">
+              <div className="kpi-left-group">
+                <span className="kpi-mini-icon" style={{ color: '#3B82F6' }}><i className="fa-solid fa-circle-check"></i></span>
+                <span className="kpi-lbl-inline">VENUE STATUS:</span>
+                <span className="kpi-val-inline" style={{ color: '#3B82F6' }}>OPEN</span>
+              </div>
+              <span className="kpi-sub-inline">Live turnstile active</span>
             </div>
-            <div className="isolated-kpi-box">
-              <span className="kpi-lbl">PEAK HOURS</span>
-              <span className="kpi-val">06:00 - 09:00</span>
-              <span className="kpi-sub">Morning high traffic</span>
+
+            <div className="isolated-kpi-box compact-kpi-card">
+              <div className="kpi-left-group">
+                <span className="kpi-mini-icon" style={{ color: '#F59E0B' }}><i className="fa-solid fa-bolt"></i></span>
+                <span className="kpi-lbl-inline">PEAK HOURS:</span>
+                <span className="kpi-val-inline" style={{ color: '#F59E0B' }}>06:00 - 09:00</span>
+              </div>
+              <span className="kpi-sub-inline">Morning high traffic</span>
             </div>
           </div>
 
-          {/* Quick Check-in Bar */}
+          {/* Customer Attendance Ledger Table with Date & Search Filters */}
           <div className="isolated-section-box">
-            <h4 className="section-subtitle"><i className="fa-solid fa-qrcode anim-icon-pulse" style={{ color: '#10B981', marginRight: 6 }}></i> Fast Athlete Check-In</h4>
-            <div className="acc-quick-form-bar">
-              <input
-                type="text"
-                placeholder="Enter Athlete Name or Scan RFID/QR Code..."
-                value={checkInName}
-                onChange={(e) => setCheckInName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleCheckIn();
-                }}
-              />
-              <button type="button" className="btn-acc-primary" onClick={() => handleCheckIn()}>
-                <i className="fa-solid fa-fingerprint anim-icon-pulse" style={{ marginRight: 6 }}></i> Check-In Athlete
+            <div className="attendance-toolbar-header">
+              <div>
+                <h4 className="section-subtitle" style={{ margin: 0 }}>
+                  <i className="fa-solid fa-clock-rotate-left" style={{ color: '#10B981', marginRight: 8 }}></i>
+                  Customer Attendance Records ({filteredAttendance.length})
+                </h4>
+                <p style={{ margin: '4px 0 0 0', fontSize: '0.8rem', color: '#64748B' }}>
+                  Live customer turnstile punches, biometric verifications and verified floor visits
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="btn-acc-chip"
+                onClick={refreshAttendance}
+                title="Refresh attendance records from database"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px' }}
+              >
+                <i className="fa-solid fa-arrows-rotate anim-icon-spin-hover"></i>
+                <span>Refresh Data</span>
               </button>
             </div>
 
-            {/* Quick check-in chips */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <small style={{ color: '#64748B', fontWeight: 600 }}>Quick punch member:</small>
-              {usersList.slice(0, 5).map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  className="btn-acc-chip"
-                  onClick={() => handleCheckIn(u.name)}
-                >
-                  ＋ {u.name}
-                </button>
-              ))}
-            </div>
-          </div>
+            {/* Filter Control Row */}
+            <div className="attendance-filter-bar">
+              {/* Date Filter Controls */}
+              <div className="att-filter-group">
+                <span className="att-filter-label">
+                  <i className="fa-regular fa-calendar" style={{ marginRight: 6 }}></i> Date:
+                </span>
+                <div className="att-date-presets">
+                  <button
+                    type="button"
+                    className={`btn-att-pill ${!attendanceDateFilter || attendanceDateFilter === 'ALL' ? 'active' : ''}`}
+                    onClick={() => setAttendanceDateFilter('')}
+                  >
+                    All Dates
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn-att-pill ${attendanceDateFilter === todayDateStr ? 'active' : ''}`}
+                    onClick={() => setAttendanceDateFilter(todayDateStr)}
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn-att-pill ${attendanceDateFilter === yesterdayDateStr ? 'active' : ''}`}
+                    onClick={() => setAttendanceDateFilter(yesterdayDateStr)}
+                  >
+                    Yesterday
+                  </button>
+                </div>
 
-          {/* Attendance Log Table */}
-          <div className="isolated-section-box">
-            <h4 className="section-subtitle">Today's Check-In Entries ({attendanceLog.length})</h4>
-            <div className="acc-table-wrapper">
+                <div className="att-custom-date-picker">
+                  <input
+                    type="date"
+                    className="att-date-input"
+                    value={attendanceDateFilter || ''}
+                    onChange={(e) => setAttendanceDateFilter(e.target.value)}
+                    title="Filter by custom date"
+                  />
+                  {attendanceDateFilter && (
+                    <button
+                      type="button"
+                      className="btn-clear-date"
+                      onClick={() => setAttendanceDateFilter('')}
+                      title="Clear date filter"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Search & Status Controls */}
+              <div className="att-filter-right">
+                <div className="att-status-select-wrap">
+                  <select
+                    className="att-status-select"
+                    value={attendanceStatusFilter}
+                    onChange={(e) => setAttendanceStatusFilter(e.target.value)}
+                  >
+                    <option value="ALL">All Status</option>
+                    <option value="Active Inside">Active Inside</option>
+                    <option value="Checked Out">Checked Out</option>
+                  </select>
+                </div>
+
+                <div className="att-search-input-wrap">
+                  <i className="fa-solid fa-magnifying-glass search-icon"></i>
+                  <input
+                    type="text"
+                    className="att-search-input"
+                    placeholder="Search customer, ID, plan..."
+                    value={attendanceSearch}
+                    onChange={(e) => setAttendanceSearch(e.target.value)}
+                  />
+                  {attendanceSearch && (
+                    <button
+                      type="button"
+                      className="att-search-clear"
+                      onClick={() => setAttendanceSearch('')}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Active filter chip indicator */}
+            {(attendanceDateFilter || attendanceSearch || attendanceStatusFilter !== 'ALL') && (
+              <div className="att-active-filters-row">
+                <span style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600 }}>Active Filters:</span>
+                {attendanceDateFilter && (
+                  <span className="att-active-tag">
+                    Date: {attendanceDateFilter === todayDateStr ? `Today (${attendanceDateFilter})` : attendanceDateFilter === yesterdayDateStr ? `Yesterday (${attendanceDateFilter})` : attendanceDateFilter}
+                    <button type="button" onClick={() => setAttendanceDateFilter('')}>×</button>
+                  </span>
+                )}
+                {attendanceStatusFilter !== 'ALL' && (
+                  <span className="att-active-tag">
+                    Status: {attendanceStatusFilter}
+                    <button type="button" onClick={() => setAttendanceStatusFilter('ALL')}>×</button>
+                  </span>
+                )}
+                {attendanceSearch && (
+                  <span className="att-active-tag">
+                    Query: "{attendanceSearch}"
+                    <button type="button" onClick={() => setAttendanceSearch('')}>×</button>
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="att-reset-link"
+                  onClick={() => {
+                    setAttendanceDateFilter('');
+                    setAttendanceStatusFilter('ALL');
+                    setAttendanceSearch('');
+                  }}
+                >
+                  Reset Filters
+                </button>
+              </div>
+            )}
+
+            {/* Customer Attendance Data Table */}
+            <div className="acc-table-wrapper" style={{ marginTop: 12 }}>
               <table className="acc-data-table">
                 <thead>
                   <tr>
-                    <th>Athlete Name</th>
-                    <th>Plan Type</th>
-                    <th>Check-in Timestamp</th>
-                    <th>Verification Method</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Customer / Athlete</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Date</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Check-In & Exit Time</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Gate / Terminal</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Verification</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {attendanceLog.length === 0 ? (
+                  {filteredAttendance.length === 0 ? (
                     <tr>
-                      <td colSpan="4" style={{ textAlign: 'center', padding: '28px 20px', color: '#94A3B8' }}>
-                        <i className="fa-solid fa-stopwatch" style={{ fontSize: '1.5rem', color: '#CBD5E1', marginBottom: 6, display: 'block' }}></i>
-                        No check-in entries recorded today.
+                      <td colSpan="6" style={{ textAlign: 'center', padding: '36px 20px', color: '#94A3B8' }}>
+                        <i className="fa-solid fa-calendar-xmark" style={{ fontSize: '2rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
+                        <div style={{ fontWeight: 700, color: '#475569', fontSize: '0.92rem' }}>No customer attendance records found</div>
+                        <div style={{ fontSize: '0.8rem', color: '#94A3B8', marginTop: 4 }}>
+                          {attendanceDateFilter ? `No check-ins logged for ${attendanceDateFilter}.` : 'No attendance logs currently stored in the database.'}
+                        </div>
+                        {(attendanceDateFilter || attendanceSearch || attendanceStatusFilter !== 'ALL') && (
+                          <div style={{ marginTop: 12 }}>
+                            <button
+                              type="button"
+                              className="btn-acc-chip"
+                              onClick={() => {
+                                setAttendanceDateFilter('');
+                                setAttendanceStatusFilter('ALL');
+                                setAttendanceSearch('');
+                              }}
+                            >
+                              View All Attendance Dates
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ) : (
-                    attendanceLog.map((a) => (
-                      <tr key={a.id}>
-                        <td><strong>{a.name}</strong></td>
-                        <td><span className="badge-plan-tier">{a.plan}</span></td>
-                        <td><code style={{ color: '#10B981', fontWeight: 800 }}>{a.time}</code></td>
-                        <td>{a.method}</td>
+                    filteredAttendance.map((a) => (
+                      <tr key={a.id || a._id || a.logId}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}>
+                            <div className="att-user-avatar">
+                              {(a.name || 'U').charAt(0).toUpperCase()}
+                            </div>
+                            <strong style={{ color: '#0F172A', fontSize: '0.88rem', whiteSpace: 'nowrap' }}>{a.name || 'Customer Athlete'}</strong>
+                            <span style={{ fontSize: '0.74rem', color: '#64748B', whiteSpace: 'nowrap' }}>
+                              ({a.customerId || a.id || a.logId}{a.phone ? ` • ${a.phone}` : ''})
+                            </span>
+                          </div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span style={{ fontWeight: 600, color: '#334155', fontSize: '0.84rem', whiteSpace: 'nowrap' }}>
+                            {a.date || (a.createdAt ? new Date(a.createdAt).toISOString().split('T')[0] : '--')}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
+                            <span style={{ fontSize: '0.82rem', color: '#059669', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                              <i className="fa-solid fa-arrow-right-to-bracket" style={{ marginRight: 4 }}></i>
+                              In: {a.timeIn || a.in || a.time || '--'}
+                            </span>
+                            {(a.timeOut && a.timeOut !== '--') ? (
+                              <span style={{ fontSize: '0.78rem', color: '#64748B', whiteSpace: 'nowrap' }}>
+                                • Out: {a.timeOut}
+                              </span>
+                            ) : (
+                              <span style={{ fontSize: '0.74rem', color: '#94A3B8', whiteSpace: 'nowrap' }}>
+                                (Active Inside)
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '0.8rem', color: '#475569', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
+                            <i className="fa-solid fa-door-open" style={{ color: '#94A3B8' }}></i>
+                            {a.gate || a.terminal || 'Turnstile Gate Alpha-1'}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
+                            <i className="fa-solid fa-shield-check" style={{ color: '#10B981' }}></i>
+                            {a.verification || a.method || 'Verified Entry'}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className={`badge-status-pill ${(a.status || 'Active Inside').toLowerCase().replace(/\s+/g, '-')}`} style={{ whiteSpace: 'nowrap' }}>
+                            {a.status || 'Active Inside'}
+                          </span>
+                        </td>
                       </tr>
                     ))
                   )}
@@ -2323,61 +2915,40 @@ export default function DisciplineServiceManager({
 
           {activeAccordion === 'bookings' && (
             <div className="accordion-body">
-              <div className="pams-cards-stack">
-                {bookingsList.length === 0 ? (
-                  <div style={{ padding: '28px 20px', textAlign: 'center', color: '#94A3B8', background: '#F8FAFC', borderRadius: 12, border: '1px dashed #CBD5E1' }}>
-                    No scheduled pass orders or bookings.
-                  </div>
-                ) : (
-                  bookingsList.map((b) => (
-                    <div key={b.id} className="pams-order-card">
-                      <div className="order-card-top">
-                        <div className="order-top-left">
-                          <div className="order-circle-icon">
-                            <SteamBowlIcon />
-                          </div>
-                          <div className="order-heading-box">
-                            <h3 className="order-title">{b.title || b.program}</h3>
-                            <span className="order-id">{b.id}</span>
-                          </div>
-                        </div>
-                        <div className="order-top-right">
-                          <span className="order-price">{b.paid || '₹ 11546'}</span>
-                          <span className="order-date">{b.date || 'Thu, 17th Jul'}</span>
-                        </div>
-                      </div>
-
-                      <div className="order-nested-preview">
-                        <img src={b.image || config.defaultImg || gymPushupsImg} alt={b.title} className="preview-thumb-img" />
-                        <div className="preview-info-box">
-                          <h4 className="preview-plan-title">{b.title || b.program}</h4>
-                          <span className="preview-link-pink" onClick={() => setSelectedBookingDetails(selectedBookingDetails === b.id ? null : b.id)}>
-                            See details ›
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="order-action-row">
-                        <button type="button" className="btn-download-invoice-pink" onClick={() => handleDownloadInvoice(b)}>
-                          <DownloadInvoiceIcon />
-                          <span>DOWNLOAD INVOICE</span>
-                        </button>
-                      </div>
-
-                      <div className="order-bottom-panel">
-                        <div className="bottom-panel-mark">
-                          <RupeeRibbonIcon />
-                        </div>
-                        <div className="order-meta-grid">
-                          <div className="meta-row"><span className="meta-lbl">Payment Mode</span><span className="meta-txt">{b.paymentMode || 'MANUAL'}</span></div>
-                          <div className="meta-row"><span className="meta-lbl">MRP</span><span className="meta-txt">{b.mrp || '₹ 24130.00'}</span></div>
-                          <div className="meta-row"><span className="meta-lbl">Price Discount</span><span className="meta-txt">{b.discount || '₹ 12584.00'}</span></div>
-                          <div className="meta-row"><span className="meta-lbl">Base Price</span><span className="meta-txt">{b.basePrice || '₹ 9666.10'}</span></div>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
+              <div className="acc-table-wrapper" style={{ marginTop: 12 }}>
+                <table className="acc-data-table">
+                  <thead>
+                    <tr>
+                      <th>Booking ID & Customer</th>
+                      <th>Activity</th>
+                      <th>Date & Slot</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bookingsList.length === 0 ? (
+                      <tr>
+                        <td colSpan="5" style={{ textAlign: 'center', padding: '28px 20px', color: '#94A3B8' }}>
+                          No scheduled pass orders or bookings in database.
+                        </td>
+                      </tr>
+                    ) : (
+                      bookingsList.map((b) => (
+                        <tr key={b._id || b.id}>
+                          <td>
+                            <strong>{b.customerName || b.athlete || 'Customer'}</strong>
+                            <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>{b.id || b.bookingId}</div>
+                          </td>
+                          <td><span className="badge-plan-tier">{b.activity || b.program || 'Pass'}</span></td>
+                          <td>{b.date} • {b.timeSlot || b.time || 'Floor Access'}</td>
+                          <td><strong>{b.amount || '₹ 0'}</strong></td>
+                          <td><span className={`badge-status-pill ${(b.status || 'confirmed').toLowerCase()}`}>{b.status || 'Confirmed'}</span></td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
@@ -2540,7 +3111,8 @@ export default function DisciplineServiceManager({
 
           {activeAccordion === 'attendance' && (
             <div className="accordion-body">
-              <div className="acc-quick-form-bar">
+              {!isSuperAdmin && (
+                <div className="acc-quick-form-bar">
                 <input
                   type="text"
                   placeholder="Enter Athlete Name or Scan RFID/QR..."
@@ -2554,6 +3126,7 @@ export default function DisciplineServiceManager({
                   <i className="fa-solid fa-fingerprint anim-icon-pulse" style={{ marginRight: 6 }}></i> Check-In Athlete
                 </button>
               </div>
+              )}
 
               <div className="acc-table-wrapper" style={{ marginTop: 14 }}>
                 <table className="acc-data-table">

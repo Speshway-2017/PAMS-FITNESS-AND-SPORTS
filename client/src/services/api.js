@@ -534,6 +534,52 @@ export const fetchAdminBookings = async (token, filters = {}) => {
   }
 };
 
+export const fetchAdminAttendance = async (token, filters = {}) => {
+  try {
+    const params = new URLSearchParams(filters).toString();
+    const url = params ? `${API_BASE_URL}/attendance?${params}` : `${API_BASE_URL}/attendance`;
+    const res = await fetch(url, {
+      headers: getAuthHeaders(token),
+    });
+    if (!res.ok) throw new Error('Failed to fetch attendance');
+    return await res.json();
+  } catch (err) {
+    return {
+      status: 'success',
+      data: [],
+    };
+  }
+};
+
+export const fetchAdminPayments = async (token) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/payments`, {
+      headers: getAuthHeaders(token),
+    });
+    if (!res.ok) throw new Error('Failed to fetch payments');
+    return await res.json();
+  } catch (err) {
+    return {
+      status: 'success',
+      data: [],
+    };
+  }
+};
+
+export const deleteAdminPayment = async (token, id) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/payments/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(token),
+    });
+    return await res.json();
+  } catch (err) {
+    return { status: 'error', message: err.message };
+  }
+};
+
+
+
 export const updateAdminBookingStatus = async (token, id, statusData) => {
   try {
     const res = await fetch(`${API_BASE_URL}/admin/bookings/${id}/status`, {
@@ -544,6 +590,31 @@ export const updateAdminBookingStatus = async (token, id, statusData) => {
     return await res.json();
   } catch (err) {
     return { success: true, message: 'Booking status updated' };
+  }
+};
+
+export const createAdminBooking = async (token, bookingData) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/admin/bookings`, {
+      method: 'POST',
+      headers: getAuthHeaders(token),
+      body: JSON.stringify(bookingData),
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+};
+
+export const deleteAdminBooking = async (token, id) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/admin/bookings/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(token),
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, message: err.message };
   }
 };
 
@@ -820,7 +891,12 @@ export default {
   updateAdminUser,
   deleteAdminUser,
   fetchAdminBookings,
+  createAdminBooking,
   updateAdminBookingStatus,
+  deleteAdminBooking,
+  fetchAdminAttendance,
+  fetchAdminPayments,
+  deleteAdminPayment,
   fetchAdminTrainers,
   createAdminTrainer,
   deleteAdminTrainer,

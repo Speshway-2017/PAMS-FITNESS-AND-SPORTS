@@ -9,5 +9,7 @@ router.get('/razorpay-key', paymentController.getRazorpayKey);
 router.post('/create-order', paymentController.createOrder);
 router.post('/verify', paymentController.verifyPayment);
 router.get('/', authenticateToken, paymentController.getAllPayments);
+router.delete('/:id', authenticateToken, paymentController.deletePayment);
 
 module.exports = router;
+

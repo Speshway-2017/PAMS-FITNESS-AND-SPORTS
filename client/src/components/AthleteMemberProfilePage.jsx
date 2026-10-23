@@ -11,6 +11,7 @@ export default function AthleteMemberProfilePage({
   onEdit,
   onCheckIn,
   showToast = (msg) => console.log(msg),
+  hideTopBar = true,
 }) {
   const [activeTab, setActiveTab] = useState('overview');
   const [copiedId, setCopiedId] = useState(false);
@@ -154,50 +155,52 @@ export default function AthleteMemberProfilePage({
   return (
     <div className={`pams-athlete-profile-page-root ${isSports ? 'sports' : ''}`}>
       {/* 1. TOP BREADCRUMBS & NAVIGATION ACTION BAR */}
-      <div className="profile-page-top-bar">
-        <div className="profile-page-nav-left">
-          <button
-            type="button"
-            className="btn-profile-back"
-            onClick={onBack}
-            title="Return to Athletes Directory"
-          >
-            <i className="fa-solid fa-arrow-left"></i>
-            <span>Back to Members</span>
-          </button>
+      {!hideTopBar && (
+        <div className="profile-page-top-bar">
+          <div className="profile-page-nav-left">
+            <button
+              type="button"
+              className="btn-profile-back"
+              onClick={onBack}
+              title="Return to Athletes Directory"
+            >
+              <i className="fa-solid fa-arrow-left"></i>
+              <span>Back to Members</span>
+            </button>
 
-          <div className="profile-breadcrumbs">
-            <span className="breadcrumb-item" onClick={onBack}>
-              {config.name || 'Discipline'}
-            </span>
-            <span className="breadcrumb-separator">/</span>
-            <span className="breadcrumb-item" onClick={onBack}>
-              Athletes & Members
-            </span>
-            <span className="breadcrumb-separator">/</span>
-            <span className="breadcrumb-current">{user.name}</span>
+            <div className="profile-breadcrumbs">
+              <span className="breadcrumb-item" onClick={onBack}>
+                {config.name || 'Discipline'}
+              </span>
+              <span className="breadcrumb-separator">/</span>
+              <span className="breadcrumb-item" onClick={onBack}>
+                Athletes & Members
+              </span>
+              <span className="breadcrumb-separator">/</span>
+              <span className="breadcrumb-current">{user.name}</span>
+            </div>
+          </div>
+
+          <div className="profile-page-nav-right">
+            <button
+              type="button"
+              className="btn-profile-top-action"
+              onClick={handleExportPDF}
+            >
+              <i className="fa-solid fa-file-arrow-down"></i>
+              <span>Export Dossier</span>
+            </button>
+            <button
+              type="button"
+              className="btn-profile-top-action highlight"
+              onClick={() => onEdit && onEdit(user)}
+            >
+              <i className="fa-solid fa-pen-to-square"></i>
+              <span>Edit Profile</span>
+            </button>
           </div>
         </div>
-
-        <div className="profile-page-nav-right">
-          <button
-            type="button"
-            className="btn-profile-top-action"
-            onClick={handleExportPDF}
-          >
-            <i className="fa-solid fa-file-arrow-down"></i>
-            <span>Export Dossier</span>
-          </button>
-          <button
-            type="button"
-            className="btn-profile-top-action highlight"
-            onClick={() => onEdit && onEdit(user)}
-          >
-            <i className="fa-solid fa-pen-to-square"></i>
-            <span>Edit Profile</span>
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* 2. MAIN PROFILE DOSSIER CONTAINER */}
       <div className="profile-page-card">
@@ -205,6 +208,18 @@ export default function AthleteMemberProfilePage({
         <div className="profile-hero-header">
           <div className="profile-hero-top">
             <div className="profile-hero-left">
+              {onBack && (
+                <button
+                  type="button"
+                  className="profile-hero-back-btn"
+                  onClick={onBack}
+                  title="Back to Members"
+                  aria-label="Back to Members"
+                >
+                  <i className="fa-solid fa-arrow-left"></i>
+                </button>
+              )}
+
               <div className={`profile-avatar-large ${isSports ? 'sports' : ''}`}>
                 {initials}
               </div>
@@ -259,14 +274,16 @@ export default function AthleteMemberProfilePage({
                 <i className="fa-solid fa-qrcode"></i>
                 <span>Log Check-in</span>
               </button>
-              <button
-                type="button"
-                className="profile-quick-action-btn close"
-                onClick={onBack}
-                title="Close and return to list"
-              >
-                <i className="fa-solid fa-xmark"></i>
-              </button>
+              {!hideTopBar && onBack && (
+                <button
+                  type="button"
+                  className="profile-quick-action-btn close"
+                  onClick={onBack}
+                  title="Close and return to list"
+                >
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              )}
             </div>
           </div>
 

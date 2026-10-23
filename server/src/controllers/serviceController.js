@@ -112,10 +112,86 @@ const getAllServices = async (req, res) => {
       });
       services = Array.from(map.values());
     } else if (category === 'fitness') {
-      const [fitnessFromModel, generalFitness] = await Promise.all([
+      let [fitnessFromModel, generalFitness] = await Promise.all([
         FitnessService.find(query).sort({ createdAt: -1 }),
-        Service.find({ ...query, category: { $in: ['fitness', 'gym', 'yoga', 'dance', 'wellness'] } }).sort({ createdAt: -1 }),
+        Service.find({ ...query, category: { $in: ['fitness', 'gym', 'yoga', 'dance', 'wellness', 'zumba', 'cardio', 'crossfit'] } }).sort({ createdAt: -1 }),
       ]);
+
+      if (fitnessFromModel.length === 0 && generalFitness.length === 0 && Object.keys(query).length === 0) {
+        try {
+          const DEFAULT_INITIAL_FITNESS = [
+            {
+              name: 'GYM & STRENGTH TRAINING',
+              category: 'fitness',
+              icon: 'dumbbell',
+              tagline: 'HYPERTROPHY, FREE WEIGHTS & POWERLIFTING ARENA',
+              description: 'Full-body hypertrophy, Olympic barbells, plate-loaded machines, and advanced strength conditioning.',
+              timings: '06:00 AM – 10:00 PM',
+              capacity: 50,
+              dayPassPrice: 299,
+              monthlyPrice: 2499,
+              trainerName: 'Senior Strength Coach',
+              status: 'active',
+            },
+            {
+              name: 'ZUMBA FITNESS STUDIO',
+              category: 'fitness',
+              icon: 'zumba',
+              tagline: 'HIGH-ENERGY LATIN CARDIO, DANCE WORKOUTS & TONING',
+              description: 'High-intensity Latin dance choreography, cardio burnout, rhythmic toning, and full-body aerobic fitness.',
+              timings: '07:00 AM – 09:00 PM',
+              capacity: 35,
+              dayPassPrice: 349,
+              monthlyPrice: 2199,
+              trainerName: 'Certified Zumba Specialist',
+              status: 'active',
+            },
+            {
+              name: 'CARDIO & HIIT ZONE',
+              category: 'fitness',
+              icon: 'cardio',
+              tagline: 'TREADMILL SPRINTS, ROWERS, ASSAULT BIKES & METABOLIC CIRCUITS',
+              description: 'Commercial curve treadmills, Concept2 rowing ergometers, assault air bikes, and heart-rate zone conditioning.',
+              timings: '06:00 AM – 10:00 PM',
+              capacity: 40,
+              dayPassPrice: 249,
+              monthlyPrice: 1999,
+              trainerName: 'Endurance Performance Coach',
+              status: 'active',
+            },
+            {
+              name: 'CROSSFIT & FUNCTIONAL ARENA',
+              category: 'fitness',
+              icon: 'crossfit',
+              tagline: 'OLYMPIC LIFTING, KETTLEBELLS, SLED PUSHES & CALISTHENICS',
+              description: 'Functional rig cage, gymnastics rings, medicine ball slams, plyometric boxes, kettlebell complexes, and daily WOD sessions.',
+              timings: '06:00 AM – 09:30 PM',
+              capacity: 30,
+              dayPassPrice: 399,
+              monthlyPrice: 2999,
+              trainerName: 'Level-2 CrossFit Instructor',
+              status: 'active',
+            },
+            {
+              name: 'YOGA & MINDFULNESS SANCTUARY',
+              category: 'fitness',
+              icon: 'yoga',
+              tagline: 'VINYASA FLOW, HATHA ALIGNMENT, FLEXIBILITY & PRANAYAMA',
+              description: 'Serene bamboo floor studio, restorative Yin yoga, Ashtanga flow, core balance, and guided mindfulness meditation.',
+              timings: '06:00 AM – 08:30 PM',
+              capacity: 30,
+              dayPassPrice: 299,
+              monthlyPrice: 2299,
+              trainerName: 'Master Yoga Acharya',
+              status: 'active',
+            },
+          ];
+          fitnessFromModel = await FitnessService.insertMany(DEFAULT_INITIAL_FITNESS);
+        } catch (seedErr) {
+          console.warn('Auto-seed fitness subservices notice:', seedErr.message);
+        }
+      }
+
       const map = new Map();
       fitnessFromModel.forEach(s => map.set(s._id.toString(), s));
       generalFitness.forEach(s => {

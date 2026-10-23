@@ -293,18 +293,21 @@
 .acc-data-table th {
   background: #F9FAFB;
   color: #7E8494;
-  padding: 10px 14px;
+  padding: 11px 16px;
   font-weight: 800;
   text-transform: uppercase;
   font-size: 0.72rem;
   letter-spacing: 0.5px;
   border-bottom: 1px solid #ECEEF2;
+  white-space: nowrap !important;
 }
 
 .acc-data-table td {
-  padding: 12px 14px;
+  padding: 13px 16px;
   color: #2B2F38;
   border-bottom: 1px solid #ECEEF2;
+  white-space: nowrap !important;
+  vertical-align: middle;
 }
 
 .acc-data-table tr:hover td {
@@ -328,14 +331,26 @@
   border-radius: 4px;
 }
 
-.badge-status-pill.active {
+.badge-status-pill.active,
+.badge-status-pill.confirmed {
   background: rgba(16, 185, 129, 0.12);
   color: #059669;
 }
 
-.badge-status-pill.expiring {
+.badge-status-pill.completed {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284C7;
+}
+
+.badge-status-pill.expiring,
+.badge-status-pill.pending {
   background: rgba(245, 158, 11, 0.12);
   color: #D97706;
+}
+
+.badge-status-pill.cancelled {
+  background: rgba(239, 68, 68, 0.12);
+  color: #DC2626;
 }
 
 /* TABLE ACTION BUTTONS (VIEW, EDIT, DELETE) */
@@ -2120,3 +2135,337 @@
 }
 
 
+
+/* ==========================================================================
+   COMPACT SINGLE-LINE KPI CARDS & ATTENDANCE DATE FILTERS
+   ========================================================================== */
+.compact-single-line-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .compact-single-line-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.compact-kpi-card {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 10px 16px !important;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2 !important;
+  white-space: nowrap !important;
+  gap: 10px !important;
+  min-height: 44px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+  transition: all 0.2s ease !important;
+}
+
+.compact-kpi-card:hover {
+  border-color: #CBD5E1 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05) !important;
+}
+
+.compact-kpi-card .kpi-left-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.compact-kpi-card .kpi-mini-icon {
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.compact-kpi-card .kpi-lbl-inline {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #64748B;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.compact-kpi-card .kpi-val-inline {
+  font-size: 1.05rem;
+  font-weight: 800;
+  white-space: nowrap;
+  letter-spacing: -0.2px;
+}
+
+.compact-kpi-card .kpi-sub-inline {
+  font-size: 0.74rem;
+  color: #94A3B8;
+  font-weight: 500;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+/* Attendance Header & Filter Toolbar */
+.attendance-toolbar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.attendance-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.att-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.att-filter-label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  display: flex;
+  align-items: center;
+}
+
+.att-date-presets {
+  display: inline-flex;
+  gap: 3px;
+  background: #EDF2F7;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+}
+
+.btn-att-pill {
+  background: transparent;
+  border: none;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #64748B;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.btn-att-pill:hover {
+  color: #1E293B;
+}
+
+.btn-att-pill.active {
+  background: #FFFFFF;
+  color: #0F172A;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.att-custom-date-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.att-date-input {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  padding: 5px 24px 5px 10px;
+  font-size: 0.78rem;
+  color: #1E293B;
+  outline: none;
+  font-family: inherit;
+  transition: border 0.2s;
+  cursor: pointer;
+}
+
+.att-date-input:focus {
+  border-color: #10B981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.15);
+}
+
+.btn-clear-date {
+  position: absolute;
+  right: 6px;
+  background: transparent;
+  border: none;
+  font-size: 0.7rem;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.btn-clear-date:hover {
+  color: #EF4444;
+}
+
+.att-filter-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.att-status-select-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.att-status-select {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #334155;
+  outline: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.att-status-select:focus {
+  border-color: #10B981;
+}
+
+.att-search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.att-search-input-wrap .search-icon {
+  position: absolute;
+  left: 10px;
+  font-size: 0.76rem;
+  color: #94A3B8;
+  pointer-events: none;
+}
+
+.att-search-input {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  padding: 6px 26px 6px 28px;
+  font-size: 0.78rem;
+  color: #1E293B;
+  outline: none;
+  width: 210px;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.att-search-input:focus {
+  border-color: #10B981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.15);
+  width: 240px;
+}
+
+.att-search-clear {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  font-size: 0.7rem;
+  color: #94A3B8;
+  cursor: pointer;
+}
+
+.att-search-clear:hover {
+  color: #EF4444;
+}
+
+.att-active-filters-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 4px 6px;
+}
+
+.att-active-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1D4ED8;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.att-active-tag button {
+  background: transparent;
+  border: none;
+  color: #60A5FA;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+}
+
+.att-active-tag button:hover {
+  color: #EF4444;
+}
+
+.att-reset-link {
+  background: transparent;
+  border: none;
+  color: #EF4444;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 2px 4px;
+}
+
+.att-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #EFF6FF;
+  border: 1px solid #DBEAFE;
+  color: #2563EB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}
+
+.badge-status-pill.active-inside {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.badge-status-pill.checked-out {
+  background: rgba(100, 116, 139, 0.12);
+  color: #475569;
+}
