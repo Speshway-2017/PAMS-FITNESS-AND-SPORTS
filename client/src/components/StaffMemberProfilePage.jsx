@@ -8,6 +8,7 @@ export default function StaffMemberProfilePage({
   onBack,
   onEdit,
   showToast = (msg) => console.log(msg),
+  hideTopBar = true,
 }) {
   const [activeTab, setActiveTab] = useState('overview');
   const [copiedId, setCopiedId] = useState(false);
@@ -134,42 +135,44 @@ export default function StaffMemberProfilePage({
   return (
     <div className={`pams-staff-profile-page-root ${isSports ? 'sports' : ''}`}>
       {/* 1. TOP BREADCRUMBS & NAVIGATION ACTION BAR */}
-      <div className="staff-page-top-bar">
-        <div className="staff-page-nav-left">
-          <button
-            type="button"
-            className="btn-staff-back"
-            onClick={onBack}
-            title="Go Back"
-          >
-            <i className="fa-solid fa-arrow-left"></i>
-            <span>Back</span>
-          </button>
+      {!hideTopBar && (
+        <div className="staff-page-top-bar">
+          <div className="staff-page-nav-left">
+            <button
+              type="button"
+              className="btn-staff-back"
+              onClick={onBack}
+              title="Go Back"
+            >
+              <i className="fa-solid fa-arrow-left"></i>
+              <span>Back</span>
+            </button>
 
-          <div className="staff-breadcrumbs">
-            <span className="breadcrumb-item" onClick={onBack}>
-              {config.name || 'Discipline'}
-            </span>
-            <span className="breadcrumb-separator">/</span>
-            <span className="breadcrumb-item" onClick={onBack}>
-              Staff & Coaches
-            </span>
-            <span className="breadcrumb-separator">/</span>
-            <span className="breadcrumb-current">{staff.name}</span>
+            <div className="staff-breadcrumbs">
+              <span className="breadcrumb-item" onClick={onBack}>
+                {config.name || 'Discipline'}
+              </span>
+              <span className="breadcrumb-separator">/</span>
+              <span className="breadcrumb-item" onClick={onBack}>
+                Staff & Coaches
+              </span>
+              <span className="breadcrumb-separator">/</span>
+              <span className="breadcrumb-current">{staff.name}</span>
+            </div>
+          </div>
+
+          <div className="staff-page-nav-right">
+            <button
+              type="button"
+              className="btn-staff-top-action"
+              onClick={handleExportPDF}
+            >
+              <i className="fa-solid fa-file-arrow-down"></i>
+              <span>Export Dossier</span>
+            </button>
           </div>
         </div>
-
-        <div className="staff-page-nav-right">
-          <button
-            type="button"
-            className="btn-staff-top-action"
-            onClick={handleExportPDF}
-          >
-            <i className="fa-solid fa-file-arrow-down"></i>
-            <span>Export Dossier</span>
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* 2. MAIN PROFILE CARD */}
       <div className="staff-page-card">
@@ -177,6 +180,17 @@ export default function StaffMemberProfilePage({
         <div className="staff-hero-header">
           <div className="staff-hero-top">
             <div className="staff-hero-left">
+              {onBack && (
+                <button
+                  type="button"
+                  className="staff-hero-back-btn"
+                  onClick={onBack}
+                  title="Back to Staff Roster"
+                  aria-label="Back to Staff Roster"
+                >
+                  <i className="fa-solid fa-arrow-left"></i>
+                </button>
+              )}
               <div className={`staff-avatar-large ${isSports ? 'sports' : ''}`}>
                 {initials}
                 <div className="staff-avatar-star-badge">

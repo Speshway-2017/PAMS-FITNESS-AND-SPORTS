@@ -10,6 +10,7 @@ const {
   getAllBookings,
   createBooking,
   updateBookingStatus,
+  deleteBooking,
   getAllTrainers,
   createTrainer,
   updateTrainer,
@@ -27,6 +28,7 @@ router.get('/stats', protect, authorize('superadmin', 'admin'), getDashboardStat
 router.get('/bookings', protect, authorize('superadmin', 'admin'), getAllBookings);
 router.post('/bookings', protect, authorize('superadmin', 'admin'), createBooking);
 router.put('/bookings/:id/status', protect, authorize('superadmin', 'admin'), updateBookingStatus);
+router.delete('/bookings/:id', protect, authorize('superadmin', 'admin'), deleteBooking);
 router.get('/trainers', protect, authorize('superadmin', 'admin'), getAllTrainers);
 router.get('/plans', protect, authorize('superadmin', 'admin'), getAllPlans);
 router.get('/landing-content', getLandingContent);

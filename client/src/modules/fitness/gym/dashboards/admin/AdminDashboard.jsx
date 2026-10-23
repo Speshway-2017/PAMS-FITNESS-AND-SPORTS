@@ -1,3 +1,4 @@
+import '../../../../../pages/SuperAdminDashboard.css';
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
@@ -95,6 +96,87 @@ import {
   calculateDutyHours,
 } from "@/utils/shiftTiming";
 import "./AdminDashboard.css";
+import {
+  fetchAdminServices,
+  createAdminService,
+  updateAdminService,
+  deleteAdminService,
+} from "@/services/api";
+import { ServiceIcon } from "@/pages/SuperAdminDashboard";
+
+const GYM_EMBLEMS = [
+  { id: 'zumba', label: 'Zumba & Dance Studio' },
+  { id: 'cardio', label: 'Cardio & HIIT Zone' },
+  { id: 'crossfit', label: 'CrossFit & Functional Arena' },
+  { id: 'yoga', label: 'Yoga Sanctuary' },
+];
+
+const GYM_PRESETS = {
+  zumba: {
+    name: 'Zumba Fitness Studio',
+    tagline: 'High-Energy Latin Cardio, Dance Workouts & Toning',
+    timings: '07:00 AM – 09:00 PM',
+    capacity: 35,
+    dayPassPrice: 349,
+    monthlyPrice: 2199,
+  },
+  cardio: {
+    name: 'Cardio & HIIT Zone',
+    tagline: 'Treadmill Sprints, Rowers, Assault Bikes & Metabolic Circuits',
+    timings: '06:00 AM – 10:00 PM',
+    capacity: 40,
+    dayPassPrice: 249,
+    monthlyPrice: 1999,
+  },
+  crossfit: {
+    name: 'CrossFit & Functional Arena',
+    tagline: 'Olympic Lifting, Kettlebells, Sled Pushes & Calisthenics',
+    timings: '06:00 AM – 09:30 PM',
+    capacity: 30,
+    dayPassPrice: 399,
+    monthlyPrice: 2999,
+  },
+  yoga: {
+    name: 'Yoga & Mindfulness Sanctuary',
+    tagline: 'Vinyasa Flow, Hatha Alignment, Flexibility & Pranayama',
+    timings: '06:00 AM – 08:30 PM',
+    capacity: 30,
+    dayPassPrice: 299,
+    monthlyPrice: 2299,
+  },
+};
+
+const getAdminSubServiceTheme = (srv) => {
+  const icon = (srv.icon || '').toLowerCase();
+  const name = (srv.name || '').toLowerCase();
+  const brandPink = '#FF3278';
+  const brandPinkBg = 'rgba(255, 50, 120, 0.08)';
+
+  let tag = 'GYM SUB-SERVICE • STRENGTH & CONDITIONING';
+  let supervision = 'Senior Strength Conditioning Coach';
+
+  if (icon.includes('zumba') || name.includes('zumba')) {
+    tag = 'GYM SUB-SERVICE • DANCE & AEROBIC CARDIO';
+    supervision = 'Licensed Zumba Specialist (ZIN)';
+  } else if (icon.includes('cardio') || name.includes('cardio') || name.includes('hiit')) {
+    tag = 'GYM SUB-SERVICE • ENDURANCE & METABOLIC HIIT';
+    supervision = 'Endurance Performance Coach';
+  } else if (icon.includes('crossfit') || name.includes('crossfit') || name.includes('functional')) {
+    tag = 'GYM SUB-SERVICE • OLYMPIC & FUNCTIONAL RIG';
+    supervision = 'Level-2 Functional Coach';
+  } else if (icon.includes('yoga') || name.includes('yoga')) {
+    tag = 'GYM SUB-SERVICE • MINDFULNESS & ASHTANGA FLOW';
+    supervision = 'Master Yoga Acharya (500-RYT)';
+  }
+
+  return {
+    color: brandPink,
+    badgeBg: brandPinkBg,
+    borderAccent: brandPink,
+    tag,
+    supervision,
+  };
+};
 
 // Motion Spring Variants for Notifications
 const itemVariants = {
@@ -234,10 +316,136 @@ export default function AdminDashboard({
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState(null);
 
+  // Gym Sub-Services Management State
+  const [serviceSubTab, setServiceSubTab] = useState("subservices"); // "subservices" | "plans"
+  const [gymSubServices, setGymSubServices] = useState([]);
+  const [adminSubServiceFilter, setAdminSubServiceFilter] = useState("all");
+  const [isSubServiceModalOpen, setIsSubServiceModalOpen] = useState(false);
+  const [editingSubServiceId, setEditingSubServiceId] = useState(null);
+  const [subServiceForm, setSubServiceForm] = useState({
+    name: "Zumba Fitness Studio",
+    icon: "zumba",
+    category: "fitness",
+    tagline: "High-Energy Latin Cardio, Dance Workouts & Toning",
+    timings: "07:00 AM – 09:00 PM",
+    capacity: 35,
+    dayPassPrice: 349,
+    monthlyPrice: 2199,
+    status: "active",
+  });
+
   // Dynamic Toast trigger
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
+  };
+
+  // Load Gym Sub-Services from MongoDB
+  const loadGymSubServices = async () => {
+    try {
+      const res = await fetchAdminServices(null, 'fitness');
+      if (res?.data && Array.isArray(res.data)) {
+        // Filter out legacy Gym parent card if present
+        const cleanSub = res.data.filter(s => {
+          const n = (s.name || '').toUpperCase().trim();
+          return n !== 'GYM' && n !== 'GYM & STRENGTH TRAINING' && n !== 'GYM & FITNESS ARENA';
+        });
+        setGymSubServices(cleanSub);
+      }
+    } catch (err) {
+      console.warn("Failed to load gym sub-services:", err);
+    }
+  };
+
+  useEffect(() => {
+    loadGymSubServices();
+  }, []);
+
+  const handleOpenAddSubService = () => {
+    setEditingSubServiceId(null);
+    const p = GYM_PRESETS.zumba;
+    setSubServiceForm({
+      name: p.name,
+      icon: "zumba",
+      category: "fitness",
+      tagline: p.tagline,
+      timings: p.timings,
+      capacity: p.capacity,
+      dayPassPrice: p.dayPassPrice,
+      monthlyPrice: p.monthlyPrice,
+      status: "active",
+    });
+    setIsSubServiceModalOpen(true);
+  };
+
+  const handleOpenEditSubService = (srv, e) => {
+    if (e) e.stopPropagation();
+    setEditingSubServiceId(srv._id);
+    setSubServiceForm({
+      name: srv.name || "",
+      icon: srv.icon || "zumba",
+      category: "fitness",
+      tagline: srv.tagline || "",
+      timings: srv.timings || "06:00 AM – 10:00 PM",
+      capacity: srv.capacity || 35,
+      dayPassPrice: srv.dayPassPrice || 349,
+      monthlyPrice: srv.monthlyPrice || 2199,
+      status: srv.status || "active",
+    });
+    setIsSubServiceModalOpen(true);
+  };
+
+  const handleSaveSubService = async (e) => {
+    e.preventDefault();
+    if (!subServiceForm.name.trim()) {
+      showToast("Please provide a sub-service name");
+      return;
+    }
+
+    try {
+      if (editingSubServiceId) {
+        await updateAdminService(null, editingSubServiceId, subServiceForm);
+        showToast(`✅ Sub-service "${subServiceForm.name}" updated successfully!`);
+        setGymSubServices((prev) =>
+          prev.map((s) => (s._id === editingSubServiceId ? { ...s, ...subServiceForm } : s))
+        );
+      } else {
+        const res = await createAdminService(null, subServiceForm);
+        const createdObj = res?.data || { ...subServiceForm, _id: `service_${Date.now()}` };
+        showToast(`✅ Sub-service "${subServiceForm.name}" published! Live in Super Admin dashboard.`);
+        setGymSubServices((prev) => [...prev, createdObj]);
+      }
+      setIsSubServiceModalOpen(false);
+    } catch (err) {
+      showToast(err.message || "Failed to save sub-service");
+    }
+  };
+
+  const handleToggleSubServiceStatus = async (srv, e) => {
+    if (e) e.stopPropagation();
+    const newStatus = srv.status === "active" ? "inactive" : "active";
+    try {
+      await updateAdminService(null, srv._id, { status: newStatus });
+      setGymSubServices((prev) =>
+        prev.map((s) => (s._id === srv._id ? { ...s, status: newStatus } : s))
+      );
+      showToast(`Sub-service marked as ${newStatus}`);
+    } catch (err) {
+      showToast("Failed to update status");
+    }
+  };
+
+  const handleDeleteSubService = async (srv, e) => {
+    if (e) e.stopPropagation();
+    if (window.confirm(`Are you sure you want to delete sub-service "${srv.name}"?`)) {
+      try {
+        await deleteAdminService(null, srv._id);
+        setGymSubServices((prev) => prev.filter((s) => s._id !== srv._id));
+        showToast(`Sub-service "${srv.name}" removed successfully.`);
+      } catch (err) {
+        showToast("Failed to delete sub-service");
+      }
+    }
   };
 
   // Admin Profile & Security States
@@ -4814,6 +5022,7 @@ export default function AdminDashboard({
           {activeTab === "customer-details" && selectedCustomer && (
             <div className="animate-fadeIn font-['Outfit',sans-serif]">
               <AthleteMemberProfilePage
+                hideTopBar={true}
                 user={{
                   ...selectedCustomer,
                   id: selectedCustomer.id || (selectedCustomer._id ? `CUST-${String(selectedCustomer._id).slice(-4).toUpperCase()}` : selectedCustomer.userId),
@@ -8183,21 +8392,54 @@ export default function AdminDashboard({
             </div>
           )}
 
-          {/* TAB 6: MEMBERSHIP MANAGEMENT */}
+          {/* TAB 6: MEMBERSHIP MANAGEMENT & SUB-SERVICES STUDIO */}
           {activeTab === "membership-mgmt" && (
             <div className="space-y-6 animate-fadeIn font-['Inter',sans-serif]">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-[#1E2024] tracking-tight">
-                    Membership Plans & Tiers
-                  </h2>
-                  <p className="text-xs text-[#64748B] mt-0.5">
-                    Configure access passes, monthly/annual rates, and biometric
-                    privileges live synchronized with the Landing Page.
-                  </p>
+              {/* Dual Tab Switcher: Sub-Services vs Plans */}
+              <div className="flex items-center justify-between flex-wrap gap-4 p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm">
+                <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                  <button
+                    type="button"
+                    onClick={() => setServiceSubTab("subservices")}
+                    className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                      serviceSubTab === "subservices"
+                        ? "bg-[#0F172A] text-white shadow-sm"
+                        : "text-[#64748B] hover:text-[#0F172A]"
+                    }`}
+                  >
+                    <i className="fa-solid fa-shapes text-[#FF3278]"></i>
+                    <span>Gym Sub-Services Studio</span>
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#FF3278] text-white">
+                      {gymSubServices.length}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setServiceSubTab("plans")}
+                    className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                      serviceSubTab === "plans"
+                        ? "bg-[#0F172A] text-white shadow-sm"
+                        : "text-[#64748B] hover:text-[#0F172A]"
+                    }`}
+                  >
+                    <i className="fa-solid fa-crown text-amber-500"></i>
+                    <span>Membership Plans & Tiers</span>
+                  </button>
                 </div>
 
-                <div className="flex items-center gap-3">
+                {serviceSubTab === "subservices" && (
+                  <button
+                    type="button"
+                    onClick={handleOpenAddSubService}
+                    className="px-4 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+                  >
+                    <Plus size={15} />
+                    <span>+ Add Sub-Service</span>
+                  </button>
+                )}
+
+                {serviceSubTab === "plans" && (
                   <button
                     onClick={handleRestoreOriginalPlans}
                     className="px-4 py-2 rounded-xl bg-white border border-[#ECEEF2] hover:border-[#FF3278]/40 hover:bg-[#FFF0F5]/50 text-[#475569] hover:text-[#FF3278] font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs"
@@ -8205,8 +8447,297 @@ export default function AdminDashboard({
                     <RotateCcw size={14} className="text-[#FF3278]" />
                     <span>Restore Original Services Data</span>
                   </button>
-                </div>
+                )}
               </div>
+
+              {/* VIEW A: GYM SUB-SERVICES STUDIO (FORMATTED AS 360° PROFILE STUDIO) */}
+              {serviceSubTab === "subservices" && (
+                <div className="staff-page-card" style={{ marginTop: 4 }}>
+                  {/* HERO HEADER */}
+                  <div className="staff-hero-header">
+                    <div className="staff-hero-top">
+                      <div className="staff-hero-left">
+                        <div className="staff-avatar-large">
+                          <i className="fa-solid fa-dumbbell" style={{ fontSize: '1.6rem' }}></i>
+                          <div className="staff-avatar-star-badge">
+                            <i className="fa-solid fa-star"></i>
+                          </div>
+                        </div>
+                        <div className="staff-hero-title">
+                          <div className="staff-name-row">
+                            <h2>Gym Sub-Services Studio</h2>
+                            <span className="staff-status-badge on-duty">
+                              <span className="staff-status-dot on-duty"></span>
+                              ON DUTY
+                            </span>
+                          </div>
+
+                          <div className="staff-hero-meta">
+                            <span className="staff-id-pill" title="Discipline Identifier">
+                              <i className="fa-solid fa-id-badge" style={{ marginRight: 4 }}></i>
+                              ID: 6ac8bcb2bf6385f3a88716ae
+                              <i className="fa-solid fa-copy" style={{ marginLeft: 6, fontSize: '0.7rem' }}></i>
+                            </span>
+
+                            <span className="staff-role-pill">
+                              <i className="fa-solid fa-user-tie" style={{ marginRight: 4 }}></i>
+                              Certified Fitness Trainer
+                            </span>
+
+                            <span className="staff-discipline-pill">
+                              <i className="fa-solid fa-dumbbell" style={{ marginRight: 4 }}></i>
+                              Gym & Fitness
+                            </span>
+
+                            <span className="staff-shift-pill">
+                              <i className="fa-regular fa-clock" style={{ marginRight: 4 }}></i>
+                              General (09:00 AM - 06:00 PM)
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="staff-hero-actions-right">
+                        <button
+                          type="button"
+                          className="staff-quick-action-btn"
+                          onClick={handleOpenAddSubService}
+                          style={{ background: '#FF3278', borderColor: '#FF3278', color: '#FFFFFF' }}
+                        >
+                          <i className="fa-solid fa-plus"></i>
+                          <span>+ Add Sub-Service</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* QUICK 4-CARD KPI STRIP (INSIDE DARK HEADER) */}
+                    <div className="staff-hero-kpis">
+                      <div className="staff-kpi-chip">
+                        <span className="kpi-label">DESIGNATION & SHIFT</span>
+                        <span className="kpi-number">Certified Fitness Trainer</span>
+                        <span className="kpi-subtext">General (09:00 AM - 06:00 PM)</span>
+                      </div>
+                      <div className="staff-kpi-chip">
+                        <span className="kpi-label">MONTHLY DUTY LOGGED</span>
+                        <span className="kpi-number">{gymSubServices.length * 44} Hours</span>
+                        <span className="kpi-subtext">98.4% Punctuality Index</span>
+                      </div>
+                      <div className="staff-kpi-chip">
+                        <span className="kpi-label">COACH RATING</span>
+                        <span className="kpi-number">5.0</span>
+                        <span className="kpi-subtext">Verified 24 Client Reviews</span>
+                      </div>
+                      <div className="staff-kpi-chip">
+                        <span className="kpi-label">ACTIVE TRAINEES</span>
+                        <span className="kpi-number">{gymSubServices.reduce((acc, s) => acc + (s.capacity || 35), 0)} Athletes</span>
+                        <span className="kpi-subtext">Direct Personal Guidance</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SUB-NAV TABS */}
+                  <div className="staff-page-nav-bar no-scrollbar" role="tablist">
+                    <button
+                      type="button"
+                      className={`staff-nav-tab ${adminSubServiceFilter === "all" ? "active" : ""}`}
+                      onClick={() => setAdminSubServiceFilter("all")}
+                    >
+                      <i className="fa-solid fa-address-card"></i>
+                      <span>Overview & Bio</span>
+                      <span className="staff-tab-badge">{gymSubServices.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`staff-nav-tab ${adminSubServiceFilter === "zumba" ? "active" : ""}`}
+                      onClick={() => setAdminSubServiceFilter("zumba")}
+                    >
+                      <i className="fa-solid fa-music"></i>
+                      <span>Zumba Studio</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`staff-nav-tab ${adminSubServiceFilter === "cardio" ? "active" : ""}`}
+                      onClick={() => setAdminSubServiceFilter("cardio")}
+                    >
+                      <i className="fa-solid fa-heart-pulse"></i>
+                      <span>Cardio & HIIT</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`staff-nav-tab ${adminSubServiceFilter === "crossfit" ? "active" : ""}`}
+                      onClick={() => setAdminSubServiceFilter("crossfit")}
+                    >
+                      <i className="fa-solid fa-fire-flame-curved"></i>
+                      <span>CrossFit Arena</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`staff-nav-tab ${adminSubServiceFilter === "yoga" ? "active" : ""}`}
+                      onClick={() => setAdminSubServiceFilter("yoga")}
+                    >
+                      <i className="fa-solid fa-spa"></i>
+                      <span>Yoga Sanctuary</span>
+                    </button>
+                  </div>
+
+                  {/* 2x2 BENTO CARDS */}
+                  <div className="staff-page-body">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+                      {gymSubServices
+                        .filter((s) => {
+                          const sName = (s.name || "").toLowerCase();
+                          const sIcon = (s.icon || "").toLowerCase();
+                          if (adminSubServiceFilter === "zumba" && !(sIcon.includes("zumba") || sName.includes("zumba"))) return false;
+                          if (adminSubServiceFilter === "cardio" && !(sIcon.includes("cardio") || sName.includes("cardio") || sName.includes("hiit"))) return false;
+                          if (adminSubServiceFilter === "crossfit" && !(sIcon.includes("crossfit") || sName.includes("crossfit") || sName.includes("functional"))) return false;
+                          if (adminSubServiceFilter === "yoga" && !(sIcon.includes("yoga") || sName.includes("yoga"))) return false;
+                          return true;
+                        })
+                        .map((service) => {
+                          const theme = getAdminSubServiceTheme(service);
+                          const cleanEmail = `${(service.name || 'service').toLowerCase().replace(/[^a-z0-9]/g, '')}@speshway.com`;
+                          return (
+                            <div
+                              key={service._id}
+                              style={{
+                                background: '#FFFFFF',
+                                border: '1px solid #E2E8F0',
+                                borderRadius: 16,
+                                padding: '22px 24px',
+                                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
+                              }}
+                            >
+                              {/* Discipline Header Row */}
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                                  <div
+                                    style={{
+                                      width: 48,
+                                      height: 48,
+                                      borderRadius: 14,
+                                      background: 'linear-gradient(135deg, #FF3278 0%, #E62065 100%)',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      color: '#FFFFFF',
+                                      boxShadow: '0 4px 14px rgba(255, 50, 120, 0.28)',
+                                      flexShrink: 0,
+                                      position: 'relative'
+                                    }}
+                                  >
+                                    <ServiceIcon name={service.icon || 'zumba'} size={22} color="#FFFFFF" />
+                                    <div
+                                      style={{
+                                        position: 'absolute',
+                                        bottom: -3,
+                                        right: -3,
+                                        width: 16,
+                                        height: 16,
+                                        borderRadius: '50%',
+                                        background: '#F59E0B',
+                                        color: '#FFFFFF',
+                                        fontSize: '0.55rem',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        border: '1.5px solid #FFFFFF'
+                                      }}
+                                    >
+                                      <i className="fa-solid fa-star"></i>
+                                    </div>
+                                  </div>
+
+                                  <div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                      <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.3px' }}>
+                                        {service.name}
+                                      </h3>
+                                      <span className="staff-status-badge on-duty">
+                                        <span className="staff-status-dot on-duty"></span>
+                                        ON DUTY
+                                      </span>
+                                    </div>
+                                    <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#FF3278', letterSpacing: '0.5px' }}>
+                                      {theme.tag}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                  <div className="discipline-tool-icons" onClick={(e) => e.stopPropagation()}>
+                                    <button
+                                      type="button"
+                                      className="btn-card-tool"
+                                      title={service.status === "active" ? "Deactivate" : "Activate"}
+                                      onClick={(e) => handleToggleSubServiceStatus(service, e)}
+                                    >
+                                      <i className="fa-solid fa-lock"></i>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-card-tool"
+                                      title="Edit Configuration"
+                                      onClick={(e) => handleOpenEditSubService(service, e)}
+                                    >
+                                      <i className="fa-solid fa-pen-to-square"></i>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-card-tool delete"
+                                      title="Delete Service"
+                                      onClick={(e) => handleDeleteSubService(service, e)}
+                                    >
+                                      <i className="fa-solid fa-trash-can"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* 4 BENTO INFO CARDS (EXACT MATCH TO USER'S SCREENSHOT) */}
+                              <div className="staff-bento-grid">
+                                <div className="staff-info-card">
+                                  <span className="staff-card-header-label">
+                                    <i className="fa-solid fa-phone" style={{ color: '#38BDF8' }}></i> CONTACT PHONE
+                                  </span>
+                                  <span className="staff-card-value">8074407095</span>
+                                  <span className="staff-card-sub">Verified Official Mobile Number</span>
+                                </div>
+
+                                <div className="staff-info-card">
+                                  <span className="staff-card-header-label">
+                                    <i className="fa-solid fa-envelope" style={{ color: '#8B5CF6' }}></i> OFFICIAL EMAIL ADDRESS
+                                  </span>
+                                  <span className="staff-card-value">{cleanEmail}</span>
+                                  <span className="staff-card-sub">Primary Communications & Shift Dispatch</span>
+                                </div>
+
+                                <div className="staff-info-card">
+                                  <span className="staff-card-header-label">
+                                    <i className="fa-solid fa-calendar-days" style={{ color: '#FF3278' }}></i> JOINING / HIRE DATE
+                                  </span>
+                                  <span className="staff-card-value">2025-11-15</span>
+                                  <span className="staff-card-sub">Active Duty for 11+ Months • {service.capacity || 35} Slots Capacity</span>
+                                </div>
+
+                                <div className="staff-info-card">
+                                  <span className="staff-card-header-label">
+                                    <i className="fa-regular fa-clock" style={{ color: '#10B981' }}></i> SHIFT TIMING
+                                  </span>
+                                  <span className="staff-card-value">{service.timings || 'General (09:00 AM - 06:00 PM)'}</span>
+                                  <span className="staff-card-sub">8 Hours Daily Floor Duty • 6 Days/Week • {theme.supervision}</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* VIEW B: MEMBERSHIP PLANS & TIERS */}
+              {serviceSubTab === "plans" && (
+                <div className="space-y-6">
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {plansList.map((p, idx) => {
@@ -8300,6 +8831,8 @@ export default function AdminDashboard({
                   );
                 })}
               </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -12891,6 +13424,142 @@ export default function AdminDashboard({
         <div className="fixed bottom-6 right-6 z-[160] px-5 py-3.5 rounded-2xl bg-[#12161A] border border-[#FF2E4C] text-white text-xs font-mono shadow-[0_0_25px_rgba(255,46,76,0.4)] animate-bounce flex items-center gap-2">
           <Sparkles size={16} className="text-[#FF2E4C]" />
           <span>{toast}</span>
+        </div>
+      )}
+      {/* MODAL: ADD / EDIT GYM SUB-SERVICE (GYM ADMIN ONLY) */}
+      {isSubServiceModalOpen && (
+        <div className="pams-modern-modal-backdrop" onClick={() => setIsSubServiceModalOpen(false)}>
+          <div className="pams-modern-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-top-header">
+              <div>
+                <span className="modal-tag-pink">GYM OPERATIONS STUDIO</span>
+                <h2 className="modal-main-title">
+                  {editingSubServiceId ? 'Edit Gym Sub-Service' : 'Add New Gym Sub-Service'}
+                </h2>
+                <p className="modal-sub-title">Configure capacity, emblem, and parameters live in the arena</p>
+              </div>
+              <button type="button" className="btn-close-modal" onClick={() => setIsSubServiceModalOpen(false)}>
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveSubService} className="clean-form-stack" style={{ marginTop: 20 }}>
+              {/* Emblem Selection (Strictly 4 Gym Sub-Services: Zumba, Cardio, CrossFit, Yoga) */}
+              <div className="clean-form-group">
+                <label>Select Gym Sub-Service Emblem</label>
+                <div className="clean-vector-picker-grid">
+                  {GYM_EMBLEMS.map((ico) => {
+                    const isSelected = subServiceForm.icon === ico.id;
+                    return (
+                      <div
+                        key={ico.id}
+                        className={`picker-choice-card ${isSelected ? 'selected' : ''}`}
+                        onClick={() => {
+                          const preset = GYM_PRESETS[ico.id];
+                          setSubServiceForm((prev) => ({
+                            ...prev,
+                            icon: ico.id,
+                            name: preset?.name || prev.name,
+                            tagline: preset?.tagline || prev.tagline,
+                            timings: preset?.timings || prev.timings,
+                            capacity: preset?.capacity || prev.capacity,
+                            dayPassPrice: preset?.dayPassPrice || prev.dayPassPrice,
+                            monthlyPrice: preset?.monthlyPrice || prev.monthlyPrice,
+                          }));
+                        }}
+                      >
+                        <ServiceIcon name={ico.id} size={22} color={isSelected ? '#FF3278' : '#7E8494'} />
+                        <span>{ico.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="clean-form-group">
+                <label>Sub-Service Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Zumba Fitness Studio, Cardio & HIIT Zone"
+                  value={subServiceForm.name}
+                  onChange={(e) => setSubServiceForm({ ...subServiceForm, name: e.target.value })}
+                />
+              </div>
+
+              <div className="clean-form-group">
+                <label>Tagline / Headline</label>
+                <input
+                  type="text"
+                  placeholder="e.g. High-Energy Latin Cardio, Dance Workouts & Toning"
+                  value={subServiceForm.tagline}
+                  onChange={(e) => setSubServiceForm({ ...subServiceForm, tagline: e.target.value })}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="clean-form-group">
+                  <label>Operational Hours</label>
+                  <input
+                    type="text"
+                    placeholder="06:00 AM – 10:00 PM"
+                    value={subServiceForm.timings}
+                    onChange={(e) => setSubServiceForm({ ...subServiceForm, timings: e.target.value })}
+                  />
+                </div>
+                <div className="clean-form-group">
+                  <label>Capacity (Slots / Session)</label>
+                  <input
+                    type="number"
+                    placeholder="35"
+                    value={subServiceForm.capacity}
+                    onChange={(e) => setSubServiceForm({ ...subServiceForm, capacity: Number(e.target.value) })}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="clean-form-group">
+                  <label>Day Pass Price (₹)</label>
+                  <input
+                    type="number"
+                    placeholder="349"
+                    value={subServiceForm.dayPassPrice || ''}
+                    onChange={(e) => setSubServiceForm({ ...subServiceForm, dayPassPrice: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="clean-form-group">
+                  <label>Monthly Pass Price (₹)</label>
+                  <input
+                    type="number"
+                    placeholder="2199"
+                    value={subServiceForm.monthlyPrice || ''}
+                    onChange={(e) => setSubServiceForm({ ...subServiceForm, monthlyPrice: Number(e.target.value) })}
+                  />
+                </div>
+              </div>
+
+              <div className="clean-form-group">
+                <label>Status</label>
+                <select
+                  value={subServiceForm.status}
+                  onChange={(e) => setSubServiceForm({ ...subServiceForm, status: e.target.value })}
+                >
+                  <option value="active">Active (Live in Arena)</option>
+                  <option value="inactive">Inactive (Hidden)</option>
+                </select>
+              </div>
+
+              <div className="clean-form-actions">
+                <button type="submit" className="btn-topbar-pink" style={{ flex: 1, borderRadius: 8 }}>
+                  {editingSubServiceId ? 'Save & Update Sub-Service' : 'Create & Publish Sub-Service'}
+                </button>
+                <button type="button" className="btn-cancel-light" onClick={() => setIsSubServiceModalOpen(false)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

@@ -468,6 +468,22 @@ const updateBookingStatus = async (req, res) => {
   }
 };
 
+// @desc    Delete booking
+// @route   DELETE /api/admin/bookings/:id
+// @access  Private (Admin / SuperAdmin)
+const deleteBooking = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const booking = await Booking.findByIdAndDelete(id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found.' });
+    }
+    return res.status(200).json({ success: true, message: 'Booking deleted successfully.' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // @desc    Get all trainers
 // @route   GET /api/admin/trainers
 // @access  Private (Admin / SuperAdmin)
@@ -797,6 +813,7 @@ module.exports = {
   getAllBookings,
   createBooking,
   updateBookingStatus,
+  deleteBooking,
   getAllTrainers,
   createTrainer,
   updateTrainer,

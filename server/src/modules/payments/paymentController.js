@@ -336,9 +336,22 @@ const getAllPayments = async (req, res) => {
   }
 };
 
+// DELETE /api/payments/:id - Delete payment record
+const deletePayment = async (req, res) => {
+  try {
+    const id = req.params.id;
+    await Payment.findOneAndDelete({ $or: [{ _id: id }, { invoiceId: id }] });
+    return res.status(200).json({ status: 'success', message: 'Payment record deleted' });
+  } catch (error) {
+    return res.status(500).json({ status: 'error', message: error.message });
+  }
+};
+
 module.exports = {
   getRazorpayKey,
   createOrder,
   verifyPayment,
   getAllPayments,
+  deletePayment,
 };
+
