@@ -1388,4 +1388,408 @@
   color: #FF3278 !important;
 }
 
+/* ==========================================================================
+   DARK SLEEK SIDEBAR & TOPBAR (MATCHING REFERENCE IMAGE)
+   ========================================================================== */
+.admin-dark-sidebar {
+  width: 240px !important;
+  min-width: 240px !important;
+  background: #0D0E15 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 16px 0 !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  flex-shrink: 0 !important;
+  box-shadow: none !important;
+}
+
+.admin-dark-sidebar::-webkit-scrollbar {
+  width: 4px !important;
+}
+
+.admin-dark-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-radius: 4px !important;
+}
+
+.sidebar-domain-badge {
+  padding: 6px 20px 14px 20px !important;
+}
+
+.sidebar-domain-lbl {
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  color: #5E6478 !important;
+  letter-spacing: 1.5px !important;
+  text-transform: uppercase !important;
+}
+
+.admin-dark-menu {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  gap: 3px !important;
+  flex: 1 !important;
+}
+
+.admin-nav-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: calc(100% - 24px) !important;
+  margin: 1px 12px !important;
+  padding: 10px 14px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 10px !important;
+  color: #8E94A7 !important;
+  font-size: 0.88rem !important;
+  font-weight: 500 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: all 0.18s ease !important;
+  user-select: none !important;
+  font-family: inherit !important;
+}
+
+.admin-nav-item:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #FFFFFF !important;
+}
+
+.admin-nav-item.active {
+  background: linear-gradient(135deg, #FF3278 0%, #FA2D64 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+  box-shadow: 0 4px 14px rgba(255, 50, 120, 0.35) !important;
+}
+
+.admin-nav-item .nav-icon {
+  width: 18px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: inherit !important;
+  flex-shrink: 0 !important;
+}
+
+.admin-sidebar-bottom {
+  padding-top: 12px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  margin-top: auto !important;
+}
+
+/* TOPBAR CENTER NAV */
+.topbar-center-nav {
+  display: flex !important;
+  align-items: center !important;
+  gap: 28px !important;
+  position: absolute !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+.topbar-nav-tab {
+  background: transparent !important;
+  border: none !important;
+  font-size: 0.95rem !important;
+  font-weight: 500 !important;
+  color: #8E94A7 !important;
+  cursor: pointer !important;
+  padding: 6px 4px !important;
+  position: relative !important;
+  transition: all 0.2s ease !important;
+  font-family: inherit !important;
+}
+
+.topbar-nav-tab:hover {
+  color: #FFFFFF !important;
+}
+
+.topbar-nav-tab.active {
+  color: #FF3278 !important;
+  font-weight: 700 !important;
+}
+
+.topbar-nav-tab.active::after {
+  content: '' !important;
+  position: absolute !important;
+  bottom: -4px !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 2.5px !important;
+  background: #FF3278 !important;
+  border-radius: 999px !important;
+  box-shadow: 0 0 8px rgba(255, 50, 120, 0.6) !important;
+}
+
+/* TOPBAR PROFILE PILL */
+.topbar-profile-pill {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 999px !important;
+  padding: 4px 14px 4px 5px !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  user-select: none !important;
+}
+
+.topbar-profile-pill:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.topbar-profile-avatar-circle {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  background: #20232B !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+}
+
+.topbar-profile-meta {
+  display: flex !important;
+  flex-direction: column !important;
+  line-height: 1.1 !important;
+}
+
+.topbar-profile-name {
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  color: #FFFFFF !important;
+}
+
+.topbar-profile-role {
+  font-size: 0.65rem !important;
+  font-weight: 600 !important;
+  color: #8E94A7 !important;
+  letter-spacing: 0.3px !important;
+}
+
+/* OVERVIEW DASHBOARD LIGHT CANVAS CONTAINER */
+.admin-dashboard-overview-container {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 20px !important;
+  width: 100% !important;
+}
+
+/* ==========================================================================
+   WHITE CLEAN SIDEBAR (MATCHING IMAGE 2 EXACTLY)
+   ========================================================================== */
+.admin-white-sidebar {
+  width: 250px !important;
+  min-width: 250px !important;
+  background: #FFFFFF !important;
+  border-right: 1px solid #ECEEF2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 16px 0 20px 0 !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  flex-shrink: 0 !important;
+  box-shadow: none !important;
+}
+
+.admin-white-sidebar::-webkit-scrollbar {
+  width: 4px !important;
+}
+
+.admin-white-sidebar::-webkit-scrollbar-thumb {
+  background: #E2E8F0 !important;
+  border-radius: 4px !important;
+}
+
+.admin-white-menu {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 12px !important;
+  gap: 4px !important;
+  flex: 1 !important;
+}
+
+.admin-nav-item-white {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  padding: 10px 14px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #4B5565 !important;
+  font-size: 0.90rem !important;
+  font-weight: 500 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: all 0.18s ease !important;
+  user-select: none !important;
+  font-family: inherit !important;
+}
+
+.admin-nav-item-white:hover {
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+}
+
+.admin-nav-item-white:hover .nav-icon {
+  color: #FF3278 !important;
+}
+
+.admin-nav-item-white.active {
+  background: #FFF0F5 !important;
+  color: #FF3278 !important;
+  font-weight: 700 !important;
+}
+
+.admin-nav-item-white.active .nav-icon {
+  color: #FF3278 !important;
+}
+
+.admin-nav-item-white .nav-icon {
+  width: 18px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #64748B !important;
+  flex-shrink: 0 !important;
+  transition: color 0.18s ease !important;
+}
+
+/* Sidebar Promo Banner Card (Image 2) */
+.sidebar-promo-card {
+  margin: 16px 14px 6px 14px !important;
+  background: #0F172A !important;
+  border-radius: 18px !important;
+  padding: 16px !important;
+  position: relative !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  min-height: 165px !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08) !important;
+}
+
+.sidebar-promo-bg-img {
+  position: absolute !important;
+  right: -8px !important;
+  bottom: 0 !important;
+  width: 115px !important;
+  height: 155px !important;
+  object-fit: cover !important;
+  object-position: top !important;
+  opacity: 0.85 !important;
+  pointer-events: none !important;
+  mask-image: linear-gradient(to left, rgba(0,0,0,1) 50%, rgba(0,0,0,0) 100%) !important;
+  -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,1) 50%, rgba(0,0,0,0) 100%) !important;
+}
+
+.sidebar-promo-content {
+  position: relative !important;
+  z-index: 2 !important;
+}
+
+.sidebar-promo-title {
+  color: #FFFFFF !important;
+  font-size: 1.05rem !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  margin-bottom: 4px !important;
+}
+
+.sidebar-promo-brand {
+  color: #94A3B8 !important;
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.5px !important;
+}
+
+.sidebar-promo-btn {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  background: #FF3278 !important;
+  color: #FFFFFF !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 8px rgba(255, 50, 120, 0.4) !important;
+  margin-top: 24px !important;
+  align-self: flex-start !important;
+  transition: transform 0.2s ease !important;
+}
+
+.sidebar-promo-btn:hover {
+  transform: scale(1.1) !important;
+}
+
+/* TOPBAR SEARCH WRAPPER & PINK AVATAR (IMAGE 2 MATCH) */
+.topbar-search-wrapper {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 999px !important;
+  padding: 6px 14px !important;
+  width: 260px !important;
+  transition: all 0.2s ease !important;
+}
+
+.topbar-search-wrapper:focus-within {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: #FF3278 !important;
+}
+
+.topbar-search-input {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  color: #FFFFFF !important;
+  font-size: 0.82rem !important;
+  width: 100% !important;
+  font-family: inherit !important;
+}
+
+.topbar-search-input::placeholder {
+  color: #8E94A7 !important;
+}
+
+.topbar-avatar-pink {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  background: #FF3278 !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  font-size: 0.88rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 8px rgba(255, 50, 120, 0.35) !important;
+  transition: transform 0.18s ease !important;
+  user-select: none !important;
+}
+
+.topbar-avatar-pink:hover {
+  transform: scale(1.08) !important;
+}
+
+
+
 

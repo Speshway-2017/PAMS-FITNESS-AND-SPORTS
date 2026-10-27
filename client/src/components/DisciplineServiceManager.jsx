@@ -145,6 +145,7 @@ export default function DisciplineServiceManager({
   singleSection = null,
   isSuperAdmin = false,
   onSwitchDiscipline,
+  onAddStaff,
   showToast,
 }) {
   const currentDiscipline = discipline || initialDiscipline || 'gym';
@@ -586,6 +587,15 @@ export default function DisciplineServiceManager({
             }
           } catch (attErr) {
             console.error('Error fetching admin attendance:', attErr);
+          }
+
+          try {
+            const payRes = await fetchAdminPayments(token);
+            if (payRes?.data && Array.isArray(payRes.data)) {
+              setPaymentsList(payRes.data);
+            }
+          } catch (payErr) {
+            console.error('Error fetching admin payments:', payErr);
           }
         }
       } catch (e) {
@@ -1372,15 +1382,38 @@ export default function DisciplineServiceManager({
                 <p>On-floor trainers directory, assigned shift allocations, certifications, and duty records</p>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div className={`isolated-discipline-tag ${config.accentClass || ''}`}>{config.name}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <button
                 type="button"
-                className="btn-acc-primary"
-                onClick={() => setShowStaffForm(!showStaffForm)}
+                onClick={() => {
+                  if (onAddStaff) {
+                    onAddStaff();
+                  } else {
+                    setShowAddStaffModal(true);
+                  }
+                }}
+                className="staff-add-btn-pink"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  backgroundColor: '#FF3278',
+                  color: '#FFFFFF',
+                  fontWeight: '700',
+                  fontSize: '0.8rem',
+                  padding: '7px 16px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  boxShadow: '0 2px 10px rgba(255, 50, 120, 0.35)',
+                  transition: 'all 0.2s ease',
+                  whiteSpace: 'nowrap',
+                }}
               >
-                {showStaffForm ? '✕ Close Form' : '＋ Add Coach / Staff'}
+                <i className="fa-solid fa-plus"></i>
+                <span>Add Staff</span>
               </button>
+              <div className={`isolated-discipline-tag ${config.accentClass || ''}`}>{config.name}</div>
             </div>
           </div>
 
@@ -1403,107 +1436,7 @@ export default function DisciplineServiceManager({
             </div>
           </div>
 
-          {/* Add Coach Collapsible Form */}
-          {showStaffForm && (
-            <div className="isolated-section-box highlight-box" style={{ animation: 'accFade 0.2s ease-out' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <h4 className="section-subtitle" style={{ margin: 0 }}>
-                  <i className="fa-solid fa-user-plus" style={{ color: currentDiscipline === 'sports' ? '#10B981' : '#FF3278', marginRight: 8 }}></i>
-                  Add New Coach / Instructor ({config.shortName})
-                </h4>
-                <button
-                  type="button"
-                  onClick={() => setShowStaffForm(false)}
-                  style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '1rem', fontWeight: 700 }}
-                >
-                  ✕
-                </button>
-              </div>
 
-              <form className="acc-booking-form-grid" onSubmit={handleAddStaff}>
-                <div className="form-group">
-                  <label>Coach Full Name *</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Rahul Sharma"
-                    value={newStaffName}
-                    onChange={(e) => setNewStaffName(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Coaching Role / Specialty *</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Senior Fitness Coach"
-                    value={newStaffRole}
-                    onChange={(e) => setNewStaffRole(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Assigned Shift Timing</label>
-                  <select
-                    value={newStaffShift}
-                    onChange={(e) => setNewStaffShift(e.target.value)}
-                  >
-                    <option value="06:00 AM - 02:00 PM (Morning)">06:00 AM - 02:00 PM (Morning Prime)</option>
-                    <option value="02:00 PM - 10:00 PM (Evening)">02:00 PM - 10:00 PM (Evening Prime)</option>
-                    <option value="09:00 AM - 05:00 PM (General)">09:00 AM - 05:00 PM (General Shift)</option>
-                    <option value="06:00 AM - 10:00 PM (Full Day)">06:00 AM - 10:00 PM (Full Day / Split)</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label>Contact Phone Number *</label>
-                  <input
-                    type="text"
-                    placeholder="+91 98765 43210"
-                    value={newStaffPhone}
-                    onChange={(e) => setNewStaffPhone(e.target.value)}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Email Address (Optional)</label>
-                  <input
-                    type="email"
-                    placeholder="coach@pamsfitness.com"
-                    value={newStaffEmail}
-                    onChange={(e) => setNewStaffEmail(e.target.value)}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Initial Rating</label>
-                  <select
-                    value={newStaffRating}
-                    onChange={(e) => setNewStaffRating(e.target.value)}
-                  >
-                    <option value="5.0 ★">5.0 ★ (Excellent)</option>
-                    <option value="4.9 ★">4.9 ★ (Outstanding)</option>
-                    <option value="4.8 ★">4.8 ★ (Highly Rated)</option>
-                    <option value="4.5 ★">4.5 ★ (Certified)</option>
-                  </select>
-                </div>
-
-                <div className="form-group full-width" style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 6 }}>
-                  <button
-                    type="button"
-                    className="btn-acc-secondary"
-                    onClick={() => setShowStaffForm(false)}
-                  >
-                    Cancel
-                  </button>
-                  <button type="submit" className="btn-acc-primary">
-                    ✓ Save & Enlist Coach
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
 
           {/* Staff Table (Matching User Management Exactly) */}
           <div className="isolated-section-box">
@@ -1543,25 +1476,54 @@ export default function DisciplineServiceManager({
                   className="acc-search-input"
                   style={{ width: '300px' }}
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onAddStaff) {
+                      onAddStaff();
+                    } else {
+                      setShowAddStaffModal(true);
+                    }
+                  }}
+                  className="staff-add-btn-pink"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '7px',
+                    backgroundColor: '#FF3278',
+                    color: '#FFFFFF',
+                    fontWeight: '700',
+                    fontSize: '0.8rem',
+                    padding: '7px 16px',
+                    borderRadius: '12px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 10px rgba(255, 50, 120, 0.35)',
+                    transition: 'all 0.2s ease',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <i className="fa-solid fa-plus"></i>
+                  <span>Add Staff</span>
+                </button>
               </div>
             </div>
 
-            <div className="acc-table-wrapper">
-              <table className="acc-data-table">
+            <div className="acc-table-wrapper no-scroll" style={{ overflowX: 'hidden' }}>
+              <table className="acc-data-table staff-table" style={{ width: '100%', tableLayout: 'fixed' }}>
                 <thead>
                   <tr>
-                    <th>Coach / Staff Name</th>
-                    <th>Role & Specialty</th>
-                    <th>Assigned Shift Timing</th>
-                    <th>Contact Info</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th style={{ width: '28%' }}>Coach / Staff Name</th>
+                    <th style={{ width: '24%' }}>Role & Specialty</th>
+                    <th style={{ width: '22%' }}>Assigned Shift Timing</th>
+                    <th style={{ width: '11%' }}>Status</th>
+                    <th style={{ width: '15%', minWidth: '120px', textAlign: 'center' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredStaff.length === 0 ? (
                     <tr>
-                      <td colSpan="6" style={{ textAlign: 'center', padding: '36px 20px', color: '#94A3B8' }}>
+                      <td colSpan="5" style={{ textAlign: 'center', padding: '36px 20px', color: '#94A3B8' }}>
                         <i className="fa-solid fa-users-gear" style={{ fontSize: '1.8rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
                         No coaches or staff found in {config.name}.
                       </td>
@@ -1608,10 +1570,6 @@ export default function DisciplineServiceManager({
                             </div>
                           </td>
                           <td>
-                            <div>{s.phone}</div>
-                            <small style={{ color: '#94A3B8' }}>{s.email || 'N/A'}</small>
-                          </td>
-                          <td>
                             <span className="badge-status-pill active">
                               <span
                                 className="dot-pulse"
@@ -1627,8 +1585,8 @@ export default function DisciplineServiceManager({
                               On Duty
                             </span>
                           </td>
-                          <td>
-                            <div className="table-action-btn-group">
+                          <td style={{ textAlign: 'center', width: '15%', minWidth: '120px' }}>
+                            <div className="table-action-btn-group" style={{ justifyContent: 'center', flexWrap: 'nowrap' }}>
                               <button
                                 type="button"
                                 className="btn-table-action view"
@@ -1827,19 +1785,6 @@ export default function DisciplineServiceManager({
                 <p>Original database payments ledger, member subscription receipts, and verified settlements</p>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div className={`isolated-discipline-tag ${config.accentClass || ''}`}>{config.name}</div>
-              <button
-                type="button"
-                className="btn-acc-chip"
-                onClick={refreshPayments}
-                title="Synchronize payments from database"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px' }}
-              >
-                <i className="fa-solid fa-arrows-rotate anim-icon-spin-hover"></i>
-                <span>Refresh Data</span>
-              </button>
-            </div>
           </div>
 
           {/* KPI Stat Cards (Compact Single-Line Standard) */}
@@ -1958,7 +1903,7 @@ export default function DisciplineServiceManager({
                   <input
                     type="text"
                     className="att-search-input"
-                    placeholder="Search customer, invoice, plan..."
+                    placeholder="Search customer, plan..."
                     value={paymentSearch}
                     onChange={(e) => setPaymentSearch(e.target.value)}
                   />
@@ -2016,7 +1961,6 @@ export default function DisciplineServiceManager({
               <table className="acc-data-table">
                 <thead>
                   <tr>
-                    <th style={{ whiteSpace: 'nowrap' }}>Invoice ID</th>
                     <th style={{ whiteSpace: 'nowrap' }}>Customer / Member</th>
                     <th style={{ whiteSpace: 'nowrap' }}>Type & Plan</th>
                     <th style={{ whiteSpace: 'nowrap' }}>Amount</th>
@@ -2029,7 +1973,7 @@ export default function DisciplineServiceManager({
                 <tbody>
                   {filteredPayments.length === 0 ? (
                     <tr>
-                      <td colSpan="8" style={{ textAlign: 'center', padding: '38px 20px', color: '#94A3B8' }}>
+                      <td colSpan="7" style={{ textAlign: 'center', padding: '38px 20px', color: '#94A3B8' }}>
                         <i className="fa-solid fa-receipt" style={{ fontSize: '2rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
                         <div style={{ fontWeight: 700, color: '#475569', fontSize: '0.92rem' }}>No payment records found</div>
                         <div style={{ fontSize: '0.8rem', color: '#94A3B8', marginTop: 4 }}>
@@ -2055,11 +1999,6 @@ export default function DisciplineServiceManager({
                   ) : (
                     filteredPayments.map((p) => (
                       <tr key={p.id || p.invoiceId || p._id}>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <code style={{ fontWeight: 700, color: '#1E293B', background: '#F1F5F9', padding: '3px 7px', borderRadius: 6 }}>
-                            {p.invoiceId || p.id}
-                          </code>
-                        </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}>
                             <div className="att-user-avatar">
@@ -2452,7 +2391,7 @@ export default function DisciplineServiceManager({
                   <input
                     type="text"
                     className="att-search-input"
-                    placeholder="Search customer, ID, plan..."
+                    placeholder="Search customer, plan..."
                     value={attendanceSearch}
                     onChange={(e) => setAttendanceSearch(e.target.value)}
                   />
@@ -2553,9 +2492,11 @@ export default function DisciplineServiceManager({
                               {(a.name || 'U').charAt(0).toUpperCase()}
                             </div>
                             <strong style={{ color: '#0F172A', fontSize: '0.88rem', whiteSpace: 'nowrap' }}>{a.name || 'Customer Athlete'}</strong>
-                            <span style={{ fontSize: '0.74rem', color: '#64748B', whiteSpace: 'nowrap' }}>
-                              ({a.customerId || a.id || a.logId}{a.phone ? ` • ${a.phone}` : ''})
-                            </span>
+                            {a.phone && (
+                              <span style={{ fontSize: '0.74rem', color: '#64748B', whiteSpace: 'nowrap' }}>
+                                ({a.phone})
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
@@ -2778,17 +2719,6 @@ export default function DisciplineServiceManager({
                 <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1E2024' }}>
                   Assigned Coaches Roster ({staffList.length})
                 </span>
-                <button
-                  type="button"
-                  className="btn-acc-primary"
-                  onClick={() => {
-                    setShowStaffForm(true);
-                    setActiveAccordion('');
-                  }}
-                  style={{ fontSize: '0.78rem', padding: '6px 12px' }}
-                >
-                  ＋ Add Coach
-                </button>
               </div>
 
               <div className="staff-cards-grid">
