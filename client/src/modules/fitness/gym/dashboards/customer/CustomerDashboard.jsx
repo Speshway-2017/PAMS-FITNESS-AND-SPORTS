@@ -657,24 +657,36 @@ export default function CustomerDashboard({
             (b.serviceName || "").toLowerCase().includes("badminton") ||
             (b.serviceName || "").toLowerCase().includes("turf") ||
             (b.serviceName || "").toLowerCase().includes("swim") ||
-            (b.serviceName || "").toLowerCase().includes("sports");
+            (b.serviceName || "").toLowerCase().includes("sports") ||
+            (b.activity || "").toLowerCase().includes("court") ||
+            (b.activity || "").toLowerCase().includes("cricket") ||
+            (b.activity || "").toLowerCase().includes("badminton") ||
+            (b.activity || "").toLowerCase().includes("turf") ||
+            (b.activity || "").toLowerCase().includes("swim") ||
+            (b.activity || "").toLowerCase().includes("sports");
 
           const matchesUser =
             (uEmail && bEmail && uEmail === bEmail) ||
             (uPhone && bPhone && uPhone === bPhone) ||
-            (uName && bName && (uName.includes(bName) || bName.includes(uName)));
+            (uName && bName && (uName.includes(bName) || bName.includes(uName))) ||
+            (user._id && (String(b.userId || "") === String(user._id) || String(b.user || "") === String(user._id)));
 
           if (isCategorySports && matchesUser) {
             const key = b.bookingId || b._id || b.id;
             if (key && !seenIds.has(key)) {
               seenIds.add(key);
+              const activityTitle = b.serviceName || b.activity || b.title || "Sports Arena Slot";
+              const courtFacility = b.facilityCourt || b.serviceName || b.activity || "Main Arena Court";
               combinedBookings.push({
                 id: key,
-                title: b.serviceName || b.title || "Sports Arena Slot",
-                arenaName: b.serviceName || b.title || "Sports Arena",
-                sport: b.sport || "Sports",
-                date: b.bookingDate ? new Date(b.bookingDate).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Active Reservation",
+                bookingId: key,
+                title: activityTitle,
+                arenaName: courtFacility,
+                sport: b.sport || b.activity || "Sports",
+                date: b.date || (b.bookingDate ? new Date(b.bookingDate).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Active Reservation"),
                 slot: b.timeSlot || b.selectedSlot || "06:00 AM",
+                timeSlot: b.timeSlot || b.selectedSlot || "06:00 AM",
+                court: courtFacility,
                 passType: b.passType || (b.notes?.toLowerCase().includes("month") ? "monthly" : "day"),
                 duration: b.duration || "1 hr",
                 amount: b.amount || 500,
@@ -759,6 +771,51 @@ export default function CustomerDashboard({
   const hasActiveFitnessMembership = hasActiveMembership && !isUserPlanSports;
   const hasActiveSportsMembership = (hasActiveMembership && isUserPlanSports) || sportsBookings.length > 0;
   const hasActiveMembershipForMode = isSportsMode ? hasActiveSportsMembership : hasActiveFitnessMembership;
+
+  // Active Sports Pass definition for sports customer mode and biometric turnstile QR pass
+  const activeSportsPass = useMemo(() => {
+    if (sportsBookings && sportsBookings.length > 0) {
+      const active =
+        sportsBookings.find(
+          (b) =>
+            (b.status || "").toLowerCase() === "confirmed" ||
+            (b.status || "").toLowerCase() === "active"
+        ) || sportsBookings[0];
+      return {
+        ...active,
+        bookingId: active.bookingId || active.id || "--",
+        sportName: active.sportName || active.sport || active.arenaName || "Sports Arena Access",
+        court: active.court || active.facilityCourt || active.arenaName || "Official Court Slot",
+        slot: active.slot || active.timeSlot || "Confirmed Session",
+        timeSlot: active.timeSlot || active.slot || "Confirmed Session",
+      };
+    }
+
+    if (hasActiveSportsMembership) {
+      const spId =
+        user.membership?.passId ||
+        user.membershipPassId ||
+        user.orderId ||
+        (user._id ? `PAMS-SP-${String(user._id).slice(-6).toUpperCase()}` : "PAMS-SP-849201");
+      const title = userPlanName || "Sports Arena Access Pass";
+      return {
+        id: spId,
+        bookingId: spId,
+        title: title,
+        sportName:
+          title.replace(/day pass/i, "").replace(/pass/i, "").replace(/\([^)]*\)/g, "").trim() ||
+          "Sports Arena Access",
+        court: user.membership?.court || "Official Court Slot",
+        slot: user.membership?.selectedSlot || "All-Day Arena Access",
+        timeSlot: user.membership?.selectedSlot || "All-Day Arena Access",
+        status: user.membershipStatus || user.membership?.status || "Active",
+      };
+    }
+
+    return null;
+  }, [sportsBookings, hasActiveSportsMembership, userPlanName, user]);
+
+  const hasActiveSportsPass = Boolean(activeSportsPass || hasActiveSportsMembership);
 
   // Construct Real Orders according to active mode (Strict separation of Fitness vs Sports)
   const ordersList = useMemo(() => {

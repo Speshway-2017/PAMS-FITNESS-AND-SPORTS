@@ -40,7 +40,6 @@ const userSchema = new mongoose.Schema(
     },
     activities: {
       type: [String],
-      enum: ['GYM', 'YOGA', 'ZUMBA', 'BASKETBALL', 'BADMINTON', 'SWIMMING'],
       default: ['GYM'],
     },
     branchId: {

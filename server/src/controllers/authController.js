@@ -166,7 +166,7 @@ const login = async (req, res) => {
 // @access  Public
 const signup = async (req, res) => {
   try {
-    const { name, email, phone, password } = req.body;
+    const { name, email, phone, password, assignedService, adminDomain, activities, role, category, domain } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -187,17 +187,26 @@ const signup = async (req, res) => {
       });
     }
 
+    const isSports =
+      (assignedService || '').toLowerCase() === 'sports' ||
+      (adminDomain || '').toLowerCase() === 'sports' ||
+      (domain || '').toLowerCase() === 'sports' ||
+      (category || '').toLowerCase() === 'sports' ||
+      (Array.isArray(activities) && activities.some((a) => String(a).toLowerCase().includes('sport')));
+
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
       phone: (phone || '').trim(),
       password: password.trim(),
-      role: 'customer',
-      membershipStatus: 'none',
-      currentPlan: 'Free Explorer',
-      membershipPlan: 'No Active Plan',
+      role: role || 'customer',
+      assignedService: isSports ? 'sports' : (assignedService || 'gym'),
+      adminDomain: isSports ? 'sports' : (adminDomain || 'fitness'),
+      membershipStatus: isSports ? 'Active' : 'none',
+      currentPlan: isSports ? 'Sports Arena Explorer Pass' : 'Free Explorer',
+      membershipPlan: isSports ? 'Sports Arena Explorer Pass' : 'No Active Plan',
       status: 'active',
-      activities: ['GYM'],
+      activities: isSports ? (activities && activities.length > 0 ? activities : ['BADMINTON', 'SPORTS']) : (activities || ['GYM']),
     });
 
     const token = generateToken(user._id);

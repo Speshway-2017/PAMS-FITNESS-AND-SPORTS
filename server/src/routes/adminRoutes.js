@@ -25,9 +25,9 @@ const { protect, authorize, requireSuperAdmin } = require('../middlewares/authMi
 
 // Super Admin & Admin access
 router.get('/stats', protect, authorize('superadmin', 'admin'), getDashboardStats);
-router.get('/bookings', protect, authorize('superadmin', 'admin'), getAllBookings);
-router.post('/bookings', protect, authorize('superadmin', 'admin'), createBooking);
-router.put('/bookings/:id/status', protect, authorize('superadmin', 'admin'), updateBookingStatus);
+router.get('/bookings', protect, getAllBookings);
+router.post('/bookings', protect, createBooking);
+router.put('/bookings/:id/status', protect, authorize('superadmin', 'admin', 'receptionist'), updateBookingStatus);
 router.delete('/bookings/:id', protect, authorize('superadmin', 'admin'), deleteBooking);
 router.get('/trainers', protect, authorize('superadmin', 'admin'), getAllTrainers);
 router.get('/plans', protect, authorize('superadmin', 'admin'), getAllPlans);

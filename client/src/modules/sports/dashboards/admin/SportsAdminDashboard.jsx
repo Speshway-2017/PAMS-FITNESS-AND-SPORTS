@@ -50,6 +50,7 @@ import {
 } from "@/utils/shiftTiming";
 import "./SportsAdminDashboard.css";
 import ArenaConfigurationPage from "./ArenaConfigurationPage";
+import AthleteDetailPage from "./AthleteDetailPage";
 import {
   fetchSportsArenas,
   saveSportsArena,
@@ -213,131 +214,192 @@ export default function SportsAdminDashboard({
   const fetchSportsData = async () => {
     setLoadingData(true);
     try {
-      // 1. Fetch Users and strictly filter for Sports Athletes & Coaches
-      const usersRes = await api.get("/api/users");
+      // 1. Concurrently fetch Users, Sports Bookings, Attendance, Payments
+      const [usersRes, bookingsRes, attRes, payRes] = await Promise.all([
+        api.get("/api/users").catch(() => ({ data: { status: "success", data: [] } })),
+        api.get("/api/admin/bookings").catch(() => ({ data: { success: true, data: [] } })),
+        api.get("/api/attendance").catch(() => ({ data: { data: [] } })),
+        api.get("/api/payments").catch(() => ({ data: { data: [] } })),
+      ]);
+
+      let allUsers = [];
       if (usersRes.data?.status === "success" && Array.isArray(usersRes.data.data)) {
-        const allUsers = usersRes.data.data;
+        allUsers = usersRes.data.data;
+      }
 
-        // Athletes: customers registered with sports passes or sports activities
-        const sportsAthletes = allUsers
-          .filter((u) => {
-            const role = (u.role || "").toUpperCase();
-            const plan = (u.membershipPlan || "").toLowerCase();
-            const activities = (u.activities || []).map((a) => a.toLowerCase());
-            const hasSportsActivity = activities.some((a) =>
-              ["sports", "badminton", "cricket", "football", "swimming", "basketball"].includes(a)
-            );
-            const isSportsPlan =
-              plan.includes("sports") ||
-              plan.includes("badminton") ||
-              plan.includes("turf") ||
-              plan.includes("cricket") ||
-              plan.includes("swimming") ||
-              plan.includes("champ");
+      // Collect sports bookings (both backend and local)
+      const rawBookings = bookingsRes.data?.data && Array.isArray(bookingsRes.data.data) ? [...bookingsRes.data.data] : [];
+      try {
+        const local = JSON.parse(localStorage.getItem("pams_user_sports_bookings") || "[]");
+        if (Array.isArray(local)) {
+          local.forEach((item) => {
+            if (item.userName || item.name || item.userEmail || item.email) {
+              rawBookings.push({
+                bookingId: item.bookingId || item.id,
+                customerName: item.userName || item.name,
+                customerEmail: item.userEmail || item.email,
+                customerPhone: item.userPhone || item.phone,
+                activity: item.sport || item.category || item.title || "Sports",
+                facilityCourt: item.arenaName || item.court || "Main Arena",
+                date: item.date || item.dateIso,
+                timeSlot: item.selectedSlot || item.timeSlot,
+                amount: item.amount || item.price || 0,
+                status: item.status || "confirmed",
+              });
+            }
+          });
+        }
+      } catch (e) {}
 
-            return (
-              (role === "CUSTOMER" || role === "MEMBER" || role === "ATHLETE") &&
-              (isSportsPlan || hasSportsActivity || u.assignedService === "sports")
-            );
-          })
-          .map((u, idx) => ({
+      const sportsOnlyBookings = rawBookings.filter((b) => {
+        const act = `${b.activity || ""} ${b.serviceName || ""} ${b.category || ""} ${b.facilityCourt || ""}`.toLowerCase();
+        return (
+          act.includes("badminton") ||
+          act.includes("cricket") ||
+          act.includes("football") ||
+          act.includes("turf") ||
+          act.includes("swimming") ||
+          act.includes("court") ||
+          act.includes("basketball") ||
+          act.includes("pickleball") ||
+          act.includes("sports") ||
+          act.includes("sport")
+        );
+      });
+      setBookingsList(sportsOnlyBookings);
+
+      // User identifiers who booked sports
+      const sportsUserIdentifiers = new Set();
+      sportsOnlyBookings.forEach((b) => {
+        if (b.user) sportsUserIdentifiers.add(String(b.user));
+        if (b.userId) sportsUserIdentifiers.add(String(b.userId));
+        if (b.customerId) sportsUserIdentifiers.add(String(b.customerId));
+        if (b.customerEmail) sportsUserIdentifiers.add(String(b.customerEmail).toLowerCase().trim());
+        if (b.customerPhone && b.customerPhone !== "N/A") sportsUserIdentifiers.add(String(b.customerPhone).trim());
+      });
+
+      // Filter athletes
+      const sportsAthletes = allUsers
+        .filter((u) => {
+          const role = (u.role || "").toUpperCase();
+          if (role === "SUPERADMIN" || role === "SUPER_ADMIN" || role === "RECEPTIONIST" || role === "TRAINER") {
+            return false;
+          }
+
+          const plan = (u.membershipPlan || "").toLowerCase();
+          const activities = (u.activities || []).map((a) => String(a).toLowerCase());
+          const hasSportsActivity = activities.some((a) =>
+            ["sports", "sport", "badminton", "cricket", "football", "swimming", "basketball", "pickleball", "turf", "court", "athlete"].some((s) => a.includes(s))
+          );
+          const isSportsPlan =
+            plan.includes("sports") ||
+            plan.includes("sport") ||
+            plan.includes("badminton") ||
+            plan.includes("turf") ||
+            plan.includes("cricket") ||
+            plan.includes("swimming") ||
+            plan.includes("champ") ||
+            plan.includes("court") ||
+            plan.includes("pickleball") ||
+            plan.includes("basketball") ||
+            plan.includes("shuttle") ||
+            plan.includes("pool") ||
+            plan.includes("arena");
+
+          const isAssignedSports =
+            (u.assignedService || "").toLowerCase() === "sports" ||
+            (u.adminDomain || "").toLowerCase() === "sports" ||
+            (u.department || "").toLowerCase() === "sports";
+
+          const hasSportsBooking =
+            (u.id && sportsUserIdentifiers.has(String(u.id))) ||
+            (u._id && sportsUserIdentifiers.has(String(u._id))) ||
+            (u.email && sportsUserIdentifiers.has(String(u.email).toLowerCase().trim())) ||
+            (u.phone && u.phone !== "N/A" && sportsUserIdentifiers.has(String(u.phone).trim()));
+
+          return (
+            isAssignedSports ||
+            isSportsPlan ||
+            hasSportsActivity ||
+            hasSportsBooking ||
+            role === "ATHLETE"
+          );
+        })
+        .map((u, idx) => {
+          let sportName = u.activities?.find((a) => String(a).toUpperCase() !== "GYM") || u.activities?.[0] || u.spec || u.specialization || "General Sports";
+          if (String(sportName).toUpperCase() === "GYM") sportName = "Sports Arena";
+          const displayPlan = u.membershipPlan && u.membershipPlan !== "No Active Plan" ? u.membershipPlan : "Sports Arena Explorer Pass";
+          return {
             id: u.displayId || `ATH-${101 + idx}`,
             userId: u.id || u._id,
             name: u.name,
             email: u.email,
             phone: u.phone && u.phone !== "N/A" ? u.phone : "—",
-            sport: u.activities?.[0] || u.spec || u.specialization || "General Sports",
-            plan: u.membershipPlan && u.membershipPlan !== "No Active Plan" ? u.membershipPlan : "No Active Plan",
+            sport: sportName,
+            plan: displayPlan,
             status: u.membershipStatus || u.status || "Active",
             expiry: u.membershipExpiry && u.membershipExpiry !== "N/A" ? u.membershipExpiry : "—",
             amountPaid: Number(u.amountPaid) || 0,
             assignedCoach: u.assignedTrainerName || "Unassigned",
             attendanceCount: Number(u.attendanceCount) || 0,
             createdAt: u.createdAt,
-          }));
+          };
+        });
 
-        setAthletesList(sportsAthletes);
+      setAthletesList(sportsAthletes);
 
-        // Sports Coaches
-        const sportsCoaches = allUsers
-          .filter((u) => {
-            const role = (u.role || "").toUpperCase();
-            const spec = (u.specialization || u.spec || "").toLowerCase();
-            return (
-              (role === "TRAINER" || role === "COACH") &&
-              (u.assignedService === "sports" ||
-                u.adminDomain === "sports" ||
-                spec.includes("badminton") ||
-                spec.includes("cricket") ||
-                spec.includes("football") ||
-                spec.includes("swim") ||
-                spec.includes("coach") ||
-                spec.includes("sports"))
-            );
-          })
-          .map((u, idx) => ({
-            id: u.displayId || `COACH-${301 + idx}`,
-            userId: u.id || u._id,
-            name: u.name,
-            email: u.email,
-            phone: u.phone && u.phone !== "N/A" ? u.phone : "—",
-            sport: u.specialization || u.spec || "Sports Coach",
-            shift: u.shift || "06:00 AM – 02:00 PM",
-            arena: u.assignedRoom || "Main Arena",
-            activeAthletes: Number(u.activeClients) || 0,
-            ratePerHour: Number(u.ratePerHour || u.hourlyRate) || 0,
-            rating: u.rating ? `${u.rating} ★` : "5.0 ★",
-            status: u.status || "On Duty",
-          }));
+      // Sports Coaches
+      const sportsCoaches = allUsers
+        .filter((u) => {
+          const role = (u.role || "").toUpperCase();
+          const spec = (u.specialization || u.spec || "").toLowerCase();
+          return (
+            (role === "TRAINER" || role === "COACH") &&
+            (u.assignedService === "sports" ||
+              u.adminDomain === "sports" ||
+              spec.includes("badminton") ||
+              spec.includes("cricket") ||
+              spec.includes("football") ||
+              spec.includes("swim") ||
+              spec.includes("coach") ||
+              spec.includes("sports"))
+          );
+        })
+        .map((u, idx) => ({
+          id: u.displayId || `COACH-${301 + idx}`,
+          userId: u.id || u._id,
+          name: u.name,
+          email: u.email,
+          phone: u.phone && u.phone !== "N/A" ? u.phone : "—",
+          sport: u.specialization || u.spec || "Sports Coach",
+          shift: u.shift || "06:00 AM – 02:00 PM",
+          arena: u.assignedRoom || "Main Arena",
+          activeAthletes: Number(u.activeClients) || 0,
+          ratePerHour: Number(u.ratePerHour || u.hourlyRate) || 0,
+          rating: u.rating ? `${u.rating} ★` : "5.0 ★",
+          status: u.status || "On Duty",
+        }));
 
-        setCoachesList(sportsCoaches);
+      setCoachesList(sportsCoaches);
 
-        // Court Desk Staff
-        const courtStaff = allUsers
-          .filter((u) => {
-            const role = (u.role || "").toUpperCase();
-            return (role === "RECEPTIONIST" || role === "FRONTDESK") && (u.assignedService === "sports" || u.adminDomain === "sports");
-          })
-          .map((u, idx) => ({
-            id: u.displayId || `DESK-${201 + idx}`,
-            userId: u.id || u._id,
-            name: u.name,
-            email: u.email,
-            phone: u.phone && u.phone !== "N/A" ? u.phone : "—",
-            station: u.assignedRoom || "Court Concierge & Equipment Desk",
-            shift: u.shift || "Morning (06:00 AM – 02:00 PM)",
-            status: u.status || "Online",
-          }));
+      // Court Desk Staff
+      const courtStaff = allUsers
+        .filter((u) => {
+          const role = (u.role || "").toUpperCase();
+          return (role === "RECEPTIONIST" || role === "FRONTDESK") && (u.assignedService === "sports" || u.adminDomain === "sports");
+        })
+        .map((u, idx) => ({
+          id: u.displayId || `DESK-${201 + idx}`,
+          userId: u.id || u._id,
+          name: u.name,
+          email: u.email,
+          phone: u.phone && u.phone !== "N/A" ? u.phone : "—",
+          station: u.assignedRoom || "Court Concierge & Equipment Desk",
+          shift: u.shift || "Morning (06:00 AM – 02:00 PM)",
+          status: u.status || "Online",
+        }));
 
-        setCourtDeskList(courtStaff);
-      }
-
-      // 2. Fetch Sports Bookings
-      try {
-        const bookingsRes = await api.get("/api/admin/bookings");
-        if (bookingsRes.data?.data && Array.isArray(bookingsRes.data.data)) {
-          const raw = bookingsRes.data.data;
-          const sportsOnly = raw.filter((b) => {
-            const act = (b.activity || "").toLowerCase();
-            return (
-              act.includes("badminton") ||
-              act.includes("cricket") ||
-              act.includes("football") ||
-              act.includes("turf") ||
-              act.includes("swimming") ||
-              act.includes("court") ||
-              act.includes("basketball") ||
-              act.includes("pickleball") ||
-              act.includes("sports")
-            );
-          });
-          setBookingsList(sportsOnly);
-        } else {
-          setBookingsList([]);
-        }
-      } catch (bErr) {
-        setBookingsList([]);
-      }
+      setCourtDeskList(courtStaff);
 
       // 3. Fetch Sports Attendance
       try {
@@ -1128,6 +1190,16 @@ export default function SportsAdminDashboard({
               VIEW 2: ATHLETE MANAGEMENT (USERS TAB)
               ========================================================= */}
           {activeTab === "users" && (
+            selectedAthlete ? (
+              <AthleteDetailPage
+                athlete={selectedAthlete}
+                bookingsList={bookingsList}
+                onBack={() => {
+                  setSelectedAthlete(null);
+                  setShowAthleteModal(false);
+                }}
+              />
+            ) : (
             <div className="sports-card-section">
               <div className="sports-toolbar-row">
                 <div>
@@ -1225,6 +1297,7 @@ export default function SportsAdminDashboard({
                 </table>
               </div>
             </div>
+            )
           )}
 
           {/* =========================================================
