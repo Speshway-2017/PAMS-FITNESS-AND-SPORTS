@@ -267,207 +267,71 @@ const SportDetailPage = ({
         </div>
       </nav>
 
-      {/* Main 2-Column Responsive Layout */}
+      {/* Compact Main Layout: Minimal Scroll & Streamlined Process */}
       <main className="sport-detail-container">
-        <div className="sport-detail-main-grid">
-          {/* ============================================================
-              LEFT COLUMN: ARENA MEDIA, SPECS, OVERVIEW & AMENITIES
-              ============================================================ */}
-          <div className="sport-detail-left-col">
-            {/* High-Resolution Hero Visual Card */}
-            <div className="sport-detail-photo-card">
-              <img
-                src={arenaImage}
-                alt={activeArena.name}
-                className="sport-detail-photo-img"
-              />
-              <div className="sport-detail-photo-overlay" />
+        {/* Compact Arena Hero Banner */}
+        <div className="compact-arena-hero-banner">
+          <img src={arenaImage} alt={activeArena.name} className="compact-hero-bg-img" />
+          <div className="compact-hero-overlay" />
 
-              <div className="sport-detail-photo-badges">
-                <span className="detail-pill-badge cert">
-                  ✓ {activeArena.badge || `${activeArena.sport || 'Pro'} Certified`}
-                </span>
-                <span className="detail-pill-badge rate">
-                  ₹{activeArena.pricePerHour}/hr
-                </span>
-              </div>
-
-              <div className="sport-detail-photo-title-wrap">
-                <span className="sport-detail-sport-tag">
+          <div className="compact-hero-content">
+            <div className="compact-hero-top-line">
+              <div className="compact-hero-badges">
+                <span className="compact-badge-sport">
                   {activeArena.sport || activeArena.category || 'Sports Arena'}
                 </span>
-                <h1 className="sport-detail-title">{activeArena.name}</h1>
-                <p className="sport-detail-subtitle">
-                  {activeArena.description ||
-                    'Tournament-grade multi-court sports facility equipped with professional surface, anti-glare illumination, and locker access.'}
-                </p>
+                <span className="compact-badge-cert">
+                  ✓ {activeArena.badge || `${activeArena.sport || 'Pro'} Certified`}
+                </span>
+              </div>
+              <div className="compact-hero-rate">
+                ₹{activeArena.pricePerHour}/hr
               </div>
             </div>
 
-            {/* Quick Metrics Strip */}
-            <div className="sport-metrics-bar">
-              <div className="metric-item">
-                <span className="metric-label">Courts Available</span>
-                <span className="metric-value">{activeArena.courts || 4} Dedicated Courts</span>
-              </div>
-              <div className="metric-item">
-                <span className="metric-label">Surface Type</span>
-                <span className="metric-value">{activeArena.surface || 'Pro Synthetic'}</span>
-              </div>
-              <div className="metric-item">
-                <span className="metric-label">Operating Hours</span>
-                <span className="metric-value">{activeArena.timings || '05:00 AM – 11:00 PM'}</span>
-              </div>
-              <div className="metric-item">
-                <span className="metric-label">Player Capacity</span>
-                <span className="metric-value">Up to {activeArena.capacity || 20} Players</span>
-              </div>
-            </div>
-
-            {/* About This Arena */}
-            <section className="sport-detail-content-box">
-              <h2 className="detail-box-heading">
-                <span>🏟️</span> About This Arena & Facility
-              </h2>
-              <p className="detail-box-desc">
-                PAMS {activeArena.name} is engineered to global tournament standards. Featuring professional-grade
-                shock-absorbent flooring that minimizes joint impact, high-lux anti-glare LED illumination, and calibrated court
-                acoustics. Whether you are reserving a casual day match or enrolling in our all-access monthly sports membership, you get
-                access to championship amenities.
+            <div className="compact-hero-mid-line">
+              <h1 className="compact-hero-title">{activeArena.name}</h1>
+              <p className="compact-hero-desc">
+                {activeArena.description || 'Tournament-grade facility with professional surface, illumination, and locker access.'}
               </p>
-            </section>
+            </div>
 
-            {/* World-Class Amenities Grid */}
-            <section className="sport-detail-content-box">
-              <h2 className="detail-box-heading">
-                <span>⚡</span> Arena Amenities & Inclusions
-              </h2>
-              <div className="detail-amenities-grid">
-                <div className="detail-amenity-card">
-                  <div className="amenity-icon-wrap">💡</div>
-                  <div className="amenity-text-wrap">
-                    <span className="amenity-title">Anti-Glare LED Floodlights</span>
-                    <span className="amenity-sub">500+ Lux tournament visibility</span>
-                  </div>
-                </div>
-
-                <div className="detail-amenity-card">
-                  <div className="amenity-icon-wrap">🚿</div>
-                  <div className="amenity-text-wrap">
-                    <span className="amenity-title">Locker Rooms & Showers</span>
-                    <span className="amenity-sub">Secure digital lockers & hot water</span>
-                  </div>
-                </div>
-
-                <div className="detail-amenity-card">
-                  <div className="amenity-icon-wrap">🏸</div>
-                  <div className="amenity-text-wrap">
-                    <span className="amenity-title">Equipment & Gear Rentals</span>
-                    <span className="amenity-sub">Pro racquets, bats & balls at desk</span>
-                  </div>
-                </div>
-
-                <div className="detail-amenity-card">
-                  <div className="amenity-icon-wrap">🚗</div>
-                  <div className="amenity-text-wrap">
-                    <span className="amenity-title">Free Dedicated Parking</span>
-                    <span className="amenity-sub">Covered parking for 2 & 4 wheelers</span>
-                  </div>
-                </div>
-
-                <div className="detail-amenity-card">
-                  <div className="amenity-icon-wrap">🥤</div>
-                  <div className="amenity-text-wrap">
-                    <span className="amenity-title">Hydration & Beverage Bar</span>
-                    <span className="amenity-sub">Chilled electrolytes & energy snacks</span>
-                  </div>
-                </div>
-
-                <div className="detail-amenity-card">
-                  <div className="amenity-icon-wrap">👨‍🏫</div>
-                  <div className="amenity-text-wrap">
-                    <span className="amenity-title">Certified Coaches on Deck</span>
-                    <span className="amenity-sub">Form checkpoints & match analysis</span>
-                  </div>
-                </div>
+            <div className="compact-hero-specs-strip">
+              <div className="compact-spec-item">
+                <span className="spec-icon">🏟️</span>
+                <span>{activeArena.courts || 4} Dedicated Courts</span>
               </div>
-            </section>
-
-            {/* Court Guidelines */}
-            <section className="sport-detail-content-box">
-              <h2 className="detail-box-heading">
-                <span>📋</span> Court Guidelines & Rules
-              </h2>
-              <div className="detail-guidelines-list">
-                <div className="guideline-item">
-                  <span className="guideline-bullet">•</span>
-                  <span><strong>Footwear:</strong> Non-marking gum-sole sports shoes are mandatory on wooden and synthetic courts.</span>
-                </div>
-                <div className="guideline-item">
-                  <span className="guideline-bullet">•</span>
-                  <span><strong>Arrival:</strong> Please check in at the reception 10 minutes prior to your reserved slot start time.</span>
-                </div>
-                <div className="guideline-item">
-                  <span className="guideline-bullet">•</span>
-                  <span><strong>Cancellation:</strong> 100% free cancellation or slot rescheduling up to 2 hours before the start time.</span>
-                </div>
-                <div className="guideline-item">
-                  <span className="guideline-bullet">•</span>
-                  <span><strong>Guests:</strong> Day pass covers court reservation; extra guest passes can be booked simultaneously.</span>
-                </div>
+              <div className="compact-spec-item">
+                <span className="spec-icon">⚡</span>
+                <span>{activeArena.surface || 'Pro Synthetic'}</span>
               </div>
-            </section>
-
-            {/* Explore Other Arenas */}
-            {otherArenasFiltered.length > 0 && (
-              <section className="sport-detail-content-box">
-                <h2 className="detail-box-heading">
-                  <span>🎾</span> Explore Other Sports Arenas
-                </h2>
-                <div className="other-arenas-row">
-                  {otherArenasFiltered.slice(0, 4).map((other) => {
-                    const otherKey = other.id || other._id;
-                    const otherImg = resolveArenaImage(other);
-                    return (
-                      <div
-                        key={otherKey}
-                        className="other-arena-mini-card"
-                        onClick={() => {
-                          if (onSelectOtherArena) onSelectOtherArena(other);
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`View ${other.name}`}
-                      >
-                        <img src={otherImg} alt={other.name} className="other-arena-img" loading="lazy" />
-                        <div className="other-arena-body">
-                          <h3 className="other-arena-name">{other.name}</h3>
-                          <span className="other-arena-price">₹{other.pricePerHour}/hr</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
+              <div className="compact-spec-item">
+                <span className="spec-icon">🕒</span>
+                <span>{activeArena.timings || '05:00 AM – 11:00 PM'}</span>
+              </div>
+              <div className="compact-spec-item">
+                <span className="spec-icon">👥</span>
+                <span>Up to {activeArena.capacity || 20} Players</span>
+              </div>
+            </div>
           </div>
+        </div>
 
+        {/* 2-Column Split: Unified Booking Console (Left) + Compact Fast Checkout (Right) */}
+        <div className="sport-detail-main-grid compact-booking-grid">
           {/* ============================================================
-              RIGHT COLUMN: PASS TYPE SELECTOR (DAY vs MONTHLY) & SLOTS
+              LEFT COLUMN: UNIFIED STREAMLINED BOOKING CONSOLE
               ============================================================ */}
-          <div className="sport-detail-right-col">
-            <div className="booking-checkout-panel">
-              <div className="booking-panel-header">
-                <h2 className="booking-panel-title">Choose Your Pass & Slot</h2>
-                <p className="booking-panel-subtitle">
-                  Select whether you want a single Day Pass or an all-access Monthly Sports Pass.
-                </p>
-              </div>
+          <div className="sport-detail-left-col">
+            <div className="sport-booking-console-card">
+              {/* SECTION 1: PASS TYPE & DURATION */}
+              <div className="console-section">
+                <div className="console-section-header">
+                  <div className="console-step-num">1</div>
+                  <span className="console-step-title">Choose Pass & Duration</span>
+                </div>
 
-              {/* CORE REQUIREMENT: DAY PASS vs MONTHLY PASS SELECTOR */}
-              <div className="pass-type-selector-box">
-                <label className="pass-selector-label">Select Pass Type:</label>
-                <div className="pass-type-toggle-grid">
+                <div className="pass-type-toggle-grid compact-toggle">
                   <button
                     type="button"
                     className={`pass-type-btn ${passType === 'day' ? 'active' : ''}`}
@@ -486,18 +350,9 @@ const SportDetailPage = ({
                     <span className="pass-subtag">Unlimited Access (Best Value)</span>
                   </button>
                 </div>
-              </div>
 
-              {/* 1. IF DAY PASS: DURATION SELECTOR (1 hr, 2 hrs, 3 hrs, 4 hrs, Full Day) */}
-              {passType === 'day' ? (
-                <div className="day-pass-config-section">
-                  <div className="config-section-title">
-                    <span className="config-title-text">Session Duration:</span>
-                    {selectedDuration.discount > 0 && (
-                      <span className="duration-discount-badge">{selectedDuration.sub}</span>
-                    )}
-                  </div>
-                  <div className="duration-pills-row">
+                {passType === 'day' ? (
+                  <div className="duration-pills-row compact-duration-row">
                     {DURATION_OPTIONS.map((opt) => (
                       <button
                         key={opt.id}
@@ -505,19 +360,13 @@ const SportDetailPage = ({
                         className={`duration-pill-btn ${selectedDuration.id === opt.id ? 'active' : ''}`}
                         onClick={() => setSelectedDuration(opt)}
                       >
-                        <span>{opt.label}</span>
-                        <span className="pill-sub">{opt.sub}</span>
+                        <span className="dur-label">{opt.label}</span>
+                        <span className="dur-sub">{opt.sub}</span>
                       </button>
                     ))}
                   </div>
-                </div>
-              ) : (
-                /* 2. IF MONTHLY PASS: DURATION / TIER SELECTOR (1m, 3m, 6m, 12m) */
-                <div className="monthly-pass-config-section">
-                  <div className="config-section-title">
-                    <span className="config-title-text">Select Pass Duration:</span>
-                  </div>
-                  <div className="monthly-cycle-grid">
+                ) : (
+                  <div className="monthly-cycle-grid compact-monthly-grid">
                     {MONTHLY_PLANS.map((plan) => (
                       <div
                         key={plan.id}
@@ -527,25 +376,29 @@ const SportDetailPage = ({
                         <span className="cycle-tag-flag">{plan.tag}</span>
                         <div className="cycle-title">{plan.title}</div>
                         <div className="cycle-price">₹{plan.price.toLocaleString('en-IN')}</div>
-                        <div className="cycle-equiv">{plan.equivalent}</div>
                       </div>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
 
-              {/* DATE PICKER (7 DAYS SCROLLER) */}
-              <div className="booking-section-wrap">
-                <div className="booking-section-label">
-                  <span>{passType === 'day' ? 'Select Match Date' : 'Membership Start Date'}</span>
-                  <span className="label-sub">{selectedDate.fullDate}</span>
+              {/* SECTION 2: DATE & TIME SLOT */}
+              <div className="console-section">
+                <div className="console-section-header">
+                  <div className="console-step-num">2</div>
+                  <div className="console-header-flex">
+                    <span className="console-step-title">Select Date & Playing Slot</span>
+                    <span className="console-step-hint">{selectedDate.fullDate} • {selectedSlot}</span>
+                  </div>
                 </div>
-                <div className="date-scroll-row">
+
+                {/* Date Pills Row */}
+                <div className="date-scroll-row compact-dates">
                   {dateOptions.map((item, idx) => (
                     <button
                       key={idx}
                       type="button"
-                      className={`date-pill-btn ${selectedDate.fullDate === item.fullDate ? 'active' : ''}`}
+                      className={`date-pill-btn compact-date-pill ${selectedDate.fullDate === item.fullDate ? 'active' : ''}`}
                       onClick={() => setSelectedDate(item)}
                     >
                       <span className="date-pill-day">{item.dayName}</span>
@@ -553,105 +406,111 @@ const SportDetailPage = ({
                     </button>
                   ))}
                 </div>
-              </div>
 
-              {/* AVAILABLE SLOTS MATRIX */}
-              <div className="booking-section-wrap">
-                <div className="booking-section-label">
-                  <span>
-                    {passType === 'day' ? 'Available Time Slots' : 'Preferred Daily Slot'}
-                  </span>
-                  <span className="label-sub">
-                    {availableSlots.length} Slots Available
-                  </span>
-                </div>
-
-                <div className="available-slots-matrix">
+                {/* Available Slots Chips Matrix */}
+                <div className="available-slots-matrix compact-slots">
                   {availableSlots.map((slot) => {
                     const isSelected = selectedSlot === slot;
                     return (
                       <button
                         key={slot}
                         type="button"
-                        className={`available-slot-card ${isSelected ? 'active' : ''}`}
+                        className={`available-slot-card compact-slot-card ${isSelected ? 'active' : ''}`}
                         onClick={() => setSelectedSlot(slot)}
                       >
                         <span className="slot-time-text">{slot}</span>
-                        <span className="slot-status-tag">
-                          {isSelected ? 'Selected' : 'Available'}
-                        </span>
+                        <span className="slot-status-tag">{isSelected ? 'Selected' : 'Available'}</span>
                       </button>
                     );
                   })}
                 </div>
+
+                {passType === 'monthly' && (
+                  <div className="monthly-pass-perks-box compact-perks">
+                    <span>👑 Monthly Pass Includes: Unlimited bookings across all arenas, free gear rental & member matchmaking.</span>
+                  </div>
+                )}
               </div>
 
-              {/* Monthly Pass Perks Inclusions Highlight */}
-              {passType === 'monthly' && (
-                <div className="monthly-pass-perks-box">
-                  <div className="perks-box-title">
-                    <span>👑</span> Monthly Pass Benefits Included:
-                  </div>
-                  <ul className="perks-list">
-                    <li>✓ Unlimited court bookings across this sport & all PAMS arenas</li>
-                    <li>✓ Zero hourly court rental charges</li>
-                    <li>✓ Free racquet, paddle & equipment rentals</li>
-                    <li>✓ Guaranteed playing partner matchmaking</li>
-                    <li>✓ Up to 45 days membership pause flexibility</li>
-                  </ul>
+              {/* SECTION 3: ATHLETE CONTACT */}
+              <div className="console-section">
+                <div className="console-section-header">
+                  <div className="console-step-num">3</div>
+                  <span className="console-step-title">Athlete Contact</span>
                 </div>
-              )}
 
-              {/* User Contact Inputs */}
-              <div className="contact-inputs-grid">
-                <div className="contact-field-wrap">
-                  <label className="contact-field-label">Your Name</label>
-                  <input
-                    type="text"
-                    value={userName}
-                    onChange={(e) => setUserName(e.target.value)}
-                    placeholder="Enter full name"
-                    className="contact-input"
-                    required
-                  />
+                <div className="contact-inputs-grid compact-contacts">
+                  <div className="contact-field-wrap">
+                    <label className="contact-field-label">Full Name</label>
+                    <input
+                      type="text"
+                      value={userName}
+                      onChange={(e) => setUserName(e.target.value)}
+                      placeholder="Enter athlete name"
+                      className="contact-input"
+                      required
+                    />
+                  </div>
+                  <div className="contact-field-wrap">
+                    <label className="contact-field-label">Mobile Number</label>
+                    <input
+                      type="tel"
+                      value={userPhone}
+                      onChange={(e) => setUserPhone(e.target.value)}
+                      placeholder="10-digit mobile number"
+                      className="contact-input"
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="contact-field-wrap">
-                  <label className="contact-field-label">Phone Number</label>
-                  <input
-                    type="tel"
-                    value={userPhone}
-                    onChange={(e) => setUserPhone(e.target.value)}
-                    placeholder="Mobile number"
-                    className="contact-input"
-                    required
-                  />
+              </div>
+            </div>
+          </div>
+
+          {/* ============================================================
+              RIGHT COLUMN: COMPACT STICKY FAST CHECKOUT
+              ============================================================ */}
+          <div className="sport-detail-right-col">
+            <div className="booking-checkout-panel compact-checkout-panel">
+              <div className="booking-panel-header compact-checkout-header">
+                <div className="summary-badge-pill">FAST CHECKOUT</div>
+                <h2 className="booking-panel-title">Order Summary</h2>
+              </div>
+
+              {/* Summary Chips */}
+              <div className="checkout-summary-chips">
+                <div className="summary-chip-row">
+                  <span className="chip-label">Arena</span>
+                  <strong className="chip-val">{activeArena.name}</strong>
+                </div>
+                <div className="summary-chip-row">
+                  <span className="chip-label">Pass</span>
+                  <span className="chip-val">
+                    {passType === 'day' ? `Day Pass (${selectedDuration.label})` : `Monthly Pass (${selectedMonthlyPlan.title})`}
+                  </span>
+                </div>
+                <div className="summary-chip-row">
+                  <span className="chip-label">When</span>
+                  <span className="chip-val">{selectedDate.dayName}, {selectedDate.dayNum} • {selectedSlot}</span>
+                </div>
+                <div className="summary-chip-row">
+                  <span className="chip-label">Player</span>
+                  <span className="chip-val">{userName.trim() || authenticatedUser?.name || 'Guest Athlete'}</span>
                 </div>
               </div>
 
               {/* Real-time Bill Breakdown */}
-              <div className="checkout-bill-summary">
+              <div className="checkout-bill-summary compact-bill">
                 <div className="bill-row">
-                  <span>Arena & Sport</span>
-                  <strong>{activeArena.name}</strong>
-                </div>
-
-                <div className="bill-row">
-                  <span>Pass Type</span>
-                  <span>
-                    {passType === 'day'
-                      ? `Day Pass (${selectedDuration.label})`
-                      : `Monthly Pass (${selectedMonthlyPlan.title})`}
-                  </span>
-                </div>
-
-                <div className="bill-row">
-                  <span>Date & Slot</span>
-                  <span>{selectedDate.fullDate} • {selectedSlot}</span>
+                  <span>Court Rate</span>
+                  <strong>
+                    ₹{passType === 'day' ? (baseRate * selectedDuration.hours).toLocaleString('en-IN') : selectedMonthlyPlan.price.toLocaleString('en-IN')}
+                  </strong>
                 </div>
 
                 {passType === 'day' && dayPassDiscount > 0 && (
                   <div className="bill-row discount">
-                    <span>Duration Discount ({selectedDuration.sub})</span>
+                    <span>Duration Discount</span>
                     <span>-₹{dayPassDiscount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
@@ -659,7 +518,7 @@ const SportDetailPage = ({
                 <div className="bill-divider" />
 
                 <div className="bill-row total">
-                  <span>Total Amount Payable</span>
+                  <span>Total Payable</span>
                   <span className="total-price-val">₹{finalAmount.toLocaleString('en-IN')}</span>
                 </div>
               </div>
@@ -673,9 +532,9 @@ const SportDetailPage = ({
               >
                 <span>
                   {isSubmitting
-                    ? 'Processing Reservation...'
+                    ? 'Confirming Slot...'
                     : authenticatedUser
-                    ? `Confirm & Book ${passType === 'day' ? 'Day Pass' : 'Monthly Pass'} (₹${finalAmount.toLocaleString('en-IN')})`
+                    ? `Confirm & Book Pass (₹${finalAmount.toLocaleString('en-IN')})`
                     : `Proceed to Book (₹${finalAmount.toLocaleString('en-IN')})`}
                 </span>
                 {!isSubmitting && (
@@ -690,11 +549,49 @@ const SportDetailPage = ({
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                 </svg>
-                <span>100% Guaranteed Slot Allocation • Instant Confirmation</span>
+                <span>Instant Digital Pass • 100% Guaranteed Slot</span>
               </div>
             </div>
           </div>
         </div>
+
+        {/* Explore Other Arenas - Clean Full Width Bottom Section */}
+        {otherArenasFiltered.length > 0 && (
+          <section className="sport-detail-content-box other-arenas-full-section compact-other-section">
+            <div className="other-arenas-heading-wrap">
+              <h2 className="detail-box-heading">
+                <span>🎾</span> Explore Other Sports Arenas
+              </h2>
+              <p className="other-arenas-sub">
+                Switch court discipline across Badminton, Swimming, Basketball, Turf Cricket & Pickleball
+              </p>
+            </div>
+            <div className="other-arenas-row">
+              {otherArenasFiltered.slice(0, 4).map((other) => {
+                const otherKey = other.id || other._id;
+                const otherImg = resolveArenaImage(other);
+                return (
+                  <div
+                    key={otherKey}
+                    className="other-arena-mini-card"
+                    onClick={() => {
+                      if (onSelectOtherArena) onSelectOtherArena(other);
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`View ${other.name}`}
+                  >
+                    <img src={otherImg} alt={other.name} className="other-arena-img" loading="lazy" />
+                    <div className="other-arena-body">
+                      <h3 className="other-arena-name">{other.name}</h3>
+                      <span className="other-arena-price">₹{other.pricePerHour}/hr</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </main>
 
       {/* ============================================================

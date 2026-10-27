@@ -207,9 +207,12 @@ const Navbar = ({
                   <button
                     type="button"
                     className={`pams-btn-user-icon ${isSportsActive ? 'sports-user-icon' : ''}`}
-                    onClick={onOpenLogin || onOpenJoin}
+                    onClick={() => {
+                      if (onOpenLogin) onOpenLogin(isSportsActive ? { category: 'sports', origin: 'sports' } : null);
+                      else if (onOpenJoin) onOpenJoin(isSportsActive ? { category: 'sports', origin: 'sports' } : null);
+                    }}
                     aria-label="User Account"
-                    title="Log In / Sign Up"
+                    title={isSportsActive ? "Sports Log In / Sign Up" : "Log In / Sign Up"}
                   >
                     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -220,7 +223,9 @@ const Navbar = ({
                   <button
                     type="button"
                     className={`pams-btn-join-primary ${isSportsActive ? 'sports-btn-theme' : ''}`}
-                    onClick={onOpenJoin}
+                    onClick={() => {
+                      if (onOpenJoin) onOpenJoin(isSportsActive ? { category: 'sports', origin: 'sports' } : null);
+                    }}
                   >
                     {isSportsActive ? 'JOIN SPORTS' : 'JOIN NOW'}
                   </button>
@@ -341,10 +346,10 @@ const Navbar = ({
                     style={{ width: '100%', marginBottom: 8 }}
                     onClick={() => {
                       setMobileMenuOpen(false);
-                      if (onOpenDashboard) onOpenDashboard('customer-dashboard');
+                      if (onOpenDashboard) onOpenDashboard(isSportsActive ? 'sports-customer-dashboard' : 'customer-dashboard');
                     }}
                   >
-                    Open Dashboard 🏋️
+                    {isSportsActive ? 'Sports Dashboard 🏸' : 'Open Dashboard 🏋️'}
                   </button>
                 )}
                 <button
@@ -364,10 +369,10 @@ const Navbar = ({
                 className={`pams-btn-join-primary full ${isSportsActive ? 'sports-btn-theme' : ''}`}
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  onOpenJoin();
+                  if (onOpenJoin) onOpenJoin(isSportsActive ? { category: 'sports', origin: 'sports' } : null);
                 }}
               >
-                GET STARTED / JOIN NOW
+                {isSportsActive ? 'JOIN SPORTS' : 'GET STARTED / JOIN NOW'}
               </button>
             )}
           </div>

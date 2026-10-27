@@ -221,11 +221,24 @@ function App() {
   const [pendingBooking, setPendingBooking] = useState(null);
   const [isBookingPreConfirmed, setIsBookingPreConfirmed] = useState(false);
 
+  const [authSourceDomain, setAuthSourceDomain] = useState('fitness');
+
   // Helper to open the Auth Page
   const handleOpenAuth = (mode = 'login', bookingDetails = null) => {
     setAuthInitialMode(mode);
-    if (bookingDetails) {
-      setPendingBooking(bookingDetails);
+    const isFromSports =
+      currentView === 'pams-sports' ||
+      currentView === 'sports-customer-dashboard' ||
+      currentView === 'sports-profile' ||
+      currentView === 'sports-admin' ||
+      bookingDetails?.category === 'sports' ||
+      bookingDetails?.origin === 'sports' ||
+      window.location.hash.includes('sports');
+
+    setAuthSourceDomain(isFromSports ? 'sports' : 'fitness');
+    const details = bookingDetails || (isFromSports ? { category: 'sports', origin: 'sports' } : null);
+    if (details) {
+      setPendingBooking(details);
     }
     navigateToView('auth-page');
   };
@@ -332,17 +345,36 @@ function App() {
   }, [currentView]);
 
   // Join Now on landing page -> Open Login / Signup Auth Pop-up (or scroll to plans if already logged in)
-  const handleOpenJoin = () => {
+  const handleOpenJoin = (opts = null) => {
+    const isFromSports =
+      currentView === 'pams-sports' ||
+      currentView === 'sports-customer-dashboard' ||
+      currentView === 'sports-profile' ||
+      currentView === 'sports-admin' ||
+      opts?.category === 'sports' ||
+      opts?.origin === 'sports' ||
+      window.location.hash.includes('sports');
+
     if (currentUser) {
-      const membershipSection = document.getElementById('membership');
-      if (membershipSection) {
-        membershipSection.scrollIntoView({ behavior: 'smooth' });
+      if (isFromSports) {
+        const sportsPricing = document.getElementById('sports-pricing');
+        if (sportsPricing && currentView === 'pams-sports') {
+          sportsPricing.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          navigateToView('sports-customer-dashboard');
+        }
       } else {
-        navigateToView('customer-dashboard');
+        const membershipSection = document.getElementById('membership');
+        if (membershipSection && currentView === 'home') {
+          membershipSection.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          navigateToView('customer-dashboard');
+        }
       }
       return;
     }
-    handleOpenAuth('signup');
+
+    handleOpenAuth('signup', isFromSports ? { category: 'sports', origin: 'sports' } : null);
   };
 
   const [adminInitialNav, setAdminInitialNav] = useState({ serviceKey: null, subModule: null });
@@ -487,9 +519,16 @@ function App() {
       } catch (e) {}
     }
 
+    const isFromSports =
+      userData?.origin === 'sports' ||
+      userData?.pendingBooking?.category === 'sports' ||
+      userData?.pendingBooking?.origin === 'sports' ||
+      authSourceDomain === 'sports' ||
+      isSports;
+
     if (role === 'superadmin' || role === 'super_admin') {
       targetView = 'superadmin-dashboard';
-    } else if (isSportsAdmin) {
+    } else if (isSportsAdmin || (role === 'admin' && isFromSports)) {
       targetView = 'sports-admin';
     } else if (role === 'admin') {
       targetView = 'gym-admin';
@@ -507,12 +546,19 @@ function App() {
       setPendingBooking(null);
     } else if (userData?.pendingBooking || pendingBooking) {
       const activePending = userData?.pendingBooking || pendingBooking;
-      setSelectedBookingService({
-        ...activePending,
-        title: activePending.activity || activePending.title,
-      });
-      setIsBookingPreConfirmed(true);
-      targetView = 'booking-page';
+      if (activePending.origin === 'sports' && !activePending.activity && !activePending.title && !activePending.selectedSlot) {
+        targetView = 'sports-customer-dashboard';
+        setPendingBooking(null);
+      } else {
+        setSelectedBookingService({
+          ...activePending,
+          title: activePending.activity || activePending.title,
+        });
+        setIsBookingPreConfirmed(true);
+        targetView = 'booking-page';
+      }
+    } else if (isFromSports) {
+      targetView = 'sports-customer-dashboard';
     } else {
       // For all customers / athletes / members / regular logins: Go to LANDING PAGE ('home')
       targetView = 'home';
@@ -755,13 +801,18 @@ function App() {
         currentView !== 'sports-admin' &&
         currentView !== 'receptionist-dashboard' &&
         currentView !== 'trainer-dashboard' &&
-        currentView !== 'customer-dashboard' && (
+        currentView !== 'customer-dashboard' &&
+        currentView !== 'sports-customer-dashboard' &&
+        currentView !== 'sports-profile' && (
           <Navbar
             currentView={currentView}
             activeTab={currentView === 'pams-sports' ? 'sports' : activeTab}
             setActiveTab={handleNavClick}
             onOpenJoin={handleOpenJoin}
-            onOpenLogin={() => handleOpenAuth('login')}
+            onOpenLogin={(opts) => {
+              const isSports = currentView === 'pams-sports' || opts?.category === 'sports' || opts?.origin === 'sports';
+              handleOpenAuth('login', isSports ? { category: 'sports', origin: 'sports' } : null);
+            }}
             onOpenSuperAdmin={handleOpenSuperAdmin}
             onOpenDashboard={handleOpenDashboard}
             onBookMembership={() => handleOpenBookingMembership('gym', 'Pro')}
@@ -1109,8 +1160,21 @@ function App() {
             initialMode={authInitialMode}
             pendingBooking={pendingBooking}
             currentView={currentView}
-            onBack={handleBackToHome}
-            onClose={handleBackToHome}
+            sourceDomain={authSourceDomain}
+            onBack={() => {
+              if (authSourceDomain === 'sports') {
+                handleOpenSportsPage();
+              } else {
+                handleBackToHome();
+              }
+            }}
+            onClose={() => {
+              if (authSourceDomain === 'sports') {
+                handleOpenSportsPage();
+              } else {
+                handleBackToHome();
+              }
+            }}
             onAuthSuccess={handleAuthSuccess}
           />
         </main>
@@ -1178,7 +1242,9 @@ function App() {
         currentView !== 'sports-admin' &&
         currentView !== 'receptionist-dashboard' &&
         currentView !== 'trainer-dashboard' &&
-        currentView !== 'customer-dashboard' && (
+        currentView !== 'customer-dashboard' &&
+        currentView !== 'sports-customer-dashboard' &&
+        currentView !== 'sports-profile' && (
           <Footer onNavigate={handleNavClick} />
         )}
 

@@ -360,20 +360,58 @@ const deleteUser = async (req, res) => {
 
 // @desc    Get all bookings
 // @route   GET /api/admin/bookings
-// @access  Private (Admin / SuperAdmin)
+// @access  Private (Admin / SuperAdmin / Customer)
 const getAllBookings = async (req, res) => {
   try {
     const { status, activity, search } = req.query;
     let query = {};
 
+    const isStaff =
+      req.user &&
+      ['superadmin', 'admin', 'receptionist', 'trainer', 'SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST', 'TRAINER'].includes(
+        req.user.role
+      );
+
+    if (!isStaff && req.user) {
+      const uEmail = (req.user.email || '').toLowerCase().trim();
+      const uPhone = (req.user.phone || '').trim();
+      const uName = (req.user.name || req.user.fullName || '').trim();
+      const uId = req.user._id || req.user.id;
+
+      const userFilters = [];
+      if (uId) {
+        userFilters.push({ user: uId });
+      }
+      if (uEmail) {
+        userFilters.push({ customerEmail: uEmail });
+      }
+      if (uPhone && uPhone !== 'N/A') {
+        userFilters.push({ customerPhone: uPhone });
+      }
+      if (uName) {
+        userFilters.push({ customerName: new RegExp(`^${uName}$`, 'i') });
+      }
+
+      if (userFilters.length > 0) {
+        query.$or = userFilters;
+      }
+    }
+
     if (status && status !== 'all') query.status = status;
     if (activity && activity !== 'all') query.activity = { $regex: activity, $options: 'i' };
     if (search) {
-      query.$or = [
-        { customerName: { $regex: search, $options: 'i' } },
-        { customerEmail: { $regex: search, $options: 'i' } },
-        { bookingId: { $regex: search, $options: 'i' } },
+      const searchRegex = { $regex: search, $options: 'i' };
+      const searchConditions = [
+        { customerName: searchRegex },
+        { customerEmail: searchRegex },
+        { bookingId: searchRegex },
       ];
+      if (query.$or) {
+        query.$and = [{ $or: query.$or }, { $or: searchConditions }];
+        delete query.$or;
+      } else {
+        query.$or = searchConditions;
+      }
     }
 
     const bookings = await Booking.find(query).sort({ createdAt: -1 });
@@ -390,7 +428,7 @@ const getAllBookings = async (req, res) => {
 
 // @desc    Create booking
 // @route   POST /api/admin/bookings
-// @access  Private (Admin / SuperAdmin)
+// @access  Private (Admin / SuperAdmin / Customer)
 const createBooking = async (req, res) => {
   try {
     const {
@@ -399,28 +437,43 @@ const createBooking = async (req, res) => {
       customerPhone,
       activity,
       facilityCourt,
+      serviceName,
       date,
+      bookingDate,
       timeSlot,
+      selectedSlot,
       amount,
       paymentMethod,
       status,
+      passType,
+      notes,
     } = req.body;
 
     const bookingId = `BKG-SP-${Math.floor(1000 + Math.random() * 9000)}`;
 
+    const effectiveName = customerName || req.user?.name || req.user?.fullName || 'Customer';
+    const effectiveEmail = (customerEmail || req.body.email || req.user?.email || 'customer@pamsfitness.in').toLowerCase();
+    const effectivePhone = customerPhone || req.body.phone || req.user?.phone || '';
+    const effectiveActivity = activity || serviceName || 'Sports Arena Court';
+    const effectiveCourt = facilityCourt || serviceName || 'Main Arena';
+    const effectiveDate = date || bookingDate || new Date().toISOString().slice(0, 10);
+    const effectiveSlot = timeSlot || selectedSlot || '06:00 AM - 07:00 AM';
+
     const newBooking = await Booking.create({
       bookingId,
-      customerName,
-      customerEmail: (customerEmail || '').toLowerCase(),
-      customerPhone: customerPhone || '',
-      activity: activity || 'Sports Arena Court',
-      facilityCourt: facilityCourt || 'Main Arena',
-      date: date || new Date().toISOString().slice(0, 10),
-      timeSlot: timeSlot || '06:00 AM - 07:00 AM',
+      user: req.user?._id || req.user?.id,
+      customerName: effectiveName,
+      customerEmail: effectiveEmail,
+      customerPhone: effectivePhone,
+      activity: effectiveActivity,
+      facilityCourt: effectiveCourt,
+      date: effectiveDate,
+      timeSlot: effectiveSlot,
       amount: Number(amount) || 0,
       paymentStatus: 'paid',
       paymentMethod: paymentMethod || 'UPI (Instant)',
-      status: status || 'confirmed',
+      status: (status || 'confirmed').toLowerCase(),
+      notes: notes || (passType ? `${passType.toUpperCase()} PASS: ${effectiveActivity}` : ''),
     });
 
     return res.status(201).json({

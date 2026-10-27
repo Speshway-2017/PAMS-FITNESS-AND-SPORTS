@@ -66,6 +66,7 @@ const AuthPage = ({
   initialMode = 'login',
   pendingBooking,
   currentView,
+  sourceDomain,
   onClose,
   onBack,
   onAuthSuccess,
@@ -76,8 +77,11 @@ const AuthPage = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const isSportsMode = Boolean(
+    sourceDomain === 'sports' ||
     currentView === 'pams-sports' ||
+    currentView === 'sports-customer-dashboard' ||
     pendingBooking?.category === 'sports' ||
+    pendingBooking?.origin === 'sports' ||
     pendingBooking?.bookingType === 'sports' ||
     pendingBooking?.membershipTier === 'Sports Pass' ||
     pendingBooking?.tier === 'SPORTS_PASS' ||
@@ -90,7 +94,8 @@ const AuthPage = ({
     pendingBooking?.name?.toLowerCase().includes('pool') ||
     pendingBooking?.name?.toLowerCase().includes('swimming') ||
     pendingBooking?.name?.toLowerCase().includes('basketball') ||
-    pendingBooking?.name?.toLowerCase().includes('pickleball')
+    pendingBooking?.name?.toLowerCase().includes('pickleball') ||
+    window.location.hash.includes('sports')
   );
 
   const currentSlides = isSportsMode ? sportsMotivationSlides : motivationSlides;
@@ -153,7 +158,16 @@ const AuthPage = ({
       if (authMode === 'login') {
         res = await loginUser({ emailOrPhone, password });
       } else {
-        res = await signupUser({ name: fullName, email: emailOrPhone, password });
+        res = await signupUser({
+          name: fullName,
+          email: emailOrPhone,
+          password,
+          assignedService: isSportsMode ? 'sports' : 'gym',
+          adminDomain: isSportsMode ? 'sports' : 'fitness',
+          activities: isSportsMode ? ['BADMINTON', 'SPORTS'] : ['GYM'],
+          category: isSportsMode ? 'sports' : 'fitness',
+          domain: isSportsMode ? 'sports' : 'fitness',
+        });
       }
 
       const receivedToken = res.token || res.data?.token;
@@ -196,6 +210,9 @@ const AuthPage = ({
             ...userData,
             authMode,
             pendingBooking,
+            origin: isSportsMode ? 'sports' : 'fitness',
+            assignedService: userData.assignedService || (isSportsMode ? 'sports' : 'gym'),
+            adminDomain: userData.adminDomain || (isSportsMode ? 'sports' : 'fitness'),
           });
         }
       }, 700);

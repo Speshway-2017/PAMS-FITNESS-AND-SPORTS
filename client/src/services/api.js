@@ -169,7 +169,17 @@ export const loginUser = async ({ emailOrPhone, password }) => {
   }
 };
 
-export const signupUser = async ({ name, email, phone, password }) => {
+export const signupUser = async ({
+  name,
+  email,
+  phone,
+  password,
+  assignedService,
+  adminDomain,
+  activities,
+  category,
+  domain,
+}) => {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 10000);
 
@@ -177,7 +187,17 @@ export const signupUser = async ({ name, email, phone, password }) => {
     const response = await fetch(`${API_BASE_URL}/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, phone, password }),
+      body: JSON.stringify({
+        name,
+        email,
+        phone,
+        password,
+        assignedService,
+        adminDomain,
+        activities,
+        category,
+        domain,
+      }),
       signal: controller.signal,
     });
 
@@ -192,6 +212,11 @@ export const signupUser = async ({ name, email, phone, password }) => {
 
     // Offline fallback for member signup
     if (error.name !== 'AbortError') {
+      const isSports =
+        (assignedService || '').toLowerCase() === 'sports' ||
+        (adminDomain || '').toLowerCase() === 'sports' ||
+        (category || '').toLowerCase() === 'sports' ||
+        (domain || '').toLowerCase() === 'sports';
       return {
         success: true,
         token: 'mock-member-jwt-token-2026',
@@ -201,8 +226,12 @@ export const signupUser = async ({ name, email, phone, password }) => {
           email,
           phone,
           role: 'member',
-          membershipStatus: 'none',
-          currentPlan: 'Free Explorer',
+          membershipStatus: isSports ? 'Active' : 'none',
+          currentPlan: isSports ? 'Sports Arena Explorer Pass' : 'Free Explorer',
+          membershipPlan: isSports ? 'Sports Arena Explorer Pass' : 'No Active Plan',
+          assignedService: isSports ? 'sports' : (assignedService || 'gym'),
+          adminDomain: isSports ? 'sports' : (adminDomain || 'fitness'),
+          activities: isSports ? ['SPORTS', 'BADMINTON'] : ['GYM'],
           status: 'active',
         },
       };
