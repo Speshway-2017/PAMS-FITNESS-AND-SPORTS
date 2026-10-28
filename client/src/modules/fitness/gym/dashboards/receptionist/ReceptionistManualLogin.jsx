@@ -367,7 +367,7 @@ export default function ReceptionistManualLogin({
         <div>
           <h1
             className="text-xl sm:text-2xl font-bold uppercase tracking-tight text-[#0F172A]"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+            style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
           >
             MANUAL LOGIN
           </h1>
@@ -390,7 +390,7 @@ export default function ReceptionistManualLogin({
       <div className="rounded-2xl bg-white border border-[#ECEEF2] p-5 shadow-xs space-y-3">
         <label
           className="text-xs font-bold text-[#0F172A] uppercase tracking-wider block"
-          style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+          style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
         >
           Search Gym Member
         </label>
@@ -439,7 +439,7 @@ export default function ReceptionistManualLogin({
                     <div>
                       <span
                         className="font-bold text-[#0F172A] text-sm block"
-                        style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                        style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
                       >
                         {cust.name}
                       </span>
@@ -465,23 +465,6 @@ export default function ReceptionistManualLogin({
             })}
           </div>
         )}
-
-        {/* Quick Pick Chips if no search typed */}
-        {!searchQuery && !selectedCustomer && (
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-[#64748B]">
-            <span>Registered Members:</span>
-            {allCustomers.slice(0, 4).map((c) => (
-              <button
-                key={c.id || c.userId}
-                type="button"
-                onClick={() => handleSelectMember(c)}
-                className="px-3 py-1 rounded-full bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] font-bold text-[#0F172A] cursor-pointer transition-colors"
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* ============================================================== */}
@@ -499,7 +482,7 @@ export default function ReceptionistManualLogin({
                 <div className="flex items-center gap-2">
                   <h2
                     className="text-xl font-bold text-[#0F172A]"
-                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                    style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
                   >
                     {selectedCustomer.name}
                   </h2>
@@ -537,7 +520,7 @@ export default function ReceptionistManualLogin({
             <div>
               <h3
                 className="text-lg font-bold text-[#0F172A] uppercase tracking-wide"
-                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
               >
                 ENTER ACCESS OTP
               </h3>
@@ -577,7 +560,7 @@ export default function ReceptionistManualLogin({
               type="button"
               onClick={() => verifyOtpPin(otpDigits.join(""), selectedCustomer)}
               className="w-full h-11 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
-              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+              style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
             >
               <Check size={16} />
               <span>Verify OTP & Grant Access</span>
@@ -596,7 +579,7 @@ export default function ReceptionistManualLogin({
             <div className="flex items-center gap-2.5">
               <h2
                 className="text-lg font-bold uppercase tracking-tight text-[#0F172A]"
-                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
               >
                 TODAY'S CHECKED-IN CUSTOMERS
               </h2>
@@ -618,8 +601,11 @@ export default function ReceptionistManualLogin({
             <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
               Checked Out: {checkedOutCount}
             </span>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#0F172A] text-white">
-              Total Today: {localLogs.length}
+            <span
+              className="px-3 py-1 rounded-full text-xs font-bold bg-[#0F172A] !text-white border border-[#1E293B] shadow-xs inline-flex items-center gap-1.5"
+              style={{ color: "#FFFFFF" }}
+            >
+              <span style={{ color: "#FFFFFF" }}>Total Today: {localLogs.length}</span>
             </span>
           </div>
         </div>
@@ -820,13 +806,13 @@ export default function ReceptionistManualLogin({
             <div>
               <span
                 className="text-xs font-extrabold uppercase tracking-widest text-emerald-600 block mb-1"
-                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
               >
                 VERIFICATION SUCCESSFUL
               </span>
               <h2
                 className="text-2xl font-black text-[#0F172A] tracking-tight"
-                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
               >
                 Access Granted to Gym Floor
               </h2>
@@ -841,7 +827,7 @@ export default function ReceptionistManualLogin({
                 <span className="text-[#64748B]">Member Name:</span>
                 <span
                   className="font-bold text-[#0F172A] text-sm"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                  style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
                 >
                   {verifiedEntryData.name}
                 </span>
@@ -872,7 +858,7 @@ export default function ReceptionistManualLogin({
                 type="button"
                 onClick={handleResetForNextMember}
                 className="w-full h-11 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
-                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
               >
                 <span>Done & Check In Next Member</span>
                 <ArrowRight size={14} />

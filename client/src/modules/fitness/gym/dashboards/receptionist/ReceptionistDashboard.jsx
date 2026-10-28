@@ -2870,7 +2870,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`pams-sidebar-item ${isActive ? "active" : ""}`}
+                  className={`admin-nav-item-white pams-sidebar-item ${isActive ? "active" : ""}`}
                   title={tab.label}
                 >
                   <div className="sidebar-item-left">
@@ -2892,7 +2892,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                 if (onLogout) onLogout();
                 navigate("/login", { replace: true });
               }}
-              className="pams-sidebar-item logout-btn"
+              className="admin-nav-item-white pams-sidebar-item logout-btn"
               title="Log out"
             >
               <div className="sidebar-item-left">

@@ -4,38 +4,10 @@
    ========================================================================== */
 
 @import "../admin/AdminDashboard.css";
-@import url('https://fonts.cdnfonts.com/css/brandon-text');
 
 /* ==========================================================================
-   FONT SYSTEM (EXACT MATCH TO BRANDONTEXTWEB & INTER REFERENCE IMAGES)
+   FONT SYSTEM (EXACT MATCH TO ADMIN DASHBOARD: INTER & OUTFIT)
    ========================================================================== */
-@font-face {
-  font-family: 'BrandonTextWeb-Bold';
-  src: local('Brandon Text Bold'), local('BrandonTextWeb-Bold'), local('Brandon Text'),
-       url('https://fonts.cdnfonts.com/s/87835/HVD Fonts  BrandonTextBold.woff') format('woff');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'BrandonTextWeb-Medium';
-  src: local('Brandon Text Medium'), local('BrandonTextWeb-Medium'), local('Brandon Text'),
-       url('https://fonts.cdnfonts.com/s/87835/HVD Fonts  BrandonTextMedium.woff') format('woff');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'BrandonTextWeb-Regular';
-  src: local('Brandon Text Regular'), local('BrandonTextWeb-Regular'), local('Brandon Text'),
-       url('https://fonts.cdnfonts.com/s/87835/HVD Fonts  BrandonTextRegular.woff') format('woff');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
 @font-face {
   font-family: 'Inter-Bold';
   src: local('Inter Bold'), local('Inter-Bold'), local('Inter'),
@@ -54,38 +26,30 @@
   font-display: swap;
 }
 
-/* Specific Font utility classes matching prompt reference images */
+/* Specific Font utility classes mapped to Admin Dashboard fonts */
 .font-\[\'BrandonTextWeb-Bold\'\],
 .font-brandonBold,
-[class*="font-['BrandonTextWeb-Bold']"] {
-  font-family: 'BrandonTextWeb-Bold', 'Brandon Text', 'Inter-Bold', 'Inter', sans-serif !important;
+[class*="font-['BrandonTextWeb-Bold']"],
+.font-\[\'Inter-Bold\'\],
+.font-interBold,
+[class*="font-['Inter-Bold']"] {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 700 !important;
 }
 
 .font-\[\'BrandonTextWeb-Medium\'\],
 .font-brandonMedium,
-[class*="font-['BrandonTextWeb-Medium']"] {
-  font-family: 'BrandonTextWeb-Medium', 'Brandon Text', 'Inter-Medium', 'Inter', sans-serif !important;
-}
-
+[class*="font-['BrandonTextWeb-Medium']"],
 .font-\[\'BrandonTextWeb-Regular\'\],
 .font-brandonRegular,
-[class*="font-['BrandonTextWeb-Regular']"] {
-  font-family: 'BrandonTextWeb-Regular', 'Brandon Text', 'Inter-Medium', 'Inter', sans-serif !important;
-}
-
-.font-\[\'Inter-Bold\'\],
-.font-interBold,
-[class*="font-['Inter-Bold']"] {
-  font-family: 'Inter-Bold', 'Inter', 'BrandonTextWeb-Bold', sans-serif !important;
-}
-
+[class*="font-['BrandonTextWeb-Regular']"],
 .font-\[\'Inter-Medium\'\],
 .font-interMedium,
 [class*="font-['Inter-Medium']"] {
-  font-family: 'Inter-Medium', 'Inter', 'BrandonTextWeb-Medium', sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
 }
 
-/* Main portal wrapper for receptionist */
+/* Main portal wrapper for receptionist matching Admin Dashboard */
 .receptionist-portal-wrapper {
   display: flex !important;
   flex-direction: column !important;
@@ -94,17 +58,17 @@
   width: 100vw !important;
   background-color: var(--pams-canvas-bg, #F7F8FA) !important;
   color: var(--pams-text-body, #1E293B) !important;
-  font-family: 'BrandonTextWeb-Regular', 'Brandon Text', 'Inter-Medium', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   overflow: hidden !important;
   -webkit-font-smoothing: antialiased !important;
 }
 
 .receptionist-portal-wrapper,
 .receptionist-portal-wrapper *:not(.fa-solid):not(.fa-regular):not(.fa-brands):not(svg):not(path) {
-  font-family: 'BrandonTextWeb-Regular', 'Brandon Text', 'Inter-Medium', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* Bold Headings and High-Impact Numbers */
+/* Bold Headings and High-Impact Numbers matching Admin Dashboard */
 .receptionist-portal-wrapper h1,
 .receptionist-portal-wrapper h2,
 .receptionist-portal-wrapper h3,
@@ -120,7 +84,7 @@
 .receptionist-portal-wrapper [class*="font-bold"],
 .receptionist-portal-wrapper [class*="font-extrabold"],
 .receptionist-portal-wrapper [class*="font-black"] {
-  font-family: 'BrandonTextWeb-Bold', 'Brandon Text', 'Inter-Bold', 'Inter', sans-serif !important;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
 }
 
 /* Medium Headings, Navigation, Buttons, Badges, Labels */
@@ -132,7 +96,7 @@
 .receptionist-portal-wrapper .font-semibold,
 .receptionist-portal-wrapper [class*="font-medium"],
 .receptionist-portal-wrapper [class*="font-semibold"] {
-  font-family: 'BrandonTextWeb-Medium', 'Brandon Text', 'Inter-Medium', 'Inter', sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
 }
 
 /* Regular Body, Descriptions, Table Data, Form Controls */
@@ -141,8 +105,8 @@
 .receptionist-portal-wrapper select,
 .receptionist-portal-wrapper textarea,
 .receptionist-portal-wrapper td,
-.receptionist-portal-wrapper span:not([class*="font-bold"]):not([class*="font-extrabold"]):not([class*="font-medium"]) {
-  font-family: 'BrandonTextWeb-Regular', 'Brandon Text', 'Inter-Medium', 'Inter', sans-serif;
+.receptionist-portal-wrapper span {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .receptionist-portal-wrapper .font-mono,
@@ -247,57 +211,56 @@
 .receptionist-portal-wrapper .pams-clean-sidebar-menu {
   display: flex !important;
   flex-direction: column !important;
-  padding: 14px 0 !important;
-  gap: 3px !important;
+  padding: 14px 12px !important;
+  gap: 4px !important;
   flex: 1 !important;
 }
 
-/* Sidebar Nav Items matching Image 2 Minimalist Aesthetics */
+/* Sidebar Nav Items matching Admin Dashboard & Cult.fit White Aesthetics */
 .receptionist-portal-wrapper .pams-sidebar-item {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   width: 100% !important;
   margin: 0 !important;
-  padding: 12px 24px !important;
+  padding: 10px 14px !important;
   background: transparent !important;
   border: none !important;
-  border-right: 3px solid transparent !important;
-  border-radius: 0 !important;
-  color: #334155 !important;
-  font-size: 0.92rem !important;
+  border-radius: 12px !important;
+  color: #4B5565 !important;
+  font-size: 0.90rem !important;
   font-weight: 500 !important;
   text-align: left !important;
   cursor: pointer !important;
-  transition: none !important;
+  transition: all 0.18s ease !important;
   user-select: none !important;
-  font-family: inherit !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   position: relative !important;
 }
 
 .receptionist-portal-wrapper .sidebar-item-left {
   display: flex !important;
   align-items: center !important;
-  gap: 14px !important;
+  gap: 12px !important;
   flex: 1 !important;
   min-width: 0 !important;
 }
 
 .receptionist-portal-wrapper .sidebar-fa-icon {
-  width: 20px !important;
-  font-size: 1.05rem !important;
+  width: 18px !important;
+  font-size: 1rem !important;
   line-height: 1 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0 !important;
   color: #64748B !important;
-  transition: none !important;
+  transition: color 0.18s ease !important;
 }
 
 /* Remove hover transforms and zoom effects */
 .receptionist-portal-wrapper .pams-sidebar-item:hover .sidebar-fa-icon {
-  color: inherit !important;
+  color: #FF3278 !important;
   transform: none !important;
 }
 
@@ -310,54 +273,64 @@
 }
 
 .receptionist-portal-wrapper .pams-sidebar-item:hover {
-  background: #FAFAFA !important;
+  background: #F8FAFC !important;
   color: #0F172A !important;
   transform: none !important;
 }
 
-/* ACTIVE STATE (EXACT MATCH TO IMAGE 2: Clean Transparent Background + Right Border Indicator) */
+/* ACTIVE STATE (EXACT MATCH TO ADMIN DASHBOARD: Soft Pink Pill #FFF0F5, Color #FF3278, Font-Weight 700) */
 .receptionist-portal-wrapper .pams-sidebar-item.active {
-  color: #FA2D64 !important;
+  color: #FF3278 !important;
   font-weight: 700 !important;
-  background: transparent !important;
-  border-right: 3px solid #FA2D64 !important;
+  background: #FFF0F5 !important;
+  border: none !important;
   box-shadow: none !important;
 }
 
 .receptionist-portal-wrapper .pams-sidebar-item.active .sidebar-fa-icon {
-  color: #FA2D64 !important;
+  color: #FF3278 !important;
   transform: none !important;
   filter: none !important;
 }
 
 .receptionist-portal-wrapper .pams-sidebar-item.active .sidebar-item-label {
-  color: #FA2D64 !important;
+  color: #FF3278 !important;
   font-weight: 700 !important;
 }
 
-/* Sidebar Count Badges */
+/* Sidebar Count Badges matching clean Admin pill aesthetics */
 .receptionist-portal-wrapper .sidebar-badge-inactive {
-  font-size: 0.68rem !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-  font-weight: 700 !important;
+  font-size: 0.72rem !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-weight: 600 !important;
   padding: 1px 7px !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   border-radius: 9999px !important;
-  background: #F1F5F9 !important;
-  color: #64748B !important;
+  background: #F8FAFC !important;
+  color: #475569 !important;
   border: 1px solid #E2E8F0 !important;
   flex-shrink: 0 !important;
 }
 
 .receptionist-portal-wrapper .sidebar-badge-active {
-  font-size: 0.68rem !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 0.72rem !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
   font-weight: 700 !important;
   padding: 1px 7px !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   border-radius: 9999px !important;
-  background: #F1F5F9 !important;
+  background: #FFFFFF !important;
   color: #0F172A !important;
   border: 1px solid #CBD5E1 !important;
-  box-shadow: none !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
   flex-shrink: 0 !important;
 }
 
@@ -365,12 +338,13 @@
 .receptionist-portal-wrapper .pams-sidebar-item.logout-btn {
   margin-top: 14px !important;
   border-top: 1px solid #ECEEF2 !important;
-  padding-top: 14px !important;
-  border-radius: 0 !important;
+  padding-top: 12px !important;
+  border-radius: 12px !important;
   width: 100% !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
-  padding-left: 28px !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
   color: #64748B !important;
 }
 
@@ -424,12 +398,12 @@
 /* ==========================================================================
    COMPREHENSIVE LIGHT THEME CONVERSIONS FOR RECEPTIONIST TABS
    ========================================================================== */
-/* Remap all dark containers to clean white cards, EXCLUDING buttons */
-.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#0"]:not(button):not(.btn-confirm-renewal),
-.receptionist-portal-wrapper .pams-modern-canvas section[class*="bg-[#0"]:not(button):not(.btn-confirm-renewal),
-.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#1"]:not(button):not(.btn-confirm-renewal),
-.receptionist-portal-wrapper .pams-modern-canvas section[class*="bg-[#1"]:not(button):not(.btn-confirm-renewal),
-.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#2"]:not(button):not(.btn-confirm-renewal),
+/* Remap all dark containers to clean white cards, EXCLUDING buttons and profile hero header */
+.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#0"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *):not(.profile-kpi-chip),
+.receptionist-portal-wrapper .pams-modern-canvas section[class*="bg-[#0"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *),
+.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#1"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *):not(.profile-kpi-chip),
+.receptionist-portal-wrapper .pams-modern-canvas section[class*="bg-[#1"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *),
+.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#2"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *),
 .receptionist-portal-wrapper .pams-modern-canvas .bg-obsidian-bg,
 .receptionist-portal-wrapper .pams-modern-canvas .bg-obsidian-card,
 .receptionist-portal-wrapper .pams-modern-canvas .bg-obsidian-surface,
@@ -535,7 +509,7 @@ button.btn-customer-view-profile:hover {
 }
 
 /* Text overrides in modern canvas */
-.receptionist-portal-wrapper .pams-modern-canvas .text-white:not(button):not(button *):not([class*="bg-[#FA2D64]"]):not([class*="bg-[#FA2D64]"] *):not([class*="bg-[#FF2E4C]"]):not([class*="bg-[#FF2E4C]"] *):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-amber"]) {
+.receptionist-portal-wrapper .pams-modern-canvas .text-white:not(button):not(button *):not([class*="bg-[#0F172A]"]):not([class*="bg-[#0F172A]"] *):not([class*="bg-slate-900"]):not([class*="bg-slate-900"] *):not([class*="bg-[#FA2D64]"]):not([class*="bg-[#FA2D64]"] *):not([class*="bg-[#FF2E4C]"]):not([class*="bg-[#FF2E4C]"] *):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-amber"]):not(.profile-hero-header):not(.profile-hero-header *):not(.profile-kpi-chip):not(.profile-kpi-chip *) {
   color: #0F172A !important;
 }
 
@@ -579,7 +553,7 @@ button.btn-customer-view-profile:hover {
   border: 1px solid #ECEEF2 !important;
   color: #0F172A !important;
   border-radius: 12px !important;
-  font-family: 'Inter-Medium', 'BrandonTextWeb-Regular', sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
 }
 
 .receptionist-portal-wrapper input:focus,

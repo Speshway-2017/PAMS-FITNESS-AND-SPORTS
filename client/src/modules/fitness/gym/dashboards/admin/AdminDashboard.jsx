@@ -348,6 +348,22 @@ export default function AdminDashboard({
     setTimeout(() => setToast(null), 3500);
   };
 
+  const handleLogout = () => {
+    if (onLogout) {
+      onLogout();
+    } else if (auth && auth.logout) {
+      auth.logout();
+    } else {
+      localStorage.removeItem("titan_token");
+      localStorage.removeItem("titan_user");
+      localStorage.removeItem("pams_auth_token");
+      localStorage.removeItem("pams_current_user");
+      sessionStorage.removeItem("titan_token");
+      sessionStorage.removeItem("titan_user");
+      window.location.href = "/";
+    }
+  };
+
   // Load Gym Sub-Services from MongoDB
   const loadGymSubServices = async () => {
     try {
@@ -3877,12 +3893,22 @@ export default function AdminDashboard({
 
           {/* Pink Circle Avatar matching Image 2 */}
           <div
-            className="topbar-avatar-pink"
+            className="topbar-avatar-pink cursor-pointer"
             title={currentUser?.email || "Admin Profile"}
             onClick={() => setActiveTab("settings")}
           >
             <span>{currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : "A"}</span>
           </div>
+
+          {/* Topbar Logout Button */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="topbar-notif-btn hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 transition-all cursor-pointer"
+            title="Log Out"
+          >
+            <LogOut size={16} />
+          </button>
         </div>
       </header>
 
@@ -3944,14 +3970,14 @@ export default function AdminDashboard({
               <span>Payments</span>
             </button>
 
-            {/* 6. Membership Plans */}
+            {/* 6. Services */}
             <button
               type="button"
-              className={`admin-nav-item-white ${['membership-mgmt', 'plans', 'edit-membership-plan'].includes(activeTab) ? "active" : ""}`}
+              className={`admin-nav-item-white ${['membership-mgmt', 'plans', 'edit-membership-plan', 'services'].includes(activeTab) ? "active" : ""}`}
               onClick={() => setActiveTab("membership-mgmt")}
             >
               <Layers size={17} className="nav-icon" />
-              <span>Membership Plans</span>
+              <span>Services</span>
             </button>
 
             {/* 7. Bookings */}
@@ -3982,6 +4008,17 @@ export default function AdminDashboard({
             >
               <Settings size={17} className="nav-icon" />
               <span>Settings</span>
+            </button>
+
+            {/* 10. Logout */}
+            <button
+              type="button"
+              className="admin-nav-item-white text-rose-500 hover:text-rose-600 hover:bg-rose-50 mt-3 pt-3 border-t border-slate-100 transition-colors cursor-pointer"
+              onClick={handleLogout}
+              title="Logout from Admin Dashboard"
+            >
+              <LogOut size={17} className="nav-icon text-rose-500" />
+              <span className="font-bold text-rose-500">Logout</span>
             </button>
           </nav>
         </aside>
@@ -6529,18 +6566,6 @@ export default function AdminDashboard({
                         <p className="truncate">Live roster of certified coaches, receptionists, shift timings, and operational duty assignments</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0 whitespace-nowrap">
-                      <button
-                        onClick={() => {
-                          setAddStaffInitialCategory("trainer");
-                          setActiveTab("add-staff");
-                        }}
-                        className="admin-btn-pink whitespace-nowrap"
-                      >
-                        <Plus size={15} /> Add Staff Member
-                      </button>
-                      <div className="isolated-discipline-tag whitespace-nowrap">GYM & FITNESS ARENA</div>
-                    </div>
                   </div>
 
                   {/* KPI Stat Cards */}
@@ -7284,10 +7309,10 @@ export default function AdminDashboard({
                       </div>
                       <div className="min-w-0">
                         <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                          Staff & Coach Management (Gym & Fitness)
+                          Bookings & Passes Management (Gym & Fitness)
                         </h2>
                         <p className="text-xs text-slate-500 font-medium">
-                          On-floor trainers directory, assigned shift allocations, certifications, and duty records
+                          Enrolled athletes directory, subscription passes, and booking records
                         </p>
                       </div>
                     </div>
@@ -12286,6 +12311,27 @@ export default function AdminDashboard({
                       </button>
                     </div>
                   </form>
+                </div>
+
+                {/* CARD 3: SESSION SECURITY & SIGN OUT */}
+                <div className="p-6 sm:p-7 rounded-2xl bg-white border border-[#ECEEF2] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                      <LogOut size={17} className="text-rose-500" />
+                      Sign Out of Admin Console
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      End your active administrator session on this device. You will be redirected to the sign-in portal.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 hover:text-rose-700 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-2xs shrink-0"
+                  >
+                    <LogOut size={14} />
+                    <span>Log Out</span>
+                  </button>
                 </div>
               </div>
             )}

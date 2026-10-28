@@ -379,69 +379,133 @@ export default function AthleteMemberProfilePage({
           {activeTab === 'overview' && (
             <div className="profile-bento-grid">
               <div className="profile-info-card">
-                <span className="profile-card-header-label">
-                  <i className="fa-solid fa-phone" style={{ color: '#3B82F6' }}></i> Contact Phone
+                <div className="profile-info-card-top">
+                  <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                    <i className="fa-solid fa-phone"></i>
+                  </div>
+                  <span className="profile-card-arrow-badge text-slate-400">
+                    <i className="fa-solid fa-chevron-right"></i>
+                  </span>
+                </div>
+                <span className="profile-card-header-label text-slate-500">
+                  Contact Phone
                 </span>
-                <span className="profile-card-value">{user.phone && user.phone !== 'N/A' ? user.phone : 'Not Provided'}</span>
-                <span className="profile-card-sub">Mobile Contact</span>
+                <span className="profile-card-value text-slate-900 font-bold">{user.phone && user.phone !== 'N/A' ? user.phone : 'Not Provided'}</span>
+                <span className="profile-card-sub text-slate-400">Mobile Contact</span>
               </div>
 
               <div className="profile-info-card">
-                <span className="profile-card-header-label">
-                  <i className="fa-solid fa-envelope" style={{ color: '#8B5CF6' }}></i> Email Address
+                <div className="profile-info-card-top">
+                  <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                    <i className="fa-solid fa-envelope"></i>
+                  </div>
+                  <span className="profile-card-arrow-badge text-slate-400">
+                    <i className="fa-solid fa-chevron-right"></i>
+                  </span>
+                </div>
+                <span className="profile-card-header-label text-slate-500">
+                  Email Address
                 </span>
-                <span className="profile-card-value">{user.email || 'Not Provided'}</span>
-                <span className="profile-card-sub">Primary Dispatch & Invoices</span>
+                <span className="profile-card-value text-slate-900 font-bold">{user.email || 'Not Provided'}</span>
+                <span className="profile-card-sub text-slate-400">Primary Dispatch & Invoices</span>
               </div>
 
               <div className="profile-info-card">
-                <span className="profile-card-header-label">
-                  <i className="fa-solid fa-calendar" style={{ color: '#F59E0B' }}></i> Enrollment Date
+                <div className="profile-info-card-top">
+                  <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                    <i className="fa-solid fa-calendar"></i>
+                  </div>
+                  <span className="profile-card-arrow-badge text-slate-400">
+                    <i className="fa-solid fa-chevron-right"></i>
+                  </span>
+                </div>
+                <span className="profile-card-header-label text-slate-500">
+                  Enrollment Date
                 </span>
-                <span className="profile-card-value">{joinDateFormatted}</span>
-                <span className="profile-card-sub">Initial Registration Date</span>
+                <span className="profile-card-value text-slate-900 font-bold">{joinDateFormatted}</span>
+                <span className="profile-card-sub text-slate-400">Initial Registration Date</span>
               </div>
 
               <div className="profile-info-card">
-                <span className="profile-card-header-label">
-                  <i className="fa-solid fa-fingerprint" style={{ color: '#10B981' }}></i> Biometric RFID Tag
+                <div className="profile-info-card-top">
+                  <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                    <i className="fa-solid fa-fingerprint"></i>
+                  </div>
+                  <span className="profile-card-arrow-badge text-slate-400">
+                    <i className="fa-solid fa-chevron-right"></i>
+                  </span>
+                </div>
+                <span className="profile-card-header-label text-slate-500">
+                  Biometric RFID Tag
                 </span>
-                <span className="profile-card-value">{bioTagCode}</span>
-                <span className="profile-card-sub">Gate Turnstile RFID</span>
+                <span className="profile-card-value text-slate-900 font-bold">{bioTagCode}</span>
+                <span className="profile-card-sub text-slate-400">Gate Turnstile RFID</span>
               </div>
 
               <div className="profile-info-card">
-                <span className="profile-card-header-label">
-                  <i className="fa-solid fa-dumbbell" style={{ color: '#EC4899' }}></i> Assigned Discipline
+                <div className="profile-info-card-top">
+                  <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                    <i className="fa-solid fa-dumbbell"></i>
+                  </div>
+                  <span className="profile-card-arrow-badge text-slate-400">
+                    <i className="fa-solid fa-chevron-right"></i>
+                  </span>
+                </div>
+                <span className="profile-card-header-label text-slate-500">
+                  Assigned Discipline
                 </span>
-                <span className="profile-card-value">{config.name}</span>
-                <span className="profile-card-sub">{config.tagline}</span>
+                <span className="profile-card-value text-slate-900 font-bold">{config.name}</span>
+                <span className="profile-card-sub text-slate-400">{config.tagline}</span>
               </div>
 
               <div className="profile-info-card">
-                <span className="profile-card-header-label">
-                  <i className="fa-solid fa-heart-pulse" style={{ color: '#EF4444' }}></i> Emergency Contact
+                <div className="profile-info-card-top">
+                  <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                    <i className="fa-solid fa-heart-pulse"></i>
+                  </div>
+                  <span className="profile-card-arrow-badge text-slate-400">
+                    <i className="fa-solid fa-chevron-right"></i>
+                  </span>
+                </div>
+                <span className="profile-card-header-label text-slate-500">
+                  Emergency Contact
                 </span>
-                <span className="profile-card-value">
+                <span className="profile-card-value text-slate-900 font-bold">
                   {user.emergencyContact || 'Not Provided'}
                 </span>
-                <span className="profile-card-sub">Emergency Dispatch</span>
+                <span className="profile-card-sub text-slate-400">Emergency Dispatch</span>
               </div>
 
               <div className="profile-info-card">
-                <span className="profile-card-header-label">
-                  <i className="fa-solid fa-bullseye" style={{ color: '#06B6D4' }}></i> Fitness Goal
+                <div className="profile-info-card-top">
+                  <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                    <i className="fa-solid fa-bullseye"></i>
+                  </div>
+                  <span className="profile-card-arrow-badge text-slate-400">
+                    <i className="fa-solid fa-chevron-right"></i>
+                  </span>
+                </div>
+                <span className="profile-card-header-label text-slate-500">
+                  Fitness Goal
                 </span>
-                <span className="profile-card-value">{user.goal || (user.workoutPlan?.split || 'General Fitness & Health')}</span>
-                <span className="profile-card-sub">Target Plan Track</span>
+                <span className="profile-card-value text-slate-900 font-bold">{user.goal || (user.workoutPlan?.split || 'General Fitness & Health')}</span>
+                <span className="profile-card-sub text-slate-400">Target Plan Track</span>
               </div>
 
               <div className="profile-info-card">
-                <span className="profile-card-header-label">
-                  <i className="fa-solid fa-lock" style={{ color: '#F97316' }}></i> Smart Locker
+                <div className="profile-info-card-top">
+                  <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                    <i className="fa-solid fa-lock"></i>
+                  </div>
+                  <span className="profile-card-arrow-badge text-slate-400">
+                    <i className="fa-solid fa-chevron-right"></i>
+                  </span>
+                </div>
+                <span className="profile-card-header-label text-slate-500">
+                  Smart Locker
                 </span>
-                <span className="profile-card-value">{user.smartLocker || user.locker || 'Not Assigned'}</span>
-                <span className="profile-card-sub">Facility Locker</span>
+                <span className="profile-card-value text-slate-900 font-bold">{user.smartLocker || user.locker || 'Not Assigned'}</span>
+                <span className="profile-card-sub text-slate-400">Facility Locker</span>
               </div>
             </div>
           )}
@@ -675,7 +739,7 @@ export default function AthleteMemberProfilePage({
               <div>
                 <h3
                   className="text-lg sm:text-xl font-bold text-[#0F172A]"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                  style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
                 >
                   Select Renewal Extension Package
                 </h3>
@@ -740,7 +804,7 @@ export default function AthleteMemberProfilePage({
                   <span className="font-bold text-[#0F172A]">New Extended Ending Date</span>
                   <span
                     className="font-mono font-black text-[#10B981] text-base"
-                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                    style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
                   >
                     {calculateNewExpiryDate(validUntilDate, getPackageMonths(renewalPeriod))}
                   </span>
@@ -773,7 +837,7 @@ export default function AthleteMemberProfilePage({
                     backgroundColor: "#0F172A",
                     color: "#FFFFFF",
                     border: "1px solid #1E293B",
-                    fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif",
+                    fontFamily: "'Outfit', 'Inter', sans-serif",
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = "#1E293B";

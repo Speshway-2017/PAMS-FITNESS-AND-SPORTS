@@ -187,100 +187,100 @@ export default function AddStaffPage({
   return (
     <div className="space-y-6 animate-fadeIn max-w-5xl mx-auto pb-16 font-['Outfit',sans-serif]">
       {/* ============================================================== */}
-      {/* SLEEK DARK HERO HEADER (EXACT SAME AS 4th IMAGE) */}
+      {/* SLEEK LIGHT HERO HEADER (EXACT SAME AS 2nd IMAGE) */}
       {/* ============================================================== */}
-      <div className="rounded-3xl bg-[#090C0E] border border-white/10 p-6 sm:p-7 shadow-2xl space-y-5 text-white font-['Outfit',sans-serif]">
-        {/* Top Header Row: Back Button, Avatar, Title & Meta Pills, Action Button */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-3 border-b border-white/5">
+      <div className="rounded-3xl bg-white border border-slate-100 p-6 sm:p-7 shadow-xs space-y-6 text-slate-800 font-['Outfit',sans-serif]">
+        {/* Top Header Row: Back Button, Avatar, Badges */}
+        <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={onBack}
-              className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
+              className="p-1 text-slate-700 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
               title="Back to Dashboard"
             >
-              <ArrowLeft size={18} />
+              <ArrowLeft size={20} />
             </button>
 
-            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#FF3278] to-[#E02467] text-white flex items-center justify-center font-black text-xl shadow-lg shadow-[#FF3278]/25 shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#FF3278] text-white flex items-center justify-center font-black text-lg shrink-0 shadow-sm">
               {formData.name ? formData.name.slice(0, 2).toUpperCase() : "ST"}
             </div>
 
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                  Staff Registration & Onboarding
-                </h1>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold inline-flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="flex flex-col gap-1.5">
+              <div>
+                <span className="px-3 py-0.5 rounded-full bg-[#E8F8F0] border border-[#A7F3D0] text-[#059669] text-[11px] font-semibold inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
                   Admin Only
                 </span>
               </div>
 
-              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-md bg-white/5 border border-white/10 text-[11px] font-mono text-slate-300 flex items-center gap-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-slate-700 text-[11px] font-mono font-medium flex items-center gap-1">
                   ID: STF-ROOT-ADM-2026
-                  <Copy size={11} className="text-slate-500 ml-0.5" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText("STF-ROOT-ADM-2026");
+                      setCopiedField("admin-id");
+                      setTimeout(() => setCopiedField(null), 2000);
+                    }}
+                    className="cursor-pointer ml-0.5"
+                    title="Copy ID"
+                  >
+                    {copiedField === "admin-id" ? (
+                      <Check size={11} className="text-emerald-600" />
+                    ) : (
+                      <Copy size={11} className="text-slate-400 hover:text-slate-600" />
+                    )}
+                  </button>
                 </span>
 
-                <span className="px-2.5 py-0.5 rounded-md bg-[#FF3278]/15 border border-[#FF3278]/40 text-[#FF3278] text-[11px] font-extrabold flex items-center gap-1">
-                  <ShieldCheck size={12} />
+                <span className="px-2.5 py-1 rounded-md bg-[#FFF0F5] border border-[#FFD0E0] text-[#FF3278] text-[11px] font-bold flex items-center gap-1">
+                  <ShieldCheck size={12} className="text-[#FF3278]" />
                   Master Admin Authority
                 </span>
 
-                <span className="px-2.5 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 text-[11px] font-bold flex items-center gap-1">
-                  <Dumbbell size={12} />
+                <span className="px-2.5 py-1 rounded-md bg-[#E0F7FA] border border-[#B2EBF2] text-[#00838F] text-[11px] font-bold flex items-center gap-1">
+                  <Dumbbell size={12} className="text-[#00838F]" />
                   Gym & Fitness
                 </span>
               </div>
             </div>
           </div>
-
-          <div className="flex items-center gap-2.5 self-end md:self-auto">
-            <button
-              type="button"
-              onClick={handleGeneratePassword}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-xs font-['Outfit',sans-serif]"
-              title="Generate temporary secure staff password"
-            >
-              <RefreshCw size={13} className="text-[#FF3278]" />
-              <span>Auto-Generate Pass</span>
-            </button>
-          </div>
         </div>
 
-        {/* 4-KPI Metric Strip Inside Dark Header (Exact Match to 4th Image) */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
-          <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.06] space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+        {/* 4-KPI Metric Strip Inside Light Header (Exact Match to 2nd Image) */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-1">
+          <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-h-[96px] flex flex-col justify-between">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
               ACCESS PERMISSION
             </span>
-            <div className="text-base font-extrabold text-white tracking-tight">Admin Only</div>
-            <span className="text-[11px] text-slate-500 block">Root Clearance Required</span>
+            <div className="flex-1" />
+            <span className="text-xs text-slate-500 font-medium block">Root Clearance Required</span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.06] space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+          <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-h-[96px] flex flex-col justify-between">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
               ACTIVE ROSTER
             </span>
-            <div className="text-base font-extrabold text-emerald-400 tracking-tight">2 Coaches</div>
-            <span className="text-[11px] text-slate-500 block">Fitness Instructors</span>
+            <div className="text-lg font-black text-[#10B981] tracking-tight">2 Coaches</div>
+            <span className="text-xs text-slate-500 font-medium block">Fitness Instructors</span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.06] space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+          <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-h-[96px] flex flex-col justify-between">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
               FRONT DESK
             </span>
-            <div className="text-base font-extrabold text-amber-400 tracking-tight">1 Concierge</div>
-            <span className="text-[11px] text-slate-500 block">Gate & RFID Access</span>
+            <div className="text-lg font-black text-[#F59E0B] tracking-tight">1 Concierge</div>
+            <span className="text-xs text-slate-500 font-medium block">Gate & RFID Access</span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.06] space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+          <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-h-[96px] flex flex-col justify-between">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
               DISPATCH MODE
             </span>
-            <div className="text-base font-extrabold text-[#FF3278] tracking-tight">SMTP Instant</div>
-            <span className="text-[11px] text-slate-500 block">Auto-Emailed Login</span>
+            <div className="text-lg font-black text-[#FF3278] tracking-tight">SMTP Instant</div>
+            <span className="text-xs text-slate-500 font-medium block">Auto-Emailed Login</span>
           </div>
         </div>
       </div>
@@ -485,7 +485,11 @@ export default function AddStaffPage({
               onChange={handleChange}
               placeholder={category === "trainer" ? "arjun.coach@gmail.com" : "priya.desk@gmail.com"}
               required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-slate-900 text-sm font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all placeholder:font-normal placeholder:text-slate-400"
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-slate-900 text-sm font-bold outline-none transition-all placeholder:font-normal placeholder:text-slate-400 ${
+                formData.email
+                  ? "bg-[#EBF3FE] border-[#C8DEFF] focus:border-[#FF3278]"
+                  : "bg-slate-50/70 border-slate-200 focus:border-[#FF3278] focus:bg-white"
+              }`}
             />
             <span className="text-[11px] text-slate-400 block">Credentials will be sent to this email via SMTP</span>
           </div>
@@ -529,7 +533,11 @@ export default function AddStaffPage({
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="Leave blank for secure auto-generation"
-                className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-slate-900 text-sm font-mono font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all placeholder:font-normal placeholder:text-slate-400"
+                className={`w-full pl-3.5 pr-10 py-2.5 rounded-xl border text-slate-900 text-sm font-mono font-bold outline-none transition-all placeholder:font-normal placeholder:text-slate-400 ${
+                  formData.password
+                    ? "bg-[#EBF3FE] border-[#C8DEFF] focus:border-[#FF3278]"
+                    : "bg-slate-50/70 border-slate-200 focus:border-[#FF3278] focus:bg-white"
+                }`}
               />
               <button
                 type="button"

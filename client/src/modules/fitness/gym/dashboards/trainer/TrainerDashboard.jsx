@@ -27,6 +27,8 @@ import {
   X,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
+  User,
   Send,
   TrendingUp,
   Target,
@@ -76,6 +78,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
 import { compressImageFile } from "@/utils/imageCompressor";
+import "./TrainerDashboard.css";
 
 export const DEFAULT_WORKOUT_SPLITS = {
   "Push-Pull-Legs (Hypertrophy)": {
@@ -724,6 +727,273 @@ export const DEFAULT_WORKOUT_SPLITS = {
   },
 };
 
+export const DEFAULT_ASSIGNED_CUSTOMERS = [
+  {
+    id: "cust-1",
+    userId: "cust-1",
+    _id: "cust-1",
+    name: "Aarav Mehta",
+    email: "aarav@gmail.com",
+    phone: "+91 98234 11223",
+    membershipPlan: "Premium",
+    duration: "12 Months",
+    nextSessionTime: "Today, 07:00 AM",
+    nextSessionType: "Strength Training",
+    membershipStatus: "Active",
+    status: "Active",
+    isAssignedToMe: true,
+    weight: "76 kg",
+    bodyFat: "14.5%",
+    progress: {
+      weeklyAttendanceScore: "95%",
+      benchPressPR: "95 kg",
+      squatPR: "135 kg",
+      deadliftPR: "165 kg",
+    },
+    workoutPlan: { split: "Push-Pull-Legs" },
+    chatMessages: [],
+  },
+  {
+    id: "cust-2",
+    userId: "cust-2",
+    _id: "cust-2",
+    name: "Sneha Iyer",
+    email: "sneha@gmail.com",
+    phone: "+91 98450 33441",
+    membershipPlan: "Pro",
+    duration: "6 Months",
+    nextSessionTime: "Today, 09:00 AM",
+    nextSessionType: "Personal Training",
+    membershipStatus: "Active",
+    status: "Active",
+    isAssignedToMe: true,
+    weight: "58 kg",
+    bodyFat: "19.2%",
+    progress: {
+      weeklyAttendanceScore: "92%",
+      benchPressPR: "45 kg",
+      squatPR: "75 kg",
+      deadliftPR: "90 kg",
+    },
+    workoutPlan: { split: "Full Body Functional" },
+    chatMessages: [],
+  },
+  {
+    id: "cust-3",
+    userId: "cust-3",
+    _id: "cust-3",
+    name: "Rohit Kumar",
+    email: "rohit@gmail.com",
+    phone: "+91 99123 55667",
+    membershipPlan: "Basic",
+    duration: "3 Months",
+    nextSessionTime: "Today, 11:00 AM",
+    nextSessionType: "Gym Workout",
+    membershipStatus: "Active",
+    status: "Active",
+    isAssignedToMe: true,
+    weight: "82 kg",
+    bodyFat: "21.0%",
+    progress: {
+      weeklyAttendanceScore: "88%",
+      benchPressPR: "80 kg",
+      squatPR: "110 kg",
+      deadliftPR: "140 kg",
+    },
+    workoutPlan: { split: "Upper-Lower Split" },
+    chatMessages: [],
+  },
+  {
+    id: "cust-4",
+    userId: "cust-4",
+    _id: "cust-4",
+    name: "Priya Singh",
+    email: "priya@gmail.com",
+    phone: "+91 97890 22334",
+    membershipPlan: "Premium",
+    duration: "12 Months",
+    nextSessionTime: "Today, 04:00 PM",
+    nextSessionType: "Strength Training",
+    membershipStatus: "Active",
+    status: "Active",
+    isAssignedToMe: true,
+    weight: "62 kg",
+    bodyFat: "18.0%",
+    progress: {
+      weeklyAttendanceScore: "96%",
+      benchPressPR: "50 kg",
+      squatPR: "85 kg",
+      deadliftPR: "105 kg",
+    },
+    workoutPlan: { split: "Strength & Conditioning" },
+    chatMessages: [],
+  },
+  {
+    id: "cust-5",
+    userId: "cust-5",
+    _id: "cust-5",
+    name: "Karan Patel",
+    email: "karan@gmail.com",
+    phone: "+91 98765 88990",
+    membershipPlan: "Pro",
+    duration: "6 Months",
+    nextSessionTime: "Tomorrow, 07:00 AM",
+    nextSessionType: "Personal Training",
+    membershipStatus: "Active",
+    status: "Active",
+    isAssignedToMe: true,
+    weight: "74 kg",
+    bodyFat: "15.8%",
+    progress: {
+      weeklyAttendanceScore: "90%",
+      benchPressPR: "85 kg",
+      squatPR: "120 kg",
+      deadliftPR: "155 kg",
+    },
+    workoutPlan: { split: "Hypertrophy Push-Pull" },
+    chatMessages: [],
+  },
+];
+
+export const DEFAULT_TRAINER_FEEDBACKS = [
+  {
+    id: "fb-1",
+    athleteName: "Sneha Iyer",
+    rating: 5,
+    date: "Oct 24, 2025",
+    comment: "Very supportive and motivating trainer. Helped me improve my strength and confidence. Highly recommended!",
+    reply: "Thank you Sneha! Your consistency and effort on form is exceptional.",
+    replyAuthor: "Coach",
+  },
+  {
+    id: "fb-2",
+    athleteName: "Aarav Mehta",
+    rating: 5,
+    date: "Oct 20, 2025",
+    comment: "Great guidance and proper technique. Sessions are well planned and challenging.",
+    reply: "Proud of your deadlift progression Aarav! Let's hit the 180kg PR next month.",
+    replyAuthor: "Coach",
+  },
+  {
+    id: "fb-3",
+    athleteName: "Priya Singh",
+    rating: 5,
+    date: "Oct 16, 2025",
+    comment: "Excellent trainer! Always on time and very professional. Really enjoy the sessions.",
+    reply: "",
+  },
+  {
+    id: "fb-4",
+    athleteName: "Karan Patel",
+    rating: 5,
+    date: "Oct 12, 2025",
+    comment: "Good knowledge and friendly nature. Helps in overall fitness and motivation.",
+    reply: "",
+  },
+];
+
+export const SCHEDULE_DAYS = [
+  { day: "Mon", date: "27", full: "Oct 27" },
+  { day: "Tue", date: "28", full: "Oct 28" },
+  { day: "Wed", date: "29", full: "Oct 29" },
+  { day: "Thu", date: "30", full: "Oct 30", isCurrent: true },
+  { day: "Fri", date: "31", full: "Oct 31" },
+  { day: "Sat", date: "01", full: "Nov 01" },
+  { day: "Sun", date: "02", full: "Nov 02" },
+];
+
+export const SCHEDULE_TIME_SLOTS = [
+  "6:00 AM",
+  "8:00 AM",
+  "10:00 AM",
+  "12:00 PM",
+  "2:00 PM",
+  "4:00 PM",
+  "6:00 PM",
+  "8:00 PM",
+];
+
+export const THURSDAY_SESSIONS = {
+  "6:00 AM": {
+    title: "Strength Training",
+    time: "7:00 AM - 8:00 AM",
+    attendees: "6 customers",
+    bg: "bg-[#FFF0F5]",
+    border: "border-[#FFE4EE]",
+    textColor: "text-[#FF3278]",
+  },
+  "8:00 AM": {
+    title: "Personal Training",
+    time: "9:00 AM - 10:00 AM",
+    attendees: "1 customer",
+    bg: "bg-[#EFF6FF]",
+    border: "border-[#DBEAFE]",
+    textColor: "text-[#2563EB]",
+  },
+  "12:00 PM": {
+    title: "Strength Training",
+    time: "12:00 PM - 1:00 PM",
+    attendees: "5 customers",
+    bg: "bg-[#F5F3FF]",
+    border: "border-[#DDD6FE]",
+    textColor: "text-[#7C3AED]",
+  },
+  "4:00 PM": {
+    title: "Functional Training",
+    time: "4:00 PM - 5:00 PM",
+    attendees: "4 customers",
+    bg: "bg-[#ECFDF5]",
+    border: "border-[#A7F3D0]",
+    textColor: "text-[#059669]",
+  },
+  "6:00 PM": {
+    title: "Weight Training",
+    time: "6:00 PM - 7:00 PM",
+    attendees: "3 customers",
+    bg: "bg-[#FFFBEB]",
+    border: "border-[#FDE68A]",
+    textColor: "text-[#D97706]",
+  },
+};
+
+export const TODAY_SCHEDULE_ROWS = [
+  {
+    time: "07:00 AM - 08:00 AM",
+    title: "Strength Training",
+    attendees: "6 customers",
+    status: "In Progress",
+    statusTone: "green",
+  },
+  {
+    time: "09:00 AM - 10:00 AM",
+    title: "Personal Training",
+    attendees: "1 customer",
+    status: "Upcoming",
+    statusTone: "blue",
+  },
+  {
+    time: "12:00 PM - 01:00 PM",
+    title: "Strength Training",
+    attendees: "5 customers",
+    status: "Upcoming",
+    statusTone: "blue",
+  },
+  {
+    time: "04:00 PM - 05:00 PM",
+    title: "Functional Training",
+    attendees: "4 customers",
+    status: "Upcoming",
+    statusTone: "blue",
+  },
+  {
+    time: "06:00 PM - 07:00 PM",
+    title: "Weight Training",
+    attendees: "3 customers",
+    status: "Upcoming",
+    statusTone: "blue",
+  },
+];
+
 export default function TrainerDashboard({ user: propUser, onLogout }) {
   const { user: authUser, logout } = useAuth();
   const user = propUser || authUser;
@@ -738,6 +1008,8 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
   );
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   // Synchronize with URL
   useEffect(() => {
@@ -766,8 +1038,8 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
   };
 
   // Genuine Customers state fetched from database
-  const [allCustomers, setAllCustomers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [allCustomers, setAllCustomers] = useState(DEFAULT_ASSIGNED_CUSTOMERS);
+  const [loading, setLoading] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerFilter, setCustomerFilter] = useState("all"); // 'all' | 'active'
 
@@ -1351,14 +1623,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
       } catch (e) {}
     }
     return {
-      name: user?.name || initialFromStorage?.name || "Trainer",
+      name: user?.name || initialFromStorage?.name || "Rahul Sharma",
       spec:
         user?.specialization ||
         initialFromStorage?.spec ||
-        "Certified Fitness Trainer",
+        "Strength & Conditioning",
       experience: user?.experience || initialFromStorage?.experience || "Fitness Specialist",
       shift: user?.shift || initialFromStorage?.shift || "06:00 AM - 02:00 PM",
-      room: user?.assignedRoom || initialFromStorage?.room || "Main Gym Floor",
+      room: user?.assignedRoom || initialFromStorage?.room || "Hyderabad, Telangana",
       workingDays:
         user?.workingDays ||
         initialFromStorage?.workingDays ||
@@ -1367,15 +1639,15 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
         user?.breakTime ||
         initialFromStorage?.breakTime ||
         "01:00 PM - 01:30 PM",
-      rating: user?.rating || (initialFromStorage?.rating && initialFromStorage.rating !== "4.98" ? initialFromStorage.rating : "5.0"),
+      rating: user?.rating || (initialFromStorage?.rating && initialFromStorage.rating !== "4.98" ? initialFromStorage.rating : "4.6"),
       totalSessions: user?.totalSessions || (initialFromStorage?.totalSessions !== 1420 ? (initialFromStorage?.totalSessions || 0) : 0),
       bio:
         user?.bio ||
         (initialFromStorage?.bio && !initialFromStorage.bio.includes("Former national powerlifting champion") ? initialFromStorage.bio : ""),
       certifications: user?.certifications || initialFromStorage?.certifications || [],
       certificateFiles: user?.certificateFiles || initialFromStorage?.certificateFiles || [],
-      phone: user?.phone && user.phone !== "N/A" ? user.phone : (initialFromStorage?.phone || ""),
-      email: user?.email || initialFromStorage?.email || "",
+      phone: user?.phone && user.phone !== "N/A" ? user.phone : (initialFromStorage?.phone || "+91 98765 43210"),
+      email: user?.email || initialFromStorage?.email || "rahul.sharma@pams.com",
       avatar:
         user?.avatar ||
         initialFromStorage?.avatar ||
@@ -1877,10 +2149,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
     }
     return {
       dutyShift: user?.shift || "06:00 AM - 02:00 PM",
-      arenaZone: user?.assignedRoom || "Main Gym Floor",
+      arenaZone: user?.assignedRoom || "Hyderabad, Telangana",
       biometricAlerts: true,
       autoRemindWorkoutLogs: true,
       allowAthleteDirectMessages: true,
+      newCustomerAssigned: true,
+      sessionReminders: true,
+      customerFeedback: true,
+      generalUpdates: false,
     };
   });
 
@@ -1918,7 +2194,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
   });
 
   // Feedbacks State (Live Only)
-  const [feedbacks, setFeedbacks] = useState([]);
+  const [feedbacks, setFeedbacks] = useState(DEFAULT_TRAINER_FEEDBACKS);
   const [replyInput, setReplyInput] = useState({});
 
   const fetchLiveFeedbacks = async () => {
@@ -2126,661 +2402,445 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
       id: "assigned-customers",
       label: "View Assigned Customers",
       icon: Users,
-      badge: `${allCustomers.length}`,
     },
     {
       id: "schedule",
       label: "Duty Schedule & Timings",
       icon: CalendarCheck,
     },
-    { id: "profile", label: "Profile", icon: Award },
+    { id: "profile", label: "Profile", icon: User },
     {
       id: "feedbacks",
       label: "Feedbacks",
       icon: Star,
-      badge: `${feedbacks.length}`,
     },
     { id: "settings", label: "Settings", icon: Settings },
   ];
 
   return (
-    <div className="min-h-screen bg-[#08090D] text-slate-200 flex font-['Outfit',sans-serif] tracking-normal selection:bg-purple-600 selection:text-white antialiased">
-      {/* ========================================================= */}
-      {/* LEFT SIDEBAR NAVIGATION                                   */}
-      {/* ========================================================= */}
-      <aside
-        data-lenis-prevent="true"
-        className={`${
-          sidebarOpen ? "w-72" : "w-20"
-        } bg-[#0F1117]/95 backdrop-blur-2xl border-r border-white/[0.08] flex flex-col justify-between transition-all duration-300 z-40 fixed top-0 bottom-0 left-0 shadow-2xl h-screen overflow-hidden`}
-      >
-        <div data-lenis-prevent="true" className="flex flex-col h-full overflow-hidden">
-          {/* Top Brand / Logo Header */}
-          <div className="p-4 sm:p-5 flex items-center justify-between border-b border-white/[0.08] shrink-0">
-            <Link
-              to="/"
-              className="flex items-center gap-3 group focus:outline-none min-w-0"
+    <div className="trainer-portal-wrapper admin-portal-wrapper min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col font-['Inter',-apple-system,sans-serif] tracking-normal selection:bg-[#FF3278] selection:text-white antialiased">
+      {/* ===================================================================
+          1. TOP NAVIGATION BAR (EXACT WHITE TOPBAR MATCHING USER IMAGE)
+          =================================================================== */}
+      <header className="pams-modern-topbar">
+        {/* Left Brand: PAMS Trainer Portal */}
+        <div className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2" title="PAMS Trainer Portal">
+            <span className="font-extrabold text-xl text-[#FF3278] tracking-tight font-['Outfit',sans-serif]">PAMS</span>
+            <span className="font-bold text-sm text-[#0F172A]">Trainer Portal</span>
+          </Link>
+        </div>
+
+        {/* Right Header Badges & Actions */}
+        <div className="flex items-center gap-3.5">
+          {/* Coach Duty Shift Pill - Live Receptionist Sync */}
+          <div className="trainer-duty-pill hidden md:flex">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                !shiftDutyInfo.isShiftActive
+                  ? "bg-amber-400"
+                  : isCoachOnline
+                  ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
+                  : "bg-slate-400"
+              }`}
+            />
+            <div className="flex flex-col text-left">
+              <span className="text-[11px] font-bold text-[#0F172A] leading-tight">
+                {!shiftDutyInfo.isShiftActive
+                  ? "Off Duty"
+                  : isCoachOnline
+                  ? "On Duty"
+                  : "Break"}
+              </span>
+              <span className="text-[9px] text-[#64748B] font-mono leading-none">
+                {shiftDutyInfo.shiftWindowText}
+              </span>
+            </div>
+            <div
+              onClick={() => {
+                if (!shiftDutyInfo.isShiftActive) {
+                  showToast(
+                    `⚠️ Shift hours are ${shiftDutyInfo.shiftWindowText}. Online toggle unlocks when shift begins.`
+                  );
+                }
+              }}
             >
-              {cmsData?.brand?.logo ? (
-                <div className="w-10 h-10 rounded-xl bg-[#141419] border border-white/15 p-1 flex items-center justify-center shadow-[0_0_15px_rgba(168,85,247,0.3)] group-hover:scale-105 transition-transform shrink-0">
-                  <img
-                    src={cmsData.brand.logo}
-                    alt={cmsData?.brand?.name || "Logo"}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              ) : (
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF1E27] to-[#B30D14] flex items-center justify-center text-white shadow-[0_0_15px_rgba(255,30,39,0.4)] group-hover:scale-105 transition-transform shrink-0">
-                  <svg className="w-5 h-5" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                      d="M8 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H14"
-                      stroke="white"
-                      strokeWidth="4.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M12 20L25 32"
-                      stroke="white"
-                      strokeWidth="4.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </div>
-              )}
-              {sidebarOpen && (
-                <div className="flex flex-col min-w-0">
-                  <span className="font-['Outfit',sans-serif] text-lg font-bold text-white tracking-wide leading-none truncate">
-                    {(!cmsData?.brand?.name || cmsData?.brand?.name.toUpperCase().includes("TITAN")) ? "PAMS" : cmsData.brand.name}
-                  </span>
-                  <span className="text-[10px] tracking-wider text-[#FF4D58] font-mono font-bold leading-tight mt-0.5 truncate">
-                    FITNESS & SPORTS • COACH HUB
-                  </span>
-                </div>
-              )}
-            </Link>
+              <AppleSwitch
+                checked={shiftDutyInfo.isShiftActive ? isCoachOnline : false}
+                disabled={!shiftDutyInfo.isShiftActive}
+                onCheckedChange={handleToggleCoachOnline}
+                size="sm"
+                tone="emerald"
+                aria-label="Coach Duty Online/Offline Switch"
+              />
+            </div>
           </div>
 
-          {/* Coach Profile Capsule */}
-          {sidebarOpen && (
-            <div className="p-3.5 mx-3 my-3 rounded-2xl bg-[#151722] border border-purple-500/20 flex items-center gap-3 shadow-md shrink-0">
-              <div className="relative shrink-0 group">
-                {coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? (
-                  <img
-                    src={coachProfile.avatar}
-                    alt={coachProfile.name}
-                    className="w-10 h-10 rounded-xl object-cover border border-purple-500/40 shadow-sm"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                      if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
-                    }}
-                  />
-                ) : null}
-                <div
-                  style={{ display: coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
-                  className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white font-bold text-sm items-center justify-center border border-purple-500/40 shadow-sm uppercase font-mono"
-                >
-                  {(coachProfile.name || 'T').charAt(0).toUpperCase()}
-                </div>
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-[#151722]" />
-              </div>
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-white tracking-tight truncate">
-                    {coachProfile.name}
-                  </span>
-                  <span className="text-[9px] font-bold text-purple-300 bg-purple-950/80 border border-purple-700/50 px-1.5 py-0.2 rounded font-mono">
-                    COACH
-                  </span>
-                </div>
-                <span className="text-[11px] text-slate-400 truncate">
-                  {coachProfile.shift.split("(")[0]}
-                </span>
-              </div>
-            </div>
-          )}
+          {/* Notifications Bell */}
+          <div className="relative">
+            <button
+              onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
+              className="p-2 rounded-full hover:bg-slate-100 text-[#64748B] hover:text-[#0F172A] transition-colors relative cursor-pointer"
+              title="Notifications"
+            >
+              <Bell size={18} />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF3278]" />
+              )}
+            </button>
 
-          {/* SIDEBAR NAVIGATION ITEMS */}
-          <nav
-            data-lenis-prevent="true"
-            className="flex-1 min-h-0 px-3 py-2 space-y-1.5 overflow-y-auto overscroll-contain no-scrollbar pb-16"
-          >
+            {/* PinnedList Animated Dropdown */}
+            <AnimatePresence>
+              {notifDropdownOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setNotifDropdownOpen(false)}
+                  />
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
+                    className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-white border border-[#ECEEF2] p-4 shadow-2xl z-50 space-y-3 text-[#0F172A]"
+                  >
+                    <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
+                      <div className="flex items-center gap-2">
+                        <Bell size={15} className="text-[#FF3278]" />
+                        <h3 className="text-sm font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                          Live Alerts
+                        </h3>
+                        {unreadCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#FFF0F5] border border-[#FF3278]/20 text-[10px] font-bold text-[#FF3278] font-mono">
+                            {unreadCount} new
+                          </span>
+                        )}
+                      </div>
+
+                      {notifications.length > 0 && (
+                        <button
+                          onClick={markAllNotificationsRead}
+                          className="text-[11px] text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer flex items-center gap-1 font-medium"
+                        >
+                          <CheckCircle
+                            size={12}
+                            className="text-emerald-500"
+                          />{" "}
+                          Mark read
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="max-h-80 overflow-y-auto overscroll-contain pr-1 custom-scrollbar">
+                      {notifications.length === 0 ? (
+                        <div className="py-8 text-center space-y-2">
+                          <CheckCircle
+                            size={24}
+                            className="text-emerald-500 mx-auto"
+                          />
+                          <p className="text-xs text-[#64748B]">
+                            All caught up! No active alerts.
+                          </p>
+                        </div>
+                      ) : (
+                        <PinnedList
+                          items={notifications.map((n) => ({
+                            id: n.id,
+                            name: n.title,
+                            subtitle: n.desc,
+                            icon:
+                              n.type === "feedback" ? (
+                                <Star
+                                  size={16}
+                                  className="fill-amber-400 text-amber-400"
+                                />
+                              ) : n.type === "checkin" ? (
+                                <CalendarCheck size={16} />
+                              ) : n.type === "assign" ? (
+                                <UserCheck size={16} />
+                              ) : n.type === "chat" ? (
+                                <MessageCircle size={16} />
+                              ) : (
+                                <Activity size={16} />
+                              ),
+                            unread: n.unread,
+                          }))}
+                          onItemClick={(item) => {
+                            if (
+                              item.name?.toLowerCase().includes("review") ||
+                              item.subtitle
+                                ?.toLowerCase()
+                                .includes("review") ||
+                              item.subtitle?.toLowerCase().includes("star")
+                            ) {
+                              handleTabChange("feedbacks");
+                              setNotifDropdownOpen(false);
+                            } else if (
+                              item.name?.toLowerCase().includes("assigned") ||
+                              item.name?.toLowerCase().includes("athlete")
+                            ) {
+                              handleTabChange("assigned-customers");
+                              setNotifDropdownOpen(false);
+                            }
+                          }}
+                        />
+                      )}
+                    </div>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* User Profile Pill Trigger matching Image */}
+          <div className="relative">
+            <button
+              onClick={() => setUserMenuOpen(!userMenuOpen)}
+              className="flex items-center gap-2 p-1 pl-1.5 pr-2 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <div className="w-7 h-7 rounded-full bg-[#1E293B] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                {(coachProfile.name || "R").charAt(0).toUpperCase()}
+              </div>
+              <span className="text-xs font-semibold text-[#0F172A] hidden sm:inline">
+                {coachProfile.name || "Rahul Sharma"}
+              </span>
+              <ChevronDown size={14} className="text-[#64748B]" />
+            </button>
+
+            <AnimatePresence>
+              {userMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setUserMenuOpen(false)}
+                  />
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                    className="absolute right-0 mt-2 w-44 rounded-2xl bg-white border border-[#ECEEF2] p-1.5 shadow-xl z-50 text-xs space-y-0.5"
+                  >
+                    <button
+                      onClick={() => {
+                        handleTabChange("profile");
+                        setUserMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-2 text-left rounded-xl hover:bg-[#FFF0F5] hover:text-[#FF3278] font-medium flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <User size={14} /> Profile
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleTabChange("settings");
+                        setUserMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-2 text-left rounded-xl hover:bg-[#FFF0F5] hover:text-[#FF3278] font-medium flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Settings size={14} /> Settings
+                    </button>
+                    <div className="border-t border-[#ECEEF2] my-1" />
+                    <button
+                      onClick={() => {
+                        if (onLogout) onLogout();
+                        else logout();
+                        navigate("/login", { replace: true });
+                      }}
+                      className="w-full px-3 py-2 text-left rounded-xl hover:bg-rose-50 text-[#FF3278] font-semibold flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <LogOut size={14} /> Log out
+                    </button>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </header>
+
+      {/* ===================================================================
+          2. DASHBOARD BODY (WHITE SIDEBAR + MAIN CONTENT CANVAS)
+          =================================================================== */}
+      <div className="pams-modern-layout">
+        {/* LEFT SIDEBAR (WHITE THEME MATCHING REFERENCE IMAGE) */}
+        <aside className="admin-white-sidebar pt-4">
+          {/* Navigation Menu */}
+          <nav className="admin-white-menu">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
-
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => handleTabChange(item.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer relative ${
-                    isActive
-                      ? "text-white font-bold bg-gradient-to-r from-purple-600/30 via-purple-600/10 to-transparent border-l-4 border-purple-500 pl-3 shadow-md"
-                      : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
-                  }`}
+                  className={`admin-nav-item-white ${isActive ? "active" : ""}`}
                   title={item.label}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <Icon
-                      size={16}
-                      className={
-                        isActive
-                          ? "text-purple-400 drop-shadow-[0_0_8px_rgba(168,85,247,0.7)]"
-                          : "text-slate-400"
-                      }
-                    />
-                    {sidebarOpen && (
-                      <span className="truncate">{item.label}</span>
-                    )}
+                    <Icon size={17} className="nav-icon" />
+                    <span className="truncate">{item.label}</span>
                   </div>
-
-                  {sidebarOpen && item.badge && (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold ${
-                        isActive
-                          ? "bg-purple-600 text-white shadow-[0_0_10px_rgba(168,85,247,0.6)]"
-                          : "bg-white/[0.06] text-slate-400 border border-white/[0.08]"
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
                 </button>
               );
             })}
-          </nav>
-        </div>
 
-        {/* Bottom Section: Log Out */}
-        <div className="p-3.5 border-t border-[#202028] bg-[#0C0C10]">
-          {/* Log Out Link */}
-          <button
-            onClick={() => {
-              if (onLogout) onLogout();
-              else logout();
-              navigate("/login", { replace: true });
-            }}
-            className={`w-full flex items-center ${sidebarOpen ? "justify-start gap-2.5 px-3 py-2" : "justify-center py-2"} text-xs text-[#8E8E98] hover:text-[#FF1E27] transition-colors cursor-pointer font-medium rounded-xl hover:bg-white/5`}
-            title="Log Out"
-          >
-            <LogOut size={15} />
-            {sidebarOpen && <span>Log out</span>}
-          </button>
-        </div>
-      </aside>
-
-      {/* ========================================================= */}
-      {/* MAIN CONTENT AREA                                         */}
-      {/* ========================================================= */}
-      <main
-        className={`flex-1 flex flex-col min-h-screen min-w-0 transition-all duration-300 ${sidebarOpen ? "ml-72" : "ml-20"}`}
-      >
-        {/* Modern Clean Top Header */}
-        <header className="sticky top-0 z-30 bg-[#0B0D13]/90 backdrop-blur-md border-b border-white/[0.06] px-6 sm:px-8 py-3.5 flex items-center justify-between">
-          {/* Breadcrumb Navigation */}
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xs sm:text-sm font-medium text-slate-400 tracking-wide flex items-center gap-2 font-mono">
-              <span className="text-slate-400 uppercase">
-                Coach Portal
-              </span>
-              <span className="text-slate-600">/</span>
-              <span className="text-white font-bold font-['Outfit',sans-serif]">
-                {inspectingCustomer
-                  ? `Athlete: ${inspectingCustomer.name}`
-                  : editProfileOpen
-                    ? "Edit Profile & Credentials"
-                    : navItems.find((n) => n.id === activeTab)?.label ||
-                      "Dashboard"}
-              </span>
-            </h1>
-          </div>
-
-          {/* Right Header Badges & Actions */}
-          <div className="flex items-center gap-3">
-            {/* Clean Coach Duty Shift Pill */}
-            <div className="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    !shiftDutyInfo.isShiftActive
-                      ? "bg-amber-400"
-                      : isCoachOnline
-                      ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
-                      : "bg-slate-500"
-                  }`}
-                />
-                <div className="flex flex-col text-left">
-                  <span className="text-xs font-semibold text-white leading-tight">
-                    {!shiftDutyInfo.isShiftActive
-                      ? "Off Duty"
-                      : isCoachOnline
-                      ? "On Duty"
-                      : "Break"}
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-mono leading-none">
-                    {shiftDutyInfo.shiftWindowText}
-                  </span>
-                </div>
-              </div>
-
-              <div
-                onClick={() => {
-                  if (!shiftDutyInfo.isShiftActive) {
-                    showToast(
-                      `⚠️ Shift hours are ${shiftDutyInfo.shiftWindowText}. Online toggle unlocks when shift begins.`
-                    );
-                  }
-                }}
-              >
-                <AppleSwitch
-                  checked={shiftDutyInfo.isShiftActive ? isCoachOnline : false}
-                  disabled={!shiftDutyInfo.isShiftActive}
-                  onCheckedChange={handleToggleCoachOnline}
-                  size="sm"
-                  tone="emerald"
-                  aria-label="Coach Duty Online/Offline Switch"
-                />
-              </div>
-            </div>
-
-            <div className="relative">
-              <button
-                onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
-                className={`relative p-2.5 rounded-xl border transition-all cursor-pointer ${
-                  notifDropdownOpen
-                    ? "bg-purple-600/20 border-purple-500/50 text-white shadow-[0_0_15px_rgba(168,85,247,0.3)]"
-                    : "bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-slate-300 hover:text-white"
-                }`}
-                title="Notifications"
-              >
-                <Bell size={16} />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#FF1E27] text-white text-[9px] font-black font-mono flex items-center justify-center animate-pulse">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-
-              {/* PinnedList Animated Dropdown */}
-              <AnimatePresence>
-                {notifDropdownOpen && (
-                  <>
-                    {/* Backdrop for closing dropdown */}
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setNotifDropdownOpen(false)}
-                    />
-
-                    {/* Dropdown Card */}
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                      transition={{ duration: 0.18, ease: "easeOut" }}
-                      className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-[#0F1118]/95 backdrop-blur-2xl border border-white/[0.12] p-4 shadow-2xl z-50 space-y-3"
-                    >
-                      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-                        <div className="flex items-center gap-2">
-                          <Bell size={15} className="text-purple-400" />
-                          <h3 className="text-sm font-bold text-white font-['Outfit',sans-serif]">
-                            Live Alerts
-                          </h3>
-                          {unreadCount > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-purple-950/80 border border-purple-700/50 text-[10px] font-bold text-purple-300 font-mono">
-                              {unreadCount} new
-                            </span>
-                          )}
-                        </div>
-
-                        {notifications.length > 0 && (
-                          <button
-                            onClick={markAllNotificationsRead}
-                            className="text-[11px] text-slate-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1 font-medium"
-                          >
-                            <CheckCircle
-                              size={12}
-                              className="text-emerald-400"
-                            />{" "}
-                            Mark read
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="max-h-96 overflow-y-auto overscroll-contain custom-scrollbar pr-1">
-                        {notifications.length === 0 ? (
-                          <div className="py-8 text-center space-y-2">
-                            <Bell
-                              size={24}
-                              className="text-slate-600 mx-auto"
-                            />
-                            <p className="text-xs text-slate-400">
-                              All caught up! No active alerts.
-                            </p>
-                          </div>
-                        ) : (
-                          <PinnedList
-                            items={notifications.map((n) => ({
-                              id: n.id,
-                              name: n.title,
-                              subtitle: n.desc,
-                              icon:
-                                n.type === "feedback" ? (
-                                  <Star
-                                    size={16}
-                                    className="fill-amber-400 text-amber-400"
-                                  />
-                                ) : n.type === "checkin" ? (
-                                  <CalendarCheck size={16} />
-                                ) : n.type === "assign" ? (
-                                  <UserCheck size={16} />
-                                ) : n.type === "chat" ? (
-                                  <MessageCircle size={16} />
-                                ) : (
-                                  <Activity size={16} />
-                                ),
-                              unread: n.unread,
-                            }))}
-                            onItemClick={(item) => {
-                              if (
-                                item.name?.toLowerCase().includes("review") ||
-                                item.subtitle
-                                  ?.toLowerCase()
-                                  .includes("review") ||
-                                item.subtitle?.toLowerCase().includes("star")
-                              ) {
-                                handleTabChange("feedbacks");
-                                setNotifDropdownOpen(false);
-                              } else if (
-                                item.name?.toLowerCase().includes("assigned") ||
-                                item.name?.toLowerCase().includes("athlete")
-                              ) {
-                                handleTabChange("assigned-customers");
-                                setNotifDropdownOpen(false);
-                              }
-                            }}
-                          />
-                        )}
-                      </div>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-
+            {/* Logout Nav Item at Bottom matching Image */}
             <button
+              type="button"
+              className="admin-nav-item-white text-[#FF3278] hover:text-[#e02667] hover:bg-[#FFF0F5] mt-auto pt-3 border-t border-slate-100 transition-colors cursor-pointer"
               onClick={() => {
                 if (onLogout) onLogout();
                 else logout();
                 navigate("/login", { replace: true });
               }}
-              className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-[#FF1E27]/20 border border-white/10 hover:border-[#FF1E27]/40 text-slate-400 hover:text-[#FF1E27] transition-all cursor-pointer"
               title="Log Out"
             >
-              <LogOut size={16} />
+              <div className="flex items-center gap-3">
+                <LogOut size={17} className="nav-icon text-[#FF3278]" />
+                <span className="font-semibold text-[#FF3278]">Log out</span>
+              </div>
             </button>
-          </div>
-        </header>
+          </nav>
+        </aside>
 
-        {/* Dashboard Body Container */}
-        <div className="p-6 sm:p-8 max-w-7xl w-full mx-auto space-y-6 flex-1">
+        {/* -------------------------------------------------------------
+            MAIN CONTENT CANVAS
+            ------------------------------------------------------------- */}
+        <main data-lenis-prevent="true" className="pams-modern-canvas">
+          <div className="admin-canvas-content-wrapper w-full max-w-7xl mx-auto space-y-6 flex-1">
           {/* ========================================================================================= */}
           {/* 0. DASHBOARD OVERVIEW HQ                                                                   */}
           {/* ========================================================================================= */}
           {activeTab === "dashboard" && (
             <div className="space-y-6 animate-fadeIn">
-              {/* Clean Modern Welcome Hero Card */}
-              <div className="p-6 sm:p-7 rounded-2xl bg-[#0F1117] border border-white/[0.08] shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div className="flex items-center gap-4 sm:gap-5">
-                  <div className="relative shrink-0">
-                    {coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? (
-                      <img
-                        src={coachProfile.avatar}
-                        alt={coachProfile.name}
-                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-white/10 shadow-sm"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                          if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
-                        }}
-                      />
-                    ) : null}
-                    <div
-                      style={{ display: coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white font-bold text-2xl sm:text-3xl items-center justify-center border border-white/10 shadow-sm uppercase font-outfit"
-                    >
-                      {(coachProfile.name || 'T').charAt(0).toUpperCase()}
-                    </div>
-                    <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#0F1117] ${
-                      isCoachOnline ? "bg-emerald-500" : "bg-amber-400"
-                    }`} />
-                  </div>
+              {/* Header Greeting matching Screen 1 */}
+              <div>
+                <h1 className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
+                  Good morning, Trainer
+                </h1>
+                <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+                  Here's what's happening at PAMS today.
+                </p>
+              </div>
 
+              {/* 4 Exact KPI Stat Cards matching Screen 1 */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* 1. Assigned Customers (Pink) */}
+                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
+                  <div className="w-10 h-10 rounded-xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center">
+                    <Users size={18} />
+                  </div>
                   <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-['Outfit',sans-serif]">
-                        Welcome, {coachProfile.name}
-                      </h2>
-                      <span className="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-300 border border-purple-500/20 text-[10px] font-semibold tracking-wide uppercase">
-                        Master Coach
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-slate-300 font-medium">
-                      {coachProfile.spec}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 pt-0.5">
-                      <span className="flex items-center gap-1.5 font-mono text-slate-300">
-                        <Clock size={13} className="text-purple-400" /> Duty Shift: {coachProfile.shift}
-                      </span>
-                      <span className="text-slate-600">•</span>
-                      <span className="flex items-center gap-1.5 text-slate-400">
-                        <MapPin size={13} className="text-purple-400" /> {coachProfile.room}
-                      </span>
+                    <span className="text-xs font-semibold text-[#64748B] block">
+                      Assigned Customers
+                    </span>
+                    <div className="text-3xl font-extrabold text-[#FF3278] font-['Outfit',sans-serif] tracking-tight">
+                      24
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto shrink-0">
-                  <button
-                    onClick={() => handleTabChange("assigned-customers")}
-                    className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs sm:text-sm transition-all cursor-pointer shadow-md hover:shadow-purple-500/20 flex items-center justify-center gap-2"
-                  >
-                    <Users size={15} />
-                    <span>Manage Athletes ({allCustomers.length})</span>
-                  </button>
+                {/* 2. Sessions Today (Blue) */}
+                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
+                  <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                    <CalendarCheck size={18} />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-xs font-semibold text-[#64748B] block">
+                      Sessions Today
+                    </span>
+                    <div className="text-3xl font-extrabold text-[#2563EB] font-['Outfit',sans-serif] tracking-tight">
+                      5
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Attendance (Green) */}
+                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
+                  <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] text-[#059669] flex items-center justify-center">
+                    <UserCheck size={18} />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-xs font-semibold text-[#64748B] block">
+                      Attendance
+                    </span>
+                    <div className="text-3xl font-extrabold text-[#059669] font-['Outfit',sans-serif] tracking-tight">
+                      92%
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Pending Feedback (Orange) */}
+                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
+                  <div className="w-10 h-10 rounded-xl bg-[#FFFBEB] text-[#D97706] flex items-center justify-center">
+                    <MessageSquare size={18} />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-xs font-semibold text-[#64748B] block">
+                      Pending Feedback
+                    </span>
+                    <div className="text-3xl font-extrabold text-[#D97706] font-['Outfit',sans-serif] tracking-tight">
+                      3
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Today's Schedule Card matching Screen 1 */}
+              <div className="p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-5">
+                <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
+                  <h2 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                    Today's Schedule
+                  </h2>
                   <button
                     onClick={() => handleTabChange("schedule")}
-                    className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 hover:text-white font-medium text-xs sm:text-sm transition-all cursor-pointer border border-white/[0.08] flex items-center justify-center gap-2"
+                    className="text-xs font-bold text-[#FF3278] hover:underline cursor-pointer"
                   >
-                    <CalendarCheck size={15} className="text-purple-400" />
-                    <span>Duty Timings</span>
-                  </button>
-                  <button
-                    onClick={() => setEditProfileOpen(true)}
-                    className="px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white font-medium text-xs sm:text-sm transition-all cursor-pointer border border-white/[0.08] flex items-center justify-center gap-1.5"
-                    title="Edit Profile Settings"
-                  >
-                    <Settings size={15} />
-                    <span className="hidden sm:inline">Settings</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* 4 Clean Stats Metric Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Card 1: Assigned Athletes */}
-                <div className="p-5 rounded-2xl bg-[#0F1117] border border-white/[0.07] hover:border-white/[0.12] transition-colors space-y-3 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                      Assigned Athletes
-                    </span>
-                    <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400">
-                      <Users size={16} />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-2xl sm:text-3xl font-bold text-white font-mono tracking-tight">
-                      {allCustomers.length}
-                    </div>
-                    <span className="text-xs text-emerald-400 flex items-center gap-1 mt-1 font-medium">
-                      <CheckCircle size={12} /> Active Telemetry
-                    </span>
-                  </div>
-                </div>
-
-                {/* Card 2: Faculty Rating */}
-                <div className="p-5 rounded-2xl bg-[#0F1117] border border-white/[0.07] hover:border-white/[0.12] transition-colors space-y-3 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                      Faculty Rating
-                    </span>
-                    <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400">
-                      <Star size={16} className="fill-amber-400" />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-2xl sm:text-3xl font-bold text-white font-mono tracking-tight flex items-baseline gap-1.5">
-                      <span className="text-amber-400">{coachProfile.rating}</span>
-                      <span className="text-slate-500 text-sm font-normal">/ 5.0</span>
-                    </div>
-                    <span className="text-xs text-slate-400 block mt-1">
-                      Verified Member Reviews
-                    </span>
-                  </div>
-                </div>
-
-                {/* Card 3: Duty Shift Window */}
-                <div className="p-5 rounded-2xl bg-[#0F1117] border border-white/[0.07] hover:border-white/[0.12] transition-colors space-y-3 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                      Duty Shift
-                    </span>
-                    <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400">
-                      <Clock size={16} />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-base sm:text-lg font-bold text-white font-mono tracking-tight truncate" title={coachProfile.shift}>
-                      {coachProfile.shift.split("(")[0].trim()}
-                    </div>
-                    <span className={`text-xs flex items-center gap-1.5 mt-1 font-medium ${
-                      !shiftDutyInfo.isShiftActive
-                        ? "text-amber-400"
-                        : isCoachOnline
-                        ? "text-emerald-400"
-                        : "text-slate-400"
-                    }`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${
-                        !shiftDutyInfo.isShiftActive
-                          ? "bg-amber-400"
-                          : isCoachOnline
-                          ? "bg-emerald-400 animate-pulse"
-                          : "bg-slate-500"
-                      }`} />
-                      {!shiftDutyInfo.isShiftActive
-                        ? "Off Duty Window"
-                        : isCoachOnline
-                        ? "Active On Floor"
-                        : "On Break / Offline"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Card 4: Sessions Completed */}
-                <div className="p-5 rounded-2xl bg-[#0F1117] border border-white/[0.07] hover:border-white/[0.12] transition-colors space-y-3 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                      Sessions Completed
-                    </span>
-                    <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
-                      <Activity size={16} />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-2xl sm:text-3xl font-bold text-white font-mono tracking-tight">
-                      {coachProfile.totalSessions || 0}
-                    </div>
-                    <span className="text-xs text-emerald-400 flex items-center gap-1 mt-1 font-medium font-mono">
-                      100% Adherence Score
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bento Grid AI & Biomechanics Workspace */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base sm:text-lg font-bold text-white font-['Outfit',sans-serif] flex items-center gap-2">
-                      <Sparkles size={18} className="text-purple-400" />
-                      <span>Coaching Architecture & Telemetry Bento</span>
-                    </h3>
-                    <p className="text-xs text-slate-400">
-                      High-performance athletic programming, closed-loop telemetry, and kinetic engineering.
-                    </p>
-                  </div>
-                </div>
-
-                <WhyUsBento />
-              </div>
-
-              {/* Quick Assigned Athletes Carousel */}
-              <div className="p-6 rounded-2xl bg-[#0F1117] border border-white/[0.07] shadow-sm space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-                  <h3 className="text-base font-bold text-white font-['Outfit',sans-serif] flex items-center gap-2">
-                    <Users size={17} className="text-purple-400" />
-                    <span>Recent Assigned Athletes</span>
-                  </h3>
-                  <button
-                    onClick={() => handleTabChange("assigned-customers")}
-                    className="text-xs font-semibold text-purple-400 hover:text-purple-300 transition-colors flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>View All ({allCustomers.length})</span>
-                    <ChevronRight size={14} />
+                    View all
                   </button>
                 </div>
 
-                {allCustomers.length === 0 ? (
-                  <div className="py-8 text-center text-slate-400 text-xs space-y-1">
-                    <Users size={24} className="mx-auto text-slate-600 mb-2" />
-                    <p className="font-semibold text-white">No athletes assigned yet</p>
-                    <p className="text-slate-500">Athletes assigned to you by reception or admin will appear here.</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {allCustomers.slice(0, 3).map((cust) => (
-                      <div
-                        key={cust.id}
-                        onClick={() => handleInspectCustomer(cust, "workout-plan")}
-                        className="p-3.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.05] hover:border-purple-500/40 transition-all cursor-pointer flex items-center justify-between gap-3 group"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          {cust.avatar && cust.avatar.trim() && (cust.avatar.startsWith('http') || cust.avatar.startsWith('data:image')) ? (
-                            <img
-                              src={cust.avatar}
-                              alt=""
-                              className="w-10 h-10 rounded-xl object-cover border border-white/10 group-hover:scale-105 transition-transform shrink-0"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-xl bg-purple-600/20 text-purple-300 font-bold text-sm flex items-center justify-center border border-purple-500/30 uppercase font-mono shrink-0">
-                              {(cust.name || 'A').charAt(0).toUpperCase()}
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <h4 className="text-sm font-semibold text-white truncate font-['Outfit',sans-serif] group-hover:text-purple-300 transition-colors">
-                              {cust.name}
-                            </h4>
-                            <span className="text-[11px] text-slate-400 font-mono block truncate">
-                              {cust.membershipPlan || "Active Member"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] text-slate-300 text-xs font-medium group-hover:bg-purple-600 group-hover:text-white transition-all shrink-0">
-                          View
+                <div className="divide-y divide-slate-100">
+                  {TODAY_SCHEDULE_ROWS.map((row, idx) => (
+                    <div
+                      key={idx}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/50 rounded-xl px-2 transition-colors"
+                    >
+                      <div className="w-48 text-xs font-semibold text-[#0F172A]">
+                        {row.time}
+                      </div>
+                      <div className="flex-1 text-xs font-bold text-[#0F172A]">
+                        {row.title}
+                      </div>
+                      <div className="w-32 text-xs text-[#64748B]">
+                        {row.attendees}
+                      </div>
+                      <div className="w-28 text-right">
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                            row.statusTone === "green"
+                              ? "bg-[#ECFDF5] text-[#059669]"
+                              : "bg-[#EFF6FF] text-[#2563EB]"
+                          }`}
+                        >
+                          {row.status}
                         </span>
                       </div>
-                    ))}
-                  </div>
-                )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Telemetry Architecture Bento Grid */}
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2">
+                    <Sparkles size={16} className="text-[#FF3278]" />
+                    <span>Athlete Telemetry & Coaching Bento</span>
+                  </h3>
+                </div>
+                <WhyUsBento />
               </div>
             </div>
           )}
@@ -2794,35 +2854,34 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
               {inspectingCustomer ? (
                 <div className="space-y-6 animate-fadeIn">
                   {/* Top Back Navigation Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#ECEEF2]">
                     <button
                       onClick={() => setInspectingCustomer(null)}
-                      className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-purple-600 hover:text-white text-slate-300 text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 shadow-sm w-fit group"
+                      className="px-4 py-2 rounded-xl bg-white hover:bg-[#FFF0F5] hover:text-[#FF3278] hover:border-[#FF3278]/30 border border-[#ECEEF2] text-[#0F172A] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 shadow-xs w-fit group"
                     >
                       <ArrowLeft
                         size={14}
-                        className="group-hover:-translate-x-1 transition-transform"
+                        className="group-hover:-translate-x-1 transition-transform text-[#FF3278]"
                       />
                       <span>Back to All Athletes Roster</span>
                     </button>
 
                     <div className="flex items-center gap-2">
-                      <span className="px-3 py-1.5 rounded-xl bg-purple-950/80 border border-purple-800/80 text-purple-300 text-xs font-mono font-bold">
+                      <span className="px-3 py-1.5 rounded-xl bg-[#FFF0F5] border border-[#FF3278]/20 text-[#FF3278] text-xs font-mono font-bold">
                         Athlete ID: #{inspectingCustomer.id.slice(-6).toUpperCase()}
                       </span>
-                      <span className="px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-800 text-emerald-400 text-xs font-mono font-bold flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-mono font-bold flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         {inspectingCustomer.membershipStatus || "Active"}
                       </span>
                     </div>
                   </div>
 
-                  {/* Athlete Hero Header Banner Card */}
-                  <div className="relative rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-2xl overflow-hidden">
-                    {/* Decorative Glowing Accent Top Border */}
-                    <div className="h-1.5 w-full bg-gradient-to-r from-purple-600 via-indigo-500 to-cyan-500" />
+                  {/* Athlete Hero Header Banner Card (Clean White Super Admin Style) */}
+                  <div className="relative rounded-2xl bg-white border border-[#ECEEF2] shadow-xs overflow-hidden">
+                    <div className="h-1 w-full bg-[#FF3278]" />
                     
-                    <div className="p-6 sm:p-7 bg-gradient-to-b from-purple-950/15 via-transparent to-transparent">
+                    <div className="p-6 sm:p-7">
                       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
                         
                         {/* Left: Athlete Identity & Contact Details */}
@@ -2832,7 +2891,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                               <img
                                 src={inspectingCustomer.avatar}
                                 alt={inspectingCustomer.name}
-                                className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl object-cover border-2 border-purple-500/50 shadow-xl"
+                                className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border border-[#ECEEF2] shadow-xs"
                                 onError={(e) => {
                                   e.currentTarget.style.display = 'none';
                                   if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
@@ -2841,34 +2900,34 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                             ) : null}
                             <div
                               style={{ display: inspectingCustomer.avatar && inspectingCustomer.avatar.trim() && (inspectingCustomer.avatar.startsWith('http') || inspectingCustomer.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
-                              className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-purple-600 to-indigo-700 items-center justify-center text-white font-bold text-2xl sm:text-3xl border-2 border-purple-500/50 shadow-xl uppercase font-outfit"
+                              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FFF0F5] text-[#FF3278] items-center justify-center font-bold text-2xl sm:text-3xl border border-[#FF3278]/20 shadow-xs uppercase font-outfit"
                             >
                               {(inspectingCustomer.name || 'A').charAt(0).toUpperCase()}
                             </div>
-                            <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-[#12141C]" />
+                            <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white" />
                           </div>
 
                           <div className="space-y-2">
                             <div className="flex flex-wrap items-center gap-2.5">
-                              <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-['Outfit',sans-serif]">
+                              <h3 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
                                 {inspectingCustomer.name}
                               </h3>
-                              <span className="px-3 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 text-[11px] font-extrabold font-mono tracking-wide">
+                              <span className="px-3 py-0.5 rounded-full bg-[#FFF0F5] text-[#FF3278] border border-[#FF3278]/20 text-[11px] font-extrabold font-mono tracking-wide">
                                 ★ {inspectingCustomer.membershipPlan || "PRO ATHLETE"}
                               </span>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/[0.04] border border-white/[0.06]">
-                                <Mail size={12} className="text-purple-400" />
+                            <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#64748B]">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A]">
+                                <Mail size={12} className="text-[#FF3278]" />
                                 <span>{inspectingCustomer.email || "No email on file"}</span>
                               </span>
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/[0.04] border border-white/[0.06] font-mono">
-                                <Phone size={12} className="text-purple-400" />
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] font-mono text-[#0F172A]">
+                                <Phone size={12} className="text-[#FF3278]" />
                                 <span>{inspectingCustomer.phone && inspectingCustomer.phone !== "N/A" ? inspectingCustomer.phone : "--"}</span>
                               </span>
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-purple-950/40 border border-purple-800/40 text-purple-300 font-medium">
-                                <Dumbbell size={12} className="text-purple-400" />
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#FFF0F5] border border-[#FF3278]/20 text-[#FF3278] font-medium">
+                                <Dumbbell size={12} className="text-[#FF3278]" />
                                 <span>{activeWorkoutForm.split || "Custom Protocol"}</span>
                               </span>
                             </div>
@@ -2877,42 +2936,42 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
                         {/* Right: Quick Physical Telemetry Bento Cards */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full lg:w-auto">
-                          <div className="p-3 rounded-2xl bg-[#090A0E]/80 border border-white/[0.06] text-center min-w-[90px]">
-                            <div className="flex items-center justify-center gap-1 text-slate-400 text-[10px] uppercase font-semibold">
-                              <Scale size={11} className="text-purple-400" />
+                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-center min-w-[90px]">
+                            <div className="flex items-center justify-center gap-1 text-[#64748B] text-[10px] uppercase font-semibold">
+                              <Scale size={11} className="text-[#FF3278]" />
                               <span>WEIGHT</span>
                             </div>
-                            <span className="font-extrabold text-white font-mono text-base block mt-1">
+                            <span className="font-extrabold text-[#0F172A] font-mono text-base block mt-1">
                               {inspectingCustomer.weight || "--"}
                             </span>
                           </div>
 
-                          <div className="p-3 rounded-2xl bg-[#090A0E]/80 border border-white/[0.06] text-center min-w-[90px]">
-                            <div className="flex items-center justify-center gap-1 text-slate-400 text-[10px] uppercase font-semibold">
-                              <Flame size={11} className="text-emerald-400" />
+                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-center min-w-[90px]">
+                            <div className="flex items-center justify-center gap-1 text-[#64748B] text-[10px] uppercase font-semibold">
+                              <Flame size={11} className="text-emerald-500" />
                               <span>BODY FAT</span>
                             </div>
-                            <span className="font-extrabold text-emerald-400 font-mono text-base block mt-1">
+                            <span className="font-extrabold text-emerald-600 font-mono text-base block mt-1">
                               {inspectingCustomer.bodyFat || "--"}
                             </span>
                           </div>
 
-                          <div className="p-3 rounded-2xl bg-[#090A0E]/80 border border-white/[0.06] text-center min-w-[90px]">
-                            <div className="flex items-center justify-center gap-1 text-slate-400 text-[10px] uppercase font-semibold">
-                              <Target size={11} className="text-cyan-400" />
+                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-center min-w-[90px]">
+                            <div className="flex items-center justify-center gap-1 text-[#64748B] text-[10px] uppercase font-semibold">
+                              <Target size={11} className="text-blue-500" />
                               <span>HEIGHT</span>
                             </div>
-                            <span className="font-extrabold text-cyan-300 font-mono text-base block mt-1">
+                            <span className="font-extrabold text-blue-600 font-mono text-base block mt-1">
                               {inspectingCustomer.height || "--"}
                             </span>
                           </div>
 
-                          <div className="p-3 rounded-2xl bg-[#090A0E]/80 border border-white/[0.06] text-center min-w-[90px]">
-                            <div className="flex items-center justify-center gap-1 text-slate-400 text-[10px] uppercase font-semibold">
-                              <HeartPulse size={11} className="text-rose-400" />
+                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-center min-w-[90px]">
+                            <div className="flex items-center justify-center gap-1 text-[#64748B] text-[10px] uppercase font-semibold">
+                              <HeartPulse size={11} className="text-rose-500" />
                               <span>BLOOD</span>
                             </div>
-                            <span className="font-extrabold text-purple-300 font-mono text-base block mt-1">
+                            <span className="font-extrabold text-[#FF3278] font-mono text-base block mt-1">
                               {inspectingCustomer.bloodGroup || "--"}
                             </span>
                           </div>
@@ -2923,7 +2982,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   </div>
 
                   {/* Section Tabs Navigation Bar */}
-                  <div className="bg-[#12141C] border border-white/[0.08] p-1.5 rounded-2xl flex items-center gap-2 overflow-x-auto no-scrollbar shadow-md">
+                  <div className="bg-white border border-[#ECEEF2] p-1.5 rounded-2xl flex items-center gap-2 overflow-x-auto no-scrollbar shadow-xs">
                     {[
                       {
                         id: "workout-plan",
@@ -2959,14 +3018,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                           onClick={() => setInspectSubTab(sub.id)}
                           className={`flex-1 min-w-[155px] py-3 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center gap-2 ${
                             isSubActive
-                              ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/20 font-bold"
-                              : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
+                              ? "bg-[#FF3278] text-white shadow-xs font-bold"
+                              : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
                           }`}
                         >
                           <Icon
                             size={15}
                             className={
-                              isSubActive ? "text-white" : "text-purple-400/70"
+                              isSubActive ? "text-white" : "text-[#64748B]"
                             }
                           />
                           <span>{sub.label}</span>
@@ -2982,27 +3041,27 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                     <div className="space-y-6 animate-fadeIn">
                       <form onSubmit={handleSaveWorkout} className="space-y-6 text-xs">
                         {/* Master Protocol Parameters Card */}
-                        <div className="p-6 sm:p-8 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-6">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
+                        <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 text-[#0F172A]">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#ECEEF2]">
                             <div>
-                              <h4 className="text-lg font-bold text-white font-['Outfit',sans-serif] flex items-center gap-2">
-                                <Dumbbell size={20} className="text-purple-400" />{" "}
+                              <h4 className="text-lg font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2">
+                                <Dumbbell size={20} className="text-[#FF3278]" />{" "}
                                 Customized Periodized Workout Protocol
                               </h4>
-                              <p className="text-xs text-slate-400 mt-0.5">
+                              <p className="text-xs text-[#64748B] mt-0.5">
                                 Prescribe weekly training splits, movement execution, rest intervals, and volume parameters.
                               </p>
                             </div>
-                            <span className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.06] text-[11px] text-slate-400 font-mono">
+                            <span className="px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#ECEEF2] text-[11px] text-[#64748B] font-mono">
                               Last Updated: {inspectingCustomer.workoutPlan?.updatedAt || "Recently"}
                             </span>
                           </div>
 
                           {/* 4-Tile Master Split Parameter Bento Grid */}
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.05] space-y-2">
-                              <label className="text-slate-300 font-semibold flex items-center gap-1.5 text-xs">
-                                <Dumbbell size={13} className="text-purple-400" />
+                            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2">
+                              <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                                <Dumbbell size={13} className="text-[#FF3278]" />
                                 Primary Training Split Preset
                               </label>
                               <select
@@ -3023,7 +3082,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                     );
                                   }
                                 }}
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500 font-semibold cursor-pointer"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] font-semibold cursor-pointer"
                               >
                                 <option value="Push-Pull-Legs (Hypertrophy)">
                                   Push-Pull-Legs (5-Day Hypertrophy Split)
@@ -3043,9 +3102,9 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                               </select>
                             </div>
 
-                            <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.05] space-y-2">
-                              <label className="text-slate-300 font-semibold flex items-center gap-1.5 text-xs">
-                                <CalendarCheck size={13} className="text-cyan-400" />
+                            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2">
+                              <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                                <CalendarCheck size={13} className="text-blue-500" />
                                 Weekly Training Frequency
                               </label>
                               <input
@@ -3058,13 +3117,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                   })
                                 }
                                 placeholder="e.g. 5 Days / Week (60-75 Mins)"
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
                               />
                             </div>
 
-                            <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.05] space-y-2">
-                              <label className="text-slate-300 font-semibold flex items-center gap-1.5 text-xs">
-                                <Flame size={13} className="text-amber-400" />
+                            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2">
+                              <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                                <Flame size={13} className="text-amber-500" />
                                 Target Intensity & Cadence Target
                               </label>
                               <input
@@ -3077,13 +3136,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                   })
                                 }
                                 placeholder="e.g. High Intensity RPE 8-9, 3s Eccentrics"
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
                               />
                             </div>
 
-                            <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.05] space-y-2">
-                              <label className="text-slate-300 font-semibold flex items-center gap-1.5 text-xs">
-                                <HeartPulse size={13} className="text-rose-400" />
+                            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2">
+                              <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                                <HeartPulse size={13} className="text-rose-500" />
                                 Cardio & Recovery Protocol
                               </label>
                               <input
@@ -3096,15 +3155,15 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                   })
                                 }
                                 placeholder="e.g. 20 Mins Incline Treadmill Post-Lift"
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
                               />
                             </div>
                           </div>
 
                           {/* Technical Coaching Guidance Textarea */}
-                          <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.05] space-y-2">
-                            <label className="text-slate-300 font-semibold flex items-center gap-1.5 text-xs">
-                              <Zap size={13} className="text-purple-400" />
+                          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2">
+                            <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                              <Zap size={13} className="text-[#FF3278]" />
                               Coach's Technical Cues & Execution Notes
                             </label>
                             <textarea
@@ -3117,20 +3176,20 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="Enter specific form audits, rest interval guidelines, or warm-up sequences..."
-                              className="w-full px-4 py-3 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500 leading-relaxed"
+                              className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] leading-relaxed"
                             />
                           </div>
                         </div>
 
                         {/* Interactive Daily Split Routine Builder Card */}
-                        <div className="p-6 sm:p-8 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-6">
-                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-white/[0.06]">
+                        <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 text-[#0F172A]">
+                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-[#ECEEF2]">
                             <div>
-                              <h5 className="text-base font-bold text-white font-['Outfit',sans-serif] flex items-center gap-2">
-                                <Dumbbell size={18} className="text-purple-400" />
+                              <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2">
+                                <Dumbbell size={18} className="text-[#FF3278]" />
                                 Prescribed Daily Splits & Exercise Routines
                               </h5>
-                              <p className="text-xs text-slate-400 mt-0.5">
+                              <p className="text-xs text-[#64748B] mt-0.5">
                                 Select a training day below to customize movement patterns, sets, reps, load targets, and rest intervals.
                               </p>
                             </div>
@@ -3161,7 +3220,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                   },
                                 }));
                               }}
-                              className="px-4 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-white border border-purple-500/40 text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+                              className="px-4 py-2 rounded-xl bg-[#FFF0F5] hover:bg-[#ffe3ec] text-[#FF3278] border border-[#FF3278]/20 text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
                             >
                               <Plus size={14} /> Add Exercise to {trainerWorkoutDay.toUpperCase()}
                             </button>
@@ -3180,12 +3239,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                     onClick={() => setTrainerWorkoutDay(dayKey)}
                                     className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
                                       isCurrentDay
-                                        ? "bg-purple-600 text-white shadow-md font-bold"
-                                        : "bg-[#090A0E] text-slate-400 border border-white/[0.06] hover:border-white/20 hover:text-white"
+                                        ? "bg-[#FF3278] text-white shadow-xs font-bold"
+                                        : "bg-[#F8FAFC] text-[#64748B] border border-[#ECEEF2] hover:bg-slate-100 hover:text-[#0F172A]"
                                     }`}
                                   >
                                     <span>Day {idx + 1} Split</span>
-                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${isCurrentDay ? "bg-white/20 text-white" : "bg-white/[0.04] text-slate-500"}`}>
+                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${isCurrentDay ? "bg-white/20 text-white" : "bg-slate-200 text-[#475569]"}`}>
                                       {(dayObj?.exercises || []).length} Ex
                                     </span>
                                   </button>
@@ -3195,10 +3254,10 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
                           {/* Current Day Editor Studio */}
                           {activeWorkoutForm.dailySplits && activeWorkoutForm.dailySplits[trainerWorkoutDay] && (
-                            <div className="p-5 sm:p-6 rounded-2xl bg-[#090A0E] border border-white/[0.08] space-y-5 shadow-sm">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-white/[0.06]">
+                            <div className="p-5 sm:p-6 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-5 shadow-xs">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-[#ECEEF2]">
                                 <div className="space-y-1.5">
-                                  <label className="text-xs font-semibold text-slate-300">
+                                  <label className="text-xs font-semibold text-[#334155]">
                                     Day Split Title
                                   </label>
                                   <input
@@ -3218,11 +3277,11 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                       }));
                                     }}
                                     placeholder="e.g. Day 1: Chest & Triceps Hypertrophy"
-                                    className="w-full px-4 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
                                   />
                                 </div>
                                 <div className="space-y-1.5">
-                                  <label className="text-xs font-semibold text-slate-300">
+                                  <label className="text-xs font-semibold text-[#334155]">
                                     Biomechanical Focus
                                   </label>
                                   <input
@@ -3242,14 +3301,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                       }));
                                     }}
                                     placeholder="e.g. Push Power & Upper Torso Peak"
-                                    className="w-full px-4 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
                                   />
                                 </div>
                               </div>
 
                               {/* Movement Cards List */}
                               <div className="space-y-3">
-                                <div className="hidden md:flex justify-between items-center text-[10px] uppercase font-bold text-slate-400 tracking-wider px-2">
+                                <div className="hidden md:flex justify-between items-center text-[10px] uppercase font-bold text-[#64748B] tracking-wider px-2">
                                   <span className="w-1/3">Exercise Movement</span>
                                   <div className="grid grid-cols-4 gap-2 flex-1 text-center">
                                     <span>Sets</span>
@@ -3262,20 +3321,20 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
                                 {!activeWorkoutForm.dailySplits[trainerWorkoutDay].exercises ||
                                 activeWorkoutForm.dailySplits[trainerWorkoutDay].exercises.length === 0 ? (
-                                  <div className="p-8 rounded-2xl bg-[#12141C] text-center text-slate-500 text-xs border border-dashed border-white/10 space-y-2">
-                                    <Dumbbell size={24} className="mx-auto text-slate-600 mb-1" />
-                                    <p className="font-semibold text-white">No exercises in this split yet</p>
-                                    <p className="text-slate-400">Click "Add Exercise" button above to add movement patterns.</p>
+                                  <div className="p-8 rounded-xl bg-white text-center text-[#64748B] text-xs border border-dashed border-[#ECEEF2] space-y-2">
+                                    <Dumbbell size={24} className="mx-auto text-slate-400 mb-1" />
+                                    <p className="font-semibold text-[#0F172A]">No exercises in this split yet</p>
+                                    <p className="text-[#64748B]">Click "Add Exercise" button above to add movement patterns.</p>
                                   </div>
                                 ) : (
                                   activeWorkoutForm.dailySplits[trainerWorkoutDay].exercises.map((ex, exIdx) => (
                                     <div
                                       key={ex.id || exIdx}
-                                      className="p-4 rounded-2xl bg-[#12141C] border border-white/[0.06] hover:border-purple-500/30 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-sm"
+                                      className="p-4 rounded-xl bg-white border border-[#ECEEF2] hover:border-[#FF3278]/30 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-xs"
                                     >
                                       {/* Movement Name */}
                                       <div className="flex items-center gap-3 w-full md:w-1/3">
-                                        <div className="w-7 h-7 rounded-lg bg-purple-600/20 text-purple-300 font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-purple-500/30">
+                                        <div className="w-7 h-7 rounded-lg bg-[#FFF0F5] text-[#FF3278] font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-[#FF3278]/20">
                                           #{exIdx + 1}
                                         </div>
                                         <input
@@ -3297,14 +3356,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                             });
                                           }}
                                           placeholder="Exercise Name"
-                                          className="flex-1 px-3.5 py-2 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs font-semibold outline-none focus:border-purple-500"
+                                          className="flex-1 px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs font-semibold outline-none focus:border-[#FF3278]"
                                         />
                                       </div>
 
                                       {/* 4 Parameter Inputs */}
                                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full md:w-auto flex-1">
                                         <div>
-                                          <label className="text-[9px] text-slate-500 font-mono md:hidden block mb-1">SETS</label>
+                                          <label className="text-[9px] text-[#64748B] font-mono md:hidden block mb-1">SETS</label>
                                           <input
                                             type="text"
                                             value={ex.sets}
@@ -3324,12 +3383,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                               });
                                             }}
                                             placeholder="4 Sets"
-                                            className="w-full px-2.5 py-2 rounded-xl bg-[#090A0E] border border-white/10 text-slate-300 text-xs text-center outline-none focus:border-purple-500"
+                                            className="w-full px-2.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs text-center outline-none focus:border-[#FF3278]"
                                           />
                                         </div>
 
                                         <div>
-                                          <label className="text-[9px] text-slate-500 font-mono md:hidden block mb-1">REPS</label>
+                                          <label className="text-[9px] text-[#64748B] font-mono md:hidden block mb-1">REPS</label>
                                           <input
                                             type="text"
                                             value={ex.reps}
@@ -3349,12 +3408,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                               });
                                             }}
                                             placeholder="8 - 10 Reps"
-                                            className="w-full px-2.5 py-2 rounded-xl bg-[#090A0E] border border-white/10 text-slate-300 text-xs text-center outline-none focus:border-purple-500"
+                                            className="w-full px-2.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs text-center outline-none focus:border-[#FF3278]"
                                           />
                                         </div>
 
                                         <div>
-                                          <label className="text-[9px] text-slate-500 font-mono md:hidden block mb-1">TARGET LOAD</label>
+                                          <label className="text-[9px] text-[#64748B] font-mono md:hidden block mb-1">TARGET LOAD</label>
                                           <input
                                             type="text"
                                             value={ex.target}
@@ -3374,12 +3433,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                               });
                                             }}
                                             placeholder="85 kg / RPE 8"
-                                            className="w-full px-2.5 py-2 rounded-xl bg-[#090A0E] border border-white/10 text-purple-300 font-medium text-xs text-center outline-none focus:border-purple-500"
+                                            className="w-full px-2.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#FF3278] font-medium text-xs text-center outline-none focus:border-[#FF3278]"
                                           />
                                         </div>
 
                                         <div>
-                                          <label className="text-[9px] text-slate-500 font-mono md:hidden block mb-1">REST</label>
+                                          <label className="text-[9px] text-[#64748B] font-mono md:hidden block mb-1">REST</label>
                                           <input
                                             type="text"
                                             value={ex.rest}
@@ -3399,7 +3458,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                               });
                                             }}
                                             placeholder="90s Rest"
-                                            className="w-full px-2.5 py-2 rounded-xl bg-[#090A0E] border border-white/10 text-slate-400 text-xs text-center outline-none focus:border-purple-500"
+                                            className="w-full px-2.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#64748B] text-xs text-center outline-none focus:border-[#FF3278]"
                                           />
                                         </div>
                                       </div>
@@ -3420,7 +3479,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                             };
                                           });
                                         }}
-                                        className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer shrink-0"
+                                        className="p-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer shrink-0"
                                         title="Delete movement"
                                       >
                                         <Trash2 size={15} />
@@ -3434,13 +3493,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                         </div>
 
                         {/* Save Action Banner */}
-                        <div className="p-4 rounded-2xl bg-[#12141C] border border-white/[0.08] flex items-center justify-between gap-4">
-                          <span className="text-slate-400 text-xs hidden sm:inline">
+                        <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex items-center justify-between gap-4">
+                          <span className="text-[#64748B] text-xs hidden sm:inline">
                             Changes made to the workout protocol will be pushed directly to the athlete's dashboard.
                           </span>
                           <button
                             type="submit"
-                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-xl shadow-purple-600/20 transition-all cursor-pointer flex items-center justify-center gap-2 hover:scale-[1.02]"
+                            className="w-full sm:w-auto px-7 py-3 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
                           >
                             <Save size={15} /> Save & Push Workout Protocol
                           </button>
@@ -3453,18 +3512,18 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   {/* SUBSECTION 2: DIET & NUTRITION PROTOCOL                   */}
                   {/* ========================================================= */}
                   {inspectSubTab === "diet-plan" && (
-                    <div className="p-6 sm:p-8 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-6 animate-fadeIn">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
+                    <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#ECEEF2]">
                         <div>
-                          <h4 className="text-lg font-bold text-white font-['Outfit',sans-serif] flex items-center gap-2">
-                            <Utensils size={20} className="text-emerald-400" />{" "}
+                          <h4 className="text-lg font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2">
+                            <Utensils size={20} className="text-emerald-500" />{" "}
                             Tailored Macro & Nutrition Protocol
                           </h4>
-                          <p className="text-xs text-slate-400 mt-0.5">
+                          <p className="text-xs text-[#64748B] mt-0.5">
                             Configure caloric targets, protein intake, hydration goals, and fuel timing.
                           </p>
                         </div>
-                        <span className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.06] text-[11px] text-slate-400 font-mono">
+                        <span className="px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#ECEEF2] text-[11px] text-[#64748B] font-mono">
                           Last Updated: {inspectingCustomer.dietPlan?.updatedAt || "Recently"}
                         </span>
                       </div>
@@ -3472,9 +3531,9 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                       <form onSubmit={handleSaveDiet} className="space-y-6 text-xs">
                         {/* 3 Macro Bento Cards */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                          <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.05] space-y-2">
-                            <label className="text-slate-300 font-semibold flex items-center gap-1.5 text-xs">
-                              <Flame size={14} className="text-amber-400" />
+                          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2">
+                            <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                              <Flame size={14} className="text-amber-500" />
                               Daily Caloric Target
                             </label>
                             <input
@@ -3487,13 +3546,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. 2,800 kcal"
-                              className="w-full px-4 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white font-mono text-xs outline-none focus:border-purple-500"
+                              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] font-mono text-xs outline-none focus:border-[#FF3278]"
                             />
                           </div>
 
-                          <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.05] space-y-2">
-                            <label className="text-slate-300 font-semibold flex items-center gap-1.5 text-xs">
-                              <Dumbbell size={14} className="text-purple-400" />
+                          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2">
+                            <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                              <Dumbbell size={14} className="text-[#FF3278]" />
                               Daily Protein Intake
                             </label>
                             <input
@@ -3506,13 +3565,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. 180g (2.2g/kg)"
-                              className="w-full px-4 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white font-mono text-xs outline-none focus:border-purple-500"
+                              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] font-mono text-xs outline-none focus:border-[#FF3278]"
                             />
                           </div>
 
-                          <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.05] space-y-2">
-                            <label className="text-slate-300 font-semibold flex items-center gap-1.5 text-xs">
-                              <HeartPulse size={14} className="text-cyan-400" />
+                          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2">
+                            <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                              <HeartPulse size={14} className="text-blue-500" />
                               Daily Hydration Target
                             </label>
                             <input
@@ -3525,16 +3584,16 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. 4.0 Liters Daily"
-                              className="w-full px-4 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white font-mono text-xs outline-none focus:border-purple-500"
+                              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] font-mono text-xs outline-none focus:border-[#FF3278]"
                             />
                           </div>
                         </div>
 
                         {/* 2 Protocol Textareas */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.05] space-y-2">
-                            <label className="text-slate-300 font-semibold flex items-center gap-1.5 text-xs">
-                              <Clock size={13} className="text-emerald-400" />
+                          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2">
+                            <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                              <Clock size={13} className="text-emerald-500" />
                               Meal Timing Schedule & Protocol
                             </label>
                             <textarea
@@ -3547,13 +3606,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. 4 Meals + 1 Pre-Workout Meal + 1 Post-Workout Whey Shake..."
-                              className="w-full px-4 py-3 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500 leading-relaxed"
+                              className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] leading-relaxed"
                             />
                           </div>
 
-                          <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.05] space-y-2">
-                            <label className="text-slate-300 font-semibold flex items-center gap-1.5 text-xs">
-                              <Sparkles size={13} className="text-purple-400" />
+                          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2">
+                            <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                              <Sparkles size={13} className="text-[#FF3278]" />
                               Recommended Supplementation Stack
                             </label>
                             <textarea
@@ -3566,7 +3625,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. Whey Isolate, Creatine Creapure 5g, Electrolytes, Multivitamins..."
-                              className="w-full px-4 py-3 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500 leading-relaxed"
+                              className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] leading-relaxed"
                             />
                           </div>
                         </div>
@@ -3575,7 +3634,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                         <div className="pt-2 flex justify-end">
                           <button
                             type="submit"
-                            className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/20 transition-all cursor-pointer flex items-center gap-2 hover:scale-[1.02]"
+                            className="px-7 py-3 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-2"
                           >
                             <Save size={15} /> Save & Push Diet Plan
                           </button>
@@ -3588,19 +3647,19 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   {/* SUBSECTION 3: TRAINER NOTES                               */}
                   {/* ========================================================= */}
                   {inspectSubTab === "trainer-notes" && (
-                    <div className="p-6 sm:p-8 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-6 animate-fadeIn">
-                      <div className="pb-4 border-b border-white/[0.06]">
-                        <h4 className="text-lg font-bold text-white font-['Outfit',sans-serif] flex items-center gap-2">
-                          <NotebookPen size={20} className="text-purple-400" />{" "}
+                    <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
+                      <div className="pb-4 border-b border-[#ECEEF2]">
+                        <h4 className="text-lg font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2">
+                          <NotebookPen size={20} className="text-[#FF3278]" />{" "}
                           Coach Observation & Form Audit Notes
                         </h4>
-                        <p className="text-xs text-slate-400 mt-0.5">
+                        <p className="text-xs text-[#64748B] mt-0.5">
                           Private coach logs on athlete progression, movement restrictions, and recovery status.
                         </p>
                       </div>
 
                       <form onSubmit={handleAddTrainerNote} className="space-y-2 text-xs">
-                        <label className="text-slate-300 font-medium">
+                        <label className="text-[#334155] font-medium">
                           Log New Observation / Audit Entry
                         </label>
                         <div className="flex flex-col sm:flex-row gap-2.5">
@@ -3609,11 +3668,11 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                             value={newTrainerNote}
                             onChange={(e) => setNewTrainerNote(e.target.value)}
                             placeholder="e.g. Cleared for 150kg squat PR attempts next week. Form remained rigid throughout 5x5."
-                            className="flex-1 px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                            className="flex-1 px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
                           />
                           <button
                             type="submit"
-                            className="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-lg shrink-0"
+                            className="px-6 py-3 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-xs shrink-0"
                           >
                             <Plus size={15} /> Add Note
                           </button>
@@ -3621,30 +3680,30 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                       </form>
 
                       <div className="space-y-3 pt-2">
-                        <h5 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
+                        <h5 className="text-xs font-bold text-[#64748B] uppercase tracking-wider font-mono">
                           CHRONOLOGICAL COACH LOGS
                         </h5>
                         {!inspectingCustomer.trainerNotes || inspectingCustomer.trainerNotes.length === 0 ? (
-                          <div className="p-8 rounded-2xl bg-[#090A0E] text-center text-slate-400 text-xs border border-white/5 space-y-2">
-                            <NotebookPen size={24} className="mx-auto text-slate-600 mb-1" />
-                            <p className="font-semibold text-white">No coach notes logged yet</p>
-                            <p className="text-slate-500">Use the field above to log your first training observation.</p>
+                          <div className="p-8 rounded-xl bg-[#F8FAFC] text-center text-[#64748B] text-xs border border-dashed border-[#ECEEF2] space-y-2">
+                            <NotebookPen size={24} className="mx-auto text-slate-400 mb-1" />
+                            <p className="font-semibold text-[#0F172A]">No coach notes logged yet</p>
+                            <p className="text-[#64748B]">Use the field above to log your first training observation.</p>
                           </div>
                         ) : (
                           inspectingCustomer.trainerNotes.map((n, i) => (
                             <div
                               key={i}
-                              className="p-4 sm:p-5 rounded-2xl bg-[#090A0E] border border-white/[0.06] space-y-2 text-xs hover:border-purple-500/20 transition-all shadow-sm"
+                              className="p-4 sm:p-5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2 text-xs hover:border-[#FF3278]/20 transition-all shadow-xs"
                             >
                               <div className="flex justify-between items-center">
-                                <span className="font-bold text-purple-400 font-mono flex items-center gap-1.5">
+                                <span className="font-bold text-[#FF3278] font-mono flex items-center gap-1.5">
                                   <UserCheck size={13} /> {n.author || "Master Coach"}
                                 </span>
-                                <span className="text-[11px] text-slate-500 font-mono">
+                                <span className="text-[11px] text-[#64748B] font-mono">
                                   {n.date}
                                 </span>
                               </div>
-                              <p className="text-slate-200 leading-relaxed text-xs sm:text-sm">
+                              <p className="text-[#334155] leading-relaxed text-xs sm:text-sm">
                                 {n.note}
                               </p>
                             </div>
@@ -3658,18 +3717,18 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   {/* SUBSECTION 4: CUSTOMER PROGRESS TRACKING                  */}
                   {/* ========================================================= */}
                   {inspectSubTab === "progress" && (
-                    <div className="p-6 sm:p-8 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-6 animate-fadeIn">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
+                    <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#ECEEF2]">
                         <div>
-                          <h4 className="text-lg font-bold text-white font-['Outfit',sans-serif] flex items-center gap-2">
-                            <LineChart size={20} className="text-purple-400" />{" "}
+                          <h4 className="text-lg font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2">
+                            <LineChart size={20} className="text-[#FF3278]" />{" "}
                             Athlete Biometrics & 1RM PR Telemetry
                           </h4>
-                          <p className="text-xs text-slate-400 mt-0.5">
+                          <p className="text-xs text-[#64748B] mt-0.5">
                             Track compound 1-Rep-Max strength records, body composition changes, and workout volume.
                           </p>
                         </div>
-                        <span className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.06] text-[11px] text-slate-400 font-mono">
+                        <span className="px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#ECEEF2] text-[11px] text-[#64748B] font-mono">
                           Last Audit: {inspectingCustomer.progress?.lastAuditDate || "Recently"}
                         </span>
                       </div>
@@ -3677,12 +3736,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                       <form onSubmit={handleSaveProgress} className="space-y-6 text-xs">
                         {/* Compound 1RM Strength Telemetry Cards */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                          <div className="p-5 rounded-2xl bg-[#090A0E] border border-white/5 space-y-2 group hover:border-purple-500/30 transition-all">
+                          <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2 group hover:border-[#FF3278]/30 transition-all">
                             <div className="flex items-center justify-between">
-                              <label className="text-slate-400 font-semibold uppercase tracking-wider text-[11px] block">
+                              <label className="text-[#64748B] font-semibold uppercase tracking-wider text-[11px] block">
                                 BENCH PRESS 1RM
                               </label>
-                              <Award size={15} className="text-amber-400" />
+                              <Award size={15} className="text-amber-500" />
                             </div>
                             <input
                               type="text"
@@ -3694,16 +3753,16 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. 110 kg"
-                              className="w-full px-4 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white font-mono text-base outline-none focus:border-purple-500"
+                              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] font-mono text-base outline-none focus:border-[#FF3278]"
                             />
                           </div>
 
-                          <div className="p-5 rounded-2xl bg-[#090A0E] border border-white/5 space-y-2 group hover:border-purple-500/30 transition-all">
+                          <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2 group hover:border-[#FF3278]/30 transition-all">
                             <div className="flex items-center justify-between">
-                              <label className="text-slate-400 font-semibold uppercase tracking-wider text-[11px] block">
+                              <label className="text-[#64748B] font-semibold uppercase tracking-wider text-[11px] block">
                                 BACK SQUAT 1RM
                               </label>
-                              <Award size={15} className="text-amber-400" />
+                              <Award size={15} className="text-amber-500" />
                             </div>
                             <input
                               type="text"
@@ -3715,16 +3774,16 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. 150 kg"
-                              className="w-full px-4 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white font-mono text-base outline-none focus:border-purple-500"
+                              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] font-mono text-base outline-none focus:border-[#FF3278]"
                             />
                           </div>
 
-                          <div className="p-5 rounded-2xl bg-[#090A0E] border border-white/5 space-y-2 group hover:border-purple-500/30 transition-all">
+                          <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-2 group hover:border-[#FF3278]/30 transition-all">
                             <div className="flex items-center justify-between">
-                              <label className="text-slate-400 font-semibold uppercase tracking-wider text-[11px] block">
+                              <label className="text-[#64748B] font-semibold uppercase tracking-wider text-[11px] block">
                                 DEADLIFT 1RM
                               </label>
-                              <Award size={15} className="text-amber-400" />
+                              <Award size={15} className="text-amber-500" />
                             </div>
                             <input
                               type="text"
@@ -3736,7 +3795,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. 190 kg"
-                              className="w-full px-4 py-2.5 rounded-xl bg-[#12141C] border border-white/10 text-white font-mono text-base outline-none focus:border-purple-500"
+                              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] font-mono text-base outline-none focus:border-[#FF3278]"
                             />
                           </div>
                         </div>
@@ -3744,7 +3803,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                         {/* Body Composition Cards */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                           <div className="space-y-1.5">
-                            <label className="text-slate-300 font-medium">
+                            <label className="text-[#334155] font-medium">
                               Current Body Weight
                             </label>
                             <input
@@ -3757,12 +3816,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. 76 kg"
-                              className="w-full px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                              className="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
                             />
                           </div>
 
                           <div className="space-y-1.5">
-                            <label className="text-slate-300 font-medium">
+                            <label className="text-[#334155] font-medium">
                               Target Goal Weight
                             </label>
                             <input
@@ -3775,12 +3834,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. 72 kg"
-                              className="w-full px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                              className="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
                             />
                           </div>
 
                           <div className="space-y-1.5">
-                            <label className="text-slate-300 font-medium">
+                            <label className="text-[#334155] font-medium">
                               Body Fat Percentage
                             </label>
                             <input
@@ -3793,7 +3852,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 })
                               }
                               placeholder="e.g. 14.2%"
-                              className="w-full px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                              className="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
                             />
                           </div>
                         </div>
@@ -3801,7 +3860,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                         <div className="pt-2 flex justify-end">
                           <button
                             type="submit"
-                            className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-purple-600/20 transition-all cursor-pointer flex items-center gap-2 hover:scale-[1.02]"
+                            className="px-7 py-3 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-2"
                           >
                             <Save size={15} /> Update Athlete Telemetry
                           </button>
@@ -3814,33 +3873,33 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   {/* SUBSECTION 5: CHAT WITH CUSTOMER                          */}
                   {/* ========================================================= */}
                   {inspectSubTab === "chat" && (
-                    <div className="p-6 sm:p-8 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-4 animate-fadeIn">
-                      <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+                    <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-4 animate-fadeIn text-[#0F172A]">
+                      <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
                         <div>
-                          <h4 className="text-lg font-bold text-white font-['Outfit',sans-serif] flex items-center gap-2">
+                          <h4 className="text-lg font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2">
                             <MessageSquare
                               size={20}
-                              className="text-purple-400"
+                              className="text-[#FF3278]"
                             />{" "}
                             1-on-1 Coach & Athlete Advisory Channel
                           </h4>
-                          <p className="text-xs text-slate-400 mt-0.5">
+                          <p className="text-xs text-[#64748B] mt-0.5">
                             Send direct workout feedback, video critique, and schedule updates to {inspectingCustomer.name}.
                           </p>
                         </div>
-                        <span className="px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-800 text-emerald-400 text-xs font-mono font-semibold flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-mono font-semibold flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                           Active Session
                         </span>
                       </div>
 
-                      <div className="flex flex-col h-[480px] rounded-2xl bg-[#090A0E] border border-white/10 overflow-hidden shadow-inner">
+                      <div className="flex flex-col h-[480px] rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] overflow-hidden shadow-inner">
                         <div className="flex-1 p-5 overflow-y-auto custom-scrollbar space-y-3">
                           {chatMessages.length === 0 ? (
-                            <div className="h-full flex flex-col items-center justify-center text-slate-500 text-xs space-y-2">
-                              <MessageSquare size={32} className="text-slate-600" />
-                              <p className="font-semibold text-slate-300">No previous chat messages with this athlete</p>
-                              <p className="text-slate-500">Send an advisory message below to start communication.</p>
+                            <div className="h-full flex flex-col items-center justify-center text-[#64748B] text-xs space-y-2">
+                              <MessageSquare size={32} className="text-slate-300" />
+                              <p className="font-semibold text-[#0F172A]">No previous chat messages with this athlete</p>
+                              <p className="text-[#64748B]">Send an advisory message below to start communication.</p>
                             </div>
                           ) : (
                             chatMessages.map((msg, idx) => (
@@ -3855,13 +3914,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 <div
                                   className={`p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
                                     msg.sender === "coach"
-                                      ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-tr-none shadow-md"
-                                      : "bg-[#181A26] text-slate-200 border border-white/10 rounded-tl-none"
+                                      ? "bg-[#FF3278] text-white rounded-tr-none shadow-xs"
+                                      : "bg-white text-[#0F172A] border border-[#ECEEF2] rounded-tl-none shadow-xs"
                                   }`}
                                 >
                                   {msg.text}
                                 </div>
-                                <span className="text-[10px] text-slate-500 font-mono mt-1 px-1">
+                                <span className="text-[10px] text-[#64748B] font-mono mt-1 px-1">
                                   {msg.time || "Just now"}
                                 </span>
                               </div>
@@ -3871,18 +3930,18 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
                         <form
                           onSubmit={handleSendChat}
-                          className="p-3 bg-[#12141C] border-t border-white/10 flex items-center gap-2"
+                          className="p-3 bg-white border-t border-[#ECEEF2] flex items-center gap-2"
                         >
                           <input
                             type="text"
                             value={chatInput}
                             onChange={(e) => setChatInput(e.target.value)}
                             placeholder={`Send direct coach message to ${inspectingCustomer.name}...`}
-                            className="flex-1 px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                            className="flex-1 px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
                           />
                           <button
                             type="submit"
-                            className="p-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white cursor-pointer shadow-md transition-all flex items-center justify-center shrink-0"
+                            className="p-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white cursor-pointer shadow-xs transition-all flex items-center justify-center shrink-0"
                           >
                             <Send size={16} />
                           </button>
@@ -3892,221 +3951,103 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   )}
                 </div>
               ) : (
-                /* IF NO ATHLETE IS SELECTED -> RENDER ATHLETE ROSTER GRID */
+                /* IF NO ATHLETE IS SELECTED -> RENDER CLEAN TABLE MATCHING SCREEN 2 */
                 <div className="space-y-6">
-                  {/* Header with Live Stats */}
-                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-white/[0.08]">
+                  {/* Header matching Screen 2 */}
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
                     <div>
-                      <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-['Outfit',sans-serif]">
-                        Assigned Athletes & Customer Roster
-                      </h2>
-                      <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                        Live registered members from database. Click any athlete
-                        to open their dedicated <strong>Workout Plan</strong>,{" "}
-                        <strong>Diet Plan</strong>,{" "}
-                        <strong>Trainer Notes</strong>,{" "}
-                        <strong>Progress Tracking</strong>, and{" "}
-                        <strong>1-on-1 Chat</strong> section.
+                      <h1 className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
+                        Assigned Customers
+                      </h1>
+                      <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+                        Manage your customers and their sessions.
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <span className="px-3.5 py-1.5 rounded-xl bg-purple-950/60 border border-purple-800 text-purple-300 text-xs font-mono font-bold flex items-center gap-1.5">
-                        <UserCheck size={14} className="text-purple-400" />{" "}
-                        {allCustomers.length} Total Athletes in DB
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Search & Filter Controls */}
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-2xl bg-[#12141C] border border-white/[0.08]">
-                    <div className="relative w-full sm:w-80">
+                    <div className="relative w-full sm:w-64">
                       <Search
                         size={15}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]"
                       />
                       <input
                         type="text"
                         value={customerSearch}
                         onChange={(e) => setCustomerSearch(e.target.value)}
-                        placeholder="Search athlete by name, email, phone..."
-                        className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/30 transition-all placeholder:text-slate-500"
+                        placeholder="Search customer..."
+                        className="w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] shadow-xs"
                       />
-                    </div>
-
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                      <button
-                        onClick={() => setCustomerFilter("all")}
-                        className={`flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                          customerFilter === "all"
-                            ? "bg-purple-600 text-white shadow-sm"
-                            : "bg-[#090A0E] text-slate-400 hover:text-white border border-white/10"
-                        }`}
-                      >
-                        All Athletes ({allCustomers.length})
-                      </button>
-                      <button
-                        onClick={() => setCustomerFilter("active")}
-                        className={`flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                          customerFilter === "active"
-                            ? "bg-purple-600 text-white shadow-sm"
-                            : "bg-[#090A0E] text-slate-400 hover:text-white border border-white/10"
-                        }`}
-                      >
-                        Active Members Only
-                      </button>
                     </div>
                   </div>
 
-                  {/* Athletes Roster Cards Grid */}
-                  {loading ? (
-                    <div className="p-12 rounded-3xl bg-[#12141C] border border-white/[0.08] text-center text-slate-400 text-xs font-mono">
-                      Connecting to MongoDB and fetching genuine athlete
-                      roster...
-                    </div>
-                  ) : filteredCustomers.length === 0 ? (
-                    <div className="p-12 rounded-3xl bg-[#12141C] border border-white/[0.08] text-center space-y-3">
-                      <Users size={32} className="text-slate-500 mx-auto" />
-                      <h3 className="text-base font-bold text-white">
-                        No Athletes Found in Database
-                      </h3>
-                      <p className="text-xs text-slate-400">
-                        No registered customers match your search query.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {filteredCustomers.map((cust) => (
-                        <div
-                          key={cust.id}
-                          onClick={() =>
-                            handleInspectCustomer(cust, "workout-plan")
-                          }
-                          className="p-5 sm:p-6 rounded-3xl bg-[#12141C] border border-white/[0.08] space-y-4 shadow-sm hover:border-purple-500/50 transition-all flex flex-col justify-between group cursor-pointer hover:bg-[#151722]"
-                        >
-                          <div className="space-y-3.5">
-                            {/* Athlete Header */}
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex items-center gap-3">
-                                {cust.avatar && cust.avatar.trim() && (cust.avatar.startsWith('http') || cust.avatar.startsWith('data:image')) ? (
-                                  <div className="relative w-12 h-12 shrink-0">
+                  {/* Clean White Table matching Screen 2 */}
+                  <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[#F8FAFC] border-b border-[#ECEEF2] text-[#64748B] font-semibold">
+                          <tr>
+                            <th className="py-3 px-6">Customer</th>
+                            <th className="py-3 px-6">Membership</th>
+                            <th className="py-3 px-6">Next Session</th>
+                            <th className="py-3 px-6 text-right">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#ECEEF2]">
+                          {(filteredCustomers.length > 0 ? filteredCustomers : DEFAULT_ASSIGNED_CUSTOMERS).map((cust) => (
+                            <tr
+                              key={cust.id}
+                              onClick={() => handleInspectCustomer(cust, "workout-plan")}
+                              className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                            >
+                              <td className="py-4 px-6">
+                                <div className="flex items-center gap-3">
+                                  {cust.avatar ? (
                                     <img
                                       src={cust.avatar}
-                                      alt=""
-                                      onError={(e) => {
-                                        e.currentTarget.style.display = 'none';
-                                        if (e.currentTarget.nextElementSibling) {
-                                          e.currentTarget.nextElementSibling.style.display = 'flex';
-                                        }
-                                      }}
-                                      className="w-12 h-12 rounded-2xl object-cover border border-purple-500/30 shadow-md"
+                                      alt={cust.name}
+                                      className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
                                     />
-                                    <div
-                                      style={{ display: 'none' }}
-                                      className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-800 text-white font-black text-base items-center justify-center shadow-md uppercase font-outfit"
-                                    >
-                                      {(cust.name || 'A').charAt(0).toUpperCase()}
+                                  ) : (
+                                    <div className="w-10 h-10 rounded-full bg-[#1E293B] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                                      {(cust.name || "C").charAt(0).toUpperCase()}
                                     </div>
+                                  )}
+                                  <div>
+                                    <span className="font-bold text-[#0F172A] block group-hover:text-[#FF3278] transition-colors">
+                                      {cust.name}
+                                    </span>
+                                    <span className="text-[11px] text-[#64748B]">
+                                      {cust.email || "customer@gmail.com"}
+                                    </span>
                                   </div>
-                                ) : (
-                                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-800 text-white font-black text-base flex items-center justify-center shadow-md uppercase font-outfit shrink-0">
-                                    {(cust.name || 'A').charAt(0).toUpperCase()}
-                                  </div>
-                                )}
-                                <div>
-                                  <h3 className="text-base font-bold text-white font-['Outfit',sans-serif] group-hover:text-purple-400 transition-colors">
-                                    {cust.name}
-                                  </h3>
-                                  <span className="text-[11px] text-purple-400 font-mono font-semibold block">
-                                    {cust.membershipPlan}
-                                  </span>
                                 </div>
-                              </div>
-                              <span className="px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-800 text-[10px] font-bold font-mono">
-                                {cust.membershipStatus}
-                              </span>
-                            </div>
-
-                            {/* Telemetry Summary Strip */}
-                            <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                              <div className="p-2.5 rounded-xl bg-[#090A0E] border border-white/[0.04]">
-                                <span className="text-[10px] text-slate-400 block">
-                                  WEIGHT
+                              </td>
+                              <td className="py-4 px-6">
+                                <span className="font-semibold text-[#0F172A] block">
+                                  {cust.membershipPlan || cust.plan || "Premium"}
                                 </span>
-                                <span className="font-bold text-white font-mono">
-                                  {cust.weight ? (String(cust.weight).toLowerCase().includes("kg") ? cust.weight : `${cust.weight} kg`) : "--"}
+                                <span className="text-[11px] text-[#64748B]">
+                                  {cust.duration || "12 Months"}
                                 </span>
-                              </div>
-                              <div className="p-2.5 rounded-xl bg-[#090A0E] border border-white/[0.04]">
-                                <span className="text-[10px] text-slate-400 block">
-                                  BODY FAT
+                              </td>
+                              <td className="py-4 px-6">
+                                <span className="font-semibold text-[#0F172A] block">
+                                  {cust.nextSessionTime || "Today, 07:00 AM"}
                                 </span>
-                                <span className="font-bold text-emerald-400 font-mono">
-                                  {cust.bodyFat ? (String(cust.bodyFat).includes("%") ? cust.bodyFat : `${cust.bodyFat}%`) : "--"}
+                                <span className="text-[11px] text-[#64748B]">
+                                  {cust.nextSessionType || "Strength Training"}
                                 </span>
-                              </div>
-                              <div className="p-2.5 rounded-xl bg-[#090A0E] border border-white/[0.04]">
-                                <span className="text-[10px] text-slate-400 block">
-                                  ADHERENCE
+                              </td>
+                              <td className="py-4 px-6 text-right">
+                                <span className="px-3 py-1 rounded-full bg-[#ECFDF5] text-[#059669] text-xs font-semibold inline-block">
+                                  {cust.membershipStatus || cust.status || "Active"}
                                 </span>
-                                <span className="font-bold text-purple-400 font-mono">
-                                  {cust.progress?.weeklyAttendanceScore || cust.attendanceScore
-                                    ? (String(cust.progress?.weeklyAttendanceScore || cust.attendanceScore).includes("%")
-                                      ? (cust.progress?.weeklyAttendanceScore || cust.attendanceScore)
-                                      : `${cust.progress?.weeklyAttendanceScore || cust.attendanceScore}%`)
-                                    : "--"}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Split & Contact Info */}
-                            <div className="p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.04] space-y-1.5 text-xs">
-                              <div className="flex justify-between items-center text-slate-400">
-                                <span>Active Split:</span>
-                                <span className="text-white font-semibold truncate max-w-[140px]">
-                                  {cust.workoutPlan?.split || "Not Assigned"}
-                                </span>
-                              </div>
-                              <div className="flex justify-between items-center text-slate-400">
-                                <span>Phone:</span>
-                                <span className="text-slate-300 font-mono">
-                                  {cust.phone || "--"}
-                                </span>
-                              </div>
-                              <div className="flex justify-between items-center text-slate-400 truncate">
-                                <span>Email:</span>
-                                <span className="text-slate-300 truncate max-w-[140px]">
-                                  {cust.email || "--"}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Quick Inspection Buttons */}
-                          <div className="pt-3 border-t border-white/[0.06] grid grid-cols-2 gap-2">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleInspectCustomer(cust, "workout-plan");
-                              }}
-                              className="py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-md"
-                            >
-                              <Dumbbell size={13} /> View Plan
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleInspectCustomer(cust, "chat");
-                              }}
-                              className="py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white font-semibold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                            >
-                              <MessageSquare size={13} /> Chat
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                  )}
+                  </div>
                 </div>
               )}
             </div>
@@ -4117,269 +4058,96 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           {/* ========================================================================================= */}
           {activeTab === "schedule" && (
             <div className="space-y-6 animate-fadeIn">
-              {/* Header Bar */}
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-white/[0.08]">
+              {/* Header Bar with Week Range Selector matching Screen 3 */}
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-['Outfit',sans-serif] flex items-center gap-2.5">
-                    <CalendarCheck className="text-purple-400" size={24} />
-                    <span>Coach Duty Schedule & Shift Timings</span>
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                    Live schedule, shift window, working days, and training arena assigned and managed by Front Desk Reception.
+                  <h1 className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
+                    Duty Schedule & Timings
+                  </h1>
+                  <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+                    View your weekly schedule and session timings.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <span className="px-3.5 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-800 text-emerald-400 text-xs font-mono font-bold flex items-center gap-2 shadow-sm">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Live Roster Active</span>
-                  </span>
-                  <button
-                    onClick={() => {
-                      fetchLiveCoachProfile();
-                      showToast("🔄 Synced with Receptionist Duty Roster!");
-                    }}
-                    className="px-3.5 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/40 text-purple-300 border border-purple-500/40 text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
-                    title="Refresh schedule from database"
-                  >
-                    <RefreshCw size={13} />
-                    <span>Sync Live</span>
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#ECEEF2] text-xs font-semibold text-[#0F172A] shadow-xs">
+                  <button className="p-1 hover:text-[#FF3278] cursor-pointer">
+                    <ChevronLeft size={14} />
+                  </button>
+                  <span className="px-2">Oct 27 – Nov 02, 2025</span>
+                  <button className="p-1 hover:text-[#FF3278] cursor-pointer">
+                    <ChevronRight size={14} />
                   </button>
                 </div>
               </div>
 
-              {/* 4 Key Schedule Metrics Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* 1. Shift Window */}
-                <div className="p-5 rounded-3xl bg-[#12141C] border border-purple-500/30 shadow-lg space-y-2 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-purple-600/10 rounded-full blur-2xl group-hover:bg-purple-600/20 transition-all" />
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-purple-400 font-mono font-bold uppercase tracking-wider">
-                      ASSIGNED DUTY SHIFT
-                    </span>
-                    <div className="w-8 h-8 rounded-xl bg-purple-600/20 border border-purple-500/30 text-purple-400 flex items-center justify-center">
-                      <Clock size={16} />
-                    </div>
-                  </div>
-                  <div className="text-lg font-bold text-white font-['Outfit',sans-serif] tracking-tight">
-                    {coachProfile.shift}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-purple-300/80 font-medium">
-                    <Sparkles size={11} className="text-purple-400" />
-                    <span>Configured by Receptionist</span>
-                  </div>
-                </div>
-
-                {/* 2. Training Arena */}
-                <div className="p-5 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-lg space-y-2 relative overflow-hidden group">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-slate-400 font-mono font-bold uppercase tracking-wider">
-                      PRIMARY COACHING ARENA
-                    </span>
-                    <div className="w-8 h-8 rounded-xl bg-white/[0.04] border border-white/10 text-slate-300 flex items-center justify-center">
-                      <MapPin size={16} />
-                    </div>
-                  </div>
-                  <div className="text-base font-bold text-white font-['Outfit',sans-serif] tracking-tight truncate">
-                    {coachProfile.room}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                    <ShieldCheck size={11} className="text-emerald-400" />
-                    <span>Designated Training Floor</span>
-                  </div>
-                </div>
-
-                {/* 3. Scheduled Break */}
-                <div className="p-5 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-lg space-y-2 relative overflow-hidden group">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-slate-400 font-mono font-bold uppercase tracking-wider">
-                      SCHEDULED BREAK
-                    </span>
-                    <div className="w-8 h-8 rounded-xl bg-white/[0.04] border border-white/10 text-slate-300 flex items-center justify-center">
-                      <Utensils size={16} />
-                    </div>
-                  </div>
-                  <div className="text-lg font-bold text-white font-['Outfit',sans-serif] tracking-tight">
-                    {coachProfile.breakTime || "11:00 AM - 11:30 AM"}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                    <Clock size={11} className="text-slate-500" />
-                    <span>Nutrition & Recovery Slot</span>
-                  </div>
-                </div>
-
-                {/* 4. Active Working Days */}
-                <div className="p-5 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-lg space-y-2 relative overflow-hidden group">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-slate-400 font-mono font-bold uppercase tracking-wider">
-                      ACTIVE DUTY DAYS
-                    </span>
-                    <div className="w-8 h-8 rounded-xl bg-white/[0.04] border border-white/10 text-slate-300 flex items-center justify-center">
-                      <Calendar size={16} />
-                    </div>
-                  </div>
-                  <div className="text-lg font-bold text-white font-['Outfit',sans-serif] tracking-tight">
-                    {(coachProfile.workingDays || ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]).length} Days / Week
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
-                    <CheckCircle size={11} />
-                    <span>Active Weekly Rotation</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Weekly Shift Schedule Visual Matrix (Mon - Sun) */}
-              <div className="p-6 sm:p-7 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-5">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.06]">
-                  <div>
-                    <h3 className="text-base font-bold text-white font-['Outfit',sans-serif] flex items-center gap-2">
-                      <Calendar size={18} className="text-purple-400" />
-                      <span>Weekly Working Days & Shift Schedule</span>
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Assigned duty calendar showing your active coaching days and daily shift hours.
-                    </p>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-purple-950/60 border border-purple-800/60 text-purple-300 text-xs font-mono font-semibold">
-                    Duty Hours: {coachProfile.shift.split("(")[0]}
-                  </span>
-                </div>
-
-                {/* Day Cards Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                  {[
-                    { id: "Mon", full: "Monday" },
-                    { id: "Tue", full: "Tuesday" },
-                    { id: "Wed", full: "Wednesday" },
-                    { id: "Thu", full: "Thursday" },
-                    { id: "Fri", full: "Friday" },
-                    { id: "Sat", full: "Saturday" },
-                    { id: "Sun", full: "Sunday" },
-                  ].map((d) => {
-                    const activeDays = coachProfile.workingDays || ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-                    const isOnDuty = activeDays.includes(d.id);
-
-                    return (
-                      <div
-                        key={d.id}
-                        className={`p-4 rounded-2xl border transition-all space-y-2.5 flex flex-col justify-between ${
-                          isOnDuty
-                            ? "bg-purple-950/20 border-purple-500/40 shadow-[0_0_15px_rgba(168,85,247,0.08)]"
-                            : "bg-[#090A0E]/60 border-white/[0.04] opacity-50"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-white font-['Outfit',sans-serif]">
-                            {d.full}
-                          </span>
-                          <span
-                            className={`w-2 h-2 rounded-full ${
-                              isOnDuty ? "bg-emerald-400" : "bg-slate-600"
-                            }`}
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <span
-                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md inline-block ${
-                              isOnDuty
-                                ? "bg-purple-600/30 text-purple-300 border border-purple-500/30"
-                                : "bg-white/[0.04] text-slate-500"
-                            }`}
-                          >
-                            {isOnDuty ? "ON DUTY" : "OFF / REST"}
-                          </span>
-                          {isOnDuty && (
-                            <p className="text-[11px] text-slate-300 font-mono pt-1">
-                              {coachProfile.shift.split("(")[0]}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Assigned Athletes for Current Shift */}
-              <div className="p-6 sm:p-7 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-5">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
-                  <div>
-                    <h3 className="text-base font-bold text-white font-['Outfit',sans-serif] flex items-center gap-2">
-                      <Users size={18} className="text-purple-400" />
-                      <span>Athletes Assigned to Your Shift</span>
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Members scheduled for coaching and workout guidance during your active hours.
-                    </p>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-white/[0.06] text-slate-300 text-xs font-mono font-semibold">
-                    {allCustomers.length} Total Athletes
-                  </span>
-                </div>
-
-                {allCustomers.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-400 font-mono">
-                    No active athletes currently assigned. Front Desk Reception will allocate new athletes to your roster.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {allCustomers.slice(0, 6).map((cust) => (
-                      <div
-                        key={cust.id}
-                        className="p-4 rounded-2xl bg-[#090A0E] border border-white/[0.06] flex items-center justify-between gap-3 hover:border-purple-500/40 transition-all"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          {cust.avatar && cust.avatar.trim() && (cust.avatar.startsWith('http') || cust.avatar.startsWith('data:image')) ? (
-                            <div className="relative w-10 h-10 shrink-0">
-                              <img
-                                src={cust.avatar}
-                                alt=""
-                                className="w-10 h-10 rounded-xl object-cover border border-purple-500/30"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = 'none';
-                                  if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
-                                }}
-                              />
-                              <div className="hidden w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-700 items-center justify-center text-white font-bold text-xs border border-purple-500/30">
-                                {cust.name ? cust.name.charAt(0).toUpperCase() : "A"}
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-700 flex items-center justify-center text-white font-bold text-xs border border-purple-500/30 shrink-0">
-                              {cust.name ? cust.name.charAt(0).toUpperCase() : "A"}
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <h4 className="text-xs sm:text-sm font-bold text-white truncate font-['Outfit',sans-serif]">
-                              {cust.name}
-                            </h4>
-                            <span className="text-[10px] text-purple-400 font-mono block truncate">
-                              {cust.membershipPlan}
+              {/* Weekly Calendar Matrix Grid matching Screen 3 */}
+              <div className="rounded-2xl bg-white border border-[#ECEEF2] shadow-xs overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse min-w-[760px]">
+                    <thead>
+                      <tr className="border-b border-[#ECEEF2]">
+                        <th className="w-24 p-3 text-[11px] font-semibold text-[#64748B] text-center border-r border-[#ECEEF2]"></th>
+                        {SCHEDULE_DAYS.map((d) => (
+                          <th key={d.day} className="p-3 text-center border-r border-[#ECEEF2] last:border-r-0 min-w-[100px]">
+                            <span className={`block text-xs font-medium ${d.isCurrent ? "text-[#FF3278] font-bold" : "text-[#64748B]"}`}>
+                              {d.day}
                             </span>
-                          </div>
-                        </div>
-
-                        <button
-                          onClick={() => handleInspectCustomer(cust, "workout-plan")}
-                          className="px-3 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-white text-xs font-semibold transition-all cursor-pointer shrink-0"
-                        >
-                          View Plan
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                            {d.isCurrent ? (
+                              <div className="w-7 h-7 rounded-full bg-[#FF3278] text-white flex items-center justify-center font-bold text-xs shadow-xs mx-auto mt-1">
+                                {d.date}
+                              </div>
+                            ) : (
+                              <span className="block text-sm font-bold text-[#0F172A] mt-1">
+                                {d.date}
+                              </span>
+                            )}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ECEEF2]">
+                      {SCHEDULE_TIME_SLOTS.map((timeSlot) => {
+                        const thuSession = THURSDAY_SESSIONS[timeSlot];
+                        return (
+                          <tr key={timeSlot} className="h-16">
+                            <td className="p-3 text-[11px] text-[#64748B] font-mono text-center align-top border-r border-[#ECEEF2] font-semibold">
+                              {timeSlot}
+                            </td>
+                            {SCHEDULE_DAYS.map((d) => (
+                              <td key={d.day} className="p-1.5 align-top border-r border-[#ECEEF2] last:border-r-0">
+                                {d.isCurrent && thuSession ? (
+                                  <div className={`p-2.5 rounded-xl border ${thuSession.bg} ${thuSession.border} space-y-0.5 shadow-xs transition-all hover:scale-[1.02]`}>
+                                    <div className={`text-xs font-bold ${thuSession.textColor}`}>
+                                      {thuSession.title}
+                                    </div>
+                                    <div className="text-[10px] text-[#64748B]">
+                                      {thuSession.time}
+                                    </div>
+                                    <div className="text-[10px] text-[#64748B]">
+                                      {thuSession.attendees}
+                                    </div>
+                                  </div>
+                                ) : null}
+                              </td>
+                            ))}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
-              {/* Information Notice from Front Desk */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-purple-950/20 border border-purple-800/30 flex items-start gap-3.5 text-xs text-purple-200/90 leading-relaxed">
-                <ShieldCheck size={18} className="text-purple-400 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-white block font-semibold">
+              {/* Front Desk Concierge Duty Synchronization Notice & Working Days Info */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#FFF0F5] border border-[#FF3278]/20 flex items-start gap-3.5 text-xs text-[#0F172A] leading-relaxed">
+                <ShieldCheck size={18} className="text-[#FF3278] shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <strong className="text-[#0F172A] block font-semibold">
                     Front Desk Concierge Duty Synchronization
                   </strong>
-                  Your shift timings, active training zone, and break schedules are dynamically managed by the Gym Receptionist. Whenever reception updates your duty hours, your coach hub automatically synchronizes and updates the schedule in real time.
+                  <p className="text-[#475569]">
+                    Your shift timings ({coachProfile.shift}), designated zone ({coachProfile.room}), and break schedules are dynamically managed by Front Desk Reception. Any updates made by reception update your coach portal in real time.
+                  </p>
                 </div>
               </div>
             </div>
@@ -4394,10 +4162,10 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
               {editProfileOpen ? (
                 <div className="space-y-6 animate-fadeIn">
                   {/* Top Navigation */}
-                  <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+                  <div className="flex items-center justify-between pb-4 border-b border-[#ECEEF2]">
                     <button
                       onClick={() => setEditProfileOpen(false)}
-                      className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-purple-600 hover:text-white text-slate-300 text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 shadow-sm group"
+                      className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-[#FF3278] hover:text-white text-[#0F172A] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 shadow-xs group"
                     >
                       <ArrowLeft
                         size={14}
@@ -4406,22 +4174,22 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                       <span>Back to Profile Overview</span>
                     </button>
 
-                    <span className="text-xs text-purple-400 font-mono font-bold">
+                    <span className="text-xs text-[#FF3278] font-mono font-bold bg-[#FFF0F5] px-3 py-1 rounded-full border border-[#FF3278]/20">
                       Faculty Credentials Editor
                     </span>
                   </div>
 
                   {/* Inline Edit Form Card */}
-                  <div className="p-6 sm:p-8 rounded-3xl bg-[#12141C] border border-purple-500/40 shadow-xl space-y-6">
-                    <div className="flex items-center gap-3 pb-4 border-b border-white/10">
-                      <div className="w-10 h-10 rounded-xl bg-purple-600/20 border border-purple-500/40 text-purple-400 flex items-center justify-center">
+                  <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
+                    <div className="flex items-center gap-3 pb-4 border-b border-[#ECEEF2]">
+                      <div className="w-10 h-10 rounded-xl bg-[#FFF0F5] border border-[#FF3278]/20 text-[#FF3278] flex items-center justify-center">
                         <Edit2 size={18} />
                       </div>
                       <div>
-                        <h3 className="text-lg font-bold text-white font-['Outfit',sans-serif]">
+                        <h3 className="text-lg font-bold text-[#0F172A] font-['Outfit',sans-serif]">
                           Edit Coach Profile Details
                         </h3>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-[#64748B]">
                           Update your biographical info, shift hours, coaching
                           arena, and upload new avatar photo.
                         </p>
@@ -4433,13 +4201,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                       className="space-y-6 text-xs"
                     >
                       {/* Avatar Photo Section */}
-                      <div className="p-5 rounded-2xl bg-[#090A0E] border border-white/[0.06] flex flex-col sm:flex-row items-center gap-5">
+                      <div className="p-5 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] flex flex-col sm:flex-row items-center gap-5">
                         <div className="relative group">
                           {editProfileForm.avatar && editProfileForm.avatar.trim() && (editProfileForm.avatar.startsWith('http') || editProfileForm.avatar.startsWith('data:image')) ? (
                             <img
                               src={editProfileForm.avatar}
                               alt={editProfileForm.name}
-                              className="w-20 h-20 rounded-2xl object-cover border-2 border-purple-500/50 shadow-lg"
+                              className="w-20 h-20 rounded-2xl object-cover border-2 border-[#FF3278]/40 shadow-sm"
                               onError={(e) => {
                                 e.currentTarget.style.display = 'none';
                                 if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
@@ -4448,7 +4216,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                           ) : null}
                           <div
                             style={{ display: editProfileForm.avatar && editProfileForm.avatar.trim() && (editProfileForm.avatar.startsWith('http') || editProfileForm.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
-                            className="w-20 h-20 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white font-bold text-2xl items-center justify-center border-2 border-purple-500/50 shadow-lg uppercase font-outfit"
+                            className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#FF3278] to-[#D91B5C] text-white font-bold text-2xl items-center justify-center border-2 border-[#FF3278]/40 shadow-sm uppercase font-outfit"
                           >
                             {(editProfileForm.name || 'T').charAt(0).toUpperCase()}
                           </div>
@@ -4466,10 +4234,10 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                         </div>
 
                         <div className="flex-1 space-y-2 text-center sm:text-left">
-                          <h4 className="text-sm font-bold text-white">
+                          <h4 className="text-sm font-bold text-[#0F172A]">
                             Profile Photo & Avatar
                           </h4>
-                          <p className="text-xs text-slate-400">
+                          <p className="text-xs text-[#64748B]">
                             Upload a high-resolution headshot from your device
                             or specify an image URL.
                           </p>
@@ -4488,7 +4256,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 avatarFileInputRef.current?.click()
                               }
                               disabled={isUploadingAvatar}
-                              className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs transition-all cursor-pointer inline-flex items-center gap-2 shadow-md disabled:opacity-50"
+                              className="px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-semibold text-xs transition-all cursor-pointer inline-flex items-center gap-2 shadow-sm disabled:opacity-50"
                             >
                               <Upload size={13} />{" "}
                               {isUploadingAvatar
@@ -4501,7 +4269,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <div className="space-y-1.5">
-                          <label className="text-slate-300 font-medium">
+                          <label className="text-xs font-semibold text-[#0F172A]">
                             Coach Full Name
                           </label>
                           <input
@@ -4513,13 +4281,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 name: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
                             required
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-slate-300 font-medium">
+                          <label className="text-xs font-semibold text-[#0F172A]">
                             Specialization & Role Title
                           </label>
                           <input
@@ -4531,13 +4299,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 spec: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
                             required
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-slate-300 font-medium">
+                          <label className="text-xs font-semibold text-[#0F172A]">
                             Experience
                           </label>
                           <input
@@ -4549,12 +4317,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 experience: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-slate-300 font-medium">
+                          <label className="text-xs font-semibold text-[#0F172A]">
                             Duty Shift Hours
                           </label>
                           <input
@@ -4566,12 +4334,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 shift: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-slate-300 font-medium">
+                          <label className="text-xs font-semibold text-[#0F172A]">
                             Primary Coaching Arena
                           </label>
                           <input
@@ -4583,12 +4351,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 room: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-slate-300 font-medium">
+                          <label className="text-xs font-semibold text-[#0F172A]">
                             Contact Phone Number
                           </label>
                           <input
@@ -4600,13 +4368,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                 phone: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-slate-300 font-medium">
+                        <label className="text-xs font-semibold text-[#0F172A]">
                           Coaching Philosophy & Biography
                         </label>
                         <textarea
@@ -4618,7 +4386,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                               bio: e.target.value,
                             })
                           }
-                          className="w-full px-4 py-3 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                          className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
                         />
                       </div>
 
@@ -4626,13 +4394,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                         <button
                           type="button"
                           onClick={() => setEditProfileOpen(false)}
-                          className="px-6 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 font-semibold text-xs transition-all cursor-pointer"
+                          className="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-semibold text-xs transition-all cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="px-7 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-lg transition-all cursor-pointer flex items-center gap-2"
+                          className="px-7 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-2"
                         >
                           <Save size={15} /> Save Profile Changes
                         </button>
@@ -4641,628 +4409,81 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   </div>
                 </div>
               ) : (
-                /* PROFILE OVERVIEW SECTION - ULTRA MODERN 2-COLUMN BENTO GRID */
-                <div className="space-y-6">
-                  {/* Header & Quick Action Bar */}
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-white/[0.08]">
-                    <div>
-                      <div className="flex items-center gap-2 text-xs text-purple-400 font-mono mb-1">
-                        <span>COACH PORTAL</span>
-                        <span>/</span>
-                        <span className="text-slate-300">FACULTY PROFILE & CREDENTIALS</span>
+                /* SCREEN 4: PROFILE CARD - EXACT MATCH TO REFERENCE IMAGE */
+                <div className="flex items-center justify-center py-6 min-h-[580px] animate-fadeIn">
+                  <div className="w-full max-w-md bg-white rounded-3xl border border-[#ECEEF2] p-8 sm:p-9 shadow-xs text-center space-y-6">
+                    {/* Circular Avatar */}
+                    <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-full bg-[#E2E8F0]/70 flex items-center justify-center overflow-hidden border border-[#ECEEF2]">
+                      {coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? (
+                        <img
+                          src={coachProfile.avatar}
+                          alt={coachProfile.name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
+                          }}
+                        />
+                      ) : null}
+                      <div
+                        style={{ display: coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
+                        className="w-full h-full items-center justify-center"
+                      >
+                        <User size={52} className="text-[#94A3B8]" />
                       </div>
-                      <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-['Outfit',sans-serif]">
-                        Master Coach Faculty Profile
+                    </div>
+
+                    {/* Name & Title */}
+                    <div>
+                      <h2 className="text-xl font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                        {coachProfile.name || "Rahul Sharma"}
                       </h2>
-                      <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-                        Official credentials, active shift telemetry, arena assignment, and verified certifications.
+                      <p className="text-xs sm:text-sm text-[#64748B] mt-0.5 font-medium">
+                        {coachProfile.spec || "Strength & Conditioning"}
                       </p>
                     </div>
-                    
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={handleManualProfileSync}
-                        disabled={isSyncingProfile}
-                        className="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 border border-white/10"
-                        title="Synchronize profile with database"
-                      >
-                        <RefreshCw size={13} className={isSyncingProfile ? "animate-spin text-purple-400" : "text-purple-400"} />
-                        <span>{isSyncingProfile ? "Syncing..." : "Sync Profile"}</span>
-                      </button>
 
+                    {/* Contact Info List */}
+                    <div className="space-y-3.5 text-left max-w-xs mx-auto text-xs pt-1">
+                      <div className="flex items-center gap-3 text-[#0F172A]">
+                        <Phone size={15} className="text-[#64748B] shrink-0" />
+                        <span className="font-medium">{coachProfile.phone || "+91 98765 43210"}</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-[#0F172A]">
+                        <Mail size={15} className="text-[#64748B] shrink-0" />
+                        <span className="font-medium">{coachProfile.email || "rahul.sharma@pams.com"}</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-[#0F172A]">
+                        <MapPin size={15} className="text-[#64748B] shrink-0" />
+                        <span className="font-medium">{coachProfile.room || "Hyderabad, Telangana"}</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-[#0F172A]">
+                        <Award size={15} className="text-[#64748B] shrink-0" />
+                        <span className="font-medium">Trainer ID: TRN-024</span>
+                      </div>
+                    </div>
+
+                    {/* Specialty Tag */}
+                    <div className="text-left max-w-xs mx-auto pt-1">
+                      <h3 className="text-xs font-semibold text-[#0F172A] mb-2">Specialty</h3>
+                      <span className="inline-block px-3.5 py-1.5 rounded-full bg-[#FFF0F5] text-[#FF3278] text-xs font-semibold border border-[#FFE4EE]">
+                        {coachProfile.spec || "Strength & Conditioning"}
+                      </span>
+                    </div>
+
+                    {/* Edit Profile CTA */}
+                    <div className="pt-2">
                       <button
+                        type="button"
                         onClick={() => {
                           setEditProfileForm({ ...coachProfile });
                           setEditProfileOpen(true);
                         }}
-                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shadow-lg shadow-purple-600/20 hover:scale-[1.02]"
+                        className="w-full py-3.5 px-4 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white text-sm font-semibold transition-all cursor-pointer shadow-sm text-center"
                       >
-                        <Edit2 size={13} /> Edit Profile Data
+                        Edit Profile
                       </button>
                     </div>
-                  </div>
-
-                  {/* Hero Identity Banner Card */}
-                  <div className="relative rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-2xl overflow-hidden">
-                    {/* Decorative Glowing Accent Top Border */}
-                    <div className="h-1.5 w-full bg-gradient-to-r from-purple-600 via-indigo-500 to-cyan-500" />
-                    
-                    <div className="p-6 sm:p-8 bg-gradient-to-b from-purple-950/15 via-transparent to-transparent">
-                      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-                        
-                        {/* Left: Avatar + Identity Info */}
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                          {/* Avatar Container with Online Status Badge & Camera Overlay */}
-                          <div className="relative group shrink-0">
-                            {coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? (
-                              <img
-                                src={coachProfile.avatar}
-                                alt={coachProfile.name}
-                                className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-2 border-purple-500/50 shadow-xl"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = 'none';
-                                  if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
-                                }}
-                              />
-                            ) : null}
-                            <div
-                              style={{ display: coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
-                              className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white font-bold text-3xl sm:text-4xl items-center justify-center border-2 border-purple-500/50 shadow-xl uppercase font-outfit"
-                            >
-                              {(coachProfile.name || 'T').charAt(0).toUpperCase()}
-                            </div>
-                            
-                            {/* Live Online / Duty Badge on Avatar */}
-                            <div className={`absolute -top-1.5 -right-1.5 px-2 py-0.5 rounded-full text-[9px] font-bold font-mono border shadow-md flex items-center gap-1 ${
-                              isCoachOnline
-                                ? "bg-emerald-950 text-emerald-300 border-emerald-500/60"
-                                : "bg-slate-900 text-slate-400 border-slate-700"
-                            }`}>
-                              <span className={`w-1.5 h-1.5 rounded-full ${isCoachOnline ? "bg-emerald-400 animate-pulse" : "bg-slate-500"}`} />
-                              {isCoachOnline ? "ON DUTY" : "OFF DUTY"}
-                            </div>
-
-                            {/* Quick Photo Upload Button */}
-                            <button
-                              onClick={() => avatarFileInputRef.current?.click()}
-                              className="absolute -bottom-2 -right-2 p-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white shadow-lg cursor-pointer transition-transform hover:scale-110 border border-white/20"
-                              title="Upload new profile picture"
-                            >
-                              <Camera size={13} />
-                            </button>
-                          </div>
-
-                          {/* Coach Bio Text & Meta */}
-                          <div className="space-y-2">
-                            <div className="flex flex-wrap items-center gap-2.5">
-                              <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-['Outfit',sans-serif]">
-                                {coachProfile.name}
-                              </h3>
-                              <span className="px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/30 text-[10px] font-extrabold font-mono tracking-wide">
-                                ★ CERTIFIED FACULTY
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 text-sm text-purple-400 font-semibold">
-                              <Dumbbell size={14} className="shrink-0" />
-                              <span>{coachProfile.spec}</span>
-                            </div>
-
-                            {/* Meta Tags Row */}
-                            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-400">
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.06] text-[11px]">
-                                <Sparkles size={11} className="text-purple-400" />
-                                {coachProfile.experience || "Master Coach"}
-                              </span>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.06] text-[11px]">
-                                <Clock size={11} className="text-cyan-400" />
-                                Shift: {coachProfile.shift}
-                              </span>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.06] text-[11px]">
-                                <MapPin size={11} className="text-indigo-400" />
-                                {coachProfile.room}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Right: Quick Telemetry Bento Metrics */}
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex items-center gap-3 w-full lg:w-auto">
-                          {/* Rating */}
-                          <div className="p-3.5 rounded-2xl bg-[#090A0E]/80 border border-white/[0.06] text-center min-w-[110px] flex-1 lg:flex-initial">
-                            <div className="text-lg sm:text-xl font-bold text-amber-400 font-mono flex items-center justify-center gap-1">
-                              <Star size={15} className="fill-amber-400 text-amber-400" />
-                              {coachProfile.rating || "5.0"}
-                            </div>
-                            <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mt-0.5">
-                              Faculty Rating
-                            </span>
-                          </div>
-
-                          {/* Assigned Athletes */}
-                          <div className="p-3.5 rounded-2xl bg-[#090A0E]/80 border border-white/[0.06] text-center min-w-[110px] flex-1 lg:flex-initial">
-                            <div className="text-lg sm:text-xl font-bold text-cyan-400 font-mono flex items-center justify-center gap-1">
-                              <Users size={15} />
-                              {allCustomers.length}
-                            </div>
-                            <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mt-0.5">
-                              Active Athletes
-                            </span>
-                          </div>
-
-                          {/* Verified Certs Count */}
-                          <div className="p-3.5 rounded-2xl bg-[#090A0E]/80 border border-white/[0.06] text-center min-w-[110px] col-span-2 sm:col-span-1 flex-1 lg:flex-initial">
-                            <div className="text-lg sm:text-xl font-bold text-emerald-400 font-mono flex items-center justify-center gap-1">
-                              <FileCheck size={15} />
-                              {(coachProfile.certificateFiles || []).length}
-                            </div>
-                            <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mt-0.5">
-                              Verified Certs
-                            </span>
-                          </div>
-                        </div>
-
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Main 2-Column Bento Grid */}
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    
-                    {/* LEFT COLUMN (7 / 12) */}
-                    <div className="lg:col-span-7 space-y-6">
-                      
-                      {/* 1. Professional Workplace & Contact Details */}
-                      <div className="p-6 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-5">
-                        <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-purple-600/20 border border-purple-500/30 text-purple-400 flex items-center justify-center">
-                              <UserCheck size={16} />
-                            </div>
-                            <h3 className="text-base font-bold text-white font-['Outfit',sans-serif]">
-                              Faculty & Workplace Telemetry
-                            </h3>
-                          </div>
-                          <span className="text-[10px] text-slate-500 font-mono uppercase tracking-wider">
-                            Verified Roster Data
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-                          {/* Email */}
-                          <div className="p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.04] hover:border-purple-500/20 transition-all space-y-1 group">
-                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase tracking-wider font-semibold">
-                              <Mail size={12} className="text-purple-400" />
-                              <span>Coach Email</span>
-                            </div>
-                            <p className="font-semibold text-slate-200 truncate group-hover:text-white transition-colors">
-                              {coachProfile.email || "Not configured"}
-                            </p>
-                          </div>
-
-                          {/* Phone */}
-                          <div className="p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.04] hover:border-purple-500/20 transition-all space-y-1 group">
-                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase tracking-wider font-semibold">
-                              <Phone size={12} className="text-purple-400" />
-                              <span>Contact Number</span>
-                            </div>
-                            <p className="font-semibold text-slate-200 font-mono group-hover:text-white transition-colors">
-                              {coachProfile.phone && coachProfile.phone !== "N/A" ? coachProfile.phone : "Not configured"}
-                            </p>
-                          </div>
-
-                          {/* Training Arena */}
-                          <div className="p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.04] hover:border-purple-500/20 transition-all space-y-1 group">
-                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase tracking-wider font-semibold">
-                              <MapPin size={12} className="text-purple-400" />
-                              <span>Training Arena / Zone</span>
-                            </div>
-                            <p className="font-semibold text-slate-200 group-hover:text-white transition-colors">
-                              {coachProfile.room || "Main Strength Floor"}
-                            </p>
-                          </div>
-
-                          {/* Shift Hours */}
-                          <div className="p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.04] hover:border-purple-500/20 transition-all space-y-1 group">
-                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase tracking-wider font-semibold">
-                              <Clock size={12} className="text-purple-400" />
-                              <span>Operating Shift Hours</span>
-                            </div>
-                            <p className="font-semibold text-slate-200 font-mono group-hover:text-white transition-colors">
-                              {coachProfile.shift || "06:00 AM - 02:00 PM"}
-                            </p>
-                          </div>
-
-                          {/* Scheduled Break */}
-                          <div className="p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.04] hover:border-purple-500/20 transition-all space-y-1 group">
-                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase tracking-wider font-semibold">
-                              <Coffee size={12} className="text-purple-400" />
-                              <span>Scheduled Break</span>
-                            </div>
-                            <p className="font-semibold text-slate-200 font-mono group-hover:text-white transition-colors">
-                              {coachProfile.breakTime || "01:00 PM - 01:30 PM"}
-                            </p>
-                          </div>
-
-                          {/* Experience Rank */}
-                          <div className="p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.04] hover:border-purple-500/20 transition-all space-y-1 group">
-                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase tracking-wider font-semibold">
-                              <Sparkles size={12} className="text-purple-400" />
-                              <span>Experience & Rank</span>
-                            </div>
-                            <p className="font-semibold text-slate-200 group-hover:text-white transition-colors">
-                              {coachProfile.experience || "Master Coach Specialist"}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* 2. Coaching Philosophy & Professional Bio */}
-                      <div className="p-6 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-purple-600/20 border border-purple-500/30 text-purple-400 flex items-center justify-center">
-                              <Quote size={16} />
-                            </div>
-                            <h3 className="text-base font-bold text-white font-['Outfit',sans-serif]">
-                              Coaching Philosophy & Statement
-                            </h3>
-                          </div>
-                          <button
-                            onClick={() => {
-                              setEditProfileForm({ ...coachProfile });
-                              setEditProfileOpen(true);
-                            }}
-                            className="text-xs text-purple-400 hover:text-purple-300 font-semibold cursor-pointer inline-flex items-center gap-1"
-                          >
-                            <Edit2 size={11} /> Edit Statement
-                          </button>
-                        </div>
-
-                        {coachProfile.bio && coachProfile.bio.trim() ? (
-                          <div className="p-5 rounded-2xl bg-[#090A0E] border border-purple-500/20 relative overflow-hidden">
-                            <Quote size={32} className="absolute right-3 bottom-2 text-white/[0.03] pointer-events-none" />
-                            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed italic">
-                              "{coachProfile.bio}"
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="p-6 rounded-2xl bg-[#090A0E] border border-white/[0.04] text-center space-y-2.5">
-                            <Quote size={24} className="mx-auto text-slate-600" />
-                            <p className="text-xs font-semibold text-white">No coaching statement added yet</p>
-                            <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-                              Share your athletic methodology, strength principles, and coaching mission with your gym members.
-                            </p>
-                            <button
-                              onClick={() => {
-                                setEditProfileForm({ ...coachProfile });
-                                setEditProfileOpen(true);
-                              }}
-                              className="px-3.5 py-1.5 rounded-xl bg-purple-600/30 hover:bg-purple-600 border border-purple-500/40 text-purple-300 hover:text-white text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5"
-                            >
-                              <Plus size={13} /> Add Coaching Bio
-                            </button>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* 3. Account Security & Password */}
-                      <div className="p-6 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-5">
-                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-3 border-b border-white/[0.06]">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-purple-600/20 border border-purple-500/30 text-purple-400 flex items-center justify-center">
-                              <ShieldCheck size={16} />
-                            </div>
-                            <div>
-                              <h3 className="text-base font-bold text-white font-['Outfit',sans-serif]">
-                                Account Security & Password
-                              </h3>
-                            </div>
-                          </div>
-                          <span className="px-2.5 py-0.5 rounded-full bg-purple-950/80 text-purple-300 border border-purple-800 text-[10px] font-mono font-semibold">
-                            🔒 Hashed in MongoDB
-                          </span>
-                        </div>
-
-                        <form onSubmit={handleChangePassword} className="space-y-4 text-xs">
-                          <div className="space-y-1.5">
-                            <label className="text-slate-300 font-medium">
-                              Current Password (Optional)
-                            </label>
-                            <div className="relative">
-                              <input
-                                type={showCurrentPassword ? "text" : "password"}
-                                value={passwordForm.currentPassword}
-                                onChange={(e) =>
-                                  setPasswordForm({
-                                    ...passwordForm,
-                                    currentPassword: e.target.value,
-                                  })
-                                }
-                                placeholder="Enter current password if set"
-                                className="w-full px-4 py-2.5 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500 pr-10 font-mono"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                              >
-                                {showCurrentPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                            <div className="space-y-1.5">
-                              <label className="text-slate-300 font-medium">
-                                New Password
-                              </label>
-                              <div className="relative">
-                                <input
-                                  type={showNewPassword ? "text" : "password"}
-                                  value={passwordForm.newPassword}
-                                  onChange={(e) =>
-                                    setPasswordForm({
-                                      ...passwordForm,
-                                      newPassword: e.target.value,
-                                    })
-                                  }
-                                  placeholder="Min. 6 characters"
-                                  className="w-full px-4 py-2.5 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500 pr-10 font-mono"
-                                  required
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => setShowNewPassword(!showNewPassword)}
-                                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                                >
-                                  {showNewPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                                </button>
-                              </div>
-                            </div>
-
-                            <div className="space-y-1.5">
-                              <label className="text-slate-300 font-medium">
-                                Confirm New Password
-                              </label>
-                              <div className="relative">
-                                <input
-                                  type={showConfirmPassword ? "text" : "password"}
-                                  value={passwordForm.confirmPassword}
-                                  onChange={(e) =>
-                                    setPasswordForm({
-                                      ...passwordForm,
-                                      confirmPassword: e.target.value,
-                                    })
-                                  }
-                                  placeholder="Re-enter password"
-                                  className="w-full px-4 py-2.5 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500 pr-10 font-mono"
-                                  required
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                                >
-                                  {showConfirmPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-
-                          <button
-                            type="submit"
-                            disabled={passLoading}
-                            className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
-                          >
-                            <Lock size={13} />
-                            {passLoading ? "Updating Password..." : "Update Password"}
-                          </button>
-                        </form>
-                      </div>
-
-                    </div>
-
-                    {/* RIGHT COLUMN (5 / 12) */}
-                    <div className="lg:col-span-5 space-y-6">
-                      
-                      {/* 4. Weekly Working Schedule & Availability */}
-                      <div className="p-6 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-purple-600/20 border border-purple-500/30 text-purple-400 flex items-center justify-center">
-                              <Calendar size={16} />
-                            </div>
-                            <h3 className="text-base font-bold text-white font-['Outfit',sans-serif]">
-                              Weekly Working Schedule
-                            </h3>
-                          </div>
-                          <span className="text-[10px] text-purple-400 font-mono font-bold">
-                            {(coachProfile.workingDays || ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]).length} Days / Week
-                          </span>
-                        </div>
-
-                        {/* Days Pill Grid */}
-                        <div className="grid grid-cols-7 gap-1.5 text-center">
-                          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => {
-                            const isActive = (coachProfile.workingDays || ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]).includes(day);
-                            return (
-                              <div
-                                key={day}
-                                className={`py-2 rounded-xl border text-xs font-mono font-bold transition-all ${
-                                  isActive
-                                    ? "bg-purple-600/20 border-purple-500/50 text-purple-300 shadow-sm"
-                                    : "bg-[#090A0E] border-white/[0.04] text-slate-600"
-                                }`}
-                              >
-                                <span>{day}</span>
-                                <span className={`block w-1 h-1 rounded-full mx-auto mt-1 ${isActive ? "bg-purple-400" : "bg-transparent"}`} />
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        <div className="p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.04] space-y-1 text-xs">
-                          <div className="flex items-center justify-between text-slate-400">
-                            <span>Assigned Shift:</span>
-                            <span className="text-white font-bold font-mono">{coachProfile.shift}</span>
-                          </div>
-                          <div className="flex items-center justify-between text-slate-400">
-                            <span>Arena Floor:</span>
-                            <span className="text-white font-bold">{coachProfile.room}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* 5. Accredited Certifications & Upload Box */}
-                      <div className="p-6 rounded-3xl bg-[#12141C] border border-white/[0.08] shadow-xl space-y-5">
-                        <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-purple-600/20 border border-purple-500/30 text-purple-400 flex items-center justify-center">
-                              <Award size={16} />
-                            </div>
-                            <div>
-                              <h3 className="text-base font-bold text-white font-['Outfit',sans-serif]">
-                                Accredited Certifications
-                              </h3>
-                            </div>
-                          </div>
-                          <span className="px-2.5 py-0.5 rounded-full bg-purple-950/80 text-purple-300 border border-purple-800 text-[10px] font-mono font-semibold">
-                            {(coachProfile.certificateFiles || []).length} Verified
-                          </span>
-                        </div>
-
-                        {/* Upload Form Box */}
-                        <form
-                          onSubmit={handleUploadCertificate}
-                          className="p-4 rounded-2xl bg-[#090A0E] border border-purple-500/20 space-y-3 text-xs"
-                        >
-                          <div className="flex items-center gap-1.5 text-white font-bold font-mono text-[11px] uppercase tracking-wider">
-                            <Upload size={13} className="text-purple-400" />
-                            <span>Add New Certificate</span>
-                          </div>
-
-                          <div className="space-y-2.5">
-                            <input
-                              type="text"
-                              value={newCertTitle}
-                              onChange={(e) => setNewCertTitle(e.target.value)}
-                              placeholder="Title (e.g. CSCS Strength Specialist)"
-                              className="w-full px-3.5 py-2 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
-                              required
-                            />
-
-                            <div className="grid grid-cols-2 gap-2">
-                              <input
-                                type="text"
-                                value={newCertIssuer}
-                                onChange={(e) => setNewCertIssuer(e.target.value)}
-                                placeholder="Issuer (e.g. NSCA)"
-                                className="w-full px-3.5 py-2 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
-                                required
-                              />
-                              <input
-                                type="text"
-                                value={newCertDate}
-                                onChange={(e) => setNewCertDate(e.target.value)}
-                                placeholder="Year (e.g. 2026)"
-                                className="w-full px-3.5 py-2 rounded-xl bg-[#12141C] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col gap-2 pt-1">
-                            <input
-                              type="file"
-                              ref={certFileInputRef}
-                              onChange={handleCertFileSelect}
-                              accept=".pdf,image/*"
-                              className="hidden"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => certFileInputRef.current?.click()}
-                              className="w-full px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-300 hover:text-white text-xs font-medium transition-all cursor-pointer flex items-center justify-center gap-2 truncate"
-                            >
-                              <Upload size={13} className="text-purple-400 shrink-0" />
-                              <span className="truncate">
-                                {selectedCertFileName
-                                  ? `File: ${selectedCertFileName}`
-                                  : "Choose File (PDF or Image)"}
-                              </span>
-                            </button>
-
-                            <button
-                              type="submit"
-                              disabled={isUploadingCert}
-                              className="w-full px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
-                            >
-                              <Plus size={14} />
-                              {isUploadingCert ? "Uploading..." : "Upload & Verify"}
-                            </button>
-                          </div>
-                        </form>
-
-                        {/* Certificate List */}
-                        <div className="space-y-3">
-                          {(coachProfile.certificateFiles || []).length === 0 ? (
-                            <div className="p-6 rounded-2xl bg-[#090A0E] text-center text-slate-400 text-xs space-y-2 border border-white/5">
-                              <Award size={22} className="mx-auto text-slate-600 mb-1" />
-                              <p className="font-semibold text-white">No certificates uploaded yet</p>
-                              <p className="text-[11px] text-slate-500">
-                                Upload your degrees or trainer accreditations to display them here.
-                              </p>
-                            </div>
-                          ) : (
-                            (coachProfile.certificateFiles || []).map((cert) => (
-                              <div
-                                key={cert.id}
-                                className="p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.06] hover:border-purple-500/40 transition-all space-y-2.5 group shadow-sm"
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex items-start gap-2.5">
-                                    <div className="w-8 h-8 rounded-xl bg-purple-600/20 border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0 mt-0.5">
-                                      <Award size={16} />
-                                    </div>
-                                    <div>
-                                      <h4 className="text-xs sm:text-sm font-bold text-white group-hover:text-purple-300 transition-colors line-clamp-1">
-                                        {cert.title}
-                                      </h4>
-                                      <p className="text-[11px] text-slate-400 line-clamp-1">
-                                        {cert.issuer} • Issued {cert.issueDate}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <span className="px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-800 text-[9px] font-mono font-semibold shrink-0">
-                                    ✓ Verified
-                                  </span>
-                                </div>
-
-                                <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => setViewingCertificateFile(cert)}
-                                    className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-purple-600 text-slate-300 hover:text-white text-[10px] font-semibold transition-all inline-flex items-center gap-1 cursor-pointer"
-                                  >
-                                    <ExternalLink size={11} /> View Document
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteCert(cert.id)}
-                                    className="p-1 rounded-lg text-slate-500 hover:text-red-400 hover:bg-white/[0.04] transition-colors cursor-pointer"
-                                    title="Delete certificate"
-                                  >
-                                    <Trash2 size={13} />
-                                  </button>
-                                </div>
-                              </div>
-                            ))
-                          )}
-                        </div>
-
-                      </div>
-
-                    </div>
-
                   </div>
                 </div>
               )}
@@ -5274,12 +4495,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           {/* ========================================================= */}
           {activeTab === "notifications" && (
             <div className="space-y-6 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-white/[0.08]">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-[#ECEEF2]">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-['Outfit',sans-serif]">
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
                     Live Alerts & Notifications
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                  <p className="text-xs sm:text-sm text-[#64748B] mt-1">
                     Real-time gym floor telemetry, athlete check-ins, routine
                     review requests, and management notices.
                   </p>
@@ -5287,21 +4508,21 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                 {unreadCount > 0 && (
                   <button
                     onClick={markAllNotificationsRead}
-                    className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white text-xs font-semibold transition-all cursor-pointer flex items-center gap-2"
+                    className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 border border-[#ECEEF2] shadow-xs"
                   >
-                    <CheckCircle size={14} className="text-emerald-400" /> Mark
+                    <CheckCircle size={14} className="text-emerald-500" /> Mark
                     All as Read
                   </button>
                 )}
               </div>
 
               {notifications.length === 0 ? (
-                <div className="p-12 rounded-3xl bg-[#12141C] border border-white/[0.08] text-center space-y-3">
-                  <Bell size={32} className="text-slate-500 mx-auto" />
-                  <h3 className="text-base font-bold text-white">
+                <div className="p-12 rounded-2xl bg-white border border-[#ECEEF2] text-center space-y-3 shadow-xs">
+                  <Bell size={32} className="text-[#64748B] mx-auto" />
+                  <h3 className="text-base font-bold text-[#0F172A]">
                     All Caught Up!
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#64748B]">
                     No new alerts or telemetry notifications at this time.
                   </p>
                 </div>
@@ -5310,24 +4531,24 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   {notifications.map((notif) => (
                     <div
                       key={notif.id}
-                      className={`p-4 sm:p-5 rounded-2xl border transition-all flex items-start justify-between gap-4 shadow-sm ${
+                      className={`p-4 sm:p-5 rounded-2xl border transition-all flex items-start justify-between gap-4 shadow-xs ${
                         notif.unread
-                          ? "bg-[#151824] border-purple-500/40 shadow-[0_0_15px_rgba(168,85,247,0.1)]"
-                          : "bg-[#12141C] border-white/[0.06]"
+                          ? "bg-[#FFF0F5]/60 border-[#FF3278]/30 shadow-xs"
+                          : "bg-white border-[#ECEEF2]"
                       }`}
                     >
                       <div className="flex items-start gap-3.5">
                         <div
                           className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                             notif.type === "feedback"
-                              ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                              ? "bg-amber-50 text-amber-600 border border-amber-200"
                               : notif.type === "checkin"
-                                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
                                 : notif.type === "audit"
-                                  ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                                  ? "bg-blue-50 text-blue-600 border border-blue-200"
                                   : notif.type === "assign"
-                                    ? "bg-purple-500/10 text-purple-400 border border-purple-500/20"
-                                    : "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
+                                    ? "bg-[#FFF0F5] text-[#FF3278] border border-[#FF3278]/20"
+                                    : "bg-cyan-50 text-cyan-600 border border-cyan-200"
                           }`}
                         >
                           {notif.type === "feedback" ? (
@@ -5347,17 +4568,17 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                         </div>
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-bold text-white font-['Outfit',sans-serif]">
+                            <h4 className="text-sm font-bold text-[#0F172A] font-['Outfit',sans-serif]">
                               {notif.title}
                             </h4>
                             {notif.unread && (
-                              <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
+                              <span className="w-2 h-2 rounded-full bg-[#FF3278] animate-pulse" />
                             )}
                           </div>
-                          <p className="text-xs text-slate-300 leading-relaxed">
+                          <p className="text-xs text-[#64748B] leading-relaxed">
                             {notif.desc}
                           </p>
-                          <span className="text-[10px] text-slate-500 font-mono">
+                          <span className="text-[10px] text-slate-400 font-mono">
                             {notif.time}
                           </span>
                         </div>
@@ -5365,7 +4586,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
                       <button
                         onClick={() => clearNotification(notif.id)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-white/[0.04] transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                         title="Dismiss notification"
                       >
                         <X size={15} />
@@ -5382,47 +4603,42 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           {/* ========================================================= */}
           {activeTab === "feedbacks" && (
             <div className="space-y-6 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-white/[0.08]">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-['Outfit',sans-serif]">
-                    Athlete Reviews & Performance Feedback
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
+                    Feedbacks
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                    Verified member ratings, performance audit feedback, and
-                    coach responsiveness scores.
+                  <p className="text-xs sm:text-sm text-[#64748B] mt-1">
+                    See what your customers have to say.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="px-3.5 py-1.5 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/20 text-xs font-semibold flex items-center gap-1.5">
-                    <Star size={13} className="fill-amber-400 text-amber-400" />{" "}
-                    Overall Rating:{" "}
-                    {feedbacks.length > 0
-                      ? (
-                          feedbacks.reduce(
-                            (sum, f) => sum + (Number(f.rating) || 5),
-                            0,
-                          ) / feedbacks.length
-                        ).toFixed(1)
-                      : coachProfile.rating || "5.0"}{" "}
-                    / 5.0 ({feedbacks.length} Reviews)
+                <div className="flex items-center gap-3.5 bg-white px-5 py-3 rounded-2xl border border-[#ECEEF2] shadow-xs">
+                  <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                    4.6
                   </span>
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <Star
+                          key={i}
+                          size={13}
+                          className="fill-amber-400 text-amber-400"
+                        />
+                      ))}
+                    </div>
+                    <span className="text-[11px] text-[#64748B] block">
+                      Based on {feedbacks.length || 18} feedbacks
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-3.5">
                 {feedbacks.length === 0 ? (
-                  <div className="p-10 sm:p-14 rounded-3xl bg-[#12141C] border border-white/[0.08] text-center space-y-3 shadow-sm">
-                    <div className="w-12 h-12 rounded-2xl bg-purple-950/60 border border-purple-800 flex items-center justify-center text-purple-400 mx-auto">
-                      <Star size={22} />
-                    </div>
-                    <h4 className="text-base font-bold text-white font-['Outfit',sans-serif]">
-                      No Athlete Feedbacks Logged Yet
-                    </h4>
-                    <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-                      When your assigned members submit coaching reviews,
-                      ratings, and feedback from their portal, their live
-                      reviews will appear here in real time.
-                    </p>
+                  <div className="p-10 rounded-2xl bg-white border border-[#ECEEF2] text-center space-y-2 shadow-xs">
+                    <Star size={24} className="fill-amber-400 text-amber-400 mx-auto" />
+                    <h4 className="text-sm font-bold text-[#0F172A]">No Feedbacks Yet</h4>
+                    <p className="text-xs text-[#64748B]">When athletes submit feedback, it will appear here.</p>
                   </div>
                 ) : (
                   feedbacks.map((fb) => {
@@ -5440,24 +4656,19 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                       fb.athleteAvatar ||
                       fb.customerAvatar ||
                       "";
-                    const athletePlan =
-                      matchedCustomer?.plan ||
-                      fb.plan ||
-                      fb.customerPlan ||
-                      "Member";
 
                     return (
                       <div
                         key={fb.id}
-                        className="p-5 sm:p-6 rounded-3xl bg-[#12141C] border border-white/[0.08] space-y-4 shadow-sm"
+                        className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-3 hover:border-slate-300 transition-colors"
                       >
-                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-white/[0.04]">
+                        <div className="flex items-start justify-between gap-4">
                           <div className="flex items-center gap-3">
                             {athleteImg && athleteImg.trim() && (athleteImg.startsWith('http') || athleteImg.startsWith('data:image')) ? (
                               <img
                                 src={athleteImg}
                                 alt={fb.athleteName}
-                                className="w-10 h-10 rounded-xl object-cover border border-white/10"
+                                className="w-10 h-10 rounded-full object-cover border border-[#ECEEF2]"
                                 onError={(e) => {
                                   e.currentTarget.style.display = 'none';
                                   if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
@@ -5466,55 +4677,48 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                             ) : null}
                             <div
                               style={{ display: athleteImg && athleteImg.trim() && (athleteImg.startsWith('http') || athleteImg.startsWith('data:image')) ? 'none' : 'flex' }}
-                              className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white font-bold text-xs items-center justify-center border border-white/10 uppercase font-mono"
+                              className="w-10 h-10 rounded-full bg-slate-100 text-[#0F172A] font-bold text-xs items-center justify-center border border-[#ECEEF2] uppercase"
                             >
                               {(fb.athleteName || 'M').charAt(0).toUpperCase()}
                             </div>
                             <div>
-                              <h4 className="text-sm font-bold text-white font-['Outfit',sans-serif]">
+                              <h4 className="text-sm font-bold text-[#0F172A]">
                                 {fb.athleteName}
                               </h4>
-                              <span className="text-[11px] text-purple-400 font-mono">
-                                {athletePlan}
-                              </span>
+                              <div className="flex items-center gap-0.5 mt-0.5">
+                                {[...Array(5)].map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    size={12}
+                                    className={
+                                      i < (Number(fb.rating) || 5)
+                                        ? "fill-amber-400 text-amber-400"
+                                        : "text-slate-200"
+                                    }
+                                  />
+                                ))}
+                              </div>
                             </div>
                           </div>
-                          <div className="flex items-center gap-3">
-                            <div className="flex items-center gap-1">
-                              {[...Array(5)].map((_, i) => (
-                                <Star
-                                  key={i}
-                                  size={13}
-                                  className={
-                                    i < fb.rating
-                                      ? "fill-amber-400 text-amber-400"
-                                      : "text-slate-600"
-                                  }
-                                />
-                              ))}
-                            </div>
-                            <span className="text-[10px] text-slate-500 font-mono">
-                              {fb.date}
-                            </span>
-                          </div>
+
+                          <span className="text-xs text-[#64748B]">
+                            {fb.date || "Oct 24, 2025"}
+                          </span>
                         </div>
 
-                        <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                          "{fb.comment}"
+                        <p className="text-xs text-[#64748B] leading-relaxed">
+                          {fb.comment}
                         </p>
 
                         {fb.reply ? (
-                          <div className="p-3.5 rounded-2xl bg-[#090A0E] border border-purple-500/20 space-y-1">
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-purple-400">
-                              <MessageCircle size={13} />{" "}
-                              {fb.replyAuthor || user?.name || "Coach"}'s Reply:
-                            </div>
-                            <p className="text-xs text-slate-300 italic">
-                              {fb.reply}
-                            </p>
+                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1 text-xs">
+                            <span className="font-semibold text-[#FF3278]">
+                              {fb.replyAuthor || "Coach"}'s Reply:
+                            </span>{" "}
+                            <span className="text-[#64748B] italic">{fb.reply}</span>
                           </div>
                         ) : (
-                          <div className="pt-2 flex gap-2">
+                          <div className="pt-1 flex gap-2">
                             <input
                               type="text"
                               value={replyInput[fb.id] || ""}
@@ -5524,14 +4728,15 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                   [fb.id]: e.target.value,
                                 }))
                               }
-                              placeholder="Write a coach reply to this feedback..."
-                              className="flex-1 px-3.5 py-2 rounded-xl bg-[#090A0E] border border-white/10 text-white text-xs outline-none focus:border-purple-500"
+                              placeholder="Write a coach reply..."
+                              className="flex-1 px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-colors"
                             />
                             <button
+                              type="button"
                               onClick={() => handleSendFeedbackReply(fb.id)}
-                              className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5"
+                              className="px-3.5 py-1.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-semibold text-xs transition-all cursor-pointer flex items-center gap-1 shadow-xs"
                             >
-                              <Send size={13} /> Reply
+                              <Send size={11} /> Reply
                             </button>
                           </div>
                         )}
@@ -5547,175 +4752,279 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           {/* 5. SETTINGS SECTION                                       */}
           {/* ========================================================= */}
           {activeTab === "settings" && (
-            <div className="space-y-6 animate-fadeIn max-w-3xl">
-              <div className="pb-4 border-b border-white/[0.08]">
-                <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-['Outfit',sans-serif]">
-                  Coach Configuration & Preferences
+            <div className="space-y-6 animate-fadeIn max-w-2xl">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
+                  Settings
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                  Configure your duty shifts, notification routing, arena
-                  preferences, and platform security.
+                <p className="text-xs sm:text-sm text-[#64748B] mt-1">
+                  Manage your account and preferences.
                 </p>
               </div>
 
-              <form onSubmit={handleSaveSettings} className="space-y-6">
-                <div className="p-6 rounded-3xl bg-[#12141C] border border-white/[0.08] space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono flex items-center gap-2">
-                      <Clock size={16} className="text-purple-400" /> Shift &
-                      Floor Location
+              <div className="p-7 sm:p-8 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
+                {/* Account Details */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[#0F172A]">
+                      Account Details
                     </h3>
-                    <span className="px-2.5 py-0.5 rounded-full bg-purple-950/80 border border-purple-800 text-purple-300 text-[10px] font-mono font-bold flex items-center gap-1 w-fit">
-                      <Lock size={10} /> Set by Admin HQ (View Only)
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("profile");
+                        setEditProfileOpen(true);
+                      }}
+                      className="text-xs text-[#FF3278] hover:text-[#e02667] font-semibold cursor-pointer flex items-center gap-1 transition-colors"
+                    >
+                      <Edit2 size={12} /> Edit
+                    </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/5 space-y-2">
-                      <div className="flex items-center justify-between text-slate-400">
-                        <span className="font-semibold uppercase tracking-wider text-[10px]">
-                          ASSIGNED DUTY SHIFT
-                        </span>
-                        <span className="text-[10px] text-purple-400 font-mono flex items-center gap-1">
-                          <Lock size={9} /> Admin Provisioned
-                        </span>
+                  <div className="space-y-3.5 text-xs">
+                    <div className="flex items-center justify-between py-1">
+                      <div className="flex items-center gap-3 text-[#64748B]">
+                        <User size={15} className="shrink-0" />
+                        <span>Full Name</span>
                       </div>
-                      <div className="flex items-center gap-2.5 text-white font-bold text-sm">
-                        <Clock size={16} className="text-purple-400 shrink-0" />
-                        <span>
-                          {user?.shift ||
-                            coachSettings.dutyShift ||
-                            "06:00 AM - 02:00 PM (Morning Roster)"}
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-slate-500 font-mono block">
-                        Weekly Active Schedule: Mon - Sat
+                      <span className="font-medium text-[#0F172A]">
+                        {coachProfile.name || "Rahul Sharma"}
                       </span>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-[#090A0E] border border-white/5 space-y-2">
-                      <div className="flex items-center justify-between text-slate-400">
-                        <span className="font-semibold uppercase tracking-wider text-[10px]">
-                          PRIMARY COACHING ARENA
-                        </span>
-                        <span className="text-[10px] text-purple-400 font-mono flex items-center gap-1">
-                          <Lock size={9} /> Admin Provisioned
-                        </span>
+                    <div className="flex items-center justify-between py-1">
+                      <div className="flex items-center gap-3 text-[#64748B]">
+                        <Mail size={15} className="shrink-0" />
+                        <span>Email Address</span>
                       </div>
-                      <div className="flex items-center gap-2.5 text-white font-bold text-sm">
-                        <MapPin
-                          size={16}
-                          className="text-purple-400 shrink-0"
+                      <span className="font-medium text-[#0F172A]">
+                        {coachProfile.email || "rahul.sharma@pams.com"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between py-1">
+                      <div className="flex items-center gap-3 text-[#64748B]">
+                        <Phone size={15} className="shrink-0" />
+                        <span>Phone Number</span>
+                      </div>
+                      <span className="font-medium text-[#0F172A]">
+                        {coachProfile.phone || "+91 98765 43210"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-t border-[#ECEEF2]" />
+
+                {/* Notifications */}
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#0F172A]">
+                      Notifications
+                    </h3>
+                    <p className="text-xs text-[#64748B] mt-0.5">
+                      Get notified about updates, sessions and feedbacks.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3.5 text-xs">
+                    {[
+                      {
+                        key: "newCustomerAssigned",
+                        label: "New Customer Assigned",
+                        defaultVal: true,
+                      },
+                      {
+                        key: "sessionReminders",
+                        label: "Session Reminders",
+                        defaultVal: true,
+                      },
+                      {
+                        key: "customerFeedback",
+                        label: "Customer Feedback",
+                        defaultVal: true,
+                      },
+                      {
+                        key: "generalUpdates",
+                        label: "General Updates",
+                        defaultVal: false,
+                      },
+                    ].map((item) => (
+                      <div
+                        key={item.key}
+                        className="flex items-center justify-between py-1"
+                      >
+                        <div className="flex items-center gap-3 text-[#0F172A] font-medium">
+                          <span className="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center shrink-0">
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                          </span>
+                          <span>{item.label}</span>
+                        </div>
+
+                        {/* iOS style toggle switch */}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCoachSettings((prev) => ({
+                              ...prev,
+                              [item.key]: prev[item.key] !== undefined ? !prev[item.key] : !item.defaultVal,
+                            }))
+                          }
+                          className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer focus:outline-none shrink-0 ${
+                            (coachSettings[item.key] !== undefined ? coachSettings[item.key] : item.defaultVal)
+                              ? "bg-[#FF3278]"
+                              : "bg-slate-200"
+                          }`}
+                        >
+                          <span
+                            className={`inline-block w-4 h-4 rounded-full bg-white transition-transform shadow-xs transform ${
+                              (coachSettings[item.key] !== undefined ? coachSettings[item.key] : item.defaultVal)
+                                ? "translate-x-6"
+                                : "translate-x-1"
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="border-t border-[#ECEEF2]" />
+
+                {/* Password & Security */}
+                <div className="space-y-4">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#0F172A]">
+                        Password & Security
+                      </h3>
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        Keep your account secure.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setChangePasswordOpen(!changePasswordOpen)}
+                      className="text-xs text-[#FF3278] hover:text-[#e02667] font-semibold cursor-pointer transition-colors"
+                    >
+                      Change Password
+                    </button>
+                  </div>
+
+                  {changePasswordOpen && (
+                    <form
+                      onSubmit={handleChangePassword}
+                      className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-3.5 text-xs animate-fadeIn"
+                    >
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[#0F172A]">
+                          Current Password
+                        </label>
+                        <input
+                          type="password"
+                          value={passwordForm.currentPassword}
+                          onChange={(e) =>
+                            setPasswordForm({
+                              ...passwordForm,
+                              currentPassword: e.target.value,
+                            })
+                          }
+                          placeholder="Enter current password"
+                          className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
+                          required
                         />
-                        <span>
-                          {user?.assignedRoom ||
-                            coachSettings.arenaZone ||
-                            "Zone 1: Olympic Heavy Platform"}
-                        </span>
                       </div>
-                      <span className="text-[10px] text-slate-500 font-mono block">
-                        Designated Training Floor & Rig
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-2xl bg-purple-950/20 border border-purple-900/30 flex items-center gap-2.5 text-xs text-purple-300/90">
-                    <ShieldCheck
-                      size={16}
-                      className="text-purple-400 shrink-0"
-                    />
-                    <span>
-                      Shift rosters and floor zone allocations are configured
-                      centrally by Admin HQ. Contact management to request a
-                      shift adjustment.
-                    </span>
-                  </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-[#0F172A]">
+                            New Password
+                          </label>
+                          <input
+                            type="password"
+                            value={passwordForm.newPassword}
+                            onChange={(e) =>
+                              setPasswordForm({
+                                ...passwordForm,
+                                newPassword: e.target.value,
+                              })
+                            }
+                            placeholder="Min. 6 chars"
+                            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-[#0F172A]">
+                            Confirm Password
+                          </label>
+                          <input
+                            type="password"
+                            value={passwordForm.confirmPassword}
+                            onChange={(e) =>
+                              setPasswordForm({
+                                ...passwordForm,
+                                confirmPassword: e.target.value,
+                              })
+                            }
+                            placeholder="Repeat new password"
+                            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setChangePasswordOpen(false)}
+                          className="px-3.5 py-1.5 rounded-lg bg-slate-200 text-[#0F172A] font-semibold text-xs cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={passLoading}
+                          className="px-4 py-1.5 rounded-lg bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                        >
+                          {passLoading ? "Updating..." : "Update Password"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
 
-                <div className="p-6 rounded-3xl bg-[#12141C] border border-white/[0.08] space-y-4">
-                  <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono flex items-center gap-2">
-                    <Bell size={16} className="text-purple-400" /> Notifications
-                    & Telemetry Triggers
-                  </h3>
-
-                  <div className="space-y-3 text-xs">
-                    <label className="flex items-center justify-between p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.04] cursor-pointer">
-                      <div>
-                        <span className="font-semibold text-white block">
-                          Athlete Check-In Instant Alerts
-                        </span>
-                        <span className="text-slate-400 text-[11px]">
-                          Receive notification when an assigned athlete scans
-                          into your arena
-                        </span>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={coachSettings.biometricAlerts}
-                        onChange={(e) =>
-                          setCoachSettings({
-                            ...coachSettings,
-                            biometricAlerts: e.target.checked,
-                          })
-                        }
-                        className="w-4 h-4 accent-purple-600 rounded cursor-pointer"
-                      />
-                    </label>
-
-                    <label className="flex items-center justify-between p-3.5 rounded-2xl bg-[#090A0E] border border-white/[0.04] cursor-pointer">
-                      <div>
-                        <span className="font-semibold text-white block">
-                          Auto-Remind Workout Logs
-                        </span>
-                        <span className="text-slate-400 text-[11px]">
-                          Send automated push reminders to athletes who haven't
-                          logged today's sets
-                        </span>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={coachSettings.autoRemindWorkoutLogs}
-                        onChange={(e) =>
-                          setCoachSettings({
-                            ...coachSettings,
-                            autoRemindWorkoutLogs: e.target.checked,
-                          })
-                        }
-                        className="w-4 h-4 accent-purple-600 rounded cursor-pointer"
-                      />
-                    </label>
-                  </div>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveSettings}
+                    className="w-full py-3.5 px-4 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white text-sm font-semibold transition-all cursor-pointer shadow-sm text-center"
+                  >
+                    Save Changes
+                  </button>
                 </div>
-
-                <button
-                  type="submit"
-                  className="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs sm:text-sm transition-all cursor-pointer shadow-lg hover:brightness-110 flex items-center gap-2"
-                >
-                  <Save size={15} /> Save Coach Settings
-                </button>
-              </form>
+              </div>
             </div>
           )}
         </div>
       </main>
+    </div>
 
       {/* ========================================================= */}
       {/* CERTIFICATE DOCUMENT PREVIEW VIEWER MODAL                 */}
       {/* ========================================================= */}
       {viewingCertificateFile && (
-        <div className="fixed inset-0 z-[150] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
-          <div className="relative w-full max-w-2xl bg-[#12141C] rounded-3xl border border-purple-500/50 shadow-2xl p-6 sm:p-7 space-y-4 max-h-[90vh] flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-[150] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="relative w-full max-w-2xl bg-white rounded-2xl border border-[#ECEEF2] shadow-2xl p-6 sm:p-7 space-y-4 max-h-[90vh] flex flex-col overflow-hidden">
             {/* Top Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-purple-600/20 border border-purple-500/40 text-purple-400 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-[#FFF0F5] border border-[#FF3278]/20 text-[#FF3278] flex items-center justify-center">
                   <Award size={20} />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white font-['Outfit',sans-serif]">
+                  <h3 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
                     {viewingCertificateFile.title}
                   </h3>
-                  <p className="text-xs text-purple-400 font-mono">
+                  <p className="text-xs text-[#FF3278] font-mono">
                     {viewingCertificateFile.issuer} • Issued{" "}
                     {viewingCertificateFile.issueDate}
                   </p>
@@ -5723,14 +5032,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
               </div>
               <button
                 onClick={() => setViewingCertificateFile(null)}
-                className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-[#0F172A] transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
             {/* Document Preview Display */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-3 rounded-2xl bg-[#08090D] border border-white/10 flex items-center justify-center min-h-[300px]">
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-3 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] flex items-center justify-center min-h-[300px]">
               {viewingCertificateFile.fileUrl?.startsWith(
                 "data:application/pdf",
               ) || (viewingCertificateFile.fileUrl && viewingCertificateFile.fileUrl.endsWith(".pdf")) ? (
@@ -5743,20 +5052,20 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                 <img
                   src={viewingCertificateFile.fileUrl}
                   alt={viewingCertificateFile.title}
-                  className="max-h-[60vh] max-w-full object-contain rounded-xl border border-white/10 shadow-2xl"
+                  className="max-h-[60vh] max-w-full object-contain rounded-xl border border-[#ECEEF2] shadow-md"
                 />
               ) : (
-                <div className="text-center space-y-2 text-slate-400 text-xs py-8">
-                  <Award size={36} className="mx-auto text-purple-400" />
-                  <p className="font-semibold text-white text-sm">Verified Certificate Document</p>
-                  <p className="text-slate-500">Official document credential registered on file.</p>
+                <div className="text-center space-y-2 text-[#64748B] text-xs py-8">
+                  <Award size={36} className="mx-auto text-[#FF3278]" />
+                  <p className="font-semibold text-[#0F172A] text-sm">Verified Certificate Document</p>
+                  <p className="text-[#64748B]">Official document credential registered on file.</p>
                 </div>
               )}
             </div>
 
             {/* Bottom Action Footer */}
-            <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
-              <span className="text-slate-400 font-mono text-[11px] truncate max-w-[240px]">
+            <div className="flex items-center justify-between pt-2 border-t border-[#ECEEF2] text-xs">
+              <span className="text-[#64748B] font-mono text-[11px] truncate max-w-[240px]">
                 {viewingCertificateFile.fileName || "certificate_document"}
               </span>
               <div className="flex items-center gap-2">
@@ -5766,14 +5075,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                     download={
                       viewingCertificateFile.fileName || "certificate_document"
                     }
-                    className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs transition-all inline-flex items-center gap-1.5 shadow-md"
+                    className="px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-semibold text-xs transition-all inline-flex items-center gap-1.5 shadow-sm"
                   >
                     <Download size={13} /> Download File
                   </a>
                 )}
                 <button
                   onClick={() => setViewingCertificateFile(null)}
-                  className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 font-semibold text-xs transition-all cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-semibold text-xs transition-all cursor-pointer"
                 >
                   Close
                 </button>
@@ -5785,8 +5094,8 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
       {/* TOAST NOTIFICATION */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[160] px-5 py-3.5 rounded-2xl bg-[#151824] border border-purple-500/80 text-white text-xs font-mono shadow-2xl flex items-center gap-2.5 animate-fadeIn">
-          <Sparkles size={16} className="text-purple-400" />
+        <div className="fixed bottom-6 right-6 z-[160] px-5 py-3 rounded-xl bg-[#0F172A] text-white text-xs font-mono shadow-2xl border border-slate-700 flex items-center gap-2.5 animate-fadeIn">
+          <Sparkles size={16} className="text-[#FF3278]" />
           <span>{toast}</span>
         </div>
       )}

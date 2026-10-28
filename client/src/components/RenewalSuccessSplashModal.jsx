@@ -90,7 +90,7 @@ export default function RenewalSuccessSplashModal({
         <div className="mt-4 space-y-1">
           <h2
             className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+            style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
           >
             All right!
           </h2>
@@ -110,7 +110,7 @@ export default function RenewalSuccessSplashModal({
             <span className="text-[#64748B]">Athlete Member:</span>
             <span
               className="font-bold text-[#0F172A] text-sm"
-              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+              style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
             >
               {member.name || "shiva"}
             </span>
@@ -153,7 +153,7 @@ export default function RenewalSuccessSplashModal({
             type="button"
             onClick={onClose}
             className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#FF6B00] via-[#FF5500] to-[#FA2D64] hover:brightness-105 text-white font-extrabold text-sm transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-orange-500/25"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+            style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
           >
             <span>Let's go !</span>
             <ArrowRight size={17} strokeWidth={2.5} />

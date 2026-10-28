@@ -663,16 +663,22 @@ export default function ReceptionistTrainerDetailPage({
             </div>
             <div className="profile-kpi-chip">
               <span className="kpi-label">TODAY'S SHIFT</span>
-              <span className="kpi-number">
+              <span className="kpi-number text-xs sm:text-sm font-extrabold whitespace-nowrap">
                 {shiftForm.isCustomShift
                   ? `${shiftForm.customStart} - ${shiftForm.customEnd}`
                   : shiftForm.shift}
               </span>
-              <span className="kpi-subtext">{shiftForm.days}</span>
+              <span className="kpi-subtext truncate">{shiftForm.days}</span>
             </div>
             <div className="profile-kpi-chip">
               <span className="kpi-label">DUTY PRESENCE</span>
-              <span className="kpi-number">{liveDutyStatus}</span>
+              <span className="kpi-number text-sm sm:text-base font-extrabold flex items-center gap-1.5">
+                <span
+                  className="w-2 h-2 rounded-full inline-block shrink-0"
+                  style={{ backgroundColor: isAvail ? "#10B981" : isInSession ? "#F59E0B" : "#94A3B8" }}
+                ></span>
+                <span>{liveDutyStatus}</span>
+              </span>
               <span className="kpi-subtext">Live from Trainer App</span>
             </div>
           </div>
@@ -712,94 +718,163 @@ export default function ReceptionistTrainerDetailPage({
 
         {/* 2d. BODY TAB CONTENT */}
         <div className="profile-page-body">
-          {/* TAB 1: PROFILE OVERVIEW (EXACT CARD STYLES, FONT SIZES, AND SPACING FROM IMAGE 3) */}
+          {/* TAB 1: PROFILE OVERVIEW (EXACT CARD STYLES, FONT SIZES, AND SPACING FROM REFERENCE) */}
           {activeTab === "overview" && (
             <div className="space-y-6">
-              {/* 8 Bento Info Cards (Exact layout and font size as 3rd image) */}
+              {/* 8 Bento Info Cards (Styled exactly as reference pastel cards) */}
               <div className="profile-bento-grid">
                 <div className="profile-info-card">
-                  <span className="profile-card-header-label">
-                    <i className="fa-solid fa-phone" style={{ color: "#3B82F6" }}></i> CONTACT PHONE
+                  <div className="profile-info-card-top">
+                    <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                      <i className="fa-solid fa-phone"></i>
+                    </div>
+                    <span className="profile-card-arrow-badge text-slate-400">
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </span>
+                  </div>
+                  <span className="profile-card-header-label text-slate-500">
+                    Contact Phone
                   </span>
-                  <span className="profile-card-value">
+                  <span className="profile-card-value text-slate-900 font-bold">
                     {trainerPhone && trainerPhone !== "N/A" ? trainerPhone : "Not Provided"}
                   </span>
-                  <span className="profile-card-sub">Direct Mobile Contact</span>
+                  <span className="profile-card-sub text-slate-400">Direct Mobile Contact</span>
                 </div>
 
                 <div className="profile-info-card">
-                  <span className="profile-card-header-label">
-                    <i className="fa-solid fa-envelope" style={{ color: "#8B5CF6" }}></i> EMAIL ADDRESS
+                  <div className="profile-info-card-top">
+                    <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                      <i className="fa-solid fa-envelope"></i>
+                    </div>
+                    <span className="profile-card-arrow-badge text-slate-400">
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </span>
+                  </div>
+                  <span className="profile-card-header-label text-slate-500">
+                    Email Address
                   </span>
-                  <span className="profile-card-value">{trainerEmail || "Not Provided"}</span>
-                  <span className="profile-card-sub">Primary Staff Dispatch</span>
+                  <span className="profile-card-value text-slate-900 font-bold">{trainerEmail || "Not Provided"}</span>
+                  <span className="profile-card-sub text-slate-400">Primary Staff Dispatch</span>
                 </div>
 
                 <div className="profile-info-card">
-                  <span className="profile-card-header-label">
-                    <i className="fa-solid fa-calendar" style={{ color: "#F59E0B" }}></i> HIRE / TENURE DATE
+                  <div className="profile-info-card-top">
+                    <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                      <i className="fa-solid fa-calendar"></i>
+                    </div>
+                    <span className="profile-card-arrow-badge text-slate-400">
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </span>
+                  </div>
+                  <span className="profile-card-header-label text-slate-500">
+                    Hire / Tenure Date
                   </span>
-                  <span className="profile-card-value">{trainerJoinDate}</span>
-                  <span className="profile-card-sub">Master Trainer Level 3</span>
+                  <span className="profile-card-value text-slate-900 font-bold">{trainerJoinDate}</span>
+                  <span className="profile-card-sub text-slate-400">Master Trainer Level 3</span>
                 </div>
 
                 <div className="profile-info-card">
-                  <span className="profile-card-header-label">
-                    <i className="fa-solid fa-fingerprint" style={{ color: "#10B981" }}></i> STAFF BIOMETRIC TAG
+                  <div className="profile-info-card-top">
+                    <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                      <i className="fa-solid fa-fingerprint"></i>
+                    </div>
+                    <span className="profile-card-arrow-badge text-slate-400">
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </span>
+                  </div>
+                  <span className="profile-card-header-label text-slate-500">
+                    Staff Biometric Tag
                   </span>
-                  <span className="profile-card-value">{trainerBioTag}</span>
-                  <span className="profile-card-sub">Staff Turnstile & Master Access</span>
+                  <span className="profile-card-value text-slate-900 font-bold">{trainerBioTag}</span>
+                  <span className="profile-card-sub text-slate-400">Staff Turnstile & Master Access</span>
                 </div>
 
                 <div className="profile-info-card">
-                  <span className="profile-card-header-label">
-                    <i className="fa-solid fa-dumbbell" style={{ color: "#EC4899" }}></i> PRIMARY GYM ZONE
+                  <div className="profile-info-card-top">
+                    <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                      <i className="fa-solid fa-dumbbell"></i>
+                    </div>
+                    <span className="profile-card-arrow-badge text-slate-400">
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </span>
+                  </div>
+                  <span className="profile-card-header-label text-slate-500">
+                    Primary Gym Zone
                   </span>
-                  <span className="profile-card-value">{shiftForm.room}</span>
-                  <span className="profile-card-sub">Equipment Supervision Ready</span>
+                  <span className="profile-card-value text-slate-900 font-bold">{shiftForm.room}</span>
+                  <span className="profile-card-sub text-slate-400">Equipment Supervision Ready</span>
                 </div>
 
                 <div className="profile-info-card">
-                  <span className="profile-card-header-label">
-                    <i className="fa-solid fa-clock" style={{ color: "#06B6D4" }}></i> OPERATING SHIFT
+                  <div className="profile-info-card-top">
+                    <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                      <i className="fa-solid fa-clock"></i>
+                    </div>
+                    <span className="profile-card-arrow-badge text-slate-400">
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </span>
+                  </div>
+                  <span className="profile-card-header-label text-slate-500">
+                    Operating Shift & Hours
                   </span>
-                  <span className="profile-card-value">
+                  <span className="profile-card-value text-slate-900 font-bold">
                     {shiftForm.isCustomShift
                       ? `${shiftForm.customStart} - ${shiftForm.customEnd}`
                       : shiftForm.shift}
                   </span>
-                  <span className="profile-card-sub">{shiftForm.days}</span>
+                  <span className="profile-card-sub text-slate-400">{shiftForm.days}</span>
                 </div>
 
                 <div className="profile-info-card">
-                  <span className="profile-card-header-label">
-                    <i className="fa-solid fa-users" style={{ color: "#3B82F6" }}></i> ACTIVE CLIENTELE
+                  <div className="profile-info-card-top">
+                    <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                      <i className="fa-solid fa-users"></i>
+                    </div>
+                    <span className="profile-card-arrow-badge text-slate-400">
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </span>
+                  </div>
+                  <span className="profile-card-header-label text-slate-500">
+                    Active Clientele
                   </span>
-                  <span className="profile-card-value">{assignedCustomers.length} Athletes</span>
-                  <span className="profile-card-sub">1-on-1 Personal Training</span>
+                  <span className="profile-card-value text-slate-900 font-bold">{assignedCustomers.length} Athletes</span>
+                  <span className="profile-card-sub text-slate-400">1-on-1 Personal Training</span>
                 </div>
 
                 <div className="profile-info-card">
-                  <span className="profile-card-header-label">
-                    <i className="fa-solid fa-star" style={{ color: "#F59E0B" }}></i> COACH RATING
+                  <div className="profile-info-card-top">
+                    <div className="profile-card-icon-box bg-slate-50 text-slate-700 border border-slate-200">
+                      <i className="fa-solid fa-star"></i>
+                    </div>
+                    <span className="profile-card-arrow-badge text-slate-400">
+                      <i className="fa-solid fa-chevron-right"></i>
+                    </span>
+                  </div>
+                  <span className="profile-card-header-label text-slate-500">
+                    Coach Rating & Score
                   </span>
-                  <span className="profile-card-value">{trainerRating}</span>
-                  <span className="profile-card-sub">Athlete Feedback Score</span>
+                  <span className="profile-card-value text-slate-900 font-bold">{trainerRating}</span>
+                  <span className="profile-card-sub text-slate-400">Athlete Feedback Score</span>
                 </div>
               </div>
 
               {/* Quick Controller: Live Status Card + Quick Member Allocation */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
                 {/* 1. Live Floor Presence Card (Synced with Trainer Dashboard) */}
-                <div className="profile-info-card space-y-4">
+                <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 shadow-xs space-y-4 hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
-                    <div>
-                      <span className="profile-card-header-label">
-                        <i className="fa-solid fa-signal" style={{ color: "#10B981" }}></i> LIVE TRAINER DASHBOARD SYNC
-                      </span>
-                      <h4 className="text-base font-bold text-[#1E293B] mt-1">
-                        Current Floor Presence & Shift
-                      </h4>
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center shrink-0 text-sm">
+                        <i className="fa-solid fa-signal"></i>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 block">
+                          LIVE TRAINER DASHBOARD SYNC
+                        </span>
+                        <h4 className="text-sm sm:text-base font-bold text-[#1E293B]">
+                          Current Floor Presence & Shift
+                        </h4>
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -812,7 +887,7 @@ export default function ReceptionistTrainerDetailPage({
                   </div>
 
                   <div className="space-y-3 text-xs">
-                    <div className="flex items-center justify-between py-1 border-b border-[#F1F5F9]">
+                    <div className="flex items-center justify-between py-1.5 border-b border-[#F1F5F9]">
                       <span className="text-[#64748B] font-semibold">Live Duty Status:</span>
                       <div className="flex items-center gap-2">
                         <span
@@ -832,7 +907,7 @@ export default function ReceptionistTrainerDetailPage({
                       </div>
                     </div>
 
-                    <div className="flex justify-between py-1 border-b border-[#F1F5F9]">
+                    <div className="flex justify-between py-1.5 border-b border-[#F1F5F9]">
                       <span className="text-[#64748B] font-semibold">Scheduled Shift:</span>
                       <span className="font-bold text-[#1E293B]">
                         {shiftForm.isCustomShift
@@ -841,32 +916,40 @@ export default function ReceptionistTrainerDetailPage({
                       </span>
                     </div>
 
-                    <div className="flex justify-between py-1 border-b border-[#F1F5F9]">
+                    <div className="flex justify-between py-1.5 border-b border-[#F1F5F9]">
                       <span className="text-[#64748B] font-semibold">Working Days:</span>
                       <span className="font-bold text-[#1E293B]">{shiftForm.days}</span>
                     </div>
 
-                    <div className="flex justify-between py-1">
+                    <div className="flex justify-between py-1.5">
                       <span className="text-[#64748B] font-semibold">Assigned Floor:</span>
                       <span className="font-bold text-[#1E293B]">{shiftForm.room}</span>
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-[#64748B] bg-white p-3 rounded-xl border border-[#E2E8F0]">
-                    <strong className="text-[#1E293B]">Floor Protocol:</strong> {shiftForm.dutyNotes}
-                  </p>
+                  <div className="text-[11px] text-[#64748B] bg-[#F8FAFC] p-3 rounded-xl border border-[#E2E8F0] flex items-start gap-2">
+                    <i className="fa-solid fa-circle-info text-blue-500 mt-0.5 shrink-0"></i>
+                    <div>
+                      <strong className="text-[#1E293B]">Floor Protocol:</strong> {shiftForm.dutyNotes}
+                    </div>
+                  </div>
                 </div>
 
                 {/* 2. Assigned Athletes Quick Allocation Card */}
-                <div className="profile-info-card space-y-4">
+                <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 shadow-xs space-y-4 hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
-                    <div>
-                      <span className="profile-card-header-label">
-                        <i className="fa-solid fa-users" style={{ color: "#3B82F6" }}></i> ATHLETE ROSTER
-                      </span>
-                      <h4 className="text-base font-bold text-[#1E293B] mt-1">
-                        Assigned Athletes ({assignedCustomers.length})
-                      </h4>
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200/80 text-blue-600 flex items-center justify-center shrink-0 text-sm">
+                        <i className="fa-solid fa-users"></i>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-600 block">
+                          ATHLETE ROSTER
+                        </span>
+                        <h4 className="text-sm sm:text-base font-bold text-[#1E293B]">
+                          Assigned Athletes ({assignedCustomers.length})
+                        </h4>
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -935,131 +1018,155 @@ export default function ReceptionistTrainerDetailPage({
             </div>
           )}
 
-          {/* TAB 2: DUTY SHIFT & TIMINGS (MATCHING IMAGE 3 EXACT FONT STYLE, SIZE & NEAT LAYOUT) */}
+          {/* TAB 2: DUTY SHIFT & TIMINGS (PROPERLY FITTED, ELEGANT CARD LAYOUT) */}
           {activeTab === "shift" && (
-            <div className="max-w-3xl mx-auto space-y-6">
-              <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-6 sm:p-7 shadow-xs space-y-6">
+            <div className="w-full max-w-4xl mx-auto space-y-6">
+              <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
                 
                 {/* Header Row */}
-                <div className="pb-4 border-b border-[#E2E8F0] flex items-start justify-between">
-                  <div>
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF3278] block">
-                      SCHEDULE CONTROLLER
-                    </span>
-                    <h3 className="text-xl font-bold text-[#1E293B] mt-1 tracking-tight">
-                      Configure Duty Timings for Coach {trainerName}
-                    </h3>
-                    <p className="text-xs text-[#64748B] mt-1">
-                      Set floor duty shifts, operating days, and workout zones. Changes update live in the gym directory.
-                    </p>
+                <div className="pb-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-pink-50 border border-pink-200/80 text-[#FF3278] flex items-center justify-center shrink-0 text-lg">
+                      <i className="fa-solid fa-clock"></i>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF3278] block">
+                        SCHEDULE CONTROLLER
+                      </span>
+                      <h3 className="text-lg sm:text-xl font-bold text-[#1E293B] tracking-tight">
+                        Configure Duty Timings for Coach {trainerName}
+                      </h3>
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        Set floor duty shifts, operating days, and workout zones. Changes update live in the gym directory.
+                      </p>
+                    </div>
                   </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#F8FAFC] border border-[#CBD5E1] text-[#1E293B] shadow-xs shrink-0">
-                    Duty Roster
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#F8FAFC] border border-[#CBD5E1] text-[#1E293B] shadow-2xs self-start sm:self-auto shrink-0">
+                    ● Live Duty Roster
                   </span>
                 </div>
 
                 {/* Live Status from Trainer Dashboard + Receptionist Manual Override */}
-                <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] block">
-                        LIVE FLOOR DUTY STATUS
+                <div className="p-4 sm:p-5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] block mb-1">
+                      LIVE FLOOR DUTY STATUS
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5"
+                        style={{
+                          color: isAvail ? "#059669" : isInSession ? "#D97706" : "#475569",
+                          background: isAvail ? "#ECFDF5" : isInSession ? "#FFFBEB" : "#F1F5F9",
+                          border: `1px solid ${isAvail ? "#A7F3D0" : isInSession ? "#FDE68A" : "#CBD5E1"}`,
+                        }}
+                      >
+                        <span>●</span>
+                        <span>{liveDutyStatus}</span>
                       </span>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span
-                          className="px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5"
-                          style={{
-                            color: isAvail ? "#059669" : isInSession ? "#D97706" : "#475569",
-                            background: isAvail ? "#ECFDF5" : isInSession ? "#FFFBEB" : "#F1F5F9",
-                            border: `1px solid ${isAvail ? "#A7F3D0" : isInSession ? "#FDE68A" : "#CBD5E1"}`,
-                          }}
-                        >
-                          <span>●</span>
-                          <span>{liveDutyStatus}</span>
-                        </span>
-                        <span className="text-[11px] text-[#64748B]">
-                          (Live from Coach {trainerName}'s Trainer Dashboard)
-                        </span>
-                      </div>
+                      <span className="text-xs text-[#64748B]">
+                        (Synced with Coach {trainerName}'s App)
+                      </span>
                     </div>
+                  </div>
 
-                    {/* Receptionist Manual Status Override */}
-                    <div className="flex items-center gap-1.5 self-start sm:self-auto">
-                      <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mr-1">
-                        Receptionist Override:
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleManualStatusOverride("Available")}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
-                          liveDutyStatus === "Available"
-                            ? "bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] shadow-xs"
-                            : "bg-white text-[#64748B] border border-[#CBD5E1] hover:text-[#1E293B]"
-                        }`}
-                      >
-                        Available
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleManualStatusOverride("In Session")}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
-                          liveDutyStatus === "In Session"
-                            ? "bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A] shadow-xs"
-                            : "bg-white text-[#64748B] border border-[#CBD5E1] hover:text-[#1E293B]"
-                        }`}
-                      >
-                        In Session
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleManualStatusOverride("Off Duty")}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
-                          liveDutyStatus === "Off Duty"
-                            ? "bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] shadow-xs"
-                            : "bg-white text-[#64748B] border border-[#CBD5E1] hover:text-[#1E293B]"
-                        }`}
-                      >
-                        Off Duty
-                      </button>
-                    </div>
+                  {/* Receptionist Manual Status Override */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mr-1">
+                      Desk Override:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleManualStatusOverride("Available")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                        liveDutyStatus === "Available"
+                          ? "bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] shadow-xs"
+                          : "bg-white text-[#64748B] border border-[#CBD5E1] hover:text-[#1E293B]"
+                      }`}
+                    >
+                      Available
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleManualStatusOverride("In Session")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                        liveDutyStatus === "In Session"
+                          ? "bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A] shadow-xs"
+                          : "bg-white text-[#64748B] border border-[#CBD5E1] hover:text-[#1E293B]"
+                      }`}
+                    >
+                      In Session
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleManualStatusOverride("Off Duty")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                        liveDutyStatus === "Off Duty"
+                          ? "bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] shadow-xs"
+                          : "bg-white text-[#64748B] border border-[#CBD5E1] hover:text-[#1E293B]"
+                      }`}
+                    >
+                      Off Duty
+                    </button>
                   </div>
                 </div>
 
                 <form onSubmit={handleSaveShift} className="space-y-5 text-xs">
-                  {/* Standard Shift Preset (Styled exactly like Image 2 & 3) */}
-                  <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-2">
-                      STANDARD SHIFT PRESET
-                    </label>
-                    <select
-                      value={shiftForm.isCustomShift ? "CUSTOM" : shiftForm.shift}
-                      onChange={(e) => {
-                        if (e.target.value === "CUSTOM") {
-                          setShiftForm({ ...shiftForm, isCustomShift: true });
-                        } else {
-                          setShiftForm({
-                            ...shiftForm,
-                            shift: e.target.value,
-                            isCustomShift: false,
-                          });
-                        }
-                      }}
-                      className="w-full bg-white border border-[#CBD5E1] rounded-xl px-4 py-3 font-semibold text-[#1E293B] text-sm focus:outline-none focus:border-[#FF3278] shadow-2xs"
-                    >
-                      <option value="06:00 AM - 02:00 PM">06:00 AM - 02:00 PM (Morning Prime Shift)</option>
-                      <option value="09:00 AM - 06:00 PM">General (09:00 AM - 06:00 PM)</option>
-                      <option value="01:00 PM - 09:00 PM">01:00 PM - 09:00 PM (Afternoon & Evening Peak)</option>
-                      <option value="04:00 PM - 11:00 PM">04:00 PM - 11:00 PM (Night Athletes Shift)</option>
-                      <option value="06:00 AM - 08:00 PM">06:00 AM - 08:00 PM (Full Day Head Coach Roster)</option>
-                      <option value="CUSTOM">Custom Shift Timings...</option>
-                    </select>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {/* Standard Shift Preset */}
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                        STANDARD SHIFT PRESET
+                      </label>
+                      <select
+                        value={shiftForm.isCustomShift ? "CUSTOM" : shiftForm.shift}
+                        onChange={(e) => {
+                          if (e.target.value === "CUSTOM") {
+                            setShiftForm({ ...shiftForm, isCustomShift: true });
+                          } else {
+                            setShiftForm({
+                              ...shiftForm,
+                              shift: e.target.value,
+                              isCustomShift: false,
+                            });
+                          }
+                        }}
+                        className="w-full bg-white border border-[#CBD5E1] rounded-xl px-4 py-2.5 font-semibold text-[#1E293B] text-xs focus:outline-none focus:border-[#FF3278] shadow-2xs"
+                      >
+                        <option value="06:00 AM - 02:00 PM">06:00 AM - 02:00 PM (Morning Prime Shift)</option>
+                        <option value="09:00 AM - 06:00 PM">General (09:00 AM - 06:00 PM)</option>
+                        <option value="01:00 PM - 09:00 PM">01:00 PM - 09:00 PM (Afternoon & Evening Peak)</option>
+                        <option value="04:00 PM - 11:00 PM">04:00 PM - 11:00 PM (Night Athletes Shift)</option>
+                        <option value="06:00 AM - 08:00 PM">06:00 AM - 08:00 PM (Full Day Head Coach Roster)</option>
+                        <option value="CUSTOM">Custom Shift Timings...</option>
+                      </select>
+                    </div>
+
+                    {/* Working Days Roster */}
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                        WORKING DAYS ROSTER
+                      </label>
+                      <select
+                        value={shiftForm.days}
+                        onChange={(e) => setShiftForm({ ...shiftForm, days: e.target.value })}
+                        className="w-full bg-white border border-[#CBD5E1] rounded-xl px-4 py-2.5 font-semibold text-[#1E293B] text-xs focus:outline-none focus:border-[#FF3278] shadow-2xs"
+                      >
+                        <option value="Mon - Sat (6 Days Regular Roster)">Mon - Sat (6 Days Regular Roster)</option>
+                        <option value="Mon - Sat (6 Days)">Mon - Sat (6 Days)</option>
+                        <option value="Mon - Fri (5 Days Regular)">Mon - Fri (5 Days Regular)</option>
+                        <option value="Mon, Wed, Fri">Mon, Wed, Fri (Alternate Strength Days)</option>
+                        <option value="Tue, Thu, Sat">Tue, Thu, Sat (Conditioning Days)</option>
+                        <option value="Weekend Specialist (Sat & Sun)">Weekend Specialist (Sat & Sun)</option>
+                      </select>
+                    </div>
                   </div>
 
                   {/* Custom Hours inputs if toggled */}
                   {shiftForm.isCustomShift && (
-                    <div className="grid grid-cols-2 gap-3 p-4 bg-[#F8FAFC] rounded-xl border border-[#CBD5E1]">
-                      <div>
-                        <label className="block text-[10px] font-bold text-[#64748B] mb-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-[#F8FAFC] rounded-xl border border-[#CBD5E1]">
+                      <div className="space-y-1">
+                        <label className="block text-[10px] font-bold text-[#64748B]">
                           Custom Start Time
                         </label>
                         <input
@@ -1069,11 +1176,11 @@ export default function ReceptionistTrainerDetailPage({
                             setShiftForm({ ...shiftForm, customStart: e.target.value })
                           }
                           placeholder="e.g. 05:30 AM"
-                          className="w-full px-3 py-2 border border-[#CBD5E1] rounded-lg font-bold text-[#1E293B]"
+                          className="w-full px-3 py-2 border border-[#CBD5E1] rounded-lg font-bold text-[#1E293B] text-xs"
                         />
                       </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-[#64748B] mb-1">
+                      <div className="space-y-1">
+                        <label className="block text-[10px] font-bold text-[#64748B]">
                           Custom End Time
                         </label>
                         <input
@@ -1083,40 +1190,21 @@ export default function ReceptionistTrainerDetailPage({
                             setShiftForm({ ...shiftForm, customEnd: e.target.value })
                           }
                           placeholder="e.g. 01:30 PM"
-                          className="w-full px-3 py-2 border border-[#CBD5E1] rounded-lg font-bold text-[#1E293B]"
+                          className="w-full px-3 py-2 border border-[#CBD5E1] rounded-lg font-bold text-[#1E293B] text-xs"
                         />
                       </div>
                     </div>
                   )}
 
-                  {/* Working Days Roster (Styled exactly like Image 2 & 3) */}
-                  <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-2">
-                      WORKING DAYS ROSTER
-                    </label>
-                    <select
-                      value={shiftForm.days}
-                      onChange={(e) => setShiftForm({ ...shiftForm, days: e.target.value })}
-                      className="w-full bg-white border border-[#CBD5E1] rounded-xl px-4 py-3 font-semibold text-[#1E293B] text-sm focus:outline-none focus:border-[#FF3278] shadow-2xs"
-                    >
-                      <option value="Mon - Sat (6 Days Regular Roster)">Mon - Sat (6 Days Regular Roster)</option>
-                      <option value="Mon - Sat (6 Days)">Mon - Sat (6 Days)</option>
-                      <option value="Mon - Fri (5 Days Regular)">Mon - Fri (5 Days Regular)</option>
-                      <option value="Mon, Wed, Fri">Mon, Wed, Fri (Alternate Strength Days)</option>
-                      <option value="Tue, Thu, Sat">Tue, Thu, Sat (Conditioning Days)</option>
-                      <option value="Weekend Specialist (Sat & Sun)">Weekend Specialist (Sat & Sun)</option>
-                    </select>
-                  </div>
-
-                  {/* Primary Gym Floor Zone (Styled exactly like Image 2 & 3) */}
-                  <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-2">
+                  {/* Primary Gym Floor Zone */}
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
                       PRIMARY GYM FLOOR ZONE
                     </label>
                     <select
                       value={shiftForm.room}
                       onChange={(e) => setShiftForm({ ...shiftForm, room: e.target.value })}
-                      className="w-full bg-white border border-[#CBD5E1] rounded-xl px-4 py-3 font-semibold text-[#1E293B] text-sm focus:outline-none focus:border-[#FF3278] shadow-2xs"
+                      className="w-full bg-white border border-[#CBD5E1] rounded-xl px-4 py-2.5 font-semibold text-[#1E293B] text-xs focus:outline-none focus:border-[#FF3278] shadow-2xs"
                     >
                       <option value="Main Strength & Conditioning Arena">Main Strength & Conditioning Arena</option>
                       <option value="Main Strength & Olympic Free Weights">Main Strength & Olympic Free Weights</option>
@@ -1129,8 +1217,8 @@ export default function ReceptionistTrainerDetailPage({
                   </div>
 
                   {/* Duty Notes & Safety Instructions */}
-                  <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-2">
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
                       OPERATIONAL & SAFETY PROTOCOL
                     </label>
                     <textarea
@@ -1143,14 +1231,17 @@ export default function ReceptionistTrainerDetailPage({
                   </div>
 
                   {/* Save Button */}
-                  <div className="pt-2 flex justify-end">
+                  <div className="pt-3 border-t border-[#F1F5F9] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-[11px] text-[#64748B]">
+                      Updates persist live to Coach Dashboard and Gym Turnstile logs.
+                    </p>
                     <button
                       type="submit"
                       disabled={isSavingShift}
-                      className="px-6 py-3 rounded-xl bg-[#111317] hover:bg-[#1E293B] text-white font-bold text-xs shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
+                      className="px-6 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white font-bold text-xs shadow-md transition-all cursor-pointer inline-flex items-center justify-center gap-2"
                     >
                       <i className="fa-solid fa-floppy-disk"></i>
-                      <span>{isSavingShift ? "Saving Timings..." : "Save Duty Shift & Timings Roster"}</span>
+                      <span>{isSavingShift ? "Saving Timings..." : "Save Duty Shift & Timings"}</span>
                     </button>
                   </div>
                 </form>

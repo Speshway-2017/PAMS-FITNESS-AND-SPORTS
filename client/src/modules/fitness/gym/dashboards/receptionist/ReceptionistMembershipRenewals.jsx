@@ -308,7 +308,7 @@ export default function ReceptionistMembershipRenewals({
                 <div className="flex items-center gap-2.5">
                   <h2
                     className="text-2xl font-black text-white tracking-tight"
-                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                    style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
                   >
                     {selectedMember.name}
                   </h2>
@@ -374,7 +374,7 @@ export default function ReceptionistMembershipRenewals({
               </span>
               <span
                 className="text-sm sm:text-base font-bold text-white block mt-1"
-                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
               >
                 {selectedMember.plan || "12 Month PAMS Pass Elite Plus"}
               </span>
@@ -387,7 +387,7 @@ export default function ReceptionistMembershipRenewals({
               </span>
               <span
                 className="text-sm sm:text-base font-bold text-white block mt-1"
-                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
               >
                 ₹ {(selectedMember.totalSpent || selectedMember.amountPaid || 17850).toLocaleString("en-IN")}
               </span>
@@ -400,7 +400,7 @@ export default function ReceptionistMembershipRenewals({
               </span>
               <span
                 className="text-sm sm:text-base font-mono font-bold text-white block mt-1"
-                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
               >
                 {selectedMember.attendanceCount || 3} Sessions
               </span>
@@ -413,7 +413,7 @@ export default function ReceptionistMembershipRenewals({
               </span>
               <span
                 className="text-sm sm:text-base font-bold text-white block mt-1"
-                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
               >
                 0 Passes
               </span>
@@ -443,7 +443,7 @@ export default function ReceptionistMembershipRenewals({
                     ? "text-[#FA2D64] border-b-2 border-[#FA2D64]"
                     : "text-[#64748B] hover:text-[#0F172A]"
                 }`}
-                style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
               >
                 <Icon size={14} className={isActive ? "text-[#FA2D64]" : "text-[#64748B]"} />
                 <span>{tab.label}</span>
@@ -498,7 +498,7 @@ export default function ReceptionistMembershipRenewals({
               <div>
                 <h3
                   className="text-lg font-bold text-[#0F172A]"
-                  style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                  style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
                 >
                   Select Renewal Extension Package
                 </h3>
@@ -561,7 +561,7 @@ export default function ReceptionistMembershipRenewals({
                   <span className="font-bold text-[#0F172A]">New Extended Ending Date</span>
                   <span
                     className="font-mono font-black text-[#10B981] text-base"
-                    style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                    style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
                   >
                     {newCalculatedExpiry}
                   </span>
@@ -595,7 +595,7 @@ export default function ReceptionistMembershipRenewals({
                       backgroundColor: "#0F172A",
                       color: "#FFFFFF",
                       border: "1px solid #1E293B",
-                      fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif",
+                      fontFamily: "'Outfit', 'Inter', sans-serif",
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.backgroundColor = "#1E293B";
@@ -681,7 +681,7 @@ export default function ReceptionistMembershipRenewals({
           <div className="rounded-2xl bg-white border border-[#ECEEF2] p-5 space-y-4 animate-fadeIn">
             <h3
               className="text-base font-bold text-[#0F172A]"
-              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+              style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
             >
               Subscription Invoices & Receipts
             </h3>
@@ -712,7 +712,7 @@ export default function ReceptionistMembershipRenewals({
           <div className="rounded-2xl bg-white border border-[#ECEEF2] p-5 space-y-4 animate-fadeIn">
             <h3
               className="text-base font-bold text-[#0F172A]"
-              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+              style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
             >
               Verified Gym Attendance Logs ({selectedMember.attendanceHistory?.length || 3})
             </h3>
@@ -769,7 +769,7 @@ export default function ReceptionistMembershipRenewals({
         <div>
           <h1
             className="text-xl sm:text-2xl font-bold uppercase tracking-tight text-[#0F172A]"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+            style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
           >
             MEMBERSHIP RENEWALS
           </h1>
@@ -869,7 +869,7 @@ export default function ReceptionistMembershipRenewals({
                           <div>
                             <span
                               className="font-bold text-[#0F172A] block text-sm group-hover:text-[#FA2D64] transition-colors"
-                              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                              style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
                             >
                               {member.name}
                             </span>
@@ -923,7 +923,7 @@ export default function ReceptionistMembershipRenewals({
                             setActiveTab("renewal");
                           }}
                           className="px-3.5 py-1.5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
-                          style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+                          style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
                         >
                           <RotateCcw size={12} />
                           <span>Renew Plan →</span>
