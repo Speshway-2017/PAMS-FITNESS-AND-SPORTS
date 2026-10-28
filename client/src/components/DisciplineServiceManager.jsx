@@ -1382,39 +1382,6 @@ export default function DisciplineServiceManager({
                 <p>On-floor trainers directory, assigned shift allocations, certifications, and duty records</p>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  if (onAddStaff) {
-                    onAddStaff();
-                  } else {
-                    setShowAddStaffModal(true);
-                  }
-                }}
-                className="staff-add-btn-pink"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  backgroundColor: '#FF3278',
-                  color: '#FFFFFF',
-                  fontWeight: '700',
-                  fontSize: '0.8rem',
-                  padding: '7px 16px',
-                  borderRadius: '12px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 10px rgba(255, 50, 120, 0.35)',
-                  transition: 'all 0.2s ease',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                <i className="fa-solid fa-plus"></i>
-                <span>Add Staff</span>
-              </button>
-              <div className={`isolated-discipline-tag ${config.accentClass || ''}`}>{config.name}</div>
-            </div>
           </div>
 
           {/* KPI Stat Cards (3 Boxes Matching User Management) */}

@@ -374,7 +374,7 @@ export default function ReceptionistTrainerAvailability({
                   <div
                     key={coach.id || coach.userId}
                     onClick={() => setSelectedTrainerDetail(coach)}
-                    className="group rounded-2xl border border-[#ECEEF2] bg-white p-5 flex flex-col justify-between h-[180px] sm:h-[195px] relative cursor-pointer hover:border-[#0F172A] hover:shadow-md transition-all"
+                    className="group rounded-2xl border border-[#ECEEF2] bg-white p-5 flex flex-col justify-between min-h-[195px] relative cursor-pointer hover:border-[#0F172A] hover:shadow-md transition-all"
                   >
                     {/* Top Row: Category in Clean Slate + Active/Status Badge */}
                     <div className="flex items-center justify-between">
@@ -401,7 +401,7 @@ export default function ReceptionistTrainerAvailability({
                     </div>
 
                     {/* Middle: Zone Title / Coach Name & Equipment / Spec Subtitle */}
-                    <div className="my-auto py-1">
+                    <div className="my-auto py-2">
                       <h3 className="text-base sm:text-lg font-bold text-[#0F172A] leading-snug group-hover:text-[#FA2D64] transition-colors flex items-center justify-between">
                         <span>{coach.name}</span>
                         <ArrowRight size={14} className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#FA2D64]" />
@@ -412,12 +412,15 @@ export default function ReceptionistTrainerAvailability({
                     </div>
 
                     {/* Bottom Row: Capacity / Shift + Included with Pass / View Profile */}
-                    <div className="pt-2 flex items-center justify-between border-t border-[#F1F5F9]">
-                      <span className="text-xs text-[#475569]">
-                        Shift: <strong className="text-[#0F172A] font-bold">{coach.shift}</strong>
+                    <div className="pt-2.5 flex items-center justify-between border-t border-[#F1F5F9] gap-2">
+                      <span className="text-xs text-[#475569] flex items-center gap-1.5 min-w-0">
+                        <Clock size={13} className="text-[#94A3B8] shrink-0" />
+                        <span className="truncate">
+                          Shift: <strong className="text-[#0F172A] font-bold">{coach.shift}</strong>
+                        </span>
                       </span>
-                      <span className="text-xs font-bold text-[#0F172A] group-hover:text-[#FA2D64] inline-flex items-center gap-1 transition-colors">
-                        <span>Manage Profile</span>
+                      <span className="text-xs font-bold text-[#0F172A] group-hover:text-[#FA2D64] inline-flex items-center gap-1 transition-colors shrink-0">
+                        <span>Manage</span>
                         <ChevronRight size={13} className="text-[#94A3B8] group-hover:text-[#FA2D64]" />
                       </span>
                     </div>

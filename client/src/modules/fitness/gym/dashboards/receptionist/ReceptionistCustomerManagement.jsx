@@ -142,14 +142,14 @@ export default function ReceptionistCustomerManagement({
   return (
     <div
       className="space-y-6 text-[#1E293B]"
-      style={{ fontFamily: "'BrandonTextWeb-Regular', 'Inter-Medium', 'Inter', sans-serif" }}
+      style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}
     >
       {/* SECTION TITLE MATCHING IMAGE 2 EXACTLY */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[#ECEEF2]">
         <div>
           <h1
             className="text-xl sm:text-2xl font-bold uppercase tracking-tight text-[#0F172A]"
-            style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+            style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
           >
             CUSTOMER MANAGEMENT
           </h1>
@@ -163,7 +163,7 @@ export default function ReceptionistCustomerManagement({
             <span className="text-xs text-[#64748B]">Total Registered:</span>
             <span
               className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0]"
-              style={{ fontFamily: "'BrandonTextWeb-Bold', 'Inter-Bold', sans-serif" }}
+              style={{ fontFamily: "'Inter', sans-serif" }}
             >
               {customers.length} Members
             </span>

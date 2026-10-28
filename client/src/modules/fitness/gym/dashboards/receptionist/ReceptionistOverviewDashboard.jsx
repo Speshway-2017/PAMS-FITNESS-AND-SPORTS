@@ -242,6 +242,10 @@ export default function ReceptionistOverviewDashboard({
       badge: "Gate Live",
       accentColor: "#10B981",
       badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      cardBg: "bg-[#F0FDF4]",
+      cardBorder: "border-[#DCFCE7] hover:border-[#86EFAC]",
+      iconBg: "bg-[#DCFCE7]",
+      iconColor: "#16A34A",
       action: () => onNavigateTab("manual-login"),
     },
     {
@@ -253,6 +257,10 @@ export default function ReceptionistOverviewDashboard({
       badge: "+ Enroll",
       accentColor: "#FA2D64",
       badgeClass: "bg-[#FFF0F5] text-[#FA2D64] border-[#FFE4EC]",
+      cardBg: "bg-[#FFF0F5]",
+      cardBorder: "border-[#FFE4EC] hover:border-[#FDA4AF]",
+      iconBg: "bg-[#FFE4EC]",
+      iconColor: "#FA2D64",
       action: () => {
         if (onOpenRegisterModal) onOpenRegisterModal();
         else onNavigateTab("customers");
@@ -267,6 +275,10 @@ export default function ReceptionistOverviewDashboard({
       badge: "POS Desk",
       accentColor: "#8B5CF6",
       badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
+      cardBg: "bg-[#FAF5FF]",
+      cardBorder: "border-[#F3E8FF] hover:border-[#D8B4FE]",
+      iconBg: "bg-[#F3E8FF]",
+      iconColor: "#8B5CF6",
       action: () => onNavigateTab("billing"),
     },
     {
@@ -278,6 +290,10 @@ export default function ReceptionistOverviewDashboard({
       badge: `${trainers.filter((t) => t.status === "Available").length || 3} Free`,
       accentColor: "#F59E0B",
       badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+      cardBg: "bg-[#FFFBEB]",
+      cardBorder: "border-[#FEF3C7] hover:border-[#FCD34D]",
+      iconBg: "bg-[#FEF3C7]",
+      iconColor: "#D97706",
       action: () => onNavigateTab("trainers"),
     },
     {
@@ -289,6 +305,10 @@ export default function ReceptionistOverviewDashboard({
       badge: "Alerts",
       accentColor: "#EC4899",
       badgeClass: "bg-pink-50 text-pink-700 border-pink-200",
+      cardBg: "bg-[#FFF1F2]",
+      cardBorder: "border-[#FFE4E6] hover:border-[#FECDD3]",
+      iconBg: "bg-[#FFE4E6]",
+      iconColor: "#E11D48",
       action: () => onNavigateTab("renewals"),
     },
     {
@@ -300,6 +320,10 @@ export default function ReceptionistOverviewDashboard({
       badge: "Configure",
       accentColor: "#6366F1",
       badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
+      cardBg: "bg-[#EEF2FF]",
+      cardBorder: "border-[#E0E7FF] hover:border-[#C7D2FE]",
+      iconBg: "bg-[#E0E7FF]",
+      iconColor: "#4F46E5",
       action: () => setConfigModalOpen(true),
     },
     {
@@ -311,6 +335,10 @@ export default function ReceptionistOverviewDashboard({
       badge: `${workoutEntries.length || 3} Active`,
       accentColor: "#06B6D4",
       badgeClass: "bg-cyan-50 text-cyan-700 border-cyan-200",
+      cardBg: "bg-[#ECFEFF]",
+      cardBorder: "border-[#CFFAFE] hover:border-[#A5F3FC]",
+      iconBg: "bg-[#CFFAFE]",
+      iconColor: "#0891B2",
       action: () => setWorkoutEntriesModalOpen(true),
     },
     {
@@ -322,6 +350,10 @@ export default function ReceptionistOverviewDashboard({
       badge: `${customersCount || customers.length || 3} Members`,
       accentColor: "#3B82F6",
       badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+      cardBg: "bg-[#EFF6FF]",
+      cardBorder: "border-[#DBEAFE] hover:border-[#93C5FD]",
+      iconBg: "bg-[#DBEAFE]",
+      iconColor: "#2563EB",
       action: () => onNavigateTab("customers"),
     },
   ], [trainers, workoutEntries, customersCount, customers.length, onNavigateTab, onOpenRegisterModal]);
@@ -497,8 +529,9 @@ export default function ReceptionistOverviewDashboard({
                 Instant Concierge Launchpad
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Quick Operations & Direct Access
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+              <span className="text-amber-500">⚡</span>
+              <span>Quick Actions</span>
             </h2>
             <p className="text-sm text-slate-500 mt-0.5">
               1-click shortcuts to front-desk check-in, athlete registration, billing POS, coach roster, and floor settings.
@@ -527,7 +560,7 @@ export default function ReceptionistOverviewDashboard({
           </div>
         </div>
 
-        {/* 8 Neat & Simple Action Cards with Clear Borders */}
+        {/* 8 Distinct Pastel Action Cards (Matching Reference Image 3) */}
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {filteredQuickActions.map((item) => {
             const Icon = item.icon;
@@ -536,35 +569,34 @@ export default function ReceptionistOverviewDashboard({
                 key={item.id}
                 type="button"
                 onClick={item.action}
-                className="group relative p-4 rounded-xl border border-slate-200 hover:border-[#FA2D64] bg-white hover:bg-slate-50/70 text-left transition-all duration-150 flex flex-col justify-between h-[122px] cursor-pointer shadow-xs hover:shadow-sm"
+                className={`group relative p-4 rounded-2xl border ${item.cardBorder || "border-slate-200"} ${item.cardBg || "bg-white"} text-left transition-all duration-200 flex flex-col justify-between h-[132px] cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5`}
               >
-                {/* Card Top: Icon & Badge */}
+                {/* Card Top: Squircle Icon & Circle Arrow */}
                 <div className="flex items-center justify-between w-full">
                   <div
-                    className="w-9 h-9 rounded-lg flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
-                    style={{ backgroundColor: `${item.accentColor}15`, color: item.accentColor }}
+                    className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-transform duration-200 group-hover:scale-105 shadow-xs ${item.iconBg || "bg-slate-100"}`}
+                    style={{ color: item.iconColor || item.accentColor }}
                   >
-                    <Icon size={18} strokeWidth={2.2} />
+                    <Icon size={20} strokeWidth={2.2} />
                   </div>
-                  <span
-                    className={`text-xs font-medium px-2 py-0.5 rounded-full border ${item.badgeClass}`}
-                  >
-                    {item.badge}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border hidden sm:inline-block ${item.badgeClass}`}
+                    >
+                      {item.badge}
+                    </span>
+                    <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-xs border border-slate-100 text-slate-400 group-hover:text-slate-800 transition-all group-hover:translate-x-0.5">
+                      <i className="fa-solid fa-chevron-right text-[11px]"></i>
+                    </span>
+                  </div>
                 </div>
 
-                {/* Card Bottom: Title, Arrow & Subtitle */}
-                <div className="min-w-0">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <h4 className="text-sm font-semibold text-slate-900 group-hover:text-[#FA2D64] transition-colors truncate">
-                      {item.title}
-                    </h4>
-                    <ArrowUpRight
-                      size={14}
-                      className="text-slate-400 group-hover:text-[#FA2D64] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
-                    />
-                  </div>
-                  <p className="text-xs text-slate-500 line-clamp-1 mt-0.5 font-normal">
+                {/* Card Bottom: Title & Subtitle */}
+                <div className="min-w-0 mt-2">
+                  <h4 className="text-sm font-bold text-slate-900 group-hover:text-[#FA2D64] transition-colors truncate">
+                    {item.title}
+                  </h4>
+                  <p className="text-xs text-slate-500 line-clamp-1 mt-0.5 font-medium">
                     {item.desc}
                   </p>
                 </div>

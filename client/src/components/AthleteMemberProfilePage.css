@@ -510,19 +510,92 @@
 }
 
 .profile-info-card {
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
-  border-radius: 14px;
-  padding: 16px 20px;
+  position: relative;
+  background: #FFFFFF;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 18px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  transition: all 0.18s ease;
+  gap: 6px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
 }
 
 .profile-info-card:hover {
-  border-color: #CBD5E1;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.06);
+}
+
+/* Clean white cards (all colored pastel backgrounds removed for standard receptionist look) */
+.profile-info-card,
+.profile-info-card.theme-sky,
+.profile-info-card.theme-indigo,
+.profile-info-card.theme-amber,
+.profile-info-card.theme-emerald,
+.profile-info-card.theme-pink,
+.profile-info-card.theme-rose,
+.profile-info-card.theme-cyan,
+.profile-info-card.theme-purple {
+  background: #FFFFFF !important;
+  border-color: #ECEEF2 !important;
+}
+
+.profile-info-card:hover,
+.profile-info-card.theme-sky:hover,
+.profile-info-card.theme-indigo:hover,
+.profile-info-card.theme-amber:hover,
+.profile-info-card.theme-emerald:hover,
+.profile-info-card.theme-pink:hover,
+.profile-info-card.theme-rose:hover,
+.profile-info-card.theme-cyan:hover,
+.profile-info-card.theme-purple:hover {
+  border-color: #CBD5E1 !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.06) !important;
+}
+
+.profile-info-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+/* Rounded squircle icon container (matching Image 3) */
+.profile-card-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.profile-info-card:hover .profile-card-icon-box {
+  transform: scale(1.08);
+}
+
+/* Circular Right Arrow Badge (matching Image 3) */
+.profile-card-arrow-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  margin-left: auto;
+  transition: all 0.2s ease;
+}
+
+.profile-info-card:hover .profile-card-arrow-badge {
+  transform: translateX(3px);
 }
 
 .profile-card-header-label {
@@ -537,15 +610,17 @@
 }
 
 .profile-card-value {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #1E293B;
-  margin-top: 2px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin-top: 1px;
+  letter-spacing: -0.2px;
 }
 
 .profile-card-sub {
   font-size: 0.76rem;
   color: #64748B;
+  font-weight: 500;
 }
 
 /* Plan Highlight Box */
