@@ -155,17 +155,31 @@ export default function ReceptionistOverviewDashboard({
     assignedTrainer: "None (Self Workout)",
   });
 
-  // Track today's workout floor entries
+  // Track today's workout floor entries (genuine live entries only)
   const [workoutEntries, setWorkoutEntries] = useState(() => {
     try {
       const saved = localStorage.getItem("titan_gym_workout_entries");
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const dummyNames = ["Aarav Sharma", "Sneha Roy", "Pooja Verma", "Vikramaditya Rathore"];
+          const cleaned = parsed.filter((p) => !dummyNames.includes(p.athlete));
+          return cleaned;
+        }
+      }
     } catch (e) {}
-    return [
-      { id: "WRK-201", zoneName: "Main Strength & Olympic Free Weights", athlete: "Aarav Sharma", time: "06:15 AM", status: "Active Inside" },
-      { id: "WRK-202", zoneName: "Cardio & HIIT Endurance Deck", athlete: "Sneha Roy", time: "07:00 AM", status: "Active Inside" },
-      { id: "WRK-203", zoneName: "Zumba & Aerobics Dance Studio", athlete: "Pooja Verma", time: "08:30 AM", status: "Checked Out" },
-    ];
+    if (Array.isArray(attendanceLogs) && attendanceLogs.length > 0) {
+      return attendanceLogs
+        .filter((l) => l.status === "Active Inside" || !l.timeOut || l.timeOut === "--")
+        .map((l, i) => ({
+          id: `WRK-${201 + i}`,
+          zoneName: l.terminal || "Main Strength & Conditioning Floor",
+          athlete: l.name,
+          time: l.timeIn || "06:00 AM",
+          status: l.status || "Active Inside",
+        }));
+    }
+    return [];
   });
 
   // Analytics & Quick Launchpad state
@@ -240,12 +254,6 @@ export default function ReceptionistOverviewDashboard({
       desc: "Instant RFID & desk pass verification",
       icon: UserCheck,
       badge: "Gate Live",
-      accentColor: "#10B981",
-      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      cardBg: "bg-[#F0FDF4]",
-      cardBorder: "border-[#DCFCE7] hover:border-[#86EFAC]",
-      iconBg: "bg-[#DCFCE7]",
-      iconColor: "#16A34A",
       action: () => onNavigateTab("manual-login"),
     },
     {
@@ -255,12 +263,6 @@ export default function ReceptionistOverviewDashboard({
       desc: "Enroll member & assign pass plan",
       icon: UserPlus,
       badge: "+ Enroll",
-      accentColor: "#FA2D64",
-      badgeClass: "bg-[#FFF0F5] text-[#FA2D64] border-[#FFE4EC]",
-      cardBg: "bg-[#FFF0F5]",
-      cardBorder: "border-[#FFE4EC] hover:border-[#FDA4AF]",
-      iconBg: "bg-[#FFE4EC]",
-      iconColor: "#FA2D64",
       action: () => {
         if (onOpenRegisterModal) onOpenRegisterModal();
         else onNavigateTab("customers");
@@ -273,12 +275,6 @@ export default function ReceptionistOverviewDashboard({
       desc: "Collect dues, day passes & invoices",
       icon: CreditCard,
       badge: "POS Desk",
-      accentColor: "#8B5CF6",
-      badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
-      cardBg: "bg-[#FAF5FF]",
-      cardBorder: "border-[#F3E8FF] hover:border-[#D8B4FE]",
-      iconBg: "bg-[#F3E8FF]",
-      iconColor: "#8B5CF6",
       action: () => onNavigateTab("billing"),
     },
     {
@@ -287,13 +283,7 @@ export default function ReceptionistOverviewDashboard({
       category: "Staffing",
       desc: "Duty shifts, specialties & bookings",
       icon: Dumbbell,
-      badge: `${trainers.filter((t) => t.status === "Available").length || 3} Free`,
-      accentColor: "#F59E0B",
-      badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
-      cardBg: "bg-[#FFFBEB]",
-      cardBorder: "border-[#FEF3C7] hover:border-[#FCD34D]",
-      iconBg: "bg-[#FEF3C7]",
-      iconColor: "#D97706",
+      badge: `${trainers.filter((t) => t.status === "Available" || t.status === "On Duty").length} Free`,
       action: () => onNavigateTab("trainers"),
     },
     {
@@ -303,12 +293,6 @@ export default function ReceptionistOverviewDashboard({
       desc: "Due soon & lapsed member passes",
       icon: RefreshCw,
       badge: "Alerts",
-      accentColor: "#EC4899",
-      badgeClass: "bg-pink-50 text-pink-700 border-pink-200",
-      cardBg: "bg-[#FFF1F2]",
-      cardBorder: "border-[#FFE4E6] hover:border-[#FECDD3]",
-      iconBg: "bg-[#FFE4E6]",
-      iconColor: "#E11D48",
       action: () => onNavigateTab("renewals"),
     },
     {
@@ -318,12 +302,6 @@ export default function ReceptionistOverviewDashboard({
       desc: "Configure slot limits & zone timings",
       icon: Sliders,
       badge: "Configure",
-      accentColor: "#6366F1",
-      badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
-      cardBg: "bg-[#EEF2FF]",
-      cardBorder: "border-[#E0E7FF] hover:border-[#C7D2FE]",
-      iconBg: "bg-[#E0E7FF]",
-      iconColor: "#4F46E5",
       action: () => setConfigModalOpen(true),
     },
     {
@@ -332,13 +310,7 @@ export default function ReceptionistOverviewDashboard({
       category: "Live Desk",
       desc: "Active members working out inside",
       icon: Activity,
-      badge: `${workoutEntries.length || 3} Active`,
-      accentColor: "#06B6D4",
-      badgeClass: "bg-cyan-50 text-cyan-700 border-cyan-200",
-      cardBg: "bg-[#ECFEFF]",
-      cardBorder: "border-[#CFFAFE] hover:border-[#A5F3FC]",
-      iconBg: "bg-[#CFFAFE]",
-      iconColor: "#0891B2",
+      badge: `${workoutEntries.length} Active`,
       action: () => setWorkoutEntriesModalOpen(true),
     },
     {
@@ -347,13 +319,7 @@ export default function ReceptionistOverviewDashboard({
       category: "Database",
       desc: "Search athlete profiles & RFID records",
       icon: Users,
-      badge: `${customersCount || customers.length || 3} Members`,
-      accentColor: "#3B82F6",
-      badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-      cardBg: "bg-[#EFF6FF]",
-      cardBorder: "border-[#DBEAFE] hover:border-[#93C5FD]",
-      iconBg: "bg-[#DBEAFE]",
-      iconColor: "#2563EB",
+      badge: `${customersCount || customers.length || 0} Members`,
       action: () => onNavigateTab("customers"),
     },
   ], [trainers, workoutEntries, customersCount, customers.length, onNavigateTab, onOpenRegisterModal]);
@@ -460,7 +426,7 @@ export default function ReceptionistOverviewDashboard({
             Total Registered Members
           </span>
           <h3 className="text-3xl sm:text-4xl font-bold text-slate-900 my-1.5 tracking-tight">
-            {customersCount || customers.length || 3}
+            {customersCount || customers.length || 0}
           </h3>
           <span className="text-xs text-slate-500 font-normal block">
             Enrolled gym members
@@ -476,7 +442,7 @@ export default function ReceptionistOverviewDashboard({
             Active Certified Trainers
           </span>
           <h3 className="text-3xl sm:text-4xl font-bold text-slate-900 my-1.5 tracking-tight">
-            {trainers.length || 3}
+            {trainers.length || 0}
           </h3>
           <span className="text-xs text-slate-500 font-normal block">
             Strength, HIIT & Personal Trainers
@@ -492,10 +458,10 @@ export default function ReceptionistOverviewDashboard({
             Today's Workout Sessions
           </span>
           <h3 className="text-3xl sm:text-4xl font-bold text-slate-900 my-1.5 tracking-tight">
-            {workoutEntries.length || 3}
+            {workoutEntries.length || 0}
           </h3>
           <span className="text-xs text-slate-500 font-normal block">
-            88.5% Gym floor utilization
+            Gym floor active sessions
           </span>
         </div>
 
@@ -508,7 +474,7 @@ export default function ReceptionistOverviewDashboard({
             Today's Floor Check-Ins
           </span>
           <h3 className="text-3xl sm:text-4xl font-bold text-slate-900 my-1.5 tracking-tight">
-            {activeInsideCount || 2}
+            {activeInsideCount || 0}
           </h3>
           <span className="text-xs text-slate-500 flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -560,7 +526,7 @@ export default function ReceptionistOverviewDashboard({
           </div>
         </div>
 
-        {/* 8 Distinct Pastel Action Cards (Matching Reference Image 3) */}
+        {/* 8 Neat, Clean, and Simple Action Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {filteredQuickActions.map((item) => {
             const Icon = item.icon;
@@ -569,34 +535,33 @@ export default function ReceptionistOverviewDashboard({
                 key={item.id}
                 type="button"
                 onClick={item.action}
-                className={`group relative p-4 rounded-2xl border ${item.cardBorder || "border-slate-200"} ${item.cardBg || "bg-white"} text-left transition-all duration-200 flex flex-col justify-between h-[132px] cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5`}
+                className="group relative p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 text-left transition-all duration-200 flex flex-col justify-between h-[130px] cursor-pointer shadow-xs hover:shadow-sm"
               >
-                {/* Card Top: Squircle Icon & Circle Arrow */}
+                {/* Card Top: Squircle Icon & Badge */}
                 <div className="flex items-center justify-between w-full">
                   <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-transform duration-200 group-hover:scale-105 shadow-xs ${item.iconBg || "bg-slate-100"}`}
-                    style={{ color: item.iconColor || item.accentColor }}
+                    className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-xs group-hover:scale-105 group-hover:bg-black transition-all duration-200"
                   >
-                    <Icon size={20} strokeWidth={2.2} />
+                    <Icon size={19} strokeWidth={2.2} />
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border hidden sm:inline-block ${item.badgeClass}`}
+                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600 hidden sm:inline-block"
                     >
                       {item.badge}
                     </span>
-                    <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-xs border border-slate-100 text-slate-400 group-hover:text-slate-800 transition-all group-hover:translate-x-0.5">
-                      <i className="fa-solid fa-chevron-right text-[11px]"></i>
+                    <span className="w-7 h-7 rounded-full bg-slate-50 flex items-center justify-center shadow-2xs border border-slate-200 text-slate-400 group-hover:text-slate-800 group-hover:border-slate-300 transition-all group-hover:translate-x-0.5">
+                      <i className="fa-solid fa-chevron-right text-[10px]"></i>
                     </span>
                   </div>
                 </div>
 
                 {/* Card Bottom: Title & Subtitle */}
                 <div className="min-w-0 mt-2">
-                  <h4 className="text-sm font-bold text-slate-900 group-hover:text-[#FA2D64] transition-colors truncate">
+                  <h4 className="text-sm font-bold text-slate-900 transition-colors truncate">
                     {item.title}
                   </h4>
-                  <p className="text-xs text-slate-500 line-clamp-1 mt-0.5 font-medium">
+                  <p className="text-xs text-slate-500 line-clamp-1 mt-0.5 font-normal">
                     {item.desc}
                   </p>
                 </div>
@@ -1267,25 +1232,31 @@ export default function ReceptionistOverviewDashboard({
               </div>
 
               <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
-                {workoutEntries.map((entry) => (
-                  <div key={entry.id} className="py-3 flex items-center justify-between">
-                    <div>
-                      <h4 className="text-sm font-semibold text-slate-900">
-                        {entry.athlete}
-                      </h4>
-                      <span className="text-xs text-slate-500 block mt-0.5">
-                        {entry.zoneName}
-                      </span>
-                    </div>
-
-                    <div className="text-right">
-                      <span className="text-xs font-mono font-medium text-slate-900 block">{entry.time}</span>
-                      <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {entry.status}
-                      </span>
-                    </div>
+                {workoutEntries.length === 0 ? (
+                  <div className="py-10 text-center text-slate-400 font-medium text-xs">
+                    No active workout sessions recorded on the gym floor today.
                   </div>
-                ))}
+                ) : (
+                  workoutEntries.map((entry) => (
+                    <div key={entry.id} className="py-3 flex items-center justify-between">
+                      <div>
+                        <h4 className="text-sm font-semibold text-slate-900">
+                          {entry.athlete}
+                        </h4>
+                        <span className="text-xs text-slate-500 block mt-0.5">
+                          {entry.zoneName}
+                        </span>
+                      </div>
+
+                      <div className="text-right">
+                        <span className="text-xs font-mono font-medium text-slate-900 block">{entry.time}</span>
+                        <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {entry.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
 
               <div className="pt-2 flex justify-end">

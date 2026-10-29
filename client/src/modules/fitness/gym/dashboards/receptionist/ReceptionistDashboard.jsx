@@ -442,6 +442,14 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       amountPaid: 17850,
       paymentMethod: "UPI / GPay",
       bioTag: "RFID-R104",
+      assignedTrainer: "TRN-001",
+      assignedTrainerName: "Coach Vishnu",
+      trainer: "Coach Vishnu",
+      assignedSlot: "07:00 AM - 08:00 AM",
+      trainingSlot: "07:00 AM - 08:00 AM",
+      assignedDays: "Mon, Wed, Fri",
+      trainingDays: "Mon, Wed, Fri",
+      trainingGoal: "Hypertrophy & Biomechanics",
       totalSpent: 17850,
       attendance: [{ date: "2026-10-08", timeIn: "06:30 AM", terminal: "Main Strength" }],
       attendanceLogs: [
@@ -466,34 +474,6 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       ],
       bookings: [],
     },
-    {
-      id: "USR-105",
-      userId: "cust_105",
-      name: "saikiran",
-      email: "saikiran@gmail.com",
-      phone: "+91 98765 43210",
-      plan: "ELITE VIP ATHLETE STATUS",
-      planDuration: "Quarterly",
-      startDate: "2026-08-01",
-      expiryDate: "2026-11-01",
-      status: "Active",
-      amountPaid: 6999,
-      paymentMethod: "UPI / GPay",
-    },
-    {
-      id: "USR-106",
-      userId: "cust_106",
-      name: "rahul",
-      email: "rahul@gmail.com",
-      phone: "+91 98765 43211",
-      plan: "PRO MEMBERSHIP",
-      planDuration: "Monthly",
-      startDate: "2026-09-01",
-      expiryDate: "2026-10-01",
-      status: "Active",
-      amountPaid: 2499,
-      paymentMethod: "UPI / GPay",
-    },
   ];
 
   const INITIAL_ATTENDANCE_LOGS = [
@@ -509,127 +489,23 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       verification: "Dynamic OTP PIN Verified",
       date: new Date().toISOString().split("T")[0],
     },
-    {
-      id: "LOG-2387",
-      name: "saikiran",
-      customerId: "USR-105",
-      plan: "ELITE VIP ATHLETE STATUS",
-      terminal: "Turnstile Gate Alpha-1 (Front Desk Manual)",
-      timeIn: "04:56 PM",
-      timeOut: "--",
-      status: "Active Inside",
-      verification: "Manual OTP",
-      date: new Date().toISOString().split("T")[0],
-    },
-    {
-      id: "LOG-2386",
-      name: "rahul",
-      customerId: "USR-106",
-      plan: "PRO MEMBERSHIP",
-      terminal: "Turnstile Gate Alpha-1",
-      timeIn: "03:30 PM",
-      timeOut: "04:45 PM",
-      status: "Checked Out",
-      verification: "Biometric NFC Pass",
-      date: new Date().toISOString().split("T")[0],
-    },
   ];
 
   const INITIAL_TRAINERS = [
     {
-      id: "TRN-501",
-      userId: "trn_501",
-      name: "Vikram Singh",
-      spec: "Head Strength & Conditioning Specialist",
+      id: "TRN-001",
+      userId: "trn_001",
+      name: "Coach Vishnu",
+      spec: "Certified Strength & Conditioning Specialist",
       shift: "06:00 AM - 02:00 PM",
-      clientsToday: 4,
+      clientsToday: 1,
       status: "Available",
-      dutyHours: "4.5 hrs",
+      dutyHours: "4.0 hrs",
       timeIn: "06:00 AM",
       timeOut: "--",
       phone: "+91 98765 43220",
-      email: "vikram@pamsfitness.com",
+      email: "vishnuvardhanreddy@speshway.com",
       room: "Main Strength & Conditioning Arena",
-      rating: "4.9 ★",
-    },
-    {
-      id: "TRN-502",
-      userId: "trn_502",
-      name: "Marcus Vance",
-      spec: "Hypertrophy & Biomechanics Coach",
-      shift: "07:00 AM - 03:00 PM",
-      clientsToday: 5,
-      status: "In Session",
-      dutyHours: "3.2 hrs",
-      timeIn: "07:00 AM",
-      timeOut: "--",
-      phone: "+91 98765 43221",
-      email: "marcus@pamsfitness.com",
-      room: "CrossFit & Olympic Lifting Bay",
-      rating: "5.0 ★",
-    },
-    {
-      id: "TRN-503",
-      userId: "trn_503",
-      name: "Ananya Roy",
-      spec: "Pilates, Core & Postural Rehabilitation",
-      shift: "06:00 AM - 02:00 PM",
-      clientsToday: 3,
-      status: "Available",
-      dutyHours: "5.0 hrs",
-      timeIn: "06:00 AM",
-      timeOut: "--",
-      phone: "+91 98765 43222",
-      email: "ananya@pamsfitness.com",
-      room: "Mind-Body & Reformer Pilates Studio",
-      rating: "4.8 ★",
-    },
-    {
-      id: "TRN-504",
-      userId: "trn_504",
-      name: "Rohit Sharma",
-      spec: "HIIT, Functional & Olympic Weightlifting",
-      shift: "06:00 AM - 02:00 PM",
-      clientsToday: 2,
-      status: "Available",
-      dutyHours: "4.0 hrs",
-      timeIn: "06:00 AM",
-      timeOut: "--",
-      phone: "+91 98765 43223",
-      email: "rohit@pamsfitness.com",
-      room: "CrossFit & Functional Box Arena",
-      rating: "4.9 ★",
-    },
-    {
-      id: "TRN-505",
-      userId: "trn_505",
-      name: "Priya Nair",
-      spec: "Spinning, RPM & High Cadence Conditioning",
-      shift: "07:00 AM - 03:00 PM",
-      clientsToday: 3,
-      status: "Available",
-      dutyHours: "3.5 hrs",
-      timeIn: "07:00 AM",
-      timeOut: "--",
-      phone: "+91 98765 43224",
-      email: "priya.nair@pamsfitness.com",
-      room: "Spinning & RPM Cycling Studio",
-      rating: "4.9 ★",
-    },
-    {
-      id: "TRN-506",
-      userId: "trn_506",
-      name: "Kabir Mehta",
-      spec: "Mobility, Physiotherapy & Cryo-Steam Rehab",
-      shift: "01:00 PM - 09:00 PM",
-      clientsToday: 4,
-      status: "Available",
-      dutyHours: "4.0 hrs",
-      timeIn: "01:00 PM",
-      timeOut: "--",
-      phone: "+91 98765 43225",
-      email: "kabir.mehta@pamsfitness.com",
-      room: "Recovery & Cryo-Steam Lounge",
       rating: "5.0 ★",
     },
   ];
@@ -640,16 +516,46 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          const dummyNames = [
+            "Priya Patel",
+            "Deepak Chopra",
+            "Karthik Reddy",
+            "saikiran",
+            "rahul",
+            "Aarav Sharma",
+            "Sneha Roy",
+            "Pooja Verma",
+          ];
           const cleaned = parsed.filter(
             (c) =>
-              !["Priya Patel", "Deepak Chopra", "Karthik Reddy"].includes(c.name) &&
+              !dummyNames.includes(c.name) &&
               !(c.name === "Ananya Roy" && c.email?.includes("@gmail.com")) &&
-              !["priya.patel@gmail.com", "deepak.c@gmail.com", "karthik.reddy@gmail.com"].includes(c.email)
+              ![
+                "priya.patel@gmail.com",
+                "deepak.c@gmail.com",
+                "karthik.reddy@gmail.com",
+                "saikiran@gmail.com",
+                "rahul@gmail.com",
+              ].includes(c.email)
           );
           if (cleaned.length > 0) {
-            const hasShiva = cleaned.some((c) => c.name?.toLowerCase() === "shiva" || c.id === "USR-104");
+            const hasShiva = cleaned.some(
+              (c) => c.name?.toLowerCase() === "shiva" || c.id === "USR-104"
+            );
             if (!hasShiva) return [INITIAL_CUSTOMERS[0], ...cleaned];
-            return cleaned;
+            return cleaned.map((c) =>
+              c.name?.toLowerCase() === "shiva" || c.id === "USR-104"
+                ? {
+                    ...c,
+                    assignedTrainer: c.assignedTrainer || "TRN-001",
+                    assignedTrainerName: c.assignedTrainerName || "Coach Vishnu",
+                    trainer: c.trainer || "Coach Vishnu",
+                    assignedSlot: c.assignedSlot || "07:00 AM - 08:00 AM",
+                    assignedDays: c.assignedDays || "Mon, Wed, Fri",
+                    trainingGoal: c.trainingGoal || "Hypertrophy & Biomechanics",
+                  }
+                : c
+            );
           }
         }
       }
@@ -663,10 +569,18 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const hasSports = parsed.some(
-            (t) => t.spec?.includes("Cricket") || t.spec?.includes("Swimming") || t.room?.includes("Turf")
+          const dummyNames = [
+            "Vikram Singh",
+            "Marcus Vance",
+            "Ananya Roy",
+            "Rohit Sharma",
+            "Priya Nair",
+            "Kabir Mehta",
+          ];
+          const cleaned = parsed.filter(
+            (t) => !dummyNames.includes(t.name) && !dummyNames.includes(t.trainerName)
           );
-          if (!hasSports) return parsed;
+          if (cleaned.length > 0) return cleaned;
         }
       }
     } catch (e) {}
@@ -807,10 +721,19 @@ export default function ReceptionistDashboard({ user, onLogout }) {
           .filter(
             (u) => {
               const r = (u.role || "").toUpperCase().trim();
+              const dummyNames = [
+                "marcus vance",
+                "vikram singh",
+                "ananya roy",
+                "rohit sharma",
+                "priya nair",
+                "kabir mehta",
+              ];
+              const uName = (u.name || "").toLowerCase().trim();
               return (
                 (r === "TRAINER" || r === "COACH" || u.role === "trainer") &&
                 u.email !== "trainer@titangym.com" &&
-                !u.name?.toLowerCase().includes("marcus vance")
+                !dummyNames.includes(uName)
               );
             }
           )
@@ -838,7 +761,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
               name: u.name,
               spec: u.spec || u.specialization || "Certified Strength & Conditioning Specialist",
               shift: u.shift || "06:00 AM - 02:00 PM",
-              clientsToday: realAssignedCount || 3,
+              clientsToday: realAssignedCount,
               status: trainerStatus,
               dutyHours: dutyRec?.dutyHours || "4.0 hrs",
               timeIn: dutyRec?.timeIn || "06:00 AM",
@@ -1295,8 +1218,8 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     },
     {
       id: "NTF-REC-104",
-      title: "Coach Vikram Singh Shift Check-in",
-      desc: "Head Strength Coach Vikram clocked in for Morning Masterclass Shift (06:00 AM - 02:00 PM).",
+      title: "Coach Vishnu Shift Check-in",
+      desc: "Coach Vishnu clocked in for Morning Shift (06:00 AM - 02:00 PM).",
       category: "trainer",
       source: "Trainer Biometric",
       time: "1 hour ago",
@@ -1656,8 +1579,19 @@ export default function ReceptionistDashboard({ user, onLogout }) {
           timestamp: Date.now(),
         };
         localStorage.setItem("titan_trainer_shift_updated", JSON.stringify(syncPayload));
+        localStorage.setItem("titan_active_trainer_shift", JSON.stringify(syncPayload));
         localStorage.setItem(
           `titan_coach_profile_${targetId}`,
+          JSON.stringify({
+            ...selectedCoach,
+            shift: coachShiftForm.shift,
+            room: coachShiftForm.room,
+            days: coachShiftForm.days,
+            breakTime: coachShiftForm.breakTime,
+          })
+        );
+        localStorage.setItem(
+          "titan_coach_profile_default",
           JSON.stringify({
             ...selectedCoach,
             shift: coachShiftForm.shift,
@@ -1705,70 +1639,39 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     });
 
     // Load real active membership athletes assigned to this coach
+    const coachIds = [coach.userId, coach.id, coach._id, "TRN-001", "trn_001"]
+      .filter(Boolean)
+      .map((x) => String(x).toLowerCase());
+    const coachNames = [coach.name, "coach vishnu", "vishnu"]
+      .filter(Boolean)
+      .map((x) => String(x).toLowerCase());
+
     const realAssigned = customers
-      .filter(
-        (c) =>
-          (c.assignedTrainer === coach.userId ||
-            c.assignedTrainer === coach.id ||
-            c.assignedTrainerName?.toLowerCase() === coach.name.toLowerCase()) &&
-          c.plan &&
-          c.plan !== "No Active Plan" &&
-          c.status !== "No Membership"
-      )
+      .filter((c) => {
+        if (!c) return false;
+        const checkVal = (v) => {
+          if (!v) return false;
+          const s = String(typeof v === "object" ? v.name || v.id || "" : v).toLowerCase();
+          return coachIds.includes(s) || coachNames.includes(s) || s.includes("vishnu");
+        };
+        return checkVal(c.assignedTrainer) || checkVal(c.assignedTrainerName) || checkVal(c.trainer);
+      })
       .map((c) => ({
         id: c.id,
         userId: c.userId,
         name: c.name,
         email: c.email,
         phone: c.phone,
-        program: c.plan,
-        goal: "Athletic Hypertrophy & Conditioning",
-        slot: `${coach.shift ? coach.shift.split("(")[0] : "07:00 AM - 08:00 AM"} (Mon-Sat)`,
+        program: c.plan || c.membershipPlan || "12 Month PAMS Pass Elite Plus",
+        goal: c.trainingGoal || "Athletic Hypertrophy & Conditioning",
+        slot: c.assignedSlot || `${coach.shift ? coach.shift.split("(")[0] : "07:00 AM - 08:00 AM"} (Mon-Sat)`,
         status: "Active",
         progress: "45%",
       }));
 
     setCoachClients({
-      active:
-        realAssigned.length > 0
-          ? realAssigned
-          : [
-              {
-                id: "CUST-301",
-                userId: "301",
-                name: "Rahul Verma",
-                email: "rahul.v@titan.io",
-                phone: "+91 98765 43210",
-                program: "PRO MEMBERSHIP",
-                goal: "Hypertrophy 5x5 Strength",
-                slot: "07:00 AM - 08:00 AM (Mon, Wed, Fri)",
-                status: "Active",
-                progress: "60%",
-              },
-              {
-                id: "CUST-302",
-                userId: "302",
-                name: "Priya Sharma",
-                email: "priya.s@titan.io",
-                phone: "+91 98765 43211",
-                program: "ELITE VIP ATHLETE STATUS",
-                goal: "Fat Loss & Metabolic Conditioning",
-                slot: "08:30 AM - 09:30 AM (Tue, Thu, Sat)",
-                status: "Active",
-                progress: "75%",
-              },
-            ],
-      past: [
-        {
-          id: "PST-101",
-          name: "Vikram Malhotra",
-          email: "vikram.m@titan.io",
-          program: "ELITE VIP ATHLETE STATUS",
-          result: "Completed (+14kg Lean Muscle Gain)",
-          completionDate: "2026-07-15",
-          rating: "5.0 ★",
-        },
-      ],
+      active: realAssigned,
+      past: [],
     });
 
     setActiveTab("coach-schedule");
@@ -3563,22 +3466,41 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                   console.warn("Assign trainer to user err:", err);
                 }
 
-                // Update local customers state
-                setCustomers((prev) =>
-                  prev.map((c) =>
-                    c.userId === targetCustomer.userId || c.name === targetCustomer.name
+                // Update local customers state and persist to localStorage
+                setCustomers((prev) => {
+                  const updated = prev.map((c) =>
+                    c.userId === targetCustomer.userId || c.name === targetCustomer.name || c.id === targetCustomer.id
                       ? {
                           ...c,
-                          assignedTrainer: selectedCoach?.userId || selectedCoach?.id,
-                          assignedTrainerName: selectedCoach?.name,
+                          assignedTrainer: selectedCoach?.userId || selectedCoach?.id || "TRN-001",
+                          assignedTrainerName: selectedCoach?.name || "Coach Vishnu",
+                          trainer: selectedCoach?.name || "Coach Vishnu",
+                          assignedSlot: newClientAssign.slot,
+                          trainingSlot: newClientAssign.slot,
+                          assignedDays: newClientAssign.days,
+                          trainingDays: newClientAssign.days,
+                          trainingGoal: newClientAssign.goal,
                         }
                       : c
-                  )
-                );
+                  );
+                  try {
+                    localStorage.setItem("titan_reception_customers", JSON.stringify(updated));
+                  } catch (e) {}
+                  return updated;
+                });
+
+                // Dispatch global sync event
+                try {
+                  window.dispatchEvent(
+                    new CustomEvent("titan_customer_sync", {
+                      detail: { customer: targetCustomer.name, trainer: selectedCoach?.name },
+                    })
+                  );
+                } catch (e) {}
 
                 setCoachClients((prev) => ({
                   ...prev,
-                  active: [newEntry, ...prev.active],
+                  active: [newEntry, ...prev.active.filter((a) => a.id !== newEntry.id)],
                 }));
 
                 showToast(
