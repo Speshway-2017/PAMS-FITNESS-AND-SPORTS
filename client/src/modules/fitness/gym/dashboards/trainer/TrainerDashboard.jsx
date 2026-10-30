@@ -85,6 +85,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
 import { compressImageFile } from "@/utils/imageCompressor";
 import ExerciseIllustration from "./ExerciseIllustration";
+import "@/components/AthleteMemberProfilePage.css";
 import "./TrainerDashboard.css";
 
 export const DEFAULT_WORKOUT_SPLITS = {
@@ -739,18 +740,25 @@ export const DEFAULT_ASSIGNED_CUSTOMERS = [
     id: "cust-1",
     userId: "cust-1",
     _id: "cust-1",
+    memberId: "USR-104",
     name: "shiva",
     email: "shiva@gmail.com",
-    phone: "--",
+    phone: "N/A",
     membershipPlan: "12 Month PAMS Pass Elite Plus",
     duration: "12 Months",
-    nextSessionTime: "Today, 07:00 AM",
-    nextSessionType: "Strength Training",
+    assignedSlot: "07:00 AM - 08:00 AM",
+    assignedDays: "Mon, Wed, Fri",
+    trainingGoal: "Hypertrophy & Biomechanics",
+    nextSessionTime: "07:00 AM - 08:00 AM",
+    nextSessionType: "Hypertrophy & Biomechanics",
     membershipStatus: "Active",
     status: "Active",
     isAssignedToMe: true,
     weight: "76 kg",
     bodyFat: "14.2%",
+    workoutStreak: "8 days",
+    weeklyProgress: "4/5 sessions",
+    weeklyProgressPercent: "80% complete",
     height: "178 cm",
     bloodGroup: "O+",
     progress: {
@@ -835,19 +843,75 @@ export const DEFAULT_ASSIGNED_CUSTOMERS = [
       },
     ],
   },
+  {
+    id: "cust-2",
+    userId: "cust-2",
+    _id: "cust-2",
+    memberId: "USR-105",
+    name: "arjun",
+    email: "arjun@gmail.com",
+    phone: "N/A",
+    membershipPlan: "6 Month PAMS Pass Pro",
+    duration: "6 Months",
+    assignedSlot: "08:30 AM - 09:30 AM",
+    assignedDays: "Tue, Thu, Sat",
+    trainingGoal: "Strength & Powerlifting",
+    nextSessionTime: "Tomorrow, 08:30 AM",
+    nextSessionType: "Powerlifting",
+    membershipStatus: "Active",
+    status: "Active",
+    isAssignedToMe: true,
+    weight: "82 kg",
+    bodyFat: "15.8%",
+    workoutStreak: "12 days",
+    weeklyProgress: "5/5 sessions",
+    weeklyProgressPercent: "100% complete",
+    height: "182 cm",
+    bloodGroup: "B+",
+    progress: {
+      weeklyAttendanceScore: "98%",
+      currentWeight: "82 kg",
+      bodyFat: "15.8%",
+      height: "182 cm",
+      benchPressPR: "95 kg",
+      squatPR: "130 kg",
+      deadliftPR: "160 kg",
+      personalRecords: [
+        { id: "pr-21", exercise: "Bench Press", subtitle: "One-rep max", weight: "95 kg", icon: "move" },
+        { id: "pr-22", exercise: "Barbell Squat", subtitle: "One-rep max", weight: "130 kg", icon: "arrow-up-right" },
+        { id: "pr-23", exercise: "Deadlift", subtitle: "One-rep max", weight: "160 kg", icon: "move-horizontal" },
+      ],
+    },
+    dietPlan: {
+      updatedAt: "Today",
+      calories: "1,850 / 2,600",
+      currentCalories: 1850,
+      targetCalories: 2600,
+      protein: "140 / 180 g",
+      currentProtein: 140,
+      targetProtein: 180,
+      water: "2.5 / 3.5 L",
+      currentWater: 2.5,
+      targetWater: 3.5,
+      meals: [
+        { id: "m21", type: "Breakfast", title: "Breakfast", desc: "Eggs, avocado toast, protein shake", calories: "550 kcal" },
+        { id: "m22", type: "Lunch", title: "Lunch", desc: "Grilled chicken breast, sweet potato", calories: "720 kcal" },
+      ],
+    },
+    trainerNotes: [],
+    workoutPlan: {
+      split: "Olympic Powerlifting Split",
+      updatedAt: "Recently",
+      frequency: "4 Days / Week",
+      intensity: "High Intensity RPE 9",
+      cardioProtocol: "15 Mins Assault Bike",
+      dailySplits: DEFAULT_WORKOUT_SPLITS["Push-Pull-Legs (Hypertrophy)"],
+    },
+    chatMessages: [],
+  },
 ];
 
 export const DEFAULT_TRAINER_FEEDBACKS = [];
-
-export const SCHEDULE_DAYS = [
-  { day: "Mon", date: "27", full: "Oct 27" },
-  { day: "Tue", date: "28", full: "Oct 28" },
-  { day: "Wed", date: "29", full: "Oct 29" },
-  { day: "Thu", date: "30", full: "Oct 30", isCurrent: true },
-  { day: "Fri", date: "31", full: "Oct 31" },
-  { day: "Sat", date: "01", full: "Nov 01" },
-  { day: "Sun", date: "02", full: "Nov 02" },
-];
 
 export const SCHEDULE_TIME_SLOTS = [
   "6:00 AM",
@@ -860,317 +924,270 @@ export const SCHEDULE_TIME_SLOTS = [
   "8:00 PM",
 ];
 
-export const THURSDAY_SESSIONS = {
-  "6:00 AM": {
-    title: "Strength Training",
-    time: "7:00 AM - 8:00 AM",
-    attendees: "6 customers",
+/**
+ * Dynamically compute weekly dates for the current or selected offset week
+ */
+export function getWeekDates(offsetWeeks = 0) {
+  const now = new Date();
+  now.setDate(now.getDate() + offsetWeeks * 7);
+  const currentDay = now.getDay(); // 0 is Sun, 1 is Mon...
+  const distanceToMonday = (currentDay + 6) % 7;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - distanceToMonday);
+
+  const days = [];
+  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const todayStr = new Date().toDateString();
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const dateNum = String(d.getDate()).padStart(2, "0");
+    const monthShort = d.toLocaleString("en-US", { month: "short" });
+    days.push({
+      day: dayNames[i],
+      date: dateNum,
+      full: `${monthShort} ${dateNum}`,
+      isoDate: d.toISOString().split("T")[0],
+      isCurrent: d.toDateString() === todayStr,
+      rawDate: d,
+    });
+  }
+  return days;
+}
+
+export function getSlotHour(timeSlotLabel) {
+  const match = String(timeSlotLabel).match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!match) return 8;
+  let h = parseInt(match[1], 10);
+  const isPM = match[3] && match[3].toUpperCase() === "PM";
+  const isAM = match[3] && match[3].toUpperCase() === "AM";
+  if (isPM && h !== 12) h += 12;
+  if (isAM && h === 12) h = 0;
+  return h;
+}
+
+export function matchesTimeSlot(timeStr, slotLabel) {
+  if (!timeStr) return false;
+  const match = String(timeStr).match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i);
+  if (!match) return false;
+  let hour = parseInt(match[1], 10);
+  const isPM = match[3] && match[3].toUpperCase() === "PM";
+  const isAM = match[3] && match[3].toUpperCase() === "AM";
+  if (isPM && hour !== 12) hour += 12;
+  if (isAM && hour === 12) hour = 0;
+
+  const slotHour = getSlotHour(slotLabel);
+  return hour >= slotHour && hour < slotHour + 2;
+}
+
+export function matchesAssignedDay(dayName, assignedDaysStr) {
+  if (!assignedDaysStr) return false;
+  const str = String(assignedDaysStr).toLowerCase().trim();
+  const day = String(dayName).toLowerCase().slice(0, 3); // "mon", "tue", "wed", "thu", "fri", "sat", "sun"
+  if (str === "all" || str.includes("daily") || str.includes("every day") || str.includes("everyday")) return true;
+  if (str.includes("mon - sat") || str.includes("mon-sat")) {
+    return day !== "sun";
+  }
+  if (str.includes("mon - fri") || str.includes("mon-fri")) {
+    return day !== "sat" && day !== "sun";
+  }
+  return str.includes(day);
+}
+
+/**
+ * Filter and extract ONLY original scheduled sessions for a particular calendar cell.
+ * Returns empty array if no original customer or booking exists for this slot.
+ */
+export const PREVIOUS_SESSION_PALETTES = [
+  {
     bg: "bg-[#FFF0F5]",
     border: "border-[#FFE4EE]",
     textColor: "text-[#FF3278]",
   },
-  "8:00 AM": {
-    title: "Personal Training",
-    time: "9:00 AM - 10:00 AM",
-    attendees: "1 customer",
+  {
     bg: "bg-[#EFF6FF]",
     border: "border-[#DBEAFE]",
     textColor: "text-[#2563EB]",
   },
-  "12:00 PM": {
-    title: "Strength Training",
-    time: "12:00 PM - 1:00 PM",
-    attendees: "5 customers",
+  {
     bg: "bg-[#F5F3FF]",
     border: "border-[#DDD6FE]",
     textColor: "text-[#7C3AED]",
   },
-  "4:00 PM": {
-    title: "Functional Training",
-    time: "4:00 PM - 5:00 PM",
-    attendees: "4 customers",
+  {
     bg: "bg-[#ECFDF5]",
     border: "border-[#A7F3D0]",
     textColor: "text-[#059669]",
   },
-  "6:00 PM": {
-    title: "Weight Training",
-    time: "6:00 PM - 7:00 PM",
-    attendees: "3 customers",
+  {
     bg: "bg-[#FFFBEB]",
     border: "border-[#FDE68A]",
     textColor: "text-[#D97706]",
   },
+];
+
+export const SLOT_BASE_INDEX = {
+  "6:00 AM": 0,
+  "8:00 AM": 1,
+  "10:00 AM": 2,
+  "12:00 PM": 2,
+  "2:00 PM": 1,
+  "4:00 PM": 3,
+  "6:00 PM": 4,
+  "8:00 PM": 0,
 };
 
-/**
- * Dynamically map assigned receptionist shift timings to schedule calendar slots
- * Guarantees that whatever shift receptionist configures, it parallels in the weekly schedule
- */
-export function getScheduleSessionsForShift(shiftString) {
-  const normalized = (shiftString || "").toUpperCase();
-
-  // 1. Afternoon & Evening Peak (01:00 PM - 09:00 PM)
-  if (
-    normalized.includes("01:00 PM - 09:00 PM") ||
-    normalized.includes("01:00 PM") ||
-    (normalized.includes("1:00 PM") && normalized.includes("9:00 PM"))
-  ) {
-    return {
-      "12:00 PM": {
-        title: "Strength Training",
-        time: "1:00 PM - 2:00 PM",
-        attendees: "5 customers",
-        bg: "bg-[#F5F3FF]",
-        border: "border-[#DDD6FE]",
-        textColor: "text-[#7C3AED]",
-      },
-      "2:00 PM": {
-        title: "Personal Training",
-        time: "2:30 PM - 3:30 PM",
-        attendees: "1 customer",
-        bg: "bg-[#EFF6FF]",
-        border: "border-[#DBEAFE]",
-        textColor: "text-[#2563EB]",
-      },
-      "4:00 PM": {
-        title: "Functional Training",
-        time: "4:00 PM - 5:00 PM",
-        attendees: "4 customers",
-        bg: "bg-[#ECFDF5]",
-        border: "border-[#A7F3D0]",
-        textColor: "text-[#059669]",
-      },
-      "6:00 PM": {
-        title: "Weight Training",
-        time: "6:00 PM - 7:00 PM",
-        attendees: "6 customers",
-        bg: "bg-[#FFF0F5]",
-        border: "border-[#FFE4EE]",
-        textColor: "text-[#FF3278]",
-      },
-      "8:00 PM": {
-        title: "Floor Coaching & PT",
-        time: "8:00 PM - 9:00 PM",
-        attendees: "3 customers",
-        bg: "bg-[#FFFBEB]",
-        border: "border-[#FDE68A]",
-        textColor: "text-[#D97706]",
-      },
-    };
-  }
-
-  // 2. General / Midday Shift (09:00 AM - 06:00 PM)
-  if (
-    normalized.includes("09:00 AM - 06:00 PM") ||
-    normalized.includes("09:00 AM") ||
-    (normalized.includes("9:00 AM") && normalized.includes("6:00 PM"))
-  ) {
-    return {
-      "8:00 AM": {
-        title: "Personal Training",
-        time: "9:00 AM - 10:00 AM",
-        attendees: "1 customer",
-        bg: "bg-[#EFF6FF]",
-        border: "border-[#DBEAFE]",
-        textColor: "text-[#2563EB]",
-      },
-      "10:00 AM": {
-        title: "Strength Training",
-        time: "10:30 AM - 11:30 AM",
-        attendees: "6 customers",
-        bg: "bg-[#FFF0F5]",
-        border: "border-[#FFE4EE]",
-        textColor: "text-[#FF3278]",
-      },
-      "12:00 PM": {
-        title: "Strength Training",
-        time: "12:00 PM - 1:00 PM",
-        attendees: "5 customers",
-        bg: "bg-[#F5F3FF]",
-        border: "border-[#DDD6FE]",
-        textColor: "text-[#7C3AED]",
-      },
-      "2:00 PM": {
-        title: "Biomechanics & PT",
-        time: "2:30 PM - 3:30 PM",
-        attendees: "2 customers",
-        bg: "bg-[#ECFDF5]",
-        border: "border-[#A7F3D0]",
-        textColor: "text-[#059669]",
-      },
-      "4:00 PM": {
-        title: "Functional Training",
-        time: "4:00 PM - 5:00 PM",
-        attendees: "4 customers",
-        bg: "bg-[#FFFBEB]",
-        border: "border-[#FDE68A]",
-        textColor: "text-[#D97706]",
-      },
-    };
-  }
-
-  // 3. Night Athletes Shift (04:00 PM - 11:00 PM)
-  if (
-    normalized.includes("04:00 PM - 11:00 PM") ||
-    normalized.includes("04:00 PM") ||
-    (normalized.includes("4:00 PM") && normalized.includes("11:00 PM"))
-  ) {
-    return {
-      "4:00 PM": {
-        title: "Functional Training",
-        time: "4:00 PM - 5:00 PM",
-        attendees: "4 customers",
-        bg: "bg-[#ECFDF5]",
-        border: "border-[#A7F3D0]",
-        textColor: "text-[#059669]",
-      },
-      "6:00 PM": {
-        title: "Weight Training",
-        time: "6:00 PM - 7:00 PM",
-        attendees: "6 customers",
-        bg: "bg-[#FFF0F5]",
-        border: "border-[#FFE4EE]",
-        textColor: "text-[#FF3278]",
-      },
-      "8:00 PM": {
-        title: "Personal Training",
-        time: "8:30 PM - 9:30 PM",
-        attendees: "2 customers",
-        bg: "bg-[#EFF6FF]",
-        border: "border-[#DBEAFE]",
-        textColor: "text-[#2563EB]",
-      },
-    };
-  }
-
-  // 4. Full Day Head Coach Roster (06:00 AM - 08:00 PM)
-  if (
-    normalized.includes("06:00 AM - 08:00 PM") ||
-    (normalized.includes("6:00 AM") && normalized.includes("8:00 PM"))
-  ) {
-    return {
-      "6:00 AM": {
-        title: "Strength Training",
-        time: "7:00 AM - 8:00 AM",
-        attendees: "6 customers",
-        bg: "bg-[#FFF0F5]",
-        border: "border-[#FFE4EE]",
-        textColor: "text-[#FF3278]",
-      },
-      "8:00 AM": {
-        title: "Personal Training",
-        time: "9:00 AM - 10:00 AM",
-        attendees: "1 customer",
-        bg: "bg-[#EFF6FF]",
-        border: "border-[#DBEAFE]",
-        textColor: "text-[#2563EB]",
-      },
-      "12:00 PM": {
-        title: "Strength Training",
-        time: "12:00 PM - 1:00 PM",
-        attendees: "5 customers",
-        bg: "bg-[#F5F3FF]",
-        border: "border-[#DDD6FE]",
-        textColor: "text-[#7C3AED]",
-      },
-      "4:00 PM": {
-        title: "Functional Training",
-        time: "4:00 PM - 5:00 PM",
-        attendees: "4 customers",
-        bg: "bg-[#ECFDF5]",
-        border: "border-[#A7F3D0]",
-        textColor: "text-[#059669]",
-      },
-      "6:00 PM": {
-        title: "Weight Training",
-        time: "6:00 PM - 7:00 PM",
-        attendees: "3 customers",
-        bg: "bg-[#FFFBEB]",
-        border: "border-[#FDE68A]",
-        textColor: "text-[#D97706]",
-      },
-    };
-  }
-
-  // 5. Default: Morning Prime Shift (06:00 AM - 02:00 PM) - Exact Match to Reference Screen 3
-  return {
-    "6:00 AM": {
-      title: "Strength Training",
-      time: "7:00 AM - 8:00 AM",
-      attendees: "6 customers",
-      bg: "bg-[#FFF0F5]",
-      border: "border-[#FFE4EE]",
-      textColor: "text-[#FF3278]",
+export const CALENDAR_SESSION_PALETTES = [
+  // 1. Ocean Blue (Slot 1 / Shiva)
+  {
+    bg: "bg-blue-50/90",
+    border: "border-blue-200",
+    textColor: "text-blue-700",
+    raw: {
+      bg: "#EFF6FF",
+      border: "#BFDBFE",
+      accent: "#2563EB",
+      text: "#1D4ED8",
+      tagBg: "#DBEAFE",
     },
-    "8:00 AM": {
-      title: "Personal Training",
-      time: "9:00 AM - 10:00 AM",
-      attendees: "1 customer",
-      bg: "bg-[#EFF6FF]",
-      border: "border-[#DBEAFE]",
-      textColor: "text-[#2563EB]",
+  },
+  // 2. Fresh Emerald Green (Slot 2 / Niharika)
+  {
+    bg: "bg-emerald-50/90",
+    border: "border-emerald-200",
+    textColor: "text-emerald-700",
+    raw: {
+      bg: "#ECFDF5",
+      border: "#A7F3D0",
+      accent: "#059669",
+      text: "#047857",
+      tagBg: "#D1FAE5",
     },
-    "12:00 PM": {
-      title: "Strength Training",
-      time: "12:00 PM - 1:00 PM",
-      attendees: "5 customers",
-      bg: "bg-[#F5F3FF]",
-      border: "border-[#DDD6FE]",
-      textColor: "text-[#7C3AED]",
+  },
+  // 3. Royal Violet Purple (Slot 3)
+  {
+    bg: "bg-violet-50/90",
+    border: "border-violet-200",
+    textColor: "text-violet-700",
+    raw: {
+      bg: "#F5F3FF",
+      border: "#DDD6FE",
+      accent: "#7C3AED",
+      text: "#6D28D9",
+      tagBg: "#EDE9FE",
     },
-  };
-}
-
-export function getTodayScheduleRows(shiftString) {
-  const sessions = getScheduleSessionsForShift(shiftString);
-  const rows = Object.values(sessions).map((s, idx) => ({
-    time: s.time,
-    title: s.title,
-    attendees: s.attendees,
-    status: idx === 0 ? "In Progress" : "Upcoming",
-    statusTone: idx === 0 ? "green" : "blue",
-  }));
-  return rows.length > 0 ? rows : TODAY_SCHEDULE_ROWS;
-}
-
-export const TODAY_SCHEDULE_ROWS = [
-  {
-    time: "07:00 AM - 08:00 AM",
-    title: "Strength Training",
-    attendees: "6 customers",
-    status: "In Progress",
-    statusTone: "green",
   },
+  // 4. Warm Amber Gold (Slot 4)
   {
-    time: "09:00 AM - 10:00 AM",
-    title: "Personal Training",
-    attendees: "1 customer",
-    status: "Upcoming",
-    statusTone: "blue",
+    bg: "bg-amber-50/90",
+    border: "border-amber-200",
+    textColor: "text-amber-800",
+    raw: {
+      bg: "#FFFBEB",
+      border: "#FDE68A",
+      accent: "#D97706",
+      text: "#B45309",
+      tagBg: "#FEF3C7",
+    },
   },
+  // 5. Modern Indigo (Slot 5)
   {
-    time: "12:00 PM - 01:00 PM",
-    title: "Strength Training",
-    attendees: "5 customers",
-    status: "Upcoming",
-    statusTone: "blue",
-  },
-  {
-    time: "04:00 PM - 05:00 PM",
-    title: "Functional Training",
-    attendees: "4 customers",
-    status: "Upcoming",
-    statusTone: "blue",
-  },
-  {
-    time: "06:00 PM - 07:00 PM",
-    title: "Weight Training",
-    attendees: "3 customers",
-    status: "Upcoming",
-    statusTone: "blue",
+    bg: "bg-indigo-50/90",
+    border: "border-indigo-200",
+    textColor: "text-indigo-800",
+    raw: {
+      bg: "#EEF2FF",
+      border: "#C7D2FE",
+      accent: "#4F46E5",
+      text: "#3730A3",
+      tagBg: "#E0E7FF",
+    },
   },
 ];
+
+export function getSessionPalette(sessionIndexInCell, slotLabel) {
+  const base = SLOT_BASE_INDEX[slotLabel] !== undefined ? SLOT_BASE_INDEX[slotLabel] : 0;
+  return CALENDAR_SESSION_PALETTES[(base + sessionIndexInCell) % CALENDAR_SESSION_PALETTES.length];
+}
+
+/**
+ * Filter and extract ONLY original scheduled sessions for a particular calendar cell.
+ * Returns empty array if no original customer or booking exists for this slot.
+ */
+export function getOriginalSessionsForCell(dayObj, slotLabel, assignedCustomers = [], bookings = []) {
+  const matched = [];
+
+  // 1. Genuine Assigned Members / Personal Training Clients
+  if (Array.isArray(assignedCustomers)) {
+    assignedCustomers.forEach((cust) => {
+      const slot = cust.assignedSlot || cust.nextSessionTime || cust.slot || "07:00 AM - 08:00 AM";
+      const days = cust.assignedDays || cust.days || cust.workDays || "Mon, Wed, Fri";
+      if (matchesAssignedDay(dayObj.day, days) && matchesTimeSlot(slot, slotLabel)) {
+        const palette = CALENDAR_SESSION_PALETTES[matched.length % CALENDAR_SESSION_PALETTES.length];
+        matched.push({
+          id: `cust-${cust.id || cust.userId || cust.memberId || cust._id}-${dayObj.day}-${slotLabel}`,
+          title: "Push-Pull-Legs (Hypertrophy)",
+          time: slot,
+          attendees: `${cust.name || "Athlete"} (1-on-1 PT)`,
+          clientName: cust.name || "Athlete",
+          customer: cust,
+          type: "client",
+          bg: palette.bg,
+          border: palette.border,
+          textColor: palette.textColor,
+          raw: palette.raw,
+        });
+      }
+    });
+  }
+
+  // 2. Genuine Database Bookings
+  if (Array.isArray(bookings)) {
+    bookings.forEach((bk) => {
+      const bkTime = bk.timeSlot || bk.selectedSlot || "";
+      const bkDate = bk.date || bk.bookingDate || "";
+      const dateMatch =
+        bkDate === dayObj.isoDate ||
+        (typeof bkDate === "string" && bkDate.toLowerCase().includes(dayObj.full.toLowerCase())) ||
+        (typeof bkDate === "string" && bkDate.toLowerCase().includes(dayObj.day.toLowerCase()));
+
+      if (dateMatch && matchesTimeSlot(bkTime, slotLabel)) {
+        const palette = CALENDAR_SESSION_PALETTES[matched.length % CALENDAR_SESSION_PALETTES.length];
+        matched.push({
+          id: `bk-${bk._id || bk.bookingId || bk.id}`,
+          title: "Push-Pull-Legs (Hypertrophy)",
+          time: bkTime,
+          attendees: `${bk.customerName || "Customer"} (1-on-1 PT)`,
+          clientName: bk.customerName || "Customer",
+          booking: bk,
+          type: "booking",
+          bg: palette.bg,
+          border: palette.border,
+          textColor: palette.textColor,
+          raw: palette.raw,
+        });
+      }
+    });
+  }
+
+  return matched;
+}
+
+export const SCHEDULE_DAYS = getWeekDates(0);
+export const THURSDAY_SESSIONS = {};
+
+export function getScheduleSessionsForShift() {
+  return {};
+}
+
+
+
+export function getTodayScheduleRows() {
+  return [];
+}
+
+export const TODAY_SCHEDULE_ROWS = [];
 
 export default function TrainerDashboard({ user: propUser, onLogout }) {
   const { user: authUser, logout } = useAuth();
@@ -1220,10 +1237,60 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
   const [loading, setLoading] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerFilter, setCustomerFilter] = useState("all"); // 'all' | 'active'
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [liveBookings, setLiveBookings] = useState([]);
+
+  // Fetch verified bookings from database
+  const fetchLiveBookings = async () => {
+    try {
+      const res = await api.get("/api/admin/bookings");
+      if (res.data?.success && Array.isArray(res.data?.data)) {
+        setLiveBookings(res.data.data);
+      }
+    } catch (err) {
+      console.warn("Notice: Live bookings fetch:", err.message);
+    }
+  };
+
+  useEffect(() => {
+    fetchLiveBookings();
+  }, [user]);
 
   // Selected Customer for In-Section Athlete View (Workout, Diet, Notes, Progress, Chat)
   const [inspectingCustomer, setInspectingCustomer] = useState(null);
   const [inspectSubTab, setInspectSubTab] = useState("workout-plan"); // 'workout-plan' | 'diet-plan' | 'trainer-notes' | 'progress' | 'chat'
+  const [copiedAthleteId, setCopiedAthleteId] = useState(false);
+
+  const handleCopyAthleteId = (id) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(id || "");
+      setCopiedAthleteId(true);
+      showToast(`Copied Member ID: ${id}`);
+      setTimeout(() => setCopiedAthleteId(false), 2000);
+    }
+  };
+
+  const handleExportAthleteDossier = () => {
+    showToast(`Generating Comprehensive Dossier PDF for ${inspectingCustomer?.name || "Athlete"}...`);
+    setTimeout(() => {
+      window.print();
+    }, 400);
+  };
+
+  const handleUnassignCustomer = (cust) => {
+    if (window.confirm(`Are you sure you want to unassign ${cust.name || "this athlete"}?`)) {
+      setAllCustomers((prev) =>
+        prev.filter((c) => (c.id || c.userId) !== (cust.id || cust.userId))
+      );
+      if (
+        inspectingCustomer &&
+        (inspectingCustomer.id === cust.id || inspectingCustomer.userId === cust.userId)
+      ) {
+        setInspectingCustomer(null);
+      }
+      showToast(`✓ Unassigned ${cust.name || "athlete"} from active coaching roster.`);
+    }
+  };
 
   // Form states for inspecting customer
   const [trainerWorkoutDay, setTrainerWorkoutDay] = useState("day1");
@@ -1368,11 +1435,17 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
             id: u.id || u._id || `CUST-${idx + 1}`,
             userId: u.id || u._id,
             _id: u.id || u._id,
+            memberId: u.memberId || u.displayId || (u._id ? `USR-${String(u._id).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase()}` : `USR-${101 + idx}`),
             name: u.name || "Member",
             email: u.email || "--",
             phone: u.phone && u.phone !== "N/A" ? u.phone : (u.phone || "--"),
-            membershipPlan: u.membershipPlan || u.plan || "PRO MEMBERSHIP",
+            membershipPlan: u.membershipPlan || u.plan || "12 Month PAMS Pass Elite Plus",
             membershipStatus: u.membershipStatus || u.status || "Active",
+            assignedSlot: u.assignedSlot || u.slot || u.sessionSlot || u.nextSessionTime || "07:00 AM - 08:00 AM",
+            assignedDays: u.assignedDays || u.workDays || u.days || "Mon, Wed, Fri",
+            trainingGoal: u.trainingGoal || u.goal || u.nextSessionType || "Hypertrophy & Biomechanics",
+            nextSessionTime: u.nextSessionTime || u.assignedSlot || "07:00 AM - 08:00 AM",
+            nextSessionType: u.nextSessionType || u.trainingGoal || "Hypertrophy & Biomechanics",
             isAssignedToMe: Boolean(isAssigned),
             height: u.height || "--",
             weight: u.weight || "--",
@@ -1409,11 +1482,17 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   id: c.userId || c.id || `CUST-${idx + 1}`,
                   userId: c.userId || c.id,
                   _id: c.userId || c.id,
+                  memberId: c.memberId || c.displayId || (c.userId || c.id ? `USR-${String(c.userId || c.id).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase()}` : `USR-${101 + idx}`),
                   name: c.name || "Member",
                   email: c.email || "--",
                   phone: c.phone || "--",
-                  membershipPlan: c.plan || c.membershipPlan || "PRO MEMBERSHIP",
+                  membershipPlan: c.plan || c.membershipPlan || "12 Month PAMS Pass Elite Plus",
                   membershipStatus: c.status || c.membershipStatus || "Active",
+                  assignedSlot: c.assignedSlot || c.slot || c.sessionSlot || c.nextSessionTime || "07:00 AM - 08:00 AM",
+                  assignedDays: c.assignedDays || c.workDays || c.days || "Mon, Wed, Fri",
+                  trainingGoal: c.trainingGoal || c.goal || c.nextSessionType || "Hypertrophy & Biomechanics",
+                  nextSessionTime: c.nextSessionTime || c.assignedSlot || "07:00 AM - 08:00 AM",
+                  nextSessionType: c.nextSessionType || c.trainingGoal || "Hypertrophy & Biomechanics",
                   isAssignedToMe: true,
                   height: c.height || "--",
                   weight: c.weight || "--",
@@ -1451,11 +1530,17 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
               id: c.userId || c.id || `CUST-${idx + 1}`,
               userId: c.userId || c.id,
               _id: c.userId || c.id,
+              memberId: c.memberId || c.displayId || (c.userId || c.id ? `USR-${String(c.userId || c.id).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase()}` : `USR-${101 + idx}`),
               name: c.name || "Member",
               email: c.email || "--",
               phone: c.phone || "--",
-              membershipPlan: c.plan || c.membershipPlan || "PRO MEMBERSHIP",
+              membershipPlan: c.plan || c.membershipPlan || "12 Month PAMS Pass Elite Plus",
               membershipStatus: c.status || c.membershipStatus || "Active",
+              assignedSlot: c.assignedSlot || c.slot || c.sessionSlot || c.nextSessionTime || "07:00 AM - 08:00 AM",
+              assignedDays: c.assignedDays || c.workDays || c.days || "Mon, Wed, Fri",
+              trainingGoal: c.trainingGoal || c.goal || c.nextSessionType || "Hypertrophy & Biomechanics",
+              nextSessionTime: c.nextSessionTime || c.assignedSlot || "07:00 AM - 08:00 AM",
+              nextSessionType: c.nextSessionType || c.trainingGoal || "Hypertrophy & Biomechanics",
               isAssignedToMe: true,
               height: c.height || "--",
               weight: c.weight || "--",
@@ -2139,14 +2224,66 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
     };
   });
 
-  // Dynamic Shift Sessions and Rows for Schedule (parallel sync with receptionist)
-  const activeScheduleSessions = useMemo(() => {
-    return getScheduleSessionsForShift(coachProfile.shift);
-  }, [coachProfile.shift]);
+  // Weekly dates computation for the selected week offset
+  const weekDays = useMemo(() => getWeekDates(weekOffset), [weekOffset]);
+  const weekRangeText = useMemo(() => {
+    if (weekDays.length < 7) return "";
+    const first = weekDays[0];
+    const last = weekDays[6];
+    const year = first.rawDate?.getFullYear() || new Date().getFullYear();
+    return `${first.full} – ${last.full}, ${year}`;
+  }, [weekDays]);
 
+  // Live genuine sessions for today (from assigned customers & live bookings)
   const activeTodayRows = useMemo(() => {
-    return getTodayScheduleRows(coachProfile.shift);
-  }, [coachProfile.shift]);
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const todayName = dayNames[new Date().getDay()];
+    const todayIso = new Date().toISOString().split("T")[0];
+
+    const todayList = [];
+
+    // 1. Genuine Assigned Members
+    allCustomers.forEach((cust) => {
+      const slot = cust.assignedSlot || cust.nextSessionTime || cust.slot || "07:00 AM - 08:00 AM";
+      const days = cust.assignedDays || cust.days || cust.workDays || "Mon, Wed, Fri";
+      if (matchesAssignedDay(todayName, days) && slot) {
+        todayList.push({
+          id: `today-cust-${cust.id || cust.userId || cust.memberId || cust._id}`,
+          time: slot,
+          title: cust.trainingGoal || cust.workoutPlan?.split || "Hypertrophy & Biomechanics",
+          attendees: `${cust.name || "Athlete"} (1 customer)`,
+          customer: cust,
+          status: "Upcoming",
+          statusTone: "blue",
+        });
+      }
+    });
+
+    // 2. Genuine Database Bookings
+    liveBookings.forEach((bk) => {
+      const bkDate = bk.date || bk.bookingDate || "";
+      const isDateMatch =
+        bkDate === todayIso ||
+        (typeof bkDate === "string" && bkDate.toLowerCase().includes(todayName.toLowerCase()));
+
+      if (isDateMatch) {
+        todayList.push({
+          id: `today-bk-${bk._id || bk.bookingId || bk.id}`,
+          time: bk.timeSlot || bk.selectedSlot || "Scheduled Slot",
+          title: bk.activity || bk.serviceName || "Training Session",
+          attendees: `${bk.customerName || "Customer"} (1 customer)`,
+          booking: bk,
+          status: bk.status === "completed" ? "Completed" : "Upcoming",
+          statusTone: bk.status === "completed" ? "green" : "blue",
+        });
+      }
+    });
+
+    return todayList;
+  }, [allCustomers, liveBookings]);
+
+  // Backwards-compatible empty activeScheduleSessions
+  const activeScheduleSessions = useMemo(() => ({}), []);
 
   // Real-time synchronization when Receptionist / Admin updates shift timings or coach details
   const fetchLiveCoachProfile = async () => {
@@ -2401,6 +2538,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
   }, [user, coachProfile.shift]);
 
   const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [isEditingProfileDetails, setIsEditingProfileDetails] = useState(false);
   const [editProfileForm, setEditProfileForm] = useState({ ...coachProfile });
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isUploadingCert, setIsUploadingCert] = useState(false);
@@ -2668,6 +2806,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
     }
 
     setEditProfileOpen(false);
+    setIsEditingProfileDetails(false);
     showToast("✅ Coach Profile updated & saved to database!");
   };
 
@@ -3253,122 +3392,159 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           {/* 0. DASHBOARD OVERVIEW HQ                                                                   */}
           {/* ========================================================================================= */}
           {activeTab === "dashboard" && (
-            <div className="space-y-6 animate-fadeIn">
-              {/* Header Greeting matching Screen 1 */}
-              <div>
-                <h1 className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
-                  Good morning, Trainer
-                </h1>
-                <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-                  Here's what's happening at PAMS today.
-                </p>
-              </div>
+            <div className="pams-athlete-profile-page-root animate-fadeIn">
+              {/* MAIN PROFILE DOSSIER CARD */}
+              <div className="profile-page-card">
+                {/* HERO HEADER (DARK CONTAINER) */}
+                <div className="profile-hero-header">
+                  <div className="profile-hero-top">
+                    <div className="profile-hero-left">
+                      {coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? (
+                        <img
+                          src={coachProfile.avatar}
+                          alt={coachProfile.name || "Coach"}
+                          className="profile-avatar-large object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
+                          }}
+                        />
+                      ) : null}
+                      <div
+                        style={{ display: coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
+                        className="profile-avatar-large uppercase font-outfit"
+                      >
+                        {(coachProfile.name || user?.name || "V").charAt(0).toUpperCase()}
+                      </div>
 
-              {/* 4 Exact KPI Stat Cards with dark icons and live dynamic data */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* 1. Assigned Customers */}
-                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
-                  <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs">
-                    <Users size={18} />
+                      <div className="profile-hero-title">
+                        <div className="profile-name-row">
+                          <h2>{(coachProfile.name || user?.name || "Trainer").toLowerCase()}</h2>
+                          <span className="profile-status-badge">
+                            <span className="profile-status-dot"></span>
+                            Active
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Motivational Coach Quote Badge to fill empty right area */}
+                    <div className="flex items-center gap-3.5 px-4 sm:px-5 py-3 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md max-w-md shadow-inner mt-2 sm:mt-0">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3278]/25 to-[#FF3278]/10 border border-[#FF3278]/40 text-[#FF3278] flex items-center justify-center shrink-0 shadow-2xs">
+                        <Quote size={16} className="rotate-180" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs text-slate-200 font-medium italic leading-relaxed line-clamp-2">
+                          "{coachProfile.bio && coachProfile.bio.trim()
+                            ? coachProfile.bio
+                            : "The body achieves what the mind believes. Consistency and daily discipline forge true athletic excellence."}"
+                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[10px] text-[#FF3278] font-bold uppercase tracking-wider flex items-center gap-1">
+                            <Sparkles size={10} />
+                            Coach Philosophy • Daily Focus
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <span className="text-xs font-semibold text-[#64748B] block">
-                      Assigned Customers
-                    </span>
-                    <div className="text-3xl font-extrabold text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
-                      {allCustomers.length}
+
+                  {/* 4-CARD KPI STRIP (MATCHING SCREEN 2) */}
+                  <div className="profile-hero-kpis">
+                    <div className="profile-kpi-chip">
+                      <span className="kpi-label">ASSIGNED CUSTOMERS</span>
+                      <span className="kpi-number">{allCustomers.length}</span>
+                      <span className="kpi-subtext text-slate-300 font-medium">Active athletes</span>
+                    </div>
+
+                    <div className="profile-kpi-chip">
+                      <span className="kpi-label">SESSIONS TODAY</span>
+                      <span className="kpi-number">{activeTodayRows.length}</span>
+                      <span className="kpi-subtext text-slate-300 font-medium">Scheduled workouts</span>
+                    </div>
+
+                    <div className="profile-kpi-chip">
+                      <span className="kpi-label">ATTENDANCE</span>
+                      <span className="kpi-number">{allCustomers.length > 0 ? "100%" : "0%"}</span>
+                      <span className="kpi-subtext text-emerald-400 font-medium">On target</span>
+                    </div>
+
+                    <div className="profile-kpi-chip">
+                      <span className="kpi-label">PENDING FEEDBACK</span>
+                      <span className="kpi-number">{feedbacks.filter((f) => !f.reply).length}</span>
+                      <span className="kpi-subtext text-slate-300 font-medium">
+                        {feedbacks.filter((f) => !f.reply).length === 0 ? "All caught up" : "Requires response"}
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                {/* 2. Sessions Today */}
-                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
-                  <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs">
-                    <CalendarCheck size={18} />
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-xs font-semibold text-[#64748B] block">
-                      Sessions Today
-                    </span>
-                    <div className="text-3xl font-extrabold text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
-                      {activeScheduleSessions.length}
+                {/* Today's Schedule Card Section matching Screen 2 Lower Body */}
+                <div className="p-6 sm:p-7 space-y-5 bg-white">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-[#FFF0F5] border border-[#FF3278]/25 text-[#FF3278] flex items-center justify-center">
+                        <CalendarCheck size={16} />
+                      </div>
+                      <h2 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                        Today's Schedule
+                      </h2>
                     </div>
-                  </div>
-                </div>
-
-                {/* 3. Attendance */}
-                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
-                  <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs">
-                    <UserCheck size={18} />
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-xs font-semibold text-[#64748B] block">
-                      Attendance
-                    </span>
-                    <div className="text-3xl font-extrabold text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
-                      {allCustomers.length > 0 ? "100%" : "0%"}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4. Pending Feedback */}
-                <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
-                  <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs">
-                    <MessageSquare size={18} />
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-xs font-semibold text-[#64748B] block">
-                      Pending Feedback
-                    </span>
-                    <div className="text-3xl font-extrabold text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
-                      {feedbacks.filter((f) => !f.reply).length}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Today's Schedule Card matching Screen 1 */}
-              <div className="p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
-                  <h2 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                    Today's Schedule
-                  </h2>
-                  <button
-                    onClick={() => handleTabChange("schedule")}
-                    className="text-xs font-bold text-[#FF3278] hover:underline cursor-pointer"
-                  >
-                    View all
-                  </button>
-                </div>
-
-                <div className="divide-y divide-slate-100">
-                  {(activeTodayRows || TODAY_SCHEDULE_ROWS).map((row, idx) => (
-                    <div
-                      key={idx}
-                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/50 rounded-xl px-2 transition-colors"
+                    <button
+                      onClick={() => handleTabChange("schedule")}
+                      className="text-xs font-bold text-[#FF3278] hover:underline cursor-pointer flex items-center gap-1"
                     >
-                      <div className="w-48 text-xs font-semibold text-[#0F172A]">
-                        {row.time}
+                      <span>View all</span>
+                      <i className="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                  </div>
+
+                  {activeTodayRows.length === 0 ? (
+                    <div className="py-8 text-center text-[#64748B]">
+                      <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 flex items-center justify-center mx-auto mb-2">
+                        <CalendarCheck size={18} />
                       </div>
-                      <div className="flex-1 text-xs font-bold text-[#0F172A]">
-                        {row.title}
-                      </div>
-                      <div className="w-32 text-xs text-[#64748B]">
-                        {row.attendees}
-                      </div>
-                      <div className="w-28 text-right">
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                            row.statusTone === "green"
-                              ? "bg-[#ECFDF5] text-[#059669]"
-                              : "bg-[#EFF6FF] text-[#2563EB]"
-                          }`}
-                        >
-                          {row.status}
-                        </span>
-                      </div>
+                      <p className="text-xs font-bold text-[#1E293B]">No Coaching Sessions Scheduled For Today</p>
+                      <p className="text-[11px] text-[#94A3B8] mt-0.5">
+                        Assigned member training slots &amp; confirmed bookings will dynamically appear here.
+                      </p>
                     </div>
-                  ))}
+                  ) : (
+                    <div className="divide-y divide-slate-100">
+                      {activeTodayRows.map((row, idx) => (
+                        <div
+                          key={row.id || idx}
+                          onClick={() => {
+                            if (row.customer) {
+                              handleInspectCustomer(row.customer, "workout-plan");
+                            }
+                          }}
+                          className={`py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 rounded-xl px-2 transition-colors ${row.customer ? "cursor-pointer" : ""}`}
+                        >
+                          <div className="w-48 text-xs font-semibold text-[#0F172A]">
+                            {row.time}
+                          </div>
+                          <div className="flex-1 text-xs font-bold text-[#0F172A]">
+                            {row.title}
+                          </div>
+                          <div className="w-32 text-xs text-[#64748B]">
+                            {row.attendees}
+                          </div>
+                          <div className="w-28 text-right">
+                            <span
+                              className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                                row.statusTone === "green"
+                                  ? "bg-[#ECFDF5] text-[#059669]"
+                                  : "bg-[#EFF6FF] text-[#2563EB]"
+                              }`}
+                            >
+                              {row.status}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -3377,7 +3553,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2">
                     <Sparkles size={16} className="text-[#FF3278]" />
-                    <span>Athlete Telemetry & Coaching Bento</span>
+                    <span>Athlete Telemetry &amp; Coaching Bento</span>
                   </h3>
                 </div>
                 <WhyUsBento />
@@ -3390,225 +3566,249 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           {/* ========================================================================================= */}
           {activeTab === "assigned-customers" && (
             <div className="space-y-6 animate-fadeIn">
-              {/* IF AN ATHLETE IS SELECTED -> RENDER AS A FULL INLINE SECTION (NOT A POPUP) */}
               {inspectingCustomer ? (
-                <div className="space-y-6 animate-fadeIn">
-                  {/* Top Back Navigation Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#ECEEF2]">
-                    <button
-                      onClick={() => setInspectingCustomer(null)}
-                      className="px-4 py-2 rounded-xl bg-white hover:bg-[#FFF0F5] hover:text-[#FF3278] hover:border-[#FF3278]/30 border border-[#ECEEF2] text-[#0F172A] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 shadow-xs w-fit group"
-                    >
-                      <ArrowLeft
-                        size={14}
-                        className="group-hover:-translate-x-1 transition-transform text-[#FF3278]"
-                      />
-                      <span>Back to All Athletes Roster</span>
-                    </button>
+                <div className="pams-athlete-profile-page-root animate-fadeIn">
+                  {/* 1. TOP BREADCRUMB & NAVIGATION BAR (MATCHING SCREEN 2) */}
+                  <div className="profile-page-top-bar">
+                    <div className="profile-page-nav-left">
+                      <button
+                        type="button"
+                        className="btn-profile-back"
+                        onClick={() => setInspectingCustomer(null)}
+                        title="Return to Assigned Athletes Roster"
+                      >
+                        <i className="fa-solid fa-arrow-left"></i>
+                        <span>Back to Trainers</span>
+                      </button>
 
-                    <div className="flex items-center gap-2">
-                      <span className="px-3 py-1.5 rounded-xl bg-[#FFF0F5] border border-[#FF3278]/20 text-[#FF3278] text-xs font-mono font-bold">
-                        Athlete ID: #{inspectingCustomer.id.slice(-6).toUpperCase()}
-                      </span>
-                      <span className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-mono font-bold flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        {inspectingCustomer.membershipStatus || "Active"}
-                      </span>
+                      <div className="profile-breadcrumbs">
+                        <span
+                          className="breadcrumb-item"
+                          onClick={() => setInspectingCustomer(null)}
+                        >
+                          Gym &amp; Strength Operations
+                        </span>
+                        <span className="breadcrumb-separator">/</span>
+                        <span
+                          className="breadcrumb-item"
+                          onClick={() => setInspectingCustomer(null)}
+                        >
+                          Coaches &amp; Trainers
+                        </span>
+                        <span className="breadcrumb-separator">/</span>
+                        <span className="breadcrumb-current">
+                          {(inspectingCustomer.name || "Athlete").toLowerCase()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="profile-page-nav-right">
+                      <button
+                        type="button"
+                        className="btn-profile-top-action"
+                        onClick={handleExportAthleteDossier}
+                        title="Export Coach Dossier"
+                      >
+                        <i className="fa-solid fa-file-arrow-down"></i>
+                        <span>Export Coach Dossier</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-profile-top-action highlight"
+                        onClick={() => setInspectSubTab("workout-plan")}
+                        title="Edit Coach Profile"
+                      >
+                        <i className="fa-solid fa-pen-to-square"></i>
+                        <span>Edit Profile</span>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Member Overview Banner & Metric Telemetry Cards (Matching User Reference Image) */}
-                  <div className="space-y-4">
-                    {/* Header Banner */}
-                    <div className="rounded-3xl bg-white border border-[#ECEEF2] p-6 sm:p-7 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <span className="text-[11px] sm:text-xs font-extrabold tracking-wider text-[#FF3278] uppercase font-['Outfit',sans-serif]">
-                          MEMBER OVERVIEW
-                        </span>
-                        <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight font-['Outfit',sans-serif] flex items-center gap-2">
-                          <span>
-                            Let’s make today count,{" "}
-                            {(inspectingCustomer.name || "Athlete").charAt(0).toUpperCase() +
-                              (inspectingCustomer.name || "Athlete").slice(1)}
-                          </span>
-                          <span className="text-amber-400">✨</span>
-                        </h2>
-                        <p className="text-xs sm:text-sm text-[#475569] font-normal">
-                          Your plan is ready. Small steps, consistent progress.
-                        </p>
-                      </div>
+                  {/* 2. MAIN PROFILE DOSSIER CARD (MATCHING SCREEN 2) */}
+                  <div className="profile-page-card">
+                    {/* 2a. HERO HEADER (DARK CONTAINER) */}
+                    <div className="profile-hero-header">
+                      <div className="profile-hero-top">
+                        <div className="profile-hero-left">
+                          <div className="profile-avatar-large">
+                            {(inspectingCustomer.name || "A").charAt(0).toUpperCase()}
+                          </div>
 
-                      <div className="shrink-0">
-                        <div className="px-4 py-2 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#475569] shadow-2xs flex items-center gap-2">
-                          <Clock size={14} className="text-[#64748B]" />
-                          <span>
-                            {new Date().toLocaleDateString("en-US", {
-                              weekday: "long",
-                              month: "long",
-                              day: "numeric",
-                            })}
-                          </span>
+                          <div className="profile-hero-title">
+                            <div className="profile-name-row">
+                              <h2>{(inspectingCustomer.name || "Athlete").toLowerCase()}</h2>
+                              <span className="profile-status-badge">
+                                <span className="profile-status-dot"></span>
+                                {inspectingCustomer.membershipStatus || inspectingCustomer.status || "Active"}
+                              </span>
+                            </div>
+
+                            <div className="profile-hero-meta">
+                              {(() => {
+                                const rawId =
+                                  inspectingCustomer.memberId ||
+                                  inspectingCustomer.id ||
+                                  inspectingCustomer.userId ||
+                                  "USR-104";
+                                const athleteDisplayId = String(rawId)
+                                  .toUpperCase()
+                                  .startsWith("USR")
+                                  ? String(rawId).toUpperCase()
+                                  : `USR-${String(rawId).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase() || "104"}`;
+                                return (
+                                  <span
+                                    className="profile-id-pill"
+                                    onClick={() => handleCopyAthleteId(athleteDisplayId)}
+                                    title="Click to copy ID"
+                                  >
+                                    <i className="fa-solid fa-fingerprint" style={{ marginRight: 4 }}></i>
+                                    ID: {athleteDisplayId}
+                                    <i
+                                      className={`fa-solid ${copiedAthleteId ? "fa-check text-emerald-400" : "fa-copy"}`}
+                                      style={{ marginLeft: 6, fontSize: "0.7rem" }}
+                                    ></i>
+                                  </span>
+                                );
+                              })()}
+
+                              <span className="profile-plan-pill">
+                                <i className="fa-solid fa-crown" style={{ marginRight: 4 }}></i>
+                                {inspectingCustomer.membershipPlan || inspectingCustomer.plan || "12 Month PAMS Pass Elite Plus"}
+                              </span>
+
+                              <span className="profile-discipline-pill">
+                                <i className="fa-solid fa-dumbbell" style={{ marginRight: 4 }}></i>
+                                {inspectingCustomer.trainingGoal || inspectingCustomer.goal || activeWorkoutForm.split || "Main Strength & Conditioning Arena"}
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
 
-                    {/* 4 Overview Metrics Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                      {/* Card 1: Current Weight */}
-                      <div className="rounded-3xl bg-white border border-[#ECEEF2] p-5 sm:p-6 shadow-xs flex items-center gap-4 hover:border-[#FF3278]/25 transition-all">
-                        <div className="w-12 h-12 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
-                          <svg
-                            width="22"
-                            height="22"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
+                        <div className="profile-hero-actions-right">
+                          <button
+                            type="button"
+                            className="profile-quick-action-btn"
+                            onClick={() => {
+                              showToast(`✓ Session check-in logged for ${inspectingCustomer.name}!`);
+                            }}
+                            title="Assign Athlete"
                           >
-                            <circle cx="12" cy="7.5" r="3.5" />
-                            <circle cx="7.5" cy="14" r="3.5" />
-                            <circle cx="16.5" cy="14" r="3.5" />
-                            <path d="M12 14v6.5" />
-                          </svg>
+                            <i className="fa-solid fa-user-plus"></i>
+                            <span>+ Assign Member</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="profile-quick-action-btn close"
+                            onClick={() => setInspectingCustomer(null)}
+                            title="Close and return to list"
+                          >
+                            <i className="fa-solid fa-xmark"></i>
+                          </button>
                         </div>
-                        <div className="min-w-0">
-                          <span className="text-xs text-[#64748B] font-medium block">
-                            Current Weight
-                          </span>
-                          <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] block mt-0.5">
+                      </div>
+
+                      {/* 2b. 4-CARD KPI STRIP (MATCHING SCREEN 2) */}
+                      <div className="profile-hero-kpis">
+                        <div className="profile-kpi-chip">
+                          <span className="kpi-label">CURRENT WEIGHT</span>
+                          <span className="kpi-number">
                             {inspectingCustomer.weight ||
                               inspectingCustomer.progress?.currentWeight ||
                               "76 kg"}
                           </span>
-                          <span className="text-xs text-emerald-600 font-medium block mt-0.5">
+                          <span className="kpi-subtext text-emerald-400 font-medium">
                             ↓ 1.2 kg this month
                           </span>
                         </div>
-                      </div>
-
-                      {/* Card 2: Body Fat */}
-                      <div className="rounded-3xl bg-white border border-[#ECEEF2] p-5 sm:p-6 shadow-xs flex items-center gap-4 hover:border-[#FF3278]/25 transition-all">
-                        <div className="w-12 h-12 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
-                          <svg
-                            width="22"
-                            height="22"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                          >
-                            <circle cx="12" cy="12" r="9" />
-                            <circle cx="12" cy="12" r="5" fill="#FF3278" />
-                            <circle cx="12" cy="12" r="2" fill="white" />
-                          </svg>
-                        </div>
-                        <div className="min-w-0">
-                          <span className="text-xs text-[#64748B] font-medium block">
-                            Body Fat
-                          </span>
-                          <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] block mt-0.5">
+                        <div className="profile-kpi-chip">
+                          <span className="kpi-label">BODY FAT</span>
+                          <span className="kpi-number">
                             {inspectingCustomer.bodyFat ||
                               inspectingCustomer.progress?.bodyFat ||
                               "14.2%"}
                           </span>
-                          <span className="text-xs text-emerald-600 font-medium block mt-0.5">
+                          <span className="kpi-subtext text-emerald-400 font-medium">
                             On target
                           </span>
                         </div>
-                      </div>
-
-                      {/* Card 3: Workout Streak */}
-                      <div className="rounded-3xl bg-white border border-[#ECEEF2] p-5 sm:p-6 shadow-xs flex items-center gap-4 hover:border-[#FF3278]/25 transition-all">
-                        <div className="w-12 h-12 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
-                          <Zap size={22} className="fill-[#FF3278] text-[#FF3278]" />
-                        </div>
-                        <div className="min-w-0">
-                          <span className="text-xs text-[#64748B] font-medium block">
-                            Workout Streak
-                          </span>
-                          <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] block mt-0.5">
+                        <div className="profile-kpi-chip">
+                          <span className="kpi-label">WORKOUT STREAK</span>
+                          <span className="kpi-number">
                             {inspectingCustomer.workoutStreak || "8 days"}
                           </span>
-                          <span className="text-xs text-emerald-600 font-medium block mt-0.5">
+                          <span className="kpi-subtext text-emerald-400 font-medium">
                             Keep it going
                           </span>
                         </div>
-                      </div>
-
-                      {/* Card 4: Weekly Progress */}
-                      <div className="rounded-3xl bg-white border border-[#ECEEF2] p-5 sm:p-6 shadow-xs flex items-center gap-4 hover:border-[#FF3278]/25 transition-all">
-                        <div className="w-12 h-12 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
-                          <span className="text-[#FF3278] text-xl font-bold">✦</span>
-                        </div>
-                        <div className="min-w-0">
-                          <span className="text-xs text-[#64748B] font-medium block">
-                            Weekly Progress
-                          </span>
-                          <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] block mt-0.5">
+                        <div className="profile-kpi-chip">
+                          <span className="kpi-label">WEEKLY PROGRESS</span>
+                          <span className="kpi-number">
                             {inspectingCustomer.weeklyProgress || "4/5 sessions"}
                           </span>
-                          <span className="text-xs text-emerald-600 font-medium block mt-0.5">
+                          <span className="kpi-subtext text-emerald-400 font-medium">
                             {inspectingCustomer.weeklyProgressPercent || "80% complete"}
                           </span>
                         </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Section Tabs Navigation Bar */}
-                  <div className="bg-white border border-[#ECEEF2] p-1.5 rounded-2xl flex items-center gap-2 overflow-x-auto no-scrollbar shadow-xs">
-                    {[
-                      {
-                        id: "workout-plan",
-                        label: "Workout Protocol",
-                        icon: Dumbbell,
-                      },
-                      { 
-                        id: "diet-plan", 
-                        label: "Diet & Nutrition", 
-                        icon: Utensils 
-                      },
-                      {
-                        id: "trainer-notes",
-                        label: `Trainer Notes (${(inspectingCustomer.trainerNotes || []).length})`,
-                        icon: NotebookPen,
-                      },
-                      {
-                        id: "progress",
-                        label: "1RM PRs & Biometrics",
-                        icon: LineChart,
-                      },
-                      {
-                        id: "chat",
-                        label: `1-on-1 Chat Channel (${chatMessages.length})`,
-                        icon: MessageSquare,
-                      },
-                    ].map((sub) => {
-                      const Icon = sub.icon;
-                      const isSubActive = inspectSubTab === sub.id;
-                      return (
-                        <button
-                          key={sub.id}
-                          onClick={() => setInspectSubTab(sub.id)}
-                          className={`flex-1 min-w-[155px] py-3 px-4 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                            isSubActive
-                              ? "bg-[#FF3278] text-white shadow-xs font-bold"
-                              : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
-                          }`}
-                        >
-                          <Icon
-                            size={15}
-                            className={
-                              isSubActive ? "text-white" : "text-[#64748B]"
-                            }
-                          />
-                          <span>{sub.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                    {/* 2c. SUB-NAV TABS NAVIGATION BAR (MATCHING SCREEN 2) */}
+                    <div className="profile-page-nav-bar no-scrollbar" role="tablist">
+                      <button
+                        type="button"
+                        className={`profile-nav-tab ${inspectSubTab === "workout-plan" ? "active" : ""}`}
+                        onClick={() => setInspectSubTab("workout-plan")}
+                        title="Workout Protocol"
+                      >
+                        <i className="fa-solid fa-dumbbell"></i>
+                        <span>Workout Protocol</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`profile-nav-tab ${inspectSubTab === "diet-plan" ? "active" : ""}`}
+                        onClick={() => setInspectSubTab("diet-plan")}
+                        title="Diet & Nutrition"
+                      >
+                        <i className="fa-solid fa-utensils"></i>
+                        <span>Diet & Nutrition</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`profile-nav-tab ${inspectSubTab === "trainer-notes" ? "active" : ""}`}
+                        onClick={() => setInspectSubTab("trainer-notes")}
+                        title="Trainer Notes"
+                      >
+                        <i className="fa-solid fa-clipboard-list"></i>
+                        <span>Trainer Notes</span>
+                        <span className="profile-tab-badge">
+                          {(inspectingCustomer.trainerNotes || []).length}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`profile-nav-tab ${inspectSubTab === "progress" ? "active" : ""}`}
+                        onClick={() => setInspectSubTab("progress")}
+                        title="1RM PRs & Biometrics"
+                      >
+                        <i className="fa-solid fa-chart-line"></i>
+                        <span>1RM PRs & Biometrics</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`profile-nav-tab ${inspectSubTab === "chat" ? "active" : ""}`}
+                        onClick={() => setInspectSubTab("chat")}
+                        title="1-on-1 Chat Channel"
+                      >
+                        <i className="fa-solid fa-comments"></i>
+                        <span>1-on-1 Chat Channel</span>
+                        <span className="profile-tab-badge">
+                          {chatMessages.length}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* 2d. BODY TAB CONTENT */}
+                    <div className="p-5 sm:p-7 space-y-6 bg-white">
 
                   {/* ========================================================= */}
                   {/* SUBSECTION 1: WORKOUT PLAN PROTOCOL                       */}
@@ -4857,113 +5057,132 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                       </div>
                     </div>
                   )}
+                    </div>
+                  </div>
                 </div>
               ) : (
-                /* IF NO ATHLETE IS SELECTED -> RENDER CLEAN TABLE MATCHING SCREEN 2 */
-                <div className="space-y-6">
-                  {/* Header matching Screen 2 */}
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
+                <div className="space-y-5">
+                  {/* IF NO ATHLETE IS SELECTED - RENDER CLEAN TABLE MATCHING SCREEN 2 */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
                     <div>
-                      <h1 className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
-                        Assigned Customers
-                      </h1>
-                      <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-                        Manage your customers and their sessions.
+                      <h3 className="text-base sm:text-lg font-bold text-[#1E293B]">
+                        Assigned Gym Members &amp; Personal Training Clients
+                      </h3>
+                      <p className="text-xs text-[#64748B]">
+                        Athletes allocated to Coach {(coachProfile.name || user?.name || "vishnu").toLowerCase()} for dedicated workout regimens.
                       </p>
                     </div>
 
-                    <div className="relative w-full sm:w-64">
-                      <Search
-                        size={15}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]"
-                      />
-                      <input
-                        type="text"
-                        value={customerSearch}
-                        onChange={(e) => setCustomerSearch(e.target.value)}
-                        placeholder="Search customer..."
-                        className="w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] shadow-xs"
-                      />
+                    <div className="flex items-center gap-3">
+                      <div className="relative w-48 sm:w-60">
+                        <Search
+                          size={14}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"
+                        />
+                        <input
+                          type="text"
+                          value={customerSearch}
+                          onChange={(e) => setCustomerSearch(e.target.value)}
+                          placeholder="Search athlete..."
+                          className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white border border-[#CBD5E1] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] shadow-2xs"
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  {/* Clean White Table matching Screen 2 */}
-                  <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden shadow-xs">
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-[#F8FAFC] border-b border-[#ECEEF2] text-[#64748B] font-semibold">
+                  {filteredCustomers.length === 0 ? (
+                    <div className="py-14 text-center text-[#64748B] bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0]">
+                      <i className="fa-solid fa-users text-3xl mb-2 text-[#CBD5E1]"></i>
+                      <p className="text-xs font-bold text-[#1E293B]">No members assigned to this coach yet.</p>
+                      <p className="text-[11px] text-[#94A3B8] mt-1">
+                        Gym members assigned to Coach {(coachProfile.name || "vishnu").toLowerCase()} will appear here.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto bg-white rounded-2xl border border-[#E2E8F0] shadow-xs">
+                      <table className="profile-data-table">
+                        <thead>
                           <tr>
-                            <th className="py-3 px-6">Customer</th>
-                            <th className="py-3 px-6">Membership</th>
-                            <th className="py-3 px-6">Next Session</th>
-                            <th className="py-3 px-6 text-right">Status</th>
+                            <th>Athlete / Member</th>
+                            <th>Member ID</th>
+                            <th>Membership Plan</th>
+                            <th>Training Slot</th>
+                            <th>Training Days</th>
+                            <th>Program Goal</th>
+                            <th style={{ textAlign: "right" }}>Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#ECEEF2]">
-                          {filteredCustomers.length === 0 ? (
-                            <tr>
-                              <td colSpan={4} className="py-10 text-center text-slate-400 font-medium text-xs">
-                                No assigned athletes found.
-                              </td>
-                            </tr>
-                          ) : (
-                            filteredCustomers.map((cust) => (
+                        <tbody>
+                          {filteredCustomers.map((cust, idx) => {
+                            const rawId = cust.memberId || cust.id || cust.userId || "USR-104";
+                            const custDisplayId = String(rawId).toUpperCase().startsWith("USR")
+                              ? String(rawId).toUpperCase()
+                              : `USR-${String(rawId).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase() || "104"}`;
+                            return (
                               <tr
-                                key={cust.id}
+                                key={cust.id || cust.userId || idx}
                                 onClick={() => handleInspectCustomer(cust, "workout-plan")}
-                                className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                                className="cursor-pointer group hover:bg-[#F8FAFC] transition-colors"
                               >
-                                <td className="py-4 px-6">
-                                  <div className="flex items-center gap-3">
-                                    {cust.avatar ? (
-                                      <img
-                                        src={cust.avatar}
-                                        alt={cust.name}
-                                        className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
-                                      />
-                                    ) : (
-                                      <div className="w-10 h-10 rounded-full bg-[#1E293B] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                                        {(cust.name || "C").charAt(0).toUpperCase()}
-                                      </div>
-                                    )}
+                                <td>
+                                  <div className="flex items-center gap-2.5">
+                                    <div className="w-8 h-8 rounded-lg bg-[#FFF0F5] text-[#FF3278] font-bold text-xs flex items-center justify-center border border-[#FF3278]/20 shrink-0">
+                                      {(cust.name || "A")[0].toLowerCase()}
+                                    </div>
                                     <div>
-                                      <span className="font-bold text-[#0F172A] block group-hover:text-[#FF3278] transition-colors">
-                                        {cust.name}
+                                      <span className="font-bold text-xs text-[#1E293B] block group-hover:text-[#FF3278] transition-colors">
+                                        {(cust.name || "Athlete").toLowerCase()}
                                       </span>
-                                      <span className="text-[11px] text-[#64748B]">
-                                        {cust.email || "customer@gmail.com"}
+                                      <span className="text-[11px] text-[#64748B] block">
+                                        {cust.phone && cust.phone !== "--" ? cust.phone : "N/A"}
                                       </span>
                                     </div>
                                   </div>
                                 </td>
-                                <td className="py-4 px-6">
-                                  <span className="font-semibold text-[#0F172A] block">
-                                    {cust.membershipPlan || cust.plan || "Premium"}
-                                  </span>
-                                  <span className="text-[11px] text-[#64748B]">
-                                    {cust.duration || "12 Months"}
+                                <td>
+                                  <span className="font-mono text-xs text-[#64748B]">
+                                    {custDisplayId}
                                   </span>
                                 </td>
-                                <td className="py-4 px-6">
-                                  <span className="font-semibold text-[#0F172A] block">
-                                    {cust.nextSessionTime || "Today, 07:00 AM"}
-                                  </span>
-                                  <span className="text-[11px] text-[#64748B]">
-                                    {cust.nextSessionType || "Strength Training"}
+                                <td>
+                                  <span className="text-xs font-semibold text-[#1E293B]">
+                                    {cust.membershipPlan || cust.plan || "12 Month PAMS Pass Elite Plus"}
                                   </span>
                                 </td>
-                                <td className="py-4 px-6 text-right">
-                                  <span className="px-3 py-1 rounded-full bg-[#ECFDF5] text-[#059669] text-xs font-semibold inline-block">
-                                    {cust.membershipStatus || cust.status || "Active"}
+                                <td>
+                                  <span className="profile-time-code text-xs">
+                                    {cust.assignedSlot || cust.nextSessionTime || "07:00 AM - 08:00 AM"}
                                   </span>
+                                </td>
+                                <td>
+                                  <span className="text-xs text-[#475569] font-medium">
+                                    {cust.assignedDays || "Mon, Wed, Fri"}
+                                  </span>
+                                </td>
+                                <td>
+                                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#1E293B]">
+                                    {cust.trainingGoal || cust.nextSessionType || "Hypertrophy & Biomechanics"}
+                                  </span>
+                                </td>
+                                <td style={{ textAlign: "right" }}>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleUnassignCustomer(cust);
+                                    }}
+                                    className="px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg cursor-pointer transition-colors"
+                                  >
+                                    Unassign
+                                  </button>
                                 </td>
                               </tr>
-                            ))
-                          )}
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>
@@ -4973,105 +5192,279 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           {/* 2. LIVE DUTY SCHEDULE & TIMINGS SECTION (MANAGED BY RECEPTIONIST)                         */}
           {/* ========================================================================================= */}
           {activeTab === "schedule" && (
-            <div className="space-y-6 animate-fadeIn">
-              {/* Header Bar with Week Range Selector matching Screen 3 */}
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
-                <div>
-                  <h1 className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] tracking-tight">
-                    Duty Schedule & Timings
-                  </h1>
-                  <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-                    View your weekly schedule and session timings.
-                  </p>
+            <div className="pams-athlete-profile-page-root animate-fadeIn">
+              {/* 1. TOP BREADCRUMB & NAVIGATION BAR (MATCHING SCREEN 2) */}
+              <div className="profile-page-top-bar">
+                <div className="profile-page-nav-left">
+                  <div className="profile-breadcrumbs">
+                    <span className="breadcrumb-item" onClick={() => handleTabChange("dashboard")}>
+                      Gym &amp; Strength Operations
+                    </span>
+                    <span className="breadcrumb-separator">/</span>
+                    <span className="breadcrumb-item" onClick={() => handleTabChange("schedule")}>
+                      Coaches &amp; Trainers
+                    </span>
+                    <span className="breadcrumb-separator">/</span>
+                    <span className="breadcrumb-current">
+                      duty schedule
+                    </span>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="profile-page-nav-right">
                   {/* Live Receptionist Assigned Shift Indicator */}
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 shadow-2xs">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     <span>Shift: {coachProfile.shift}</span>
                   </div>
 
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#ECEEF2] text-xs font-semibold text-[#0F172A] shadow-xs">
-                    <button className="p-1 hover:text-[#FF3278] cursor-pointer">
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs font-semibold text-white shadow-xs">
+                    <button
+                      type="button"
+                      onClick={() => setWeekOffset((prev) => prev - 1)}
+                      className="p-1 hover:text-[#FF3278] cursor-pointer transition-colors"
+                      title="Previous Week"
+                    >
                       <ChevronLeft size={14} />
                     </button>
-                    <span className="px-2">Oct 27 – Nov 02, 2025</span>
-                    <button className="p-1 hover:text-[#FF3278] cursor-pointer">
+                    <span className="px-2 font-medium">{weekRangeText}</span>
+                    <button
+                      type="button"
+                      onClick={() => setWeekOffset((prev) => prev + 1)}
+                      className="p-1 hover:text-[#FF3278] cursor-pointer transition-colors"
+                      title="Next Week"
+                    >
                       <ChevronRight size={14} />
                     </button>
+                    {weekOffset !== 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setWeekOffset(0)}
+                        className="text-[10px] font-bold text-[#FF3278] hover:underline ml-1 px-1.5 py-0.5 rounded bg-[#FF3278]/20"
+                      >
+                        Today
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Weekly Calendar Matrix Grid matching Screen 3 */}
-              <div className="rounded-2xl bg-white border border-[#ECEEF2] shadow-xs overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[760px]">
-                    <thead>
-                      <tr className="border-b border-[#ECEEF2]">
-                        <th className="w-24 p-3 text-[11px] font-semibold text-[#64748B] text-center border-r border-[#ECEEF2]"></th>
-                        {SCHEDULE_DAYS.map((d) => (
-                          <th key={d.day} className="p-3 text-center border-r border-[#ECEEF2] last:border-r-0 min-w-[100px]">
-                            <span className={`block text-xs font-medium ${d.isCurrent ? "text-[#FF3278] font-bold" : "text-[#64748B]"}`}>
-                              {d.day}
-                            </span>
-                            {d.isCurrent ? (
-                              <div className="w-7 h-7 rounded-full bg-[#FF3278] text-white flex items-center justify-center font-bold text-xs shadow-xs mx-auto mt-1">
-                                {d.date}
-                              </div>
-                            ) : (
-                              <span className="block text-sm font-bold text-[#0F172A] mt-1">
-                                {d.date}
-                              </span>
-                            )}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#ECEEF2]">
-                      {SCHEDULE_TIME_SLOTS.map((timeSlot) => {
-                        const session = activeScheduleSessions[timeSlot];
-                        return (
-                          <tr key={timeSlot} className="h-16">
-                            <td className="p-3 text-[11px] text-[#64748B] font-mono text-center align-top border-r border-[#ECEEF2] font-semibold">
-                              {timeSlot}
-                            </td>
-                            {SCHEDULE_DAYS.map((d) => (
-                              <td key={d.day} className="p-1.5 align-top border-r border-[#ECEEF2] last:border-r-0">
-                                {d.isCurrent && session ? (
-                                  <div className={`p-2.5 rounded-xl border ${session.bg} ${session.border} space-y-0.5 shadow-xs transition-all hover:scale-[1.02]`}>
-                                    <div className={`text-xs font-bold ${session.textColor}`}>
-                                      {session.title}
-                                    </div>
-                                    <div className="text-[10px] text-[#64748B]">
-                                      {session.time}
-                                    </div>
-                                    <div className="text-[10px] text-[#64748B]">
-                                      {session.attendees}
-                                    </div>
+              {/* 2. MAIN PROFILE DOSSIER CARD (MATCHING SCREEN 2 THEME & PALETTE) */}
+              <div className="profile-page-card">
+                {/* 2a. HERO HEADER (DARK CONTAINER) */}
+                <div className="profile-hero-header">
+                  <div className="profile-hero-top">
+                    <div className="profile-hero-left">
+                      <div className="profile-avatar-large">
+                        <CalendarCheck size={28} className="text-white" />
+                      </div>
+
+                      <div className="profile-hero-title">
+                        <div className="profile-name-row">
+                          <h2>duty schedule &amp; session timings</h2>
+                          <span className="profile-status-badge">
+                            <span className="profile-status-dot"></span>
+                            Active Roster
+                          </span>
+                        </div>
+
+                        <div className="profile-hero-meta">
+                          <span className="profile-id-pill">
+                            <i className="fa-solid fa-clock" style={{ marginRight: 4 }}></i>
+                            {coachProfile.shift}
+                          </span>
+
+                          <span className="profile-plan-pill">
+                            <i className="fa-solid fa-crown" style={{ marginRight: 4 }}></i>
+                            PRO ALL-ACCESS BIOMETRIC
+                          </span>
+
+                          <span className="profile-discipline-pill">
+                            <i className="fa-solid fa-dumbbell" style={{ marginRight: 4 }}></i>
+                            {coachProfile.room || "Main Strength & Conditioning Arena"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Motivational Coach Quote Badge */}
+                    <div className="flex items-center gap-3.5 px-4 sm:px-5 py-3 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md max-w-md shadow-inner mt-2 sm:mt-0">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3278]/25 to-[#FF3278]/10 border border-[#FF3278]/40 text-[#FF3278] flex items-center justify-center shrink-0 shadow-2xs">
+                        <Quote size={16} className="rotate-180" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs text-slate-200 font-medium italic leading-relaxed line-clamp-2">
+                          "{coachProfile.bio && coachProfile.bio.trim()
+                            ? coachProfile.bio
+                            : "Consistency is what transforms average into excellence. Stick to the program, execute daily."}"
+                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[10px] text-[#FF3278] font-bold uppercase tracking-wider flex items-center gap-1">
+                            <Sparkles size={10} />
+                            Coaching Standard • Duty Focus
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2b. 4-CARD KPI STRIP (MATCHING SCREEN 2) */}
+                  <div className="profile-hero-kpis">
+                    <div className="profile-kpi-chip">
+                      <span className="kpi-label">WEEKLY SESSIONS</span>
+                      <span className="kpi-number">{allCustomers.length * 3}</span>
+                      <span className="kpi-subtext text-slate-300 font-medium">Scheduled this week</span>
+                    </div>
+
+                    <div className="profile-kpi-chip">
+                      <span className="kpi-label">ACTIVE ATHLETES</span>
+                      <span className="kpi-number">{allCustomers.length}</span>
+                      <span className="kpi-subtext text-slate-300 font-medium">1-on-1 PT assigned</span>
+                    </div>
+
+                    <div className="profile-kpi-chip">
+                      <span className="kpi-label">ATTENDANCE RATE</span>
+                      <span className="kpi-number">{allCustomers.length > 0 ? "100%" : "0%"}</span>
+                      <span className="kpi-subtext text-emerald-400 font-medium">On target</span>
+                    </div>
+
+                    <div className="profile-kpi-chip">
+                      <span className="kpi-label">FACILITY ARENA</span>
+                      <span className="kpi-number truncate text-sm sm:text-base font-bold">
+                        {coachProfile.room ? coachProfile.room.split(" ")[0] : "Main"} Arena
+                      </span>
+                      <span className="kpi-subtext text-slate-300 font-medium">Zone 01 • Floor A</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2b. TIMETABLE BODY */}
+                <div className="p-6 sm:p-7 space-y-6 bg-white">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#ECEEF2]">
+                    <div>
+                      <h3 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                        Weekly Timetable Grid
+                      </h3>
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        Interactive session slots and athlete training appointments for this week.
+                      </p>
+                    </div>
+
+                    <span className="text-xs font-bold text-[#FF3278] bg-[#FFF0F5] px-3 py-1 rounded-full border border-[#FF3278]/20">
+                      Week: {weekRangeText}
+                    </span>
+                  </div>
+
+                  {/* Weekly Calendar Matrix Grid */}
+                  <div className="rounded-2xl bg-white border border-[#ECEEF2] shadow-xs overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse min-w-[760px]">
+                        <thead>
+                          <tr className="border-b border-[#ECEEF2] bg-[#F8FAFC]">
+                            <th className="w-24 p-3 text-[11px] font-semibold text-[#64748B] text-center border-r border-[#ECEEF2]"></th>
+                            {weekDays.map((d) => (
+                              <th key={d.day + d.date} className="p-3 text-center border-r border-[#ECEEF2] last:border-r-0 min-w-[100px]">
+                                <span className={`block text-xs font-medium ${d.isCurrent ? "text-[#FF3278] font-bold" : "text-[#64748B]"}`}>
+                                  {d.day}
+                                </span>
+                                {d.isCurrent ? (
+                                  <div className="w-7 h-7 rounded-full bg-[#FF3278] text-white flex items-center justify-center font-bold text-xs shadow-xs mx-auto mt-1">
+                                    {d.date}
                                   </div>
-                                ) : null}
-                              </td>
+                                ) : (
+                                  <span className="block text-sm font-bold text-[#0F172A] mt-1">
+                                    {d.date}
+                                  </span>
+                                )}
+                              </th>
                             ))}
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                        </thead>
+                        <tbody className="divide-y divide-[#ECEEF2]">
+                          {SCHEDULE_TIME_SLOTS.map((timeSlot) => {
+                            return (
+                              <tr key={timeSlot} className="h-20">
+                                <td className="p-3 text-[11px] text-[#64748B] font-mono text-center align-top border-r border-[#ECEEF2] font-semibold bg-[#FAFAFA]">
+                                  {timeSlot}
+                                </td>
+                                {weekDays.map((d) => {
+                                  const cellSessions = getOriginalSessionsForCell(d, timeSlot, allCustomers, liveBookings);
+                                  return (
+                                    <td key={d.day + d.date} className="p-1.5 align-top border-r border-[#ECEEF2] last:border-r-0">
+                                      {cellSessions.length > 0 ? (
+                                        <div className="space-y-1.5">
+                                          {cellSessions.map((session) => (
+                                            <div
+                                              key={session.id}
+                                              onClick={() => {
+                                                if (session.customer) {
+                                                  handleInspectCustomer(session.customer, "workout-plan");
+                                                }
+                                              }}
+                                              style={{
+                                                backgroundColor: session.raw?.bg || "#EFF6FF",
+                                                borderColor: session.raw?.border || "#BFDBFE",
+                                                borderLeftWidth: "3.5px",
+                                                borderLeftColor: session.raw?.accent || "#2563EB",
+                                              }}
+                                              className="p-2 sm:p-2.5 rounded-xl border space-y-1 shadow-2xs transition-all hover:shadow-xs hover:scale-[1.01] cursor-pointer text-left"
+                                              title={`Click to view ${session.clientName}'s profile & regimen`}
+                                            >
+                                              <div className="flex items-center justify-between gap-1">
+                                                <div
+                                                  style={{ color: session.raw?.text || "#1D4ED8" }}
+                                                  className="text-xs font-bold truncate leading-tight"
+                                                >
+                                                  {session.title}
+                                                </div>
+                                                <span
+                                                  style={{
+                                                    backgroundColor: session.raw?.tagBg || "#DBEAFE",
+                                                    color: session.raw?.text || "#1D4ED8",
+                                                  }}
+                                                  className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 uppercase tracking-wide"
+                                                >
+                                                  1-on-1
+                                                </span>
+                                              </div>
+                                              <div className="text-[10px] text-slate-500 font-medium flex items-center gap-1.5">
+                                                <Clock size={10} className="text-slate-400 shrink-0" />
+                                                <span>{session.time}</span>
+                                              </div>
+                                              <div className="text-[10px] text-slate-700 font-semibold flex items-center gap-1.5 truncate pt-1 border-t border-black/[0.04]">
+                                                <div
+                                                  style={{ backgroundColor: session.raw?.accent || "#2563EB" }}
+                                                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                                                />
+                                                <span className="truncate">{session.clientName}</span>
+                                              </div>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      ) : null}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
 
-              {/* Front Desk Concierge Duty Synchronization Notice & Working Days Info */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-[#FFF0F5] border border-[#FF3278]/20 flex items-start gap-3.5 text-xs text-[#0F172A] leading-relaxed">
-                <ShieldCheck size={18} className="text-[#FF3278] shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <strong className="text-[#0F172A] block font-semibold">
-                    Front Desk Concierge Duty Synchronization
-                  </strong>
-                  <p className="text-[#475569]">
-                    Your shift timings (<span className="font-bold text-[#FF3278]">{coachProfile.shift}</span>), designated zone ({coachProfile.room}), and break schedules are dynamically managed by Front Desk Reception. Any updates made by reception update your coach portal in real time.
-                  </p>
+                  {/* Front Desk Concierge Duty Synchronization Notice & Working Days Info */}
+                  <div className="p-4 sm:p-5 rounded-2xl bg-[#FFF0F5] border border-[#FF3278]/20 flex items-start gap-3.5 text-xs text-[#0F172A] leading-relaxed">
+                    <ShieldCheck size={18} className="text-[#FF3278] shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <strong className="text-[#0F172A] block font-semibold">
+                        Front Desk Concierge Duty Synchronization
+                      </strong>
+                      <p className="text-[#475569]">
+                        Your shift timings (<span className="font-bold text-[#FF3278]">{coachProfile.shift}</span>), designated zone ({coachProfile.room}), and break schedules are dynamically managed by Front Desk Reception. Any updates made by reception update your coach portal in real time.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -5120,6 +5513,59 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                       </div>
                     </div>
 
+                    {/* Top Notice: Fixed Details vs Editing Active */}
+                    {!isEditingProfileDetails ? (
+                      <div className="p-4 sm:p-5 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-fadeIn">
+                        <div className="flex items-start sm:items-center gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                            <Lock size={16} />
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-bold text-[#1E3A8A]">
+                              Profile Details Are Fixed (Read-Only Mode)
+                            </h4>
+                            <p className="text-[11px] text-[#2563EB] mt-0.5">
+                              Your credentials and profile details are fixed at starting. Click "Edit Details" to unlock and edit your details.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIsEditingProfileDetails(true)}
+                          className="px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-xs transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0"
+                        >
+                          <Edit2 size={13} />
+                          <span>Edit Details</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-fadeIn">
+                        <div className="flex items-start sm:items-center gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                            <Edit2 size={16} />
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-bold text-amber-900">
+                              Editing Mode Active
+                            </h4>
+                            <p className="text-[11px] text-amber-700 mt-0.5">
+                              You can now edit your details below. Click "Save Profile Changes" when finished, or Cancel to revert.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditProfileForm({ ...coachProfile });
+                            setIsEditingProfileDetails(false);
+                          }}
+                          className="px-3.5 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold text-xs transition-all cursor-pointer shrink-0"
+                        >
+                          Cancel Editing
+                        </button>
+                      </div>
+                    )}
+
                     <form
                       onSubmit={handleSaveProfile}
                       className="space-y-6 text-xs"
@@ -5146,8 +5592,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                           </div>
                           <button
                             type="button"
-                            onClick={() => avatarFileInputRef.current?.click()}
-                            className="absolute inset-0 bg-black/60 rounded-2xl flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                            onClick={() => {
+                              if (isEditingProfileDetails) {
+                                avatarFileInputRef.current?.click();
+                              }
+                            }}
+                            className={`absolute inset-0 bg-black/60 rounded-2xl flex flex-col items-center justify-center text-white transition-opacity ${
+                              isEditingProfileDetails ? "opacity-0 group-hover:opacity-100 cursor-pointer" : "hidden"
+                            }`}
                             title="Change photo"
                           >
                             <Camera size={18} />
@@ -5176,16 +5628,24 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                             />
                             <button
                               type="button"
-                              onClick={() =>
-                                avatarFileInputRef.current?.click()
-                              }
-                              disabled={isUploadingAvatar}
-                              className="px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-semibold text-xs transition-all cursor-pointer inline-flex items-center gap-2 shadow-sm disabled:opacity-50"
+                              onClick={() => {
+                                if (isEditingProfileDetails) {
+                                  avatarFileInputRef.current?.click();
+                                }
+                              }}
+                              disabled={!isEditingProfileDetails || isUploadingAvatar}
+                              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-2 shadow-sm ${
+                                isEditingProfileDetails
+                                  ? "bg-[#FF3278] hover:bg-[#e02667] text-white cursor-pointer"
+                                  : "bg-slate-200 text-slate-500 cursor-not-allowed select-none opacity-80"
+                              }`}
                             >
                               <Upload size={13} />{" "}
                               {isUploadingAvatar
                                 ? "Uploading to Cloudinary CDN..."
-                                : "Select Image from Computer"}
+                                : isEditingProfileDetails
+                                ? "Select Image from Computer"
+                                : "Unlock to Change Photo"}
                             </button>
                           </div>
                         </div>
@@ -5199,13 +5659,19 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                           <input
                             type="text"
                             value={editProfileForm.name}
+                            disabled={!isEditingProfileDetails}
+                            readOnly={!isEditingProfileDetails}
                             onChange={(e) =>
                               setEditProfileForm({
                                 ...editProfileForm,
                                 name: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
+                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
+                              !isEditingProfileDetails
+                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                            }`}
                             required
                           />
                         </div>
@@ -5217,13 +5683,19 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                           <input
                             type="text"
                             value={editProfileForm.spec}
+                            disabled={!isEditingProfileDetails}
+                            readOnly={!isEditingProfileDetails}
                             onChange={(e) =>
                               setEditProfileForm({
                                 ...editProfileForm,
                                 spec: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
+                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
+                              !isEditingProfileDetails
+                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                            }`}
                             required
                           />
                         </div>
@@ -5235,13 +5707,19 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                           <input
                             type="text"
                             value={editProfileForm.experience}
+                            disabled={!isEditingProfileDetails}
+                            readOnly={!isEditingProfileDetails}
                             onChange={(e) =>
                               setEditProfileForm({
                                 ...editProfileForm,
                                 experience: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
+                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
+                              !isEditingProfileDetails
+                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                            }`}
                           />
                         </div>
 
@@ -5278,13 +5756,19 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                           <input
                             type="text"
                             value={editProfileForm.room}
+                            disabled={!isEditingProfileDetails}
+                            readOnly={!isEditingProfileDetails}
                             onChange={(e) =>
                               setEditProfileForm({
                                 ...editProfileForm,
                                 room: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
+                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
+                              !isEditingProfileDetails
+                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                            }`}
                           />
                         </div>
 
@@ -5295,13 +5779,19 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                           <input
                             type="text"
                             value={editProfileForm.phone}
+                            disabled={!isEditingProfileDetails}
+                            readOnly={!isEditingProfileDetails}
                             onChange={(e) =>
                               setEditProfileForm({
                                 ...editProfileForm,
                                 phone: e.target.value,
                               })
                             }
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
+                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
+                              !isEditingProfileDetails
+                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                            }`}
                           />
                         </div>
                       </div>
@@ -5313,30 +5803,66 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                         <textarea
                           rows={4}
                           value={editProfileForm.bio}
+                          disabled={!isEditingProfileDetails}
+                          readOnly={!isEditingProfileDetails}
                           onChange={(e) =>
                             setEditProfileForm({
                               ...editProfileForm,
                               bio: e.target.value,
                             })
                           }
-                          className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-all"
+                          className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
+                            !isEditingProfileDetails
+                              ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                              : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                          }`}
                         />
                       </div>
 
-                      <div className="pt-3 flex justify-end gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setEditProfileOpen(false)}
-                          className="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-semibold text-xs transition-all cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          className="px-7 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-2"
-                        >
-                          <Save size={15} /> Save Profile Changes
-                        </button>
+                      <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#ECEEF2]">
+                        {!isEditingProfileDetails ? (
+                          <>
+                            <span className="text-[11px] text-[#64748B] flex items-center gap-1.5">
+                              <Lock size={12} className="text-slate-400" />
+                              Details are fixed at starting. Click "Edit Details" to unlock and edit.
+                            </span>
+                            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                              <button
+                                type="button"
+                                onClick={() => setEditProfileOpen(false)}
+                                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-semibold text-xs transition-all cursor-pointer"
+                              >
+                                Back
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setIsEditingProfileDetails(true)}
+                                className="px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-2"
+                              >
+                                <Edit2 size={14} /> Edit Details
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditProfileForm({ ...coachProfile });
+                                setIsEditingProfileDetails(false);
+                              }}
+                              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-semibold text-xs transition-all cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              className="w-full sm:w-auto px-7 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                            >
+                              <Save size={15} /> Save Profile Changes
+                            </button>
+                          </>
+                        )}
                       </div>
                     </form>
                   </div>
@@ -5685,7 +6211,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           {/* 5. SETTINGS SECTION                                       */}
           {/* ========================================================= */}
           {activeTab === "settings" && (
-            <div className="space-y-6 animate-fadeIn max-w-2xl">
+            <div className="space-y-6 animate-fadeIn w-full">
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
                   Settings
@@ -5695,71 +6221,10 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                 </p>
               </div>
 
-              <div className="p-6 sm:p-7 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
-                {/* Account Details */}
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-sm font-bold text-[#0F172A]">
-                        Account Details
-                      </h3>
-                      <p className="text-xs text-[#64748B] mt-0.5">
-                        Your registered coach credentials and contact information.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("profile");
-                        setEditProfileOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#FF3278]/25 bg-[#FFF0F5] hover:bg-[#FFE0EB] text-xs text-[#FF3278] font-bold transition-all cursor-pointer shadow-2xs"
-                    >
-                      <Edit2 size={12} />
-                      <span>Edit Profile</span>
-                    </button>
-                  </div>
-
-                  <div className="rounded-2xl border border-[#ECEEF2] bg-[#F8FAFC]/70 divide-y divide-[#ECEEF2] overflow-hidden">
-                    <div className="flex items-center justify-between px-4 py-3">
-                      <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
-                        <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
-                          <User size={14} />
-                        </div>
-                        <span>Full Name</span>
-                      </div>
-                      <span className="text-xs font-bold text-[#0F172A]">
-                        {coachProfile.name || user?.name || "vishnu"}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between px-4 py-3">
-                      <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
-                        <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
-                          <Mail size={14} />
-                        </div>
-                        <span>Email Address</span>
-                      </div>
-                      <span className="text-xs font-bold text-[#0F172A] truncate max-w-[220px] sm:max-w-xs text-right" title={coachProfile.email || user?.email}>
-                        {coachProfile.email || user?.email || "vishnuvardhanreddy@speshway.com"}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between px-4 py-3">
-                      <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
-                        <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
-                          <Phone size={14} />
-                        </div>
-                        <span>Phone Number</span>
-                      </div>
-                      <span className="text-xs font-bold text-[#0F172A]">
-                        {coachProfile.phone || user?.phone || "8074407095"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="border-t border-[#ECEEF2]" />
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* LEFT COLUMN: Notifications, Security & Preferences (lg:col-span-7) */}
+                <div className="lg:col-span-7 space-y-6">
+                  <div className="p-6 sm:p-7 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
 
                 {/* Notifications */}
                 <div className="space-y-3.5">
@@ -5965,20 +6430,147 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   )}
                 </div>
 
-                {/* Save Changes Footer */}
-                <div className="border-t border-[#ECEEF2] pt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <span className="text-[11px] text-[#64748B] flex items-center gap-1.5">
-                    <CheckCircle size={13} className="text-emerald-500 shrink-0" />
-                    Preferences apply immediately to your active dashboard session
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleSaveSettings}
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white text-xs font-bold transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2"
-                  >
-                    <Save size={14} />
-                    <span>Save Changes</span>
-                  </button>
+                    {/* Save Changes Footer */}
+                    <div className="border-t border-[#ECEEF2] pt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                      <span className="text-[11px] text-[#64748B] flex items-center gap-1.5">
+                        <CheckCircle size={13} className="text-emerald-500 shrink-0" />
+                        Preferences apply immediately to your active dashboard session
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleSaveSettings}
+                        className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white text-xs font-bold transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2"
+                      >
+                        <Save size={14} />
+                        <span>Save Changes</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* RIGHT COLUMN: Account Details Card ONLY (lg:col-span-5) */}
+                <div className="lg:col-span-5">
+                  <div className="p-6 sm:p-7 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
+                    <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
+                      <div>
+                        <h3 className="text-sm font-bold text-[#0F172A]">
+                          Account Details
+                        </h3>
+                        <p className="text-xs text-[#64748B] mt-0.5">
+                          Your registered coach credentials and contact information.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab("profile");
+                          setEditProfileForm({ ...coachProfile });
+                          setIsEditingProfileDetails(false);
+                          setEditProfileOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#FF3278]/25 bg-[#FFF0F5] hover:bg-[#FFE0EB] text-xs text-[#FF3278] font-bold transition-all cursor-pointer shadow-2xs"
+                      >
+                        <Edit2 size={12} />
+                        <span>Edit Profile</span>
+                      </button>
+                    </div>
+
+                    {/* Coach Profile Summary Header */}
+                    <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] flex items-center gap-3.5">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF3278] to-[#D91B5C] text-white font-bold text-lg flex items-center justify-center uppercase shadow-sm">
+                        {(coachProfile.name || user?.name || "V").charAt(0)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-sm font-bold text-[#0F172A] truncate">
+                            {coachProfile.name || user?.name || "vishnu"}
+                          </h4>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                            Active
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#64748B] truncate mt-0.5">
+                          {coachProfile.spec || "Hypertrophy & Powerlifting"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#ECEEF2] bg-[#F8FAFC]/70 divide-y divide-[#ECEEF2] overflow-hidden">
+                      <div className="flex items-center justify-between px-4 py-3">
+                        <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
+                          <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
+                            <User size={14} />
+                          </div>
+                          <span>Full Name</span>
+                        </div>
+                        <span className="text-xs font-bold text-[#0F172A]">
+                          {coachProfile.name || user?.name || "vishnu"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between px-4 py-3">
+                        <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
+                          <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
+                            <Mail size={14} />
+                          </div>
+                          <span>Email Address</span>
+                        </div>
+                        <span className="text-xs font-bold text-[#0F172A] truncate max-w-[200px] text-right" title={coachProfile.email || user?.email}>
+                          {coachProfile.email || user?.email || "vishnuvardhanreddy@speshway.com"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between px-4 py-3">
+                        <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
+                          <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
+                            <Phone size={14} />
+                          </div>
+                          <span>Phone Number</span>
+                        </div>
+                        <span className="text-xs font-bold text-[#0F172A]">
+                          {coachProfile.phone || user?.phone || "8074407095"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between px-4 py-3">
+                        <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
+                          <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
+                            <Clock size={14} />
+                          </div>
+                          <span>Duty Shift Hours</span>
+                        </div>
+                        <span className="text-xs font-bold text-[#FF3278] truncate max-w-[200px] text-right">
+                          {coachProfile.shift || "General (09:00 AM - 06:00 PM)"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between px-4 py-3">
+                        <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
+                          <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
+                            <MapPin size={14} />
+                          </div>
+                          <span>Coaching Arena</span>
+                        </div>
+                        <span className="text-xs font-bold text-[#0F172A] truncate max-w-[200px] text-right">
+                          {coachProfile.room || "Main Strength & Conditioning Arena"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("profile");
+                        setEditProfileForm({ ...coachProfile });
+                        setIsEditingProfileDetails(false);
+                        setEditProfileOpen(true);
+                      }}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#FFF0F5] hover:bg-[#FFE0EB] border border-[#FF3278]/25 text-[#FF3278] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-2"
+                    >
+                      <Edit2 size={13} />
+                      <span>Edit Profile & Credentials</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

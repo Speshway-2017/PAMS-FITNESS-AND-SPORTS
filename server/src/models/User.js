@@ -122,6 +122,22 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    assignedSlot: {
+      type: String,
+      default: '07:00 AM - 08:00 AM',
+    },
+    assignedDays: {
+      type: String,
+      default: 'Mon, Wed, Fri',
+    },
+    trainingGoal: {
+      type: String,
+      default: 'Hypertrophy & Biomechanics',
+    },
+    memberId: {
+      type: String,
+      default: '',
+    },
 
     // -------------------------------------------------------------
     // Trainer / Staff Shift & Details
