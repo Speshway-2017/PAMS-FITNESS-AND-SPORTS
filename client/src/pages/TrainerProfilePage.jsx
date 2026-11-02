@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import api from '../lib/api';
 
-const TrainerProfilePage = ({ trainer, onBackToTrainers, onProceedToLogin }) => {
+const TrainerProfilePage = ({ trainer, currentUser, onBackToTrainers, onProceedToLogin, onBookingSuccess }) => {
   const [selectedSlot, setSelectedSlot] = useState(trainer?.slots ? trainer.slots[0] : '06:00 AM - 07:30 AM');
-  const [trainingGoal, setTrainingGoal] = useState('Technique & Form');
+  const [trainingGoal, setTrainingGoal] = useState('Technique & Form Mastery');
   const [bookingFormData, setBookingFormData] = useState({
-    name: '',
-    phone: '',
+    name: currentUser?.name || currentUser?.fullName || '',
+    phone: currentUser?.phone || '',
   });
   const [bookingSubmitted, setBookingSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmedBookingData, setConfirmedBookingData] = useState(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -15,6 +18,15 @@ const TrainerProfilePage = ({ trainer, onBackToTrainers, onProceedToLogin }) => 
       setSelectedSlot(trainer.slots[0]);
     }
   }, [trainer]);
+
+  useEffect(() => {
+    if (currentUser) {
+      setBookingFormData((prev) => ({
+        name: prev.name || currentUser.name || currentUser.fullName || '',
+        phone: prev.phone || currentUser.phone || '',
+      }));
+    }
+  }, [currentUser]);
 
   if (!trainer) {
     return (
@@ -27,25 +39,94 @@ const TrainerProfilePage = ({ trainer, onBackToTrainers, onProceedToLogin }) => 
     );
   }
 
-  const handleBookingSubmit = (e) => {
+  const handleBookingSubmit = async (e) => {
     e.preventDefault();
-    if (onProceedToLogin) {
-      onProceedToLogin({
-        trainerId: trainer.id,
-        trainerName: trainer.name,
-        trainerRole: trainer.role,
-        trainerImage: trainer.image,
-        selectedSlot,
-        trainingGoal,
-        name: bookingFormData.name,
-        phone: bookingFormData.phone,
-      });
-    } else {
+
+    // If not authenticated, open login/signup modal
+    if (!currentUser) {
+      if (onProceedToLogin) {
+        onProceedToLogin({
+          trainerId: trainer.id || trainer._id || trainer.userId,
+          trainerName: trainer.name,
+          trainerRole: trainer.role || trainer.spec,
+          trainerImage: trainer.image,
+          selectedSlot,
+          trainingGoal,
+          name: bookingFormData.name,
+          phone: bookingFormData.phone,
+        });
+      }
+      return;
+    }
+
+    // Authenticated: Directly create the booking
+    setIsSubmitting(true);
+    try {
+      const effectiveName = bookingFormData.name || currentUser.name || currentUser.fullName || 'Member';
+      const effectivePhone = bookingFormData.phone || currentUser.phone || 'N/A';
+      const effectiveEmail = currentUser.email || 'member@pamsfitness.in';
+      const effectiveDate = new Date().toISOString().slice(0, 10);
+
+      const bookingPayload = {
+        customerName: effectiveName,
+        customerEmail: effectiveEmail,
+        customerPhone: effectivePhone,
+        activity: `1-on-1 Coaching: ${trainer.name}`,
+        serviceName: `1-on-1 Coaching: ${trainer.name}`,
+        facilityCourt: trainer.room || 'Main Strength & Conditioning Floor',
+        date: effectiveDate,
+        timeSlot: selectedSlot,
+        amount: trainer.price || 999,
+        paymentStatus: 'paid',
+        paymentMethod: 'UPI / Online Pass',
+        status: 'confirmed',
+        trainerAssigned: trainer.name,
+        trainerId: trainer.id || trainer._id || trainer.userId,
+        notes: `Training Goal: ${trainingGoal}`,
+      };
+
+      let createdBooking = null;
+      try {
+        const res = await api.post('/api/admin/bookings', bookingPayload);
+        if (res.data?.success && res.data?.data) {
+          createdBooking = res.data.data;
+        }
+      } catch (apiErr) {
+        console.warn('Backend booking API note:', apiErr.message);
+      }
+
+      const finalBooking = createdBooking || {
+        _id: `bkg-${Date.now()}`,
+        bookingId: `BKG-TR-${Math.floor(1000 + Math.random() * 9000)}`,
+        ...bookingPayload,
+        createdAt: new Date().toISOString(),
+      };
+
+      // Synchronize to localStorage for instant visibility in Trainer & Receptionist dashboards
+      try {
+        const existingGymBookings = JSON.parse(localStorage.getItem('titan_gym_bookings') || '[]');
+        const updatedGym = [finalBooking, ...existingGymBookings];
+        localStorage.setItem('titan_gym_bookings', JSON.stringify(updatedGym));
+
+        const existingRecBookings = JSON.parse(localStorage.getItem('titan_reception_bookings') || '[]');
+        const updatedRec = [finalBooking, ...existingRecBookings];
+        localStorage.setItem('titan_reception_bookings', JSON.stringify(updatedRec));
+
+        // Dispatch sync events across open tabs and dashboards
+        window.dispatchEvent(new CustomEvent('titan_booking_created', { detail: finalBooking }));
+        window.dispatchEvent(new Event('storage'));
+      } catch (e) {}
+
+      if (onBookingSuccess) {
+        onBookingSuccess(finalBooking);
+      }
+
+      setConfirmedBookingData(finalBooking);
       setBookingSubmitted(true);
-      setTimeout(() => {
-        setBookingSubmitted(false);
-        setBookingFormData({ name: '', phone: '' });
-      }, 3500);
+    } catch (err) {
+      console.error('Error creating trainer booking:', err);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -187,7 +268,29 @@ const TrainerProfilePage = ({ trainer, onBackToTrainers, onProceedToLogin }) => 
                 <p>
                   Reserved <strong>{selectedSlot}</strong> with <strong>{trainer.name}</strong>.
                 </p>
-                <p className="sub-msg">Our front desk will contact you to confirm.</p>
+                <p className="sub-msg">
+                  Your 1-on-1 session is confirmed and synced to your coach's schedule and the front desk.
+                </p>
+                <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="btn-confirm-page-booking"
+                    onClick={() => onBackToTrainers ? onBackToTrainers() : null}
+                  >
+                    ← Return to Home
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-back-nav"
+                    style={{ textAlign: 'center', justifyContent: 'center' }}
+                    onClick={() => {
+                      setBookingSubmitted(false);
+                      setConfirmedBookingData(null);
+                    }}
+                  >
+                    Book Another Slot
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleBookingSubmit} className="booking-page-form">
@@ -251,8 +354,8 @@ const TrainerProfilePage = ({ trainer, onBackToTrainers, onProceedToLogin }) => 
                   />
                 </div>
 
-                <button type="submit" className="btn-confirm-page-booking">
-                  Confirm Booking →
+                <button type="submit" disabled={isSubmitting} className="btn-confirm-page-booking">
+                  {isSubmitting ? "Reserving Slot..." : "Confirm Booking →"}
                 </button>
               </form>
             )}

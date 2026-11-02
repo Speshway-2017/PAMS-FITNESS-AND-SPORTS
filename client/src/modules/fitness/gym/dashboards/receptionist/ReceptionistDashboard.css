@@ -398,12 +398,12 @@
 /* ==========================================================================
    COMPREHENSIVE LIGHT THEME CONVERSIONS FOR RECEPTIONIST TABS
    ========================================================================== */
-/* Remap all dark containers to clean white cards, EXCLUDING buttons and profile hero header */
-.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#0"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *):not(.profile-kpi-chip),
-.receptionist-portal-wrapper .pams-modern-canvas section[class*="bg-[#0"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *),
-.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#1"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *):not(.profile-kpi-chip),
-.receptionist-portal-wrapper .pams-modern-canvas section[class*="bg-[#1"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *),
-.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#2"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *),
+/* Remap all dark containers to clean white cards, EXCLUDING buttons, quick actions hero, and squircle icons */
+.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#0"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *):not(.profile-kpi-chip):not(.quick-actions-hero):not(.quick-actions-hero *):not(.quick-action-icon-box):not(.quick-action-icon-box *):not(.quick-action-arrow-btn):not(.quick-action-arrow-btn *),
+.receptionist-portal-wrapper .pams-modern-canvas section[class*="bg-[#0"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *):not(.quick-actions-hero):not(.quick-actions-hero *),
+.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#1"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *):not(.profile-kpi-chip):not(.quick-actions-hero):not(.quick-actions-hero *):not(.quick-action-icon-box):not(.quick-action-icon-box *):not(.quick-action-arrow-btn):not(.quick-action-arrow-btn *),
+.receptionist-portal-wrapper .pams-modern-canvas section[class*="bg-[#1"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *):not(.quick-actions-hero):not(.quick-actions-hero *),
+.receptionist-portal-wrapper .pams-modern-canvas div[class*="bg-[#2"]:not(button):not(.btn-confirm-renewal):not(.profile-hero-header):not(.profile-hero-header *):not(.quick-actions-hero):not(.quick-actions-hero *),
 .receptionist-portal-wrapper .pams-modern-canvas .bg-obsidian-bg,
 .receptionist-portal-wrapper .pams-modern-canvas .bg-obsidian-card,
 .receptionist-portal-wrapper .pams-modern-canvas .bg-obsidian-surface,
@@ -434,6 +434,77 @@
   background-color: #FFFFFF !important;
   color: #1E293B !important;
   border-color: #ECEEF2 !important;
+}
+
+/* QUICK ACTIONS HERO BANNER (MATCHING IMAGE 4) */
+.quick-actions-hero,
+.receptionist-portal-wrapper .quick-actions-hero,
+.receptionist-portal-wrapper .pams-modern-canvas .quick-actions-hero {
+  background-color: #080F20 !important;
+  color: #FFFFFF !important;
+}
+
+.quick-actions-hero h1,
+.quick-actions-hero h2,
+.quick-actions-hero .hero-title,
+.receptionist-portal-wrapper .quick-actions-hero h1,
+.receptionist-portal-wrapper .quick-actions-hero h2,
+.receptionist-portal-wrapper .pams-modern-canvas .quick-actions-hero h1 {
+  color: #FFFFFF !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+}
+
+.quick-actions-hero p,
+.quick-actions-hero .hero-subtitle,
+.receptionist-portal-wrapper .quick-actions-hero p,
+.receptionist-portal-wrapper .pams-modern-canvas .quick-actions-hero p {
+  color: #CBD5E1 !important;
+}
+
+.quick-actions-hero .hero-tagline,
+.receptionist-portal-wrapper .quick-actions-hero .hero-tagline {
+  color: #94A3B8 !important;
+}
+
+/* QUICK ACTIONS 9-CARD SOLID DARK NAVY SQUIRCLES (MATCHING IMAGE 4) */
+.quick-action-icon-box,
+.receptionist-portal-wrapper .quick-action-icon-box,
+.receptionist-portal-wrapper .pams-modern-canvas .quick-action-icon-box {
+  background-color: #0F172A !important;
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.quick-action-icon-box svg,
+.receptionist-portal-wrapper .quick-action-icon-box svg,
+.receptionist-portal-wrapper .pams-modern-canvas .quick-action-icon-box svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+  fill: none !important;
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* QUICK ACTIONS CIRCULAR ARROW BUTTON */
+.quick-action-arrow-btn,
+.receptionist-portal-wrapper .quick-action-arrow-btn,
+.receptionist-portal-wrapper .pams-modern-canvas .quick-action-arrow-btn {
+  background-color: #0F172A !important;
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+}
+
+.quick-action-arrow-btn svg,
+.receptionist-portal-wrapper .quick-action-arrow-btn svg,
+.receptionist-portal-wrapper .pams-modern-canvas .quick-action-arrow-btn svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+  display: block !important;
 }
 
 /* Card hover states inside canvas - strictly EXCLUDING buttons */
@@ -754,3 +825,68 @@ button.btn-customer-view-profile:hover {
   background: #E2E8F0 !important;
   color: #0F172A !important;
 }
+
+/* ==========================================================================
+   RESPONSIVE DESIGN (TABLETS & MOBILE DEVICES)
+   ========================================================================== */
+@media (max-width: 1023px) {
+  .receptionist-portal-wrapper .pams-modern-layout {
+    position: relative !important;
+    height: calc(100vh - 64px) !important;
+    overflow: hidden !important;
+  }
+
+  .receptionist-portal-wrapper .pams-white-sidebar {
+    position: fixed !important;
+    top: 64px !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 280px !important;
+    min-width: 280px !important;
+    max-width: 85vw !important;
+    z-index: 50 !important;
+    transform: translateX(-100%) !important;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  .receptionist-portal-wrapper .pams-white-sidebar.mobile-open {
+    transform: translateX(0) !important;
+  }
+
+  .receptionist-portal-wrapper .pams-modern-canvas {
+    padding: 18px 16px 40px 16px !important;
+    gap: 16px !important;
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 639px) {
+  .receptionist-portal-wrapper .pams-modern-topbar {
+    padding: 0 12px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+  }
+
+  .receptionist-portal-wrapper .pams-modern-layout {
+    height: calc(100vh - 56px) !important;
+  }
+
+  .receptionist-portal-wrapper .pams-white-sidebar {
+    top: 56px !important;
+  }
+
+  .receptionist-portal-wrapper .brand-name {
+    font-size: 1.05rem !important;
+  }
+
+  .receptionist-portal-wrapper .brand-role-tag {
+    display: none !important;
+  }
+
+  .receptionist-portal-wrapper .pams-modern-canvas {
+    padding: 12px 12px 32px 12px !important;
+    gap: 14px !important;
+  }
+}
+

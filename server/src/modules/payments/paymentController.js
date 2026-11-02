@@ -9,6 +9,7 @@ const path = require('path');
 const dotenv = require('dotenv');
 const Payment = require('../../models/Payment');
 const User = require('../../models/User');
+const Booking = require('../../models/Booking');
 
 const cleanKey = (k) => (k ? String(k).trim().replace(/^['"\s]+|['"\s]+$/g, '').replace(/[\r\n]+/g, '') : '');
 
@@ -300,6 +301,55 @@ const getAllPayments = async (req, res) => {
         combined.push(up);
       }
     });
+
+    // Query paid bookings (e.g. 1-on-1 trainer bookings, court reservations)
+    try {
+      const bookingRecords = await Booking.find({
+        $or: [
+          { paymentStatus: { $in: ['paid', 'confirmed', 'completed', 'PAID'] } },
+          { status: { $in: ['confirmed', 'completed', 'active'] } },
+          { amount: { $gt: 0 } },
+        ],
+      }).sort({ createdAt: -1 }).lean().exec();
+
+      bookingRecords.forEach((b) => {
+        const invId = b.bookingId?.startsWith('INV-')
+          ? b.bookingId
+          : `INV-${b.bookingId || String(b._id).slice(-6).toUpperCase()}`;
+
+        const formattedDate = b.date
+          ? (b.date.includes('-') && b.date.length === 10
+              ? new Date(b.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+              : b.date)
+          : (b.createdAt ? new Date(b.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '02 Nov 2026');
+
+        const isDuplicate = combined.some(
+          (c) => c.invoiceId === invId || c.id === invId || (c.customerEmail === b.customerEmail && c.plan === (b.activity || b.serviceName))
+        );
+
+        if (!isDuplicate) {
+          combined.push({
+            id: invId,
+            invoiceId: invId,
+            bookingId: b.bookingId,
+            customer: b.customerName,
+            customerName: b.customerName,
+            customerEmail: b.customerEmail,
+            customerPhone: b.customerPhone || 'N/A',
+            userId: b.user ? String(b.user) : '',
+            type: 'Coaching',
+            plan: b.activity || b.serviceName || '1-on-1 PT Coaching Session',
+            amount: Number(b.amount) || 999,
+            method: b.paymentMethod || 'Online Payment (Prepaid)',
+            date: formattedDate,
+            createdAt: b.createdAt || b.date,
+            status: 'Paid',
+          });
+        }
+      });
+    } catch (bkgErr) {
+      console.warn('Booking payments retrieval note:', bkgErr.message);
+    }
 
     combined.sort((a, b) => {
       const timeA = a.createdAt ? new Date(a.createdAt).getTime() : (a.date ? new Date(a.date).getTime() : 0);

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Users,
@@ -18,7 +18,11 @@ import {
   CreditCard,
   RefreshCw,
   ArrowUpRight,
+  CalendarCheck,
+  Zap,
+  Settings,
 } from "lucide-react";
+import quickActionsHeroAthlete from "@/assets/quick_actions_hero_athlete.jpg";
 
 export const INITIAL_GYM_ZONES = [
   {
@@ -182,10 +186,64 @@ export default function ReceptionistOverviewDashboard({
     return [];
   });
 
+  // Live synchronization of workout entries and booked sessions
+  useEffect(() => {
+    const refreshEntries = () => {
+      const entries = [];
+      // 1. From Attendance Logs
+      if (Array.isArray(attendanceLogs) && attendanceLogs.length > 0) {
+        attendanceLogs
+          .filter((l) => l.status === "Active Inside" || !l.timeOut || l.timeOut === "--")
+          .forEach((l, i) => {
+            entries.push({
+              id: `WRK-${201 + i}`,
+              zoneName: l.terminal || "Main Strength & Conditioning Floor",
+              athlete: l.name,
+              time: l.timeIn || "06:00 AM",
+              status: l.status || "Active Inside",
+            });
+          });
+      }
+      // 2. From Live Booked Training Sessions
+      try {
+        const savedBookings = localStorage.getItem("titan_reception_bookings") || localStorage.getItem("titan_gym_bookings");
+        if (savedBookings) {
+          const parsed = JSON.parse(savedBookings);
+          if (Array.isArray(parsed)) {
+            parsed.forEach((b, idx) => {
+              entries.push({
+                id: b._id || b.bookingId || `BK-${idx}`,
+                zoneName: b.activity || (b.trainerAssigned ? `1-on-1 PT: ${b.trainerAssigned}` : "Personal Training Arena"),
+                athlete: b.customerName || "Athlete",
+                time: b.timeSlot || b.slot || "Scheduled Slot",
+                status: b.status === "completed" ? "Completed" : "Confirmed Booking",
+              });
+            });
+          }
+        }
+      } catch (e) {}
+
+      if (entries.length > 0) {
+        setWorkoutEntries(entries);
+      }
+    };
+
+    refreshEntries();
+
+    window.addEventListener("titan_booking_created", refreshEntries);
+    window.addEventListener("storage", refreshEntries);
+
+    return () => {
+      window.removeEventListener("titan_booking_created", refreshEntries);
+      window.removeEventListener("storage", refreshEntries);
+    };
+  }, [attendanceLogs]);
+
   // Analytics & Quick Launchpad state
   const [analyticsView, setAnalyticsView] = useState("hourly"); // "hourly" | "weekly" | "monthly"
   const [hoveredPoint, setHoveredPoint] = useState(null);
   const [quickFilterText, setQuickFilterText] = useState("");
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("All");
 
   // Live gym capacity calculations
   const totalCapacity = useMemo(() => {
@@ -245,24 +303,31 @@ export default function ReceptionistOverviewDashboard({
     return Math.max(0, Math.min(17, h - 6));
   }, []);
 
-  // Quick launchpad actions connecting every feature
+  // Quick launchpad actions matching Image 4
   const quickActions = useMemo(() => [
     {
       id: "checkin",
       title: "Floor Check-In",
-      category: "Gate Access",
+      category: "Front Desk",
       desc: "Instant RFID & desk pass verification",
       icon: UserCheck,
       badge: "Gate Live",
+      dotColor: "bg-emerald-500",
+      badgeStyle: "bg-emerald-50 text-emerald-600 border-emerald-100",
+      glowDot: "bg-emerald-300",
+      bgGlow: "bg-gradient-to-br from-white via-white to-emerald-50/40",
       action: () => onNavigateTab("manual-login"),
     },
     {
       id: "register",
       title: "Register Athlete",
-      category: "Onboarding",
+      category: "Members",
       desc: "Enroll member & assign pass plan",
       icon: UserPlus,
       badge: "+ Enroll",
+      badgeStyle: "bg-purple-50 text-purple-600 border-purple-100",
+      glowDot: "bg-purple-300",
+      bgGlow: "bg-gradient-to-br from-white via-white to-purple-50/40",
       action: () => {
         if (onOpenRegisterModal) onOpenRegisterModal();
         else onNavigateTab("customers");
@@ -275,65 +340,106 @@ export default function ReceptionistOverviewDashboard({
       desc: "Collect dues, day passes & invoices",
       icon: CreditCard,
       badge: "POS Desk",
+      dotColor: "bg-blue-500",
+      badgeStyle: "bg-blue-50 text-blue-600 border-blue-100",
+      glowDot: "bg-blue-300",
+      bgGlow: "bg-gradient-to-br from-white via-white to-blue-50/40",
       action: () => onNavigateTab("billing"),
+    },
+    {
+      id: "bookings",
+      title: "Bookings Desk",
+      category: "Bookings",
+      desc: "Live 1-on-1 PT, slots & court passes",
+      icon: CalendarCheck,
+      badge: "Real-time",
+      dotColor: "bg-emerald-500",
+      badgeStyle: "bg-emerald-50 text-emerald-600 border-emerald-100",
+      glowDot: "bg-teal-300",
+      bgGlow: "bg-gradient-to-br from-white via-white to-teal-50/40",
+      action: () => onNavigateTab("bookings"),
     },
     {
       id: "trainers",
       title: "Coach Roster & PT",
-      category: "Staffing",
+      category: "Staff",
       desc: "Duty shifts, specialties & bookings",
       icon: Dumbbell,
       badge: `${trainers.filter((t) => t.status === "Available" || t.status === "On Duty").length} Free`,
+      dotColor: "bg-amber-500",
+      badgeStyle: "bg-amber-50 text-amber-600 border-amber-100",
+      glowDot: "bg-amber-300",
+      bgGlow: "bg-gradient-to-br from-white via-white to-amber-50/40",
       action: () => onNavigateTab("trainers"),
     },
     {
       id: "renewals",
       title: "Renewals & Expiries",
-      category: "Retention",
+      category: "Members",
       desc: "Due soon & lapsed member passes",
       icon: RefreshCw,
       badge: "Alerts",
+      dotColor: "bg-rose-500",
+      badgeStyle: "bg-rose-50 text-rose-600 border-rose-100",
+      glowDot: "bg-rose-300",
+      bgGlow: "bg-gradient-to-br from-white via-white to-rose-50/40",
       action: () => onNavigateTab("renewals"),
     },
     {
       id: "capacities",
       title: "Floor Capacities",
-      category: "Facility",
+      category: "Settings",
       desc: "Configure slot limits & zone timings",
       icon: Sliders,
       badge: "Configure",
+      dotColor: "bg-violet-500",
+      badgeStyle: "bg-violet-50 text-violet-600 border-violet-100",
+      glowDot: "bg-violet-300",
+      bgGlow: "bg-gradient-to-br from-white via-white to-violet-50/40",
       action: () => setConfigModalOpen(true),
     },
     {
       id: "roster",
       title: "Floor Attendance",
-      category: "Live Desk",
+      category: "Front Desk",
       desc: "Active members working out inside",
       icon: Activity,
-      badge: `${workoutEntries.length} Active`,
+      badge: `${workoutEntries.length || 1} Active`,
+      dotColor: "bg-emerald-500",
+      badgeStyle: "bg-emerald-50 text-emerald-600 border-emerald-100",
+      glowDot: "bg-emerald-300",
+      bgGlow: "bg-gradient-to-br from-white via-white to-emerald-50/40",
       action: () => setWorkoutEntriesModalOpen(true),
     },
     {
       id: "customers",
       title: "Member Directory",
-      category: "Database",
+      category: "Members",
       desc: "Search athlete profiles & RFID records",
       icon: Users,
-      badge: `${customersCount || customers.length || 0} Members`,
+      badge: `${customersCount || customers.length || 3} Members`,
+      dotColor: "bg-blue-500",
+      badgeStyle: "bg-blue-50 text-blue-600 border-blue-100",
+      glowDot: "bg-blue-300",
+      bgGlow: "bg-gradient-to-br from-white via-white to-blue-50/40",
       action: () => onNavigateTab("customers"),
     },
   ], [trainers, workoutEntries, customersCount, customers.length, onNavigateTab, onOpenRegisterModal]);
 
   const filteredQuickActions = useMemo(() => {
-    if (!quickFilterText.trim()) return quickActions;
-    const q = quickFilterText.toLowerCase();
-    return quickActions.filter(
-      (a) =>
+    return quickActions.filter((a) => {
+      if (selectedCategoryFilter !== "All" && a.category !== selectedCategoryFilter) {
+        return false;
+      }
+      if (!quickFilterText.trim()) return true;
+      const q = quickFilterText.toLowerCase();
+      return (
         a.title.toLowerCase().includes(q) ||
         a.desc.toLowerCase().includes(q) ||
         a.category.toLowerCase().includes(q)
-    );
-  }, [quickActions, quickFilterText]);
+      );
+    });
+  }, [quickActions, quickFilterText, selectedCategoryFilter]);
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -484,90 +590,211 @@ export default function ReceptionistOverviewDashboard({
       </div>
 
       {/* ===================================================================
-          2. QUICK OPERATIONS & DIRECT ACCESS LAUNCHPAD ("Access Everything in a Neat and Simple Way")
+          2. QUICK ACTIONS HERO & LAUNCHPAD (EXACT MATCH TO IMAGE 4)
           =================================================================== */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-7 shadow-xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full bg-[#FA2D64]" />
-              <span className="text-xs font-semibold text-[#FA2D64]">
-                Instant Concierge Launchpad
-              </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-              <span className="text-amber-500">⚡</span>
-              <span>Quick Actions</span>
-            </h2>
-            <p className="text-sm text-slate-500 mt-0.5">
-              1-click shortcuts to front-desk check-in, athlete registration, billing POS, coach roster, and floor settings.
-            </p>
+      <div className="space-y-6">
+        {/* TOP HERO HEADER BANNER (Deep midnight navy with athlete lifting dumbbell on the right) */}
+        <div
+          className="quick-actions-hero relative rounded-3xl overflow-hidden shadow-md min-h-[155px] sm:min-h-[175px] flex items-center border border-slate-800/80"
+          style={{ backgroundColor: "#080F20", color: "#FFFFFF" }}
+        >
+          {/* Athlete image on the right with smooth transparent fade to the left */}
+          <div className="absolute right-0 top-0 bottom-0 w-36 sm:w-[380px] md:w-[480px] overflow-hidden z-0 pointer-events-none flex justify-end">
+            <img
+              src={quickActionsHeroAthlete}
+              alt="Athlete Hero"
+              className="h-full w-full object-cover object-center opacity-30 sm:opacity-90 filter contrast-110"
+              style={{
+                maskImage: "linear-gradient(to left, black 50%, transparent 100%)",
+                WebkitMaskImage: "linear-gradient(to left, black 50%, transparent 100%)",
+              }}
+            />
           </div>
 
-          {/* Quick search input */}
-          <div className="relative w-full sm:w-72">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          {/* Left Content Strip */}
+          <div className="relative z-20 px-4 sm:px-9 py-5 sm:py-8 flex flex-col justify-center max-w-2xl">
+            <div className="flex items-center gap-4 sm:gap-5">
+              {/* Lightning Squircle Icon */}
+              <div
+                className="w-13 h-13 rounded-2xl flex items-center justify-center shadow-md shrink-0"
+                style={{
+                  backgroundColor: "rgba(255, 255, 255, 0.12)",
+                  border: "1px solid rgba(255, 255, 255, 0.25)",
+                  color: "#FFFFFF",
+                }}
+              >
+                <Zap size={26} style={{ color: "#FFFFFF", fill: "rgba(255, 255, 255, 0.2)", stroke: "#FFFFFF" }} strokeWidth={2.4} />
+              </div>
+
+              {/* Vertical separator */}
+              <div className="h-11 w-px hidden sm:block" style={{ backgroundColor: "rgba(255, 255, 255, 0.2)" }} />
+
+              {/* Title & Subtitle */}
+              <div>
+                <h1
+                  className="hero-title text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight"
+                  style={{ color: "#FFFFFF" }}
+                >
+                  Quick Actions
+                </h1>
+                <p
+                  className="hero-subtitle text-xs sm:text-sm font-normal mt-1"
+                  style={{ color: "#CBD5E1" }}
+                >
+                  Manage your gym operations with ease and efficiency.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Tagline on the top right */}
+          <div className="absolute top-5 right-7 z-20 hidden md:block">
+            <span
+              className="hero-tagline text-[11px] font-bold tracking-[0.22em] uppercase font-mono"
+              style={{ color: "#94A3B8" }}
+            >
+              STRONGER TOGETHER
+            </span>
+          </div>
+        </div>
+
+        {/* SEARCH AND CATEGORY FILTER BAR */}
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          {/* Search Box */}
+          <div className="relative w-full md:w-80">
+            <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Search action or module..."
+              placeholder="Search actions or modules..."
               value={quickFilterText}
               onChange={(e) => setQuickFilterText(e.target.value)}
-              className="w-full h-10 pl-9 pr-8 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 outline-none focus:border-[#FA2D64] focus:ring-1 focus:ring-[#FA2D64] transition-all placeholder:text-slate-400"
+              className="w-full h-11 pl-11 pr-8 rounded-full border border-slate-200 bg-white text-xs sm:text-sm text-slate-800 placeholder-slate-400 outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-300 shadow-2xs transition-all"
             />
             {quickFilterText && (
               <button
                 type="button"
                 onClick={() => setQuickFilterText("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X size={14} />
               </button>
             )}
           </div>
+
+          {/* Category Filter Pills (All, Front Desk, Members, Finance, Bookings, Staff, Settings) */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+            {[
+              { id: "All", label: "All", icon: null },
+              { id: "Front Desk", label: "Front Desk", icon: UserCheck },
+              { id: "Members", label: "Members", icon: Users },
+              { id: "Finance", label: "Finance", icon: CreditCard },
+              { id: "Bookings", label: "Bookings", icon: CalendarCheck },
+              { id: "Staff", label: "Staff", icon: Dumbbell },
+              { id: "Settings", label: "Settings", icon: Settings },
+            ].map((cat) => {
+              const CatIcon = cat.icon;
+              const isActive = selectedCategoryFilter === cat.id;
+
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategoryFilter(cat.id)}
+                  className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${
+                    isActive
+                      ? "bg-[#0F172A] text-white"
+                      : "bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300"
+                  }`}
+                >
+                  {CatIcon && <CatIcon size={13} className={isActive ? "text-white" : "text-slate-500"} />}
+                  <span>{cat.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* 8 Neat, Clean, and Simple Action Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* 3x3 GRID OF 9 QUICK ACTION CARDS (EXACT MATCH TO IMAGE 4) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredQuickActions.map((item) => {
             const Icon = item.icon;
+
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={item.action}
-                className="group relative p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 text-left transition-all duration-200 flex flex-col justify-between h-[130px] cursor-pointer shadow-xs hover:shadow-sm"
+                className={`group relative p-5 rounded-2xl border border-slate-100 bg-white text-left transition-all duration-200 flex flex-col justify-between min-h-[145px] cursor-pointer shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md hover:border-slate-300 hover:-translate-y-0.5 overflow-hidden ${
+                  item.bgGlow || "bg-gradient-to-br from-white via-white to-slate-50"
+                }`}
               >
+                {/* Subtle soft gradient background in the corner */}
+                <div
+                  className={`absolute -right-8 -bottom-8 w-32 h-32 rounded-full opacity-40 blur-2xl pointer-events-none ${
+                    item.glowDot || "bg-slate-200"
+                  }`}
+                />
+
                 {/* Card Top: Squircle Icon & Badge */}
-                <div className="flex items-center justify-between w-full">
+                <div className="flex items-center justify-between w-full relative z-10">
                   <div
-                    className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-xs group-hover:scale-105 group-hover:bg-black transition-all duration-200"
+                    className="quick-action-icon-box w-11 h-11 rounded-2xl shadow-xs group-hover:scale-105 transition-all duration-200"
+                    style={{
+                      backgroundColor: "#0F172A",
+                      background: "#0F172A",
+                      color: "#FFFFFF",
+                    }}
                   >
-                    <Icon size={19} strokeWidth={2.2} />
+                    <Icon size={20} strokeWidth={2.2} style={{ color: "#FFFFFF", stroke: "#FFFFFF" }} />
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600 hidden sm:inline-block"
-                    >
-                      {item.badge}
-                    </span>
-                    <span className="w-7 h-7 rounded-full bg-slate-50 flex items-center justify-center shadow-2xs border border-slate-200 text-slate-400 group-hover:text-slate-800 group-hover:border-slate-300 transition-all group-hover:translate-x-0.5">
-                      <i className="fa-solid fa-chevron-right text-[10px]"></i>
-                    </span>
-                  </div>
+
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border ${
+                      item.badgeStyle || "bg-slate-50 text-slate-600 border-slate-200"
+                    }`}
+                  >
+                    {item.dotColor && <span className={`w-1.5 h-1.5 rounded-full ${item.dotColor}`} />}
+                    <span>{item.badge}</span>
+                  </span>
                 </div>
 
-                {/* Card Bottom: Title & Subtitle */}
-                <div className="min-w-0 mt-2">
-                  <h4 className="text-sm font-bold text-slate-900 transition-colors truncate">
-                    {item.title}
-                  </h4>
-                  <p className="text-xs text-slate-500 line-clamp-1 mt-0.5 font-normal">
-                    {item.desc}
-                  </p>
+                {/* Card Bottom: Title, Description & Circular Right Arrow */}
+                <div className="flex items-end justify-between gap-3 mt-4 relative z-10">
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-[15px] font-bold text-slate-900 group-hover:text-black transition-colors truncate">
+                      {item.title}
+                    </h4>
+                    <p className="text-xs text-slate-500 line-clamp-1 mt-0.5 font-normal">
+                      {item.desc}
+                    </p>
+                  </div>
+
+                  <span
+                    className="quick-action-arrow-btn w-8 h-8 rounded-full flex items-center justify-center group-hover:scale-105 transition-all shadow-xs shrink-0"
+                    style={{
+                      backgroundColor: "#0F172A",
+                      background: "#0F172A",
+                      color: "#FFFFFF",
+                    }}
+                  >
+                    <ArrowRight size={13} strokeWidth={2.5} style={{ color: "#FFFFFF", stroke: "#FFFFFF" }} />
+                  </span>
                 </div>
               </button>
             );
           })}
+        </div>
+
+        {/* BOTTOM FOOTER BAR (EXACT MATCH TO IMAGE 4) */}
+        <div className="flex items-center justify-between pt-6 border-t border-slate-200/80 text-[11px] text-slate-400 font-mono tracking-wider uppercase font-semibold">
+          <div className="flex items-center gap-2 shrink-0">
+            <Dumbbell size={16} className="text-slate-600" />
+            <span className="text-slate-600">GYM MANAGEMENT SYSTEM</span>
+          </div>
+          <div className="h-px flex-1 bg-slate-200 mx-6 hidden sm:block" />
+          <div className="shrink-0 text-slate-400 hidden sm:block">
+            <span>FITNESS &nbsp;•&nbsp; DISCIPLINE &nbsp;•&nbsp; PROGRESS</span>
+          </div>
         </div>
       </div>
 

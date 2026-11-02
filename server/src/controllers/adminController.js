@@ -459,6 +459,8 @@ const createBooking = async (req, res) => {
     const effectiveDate = date || bookingDate || new Date().toISOString().slice(0, 10);
     const effectiveSlot = timeSlot || selectedSlot || '06:00 AM - 07:00 AM';
 
+    const effectiveTrainer = req.body.trainerAssigned || req.body.trainerName || (effectiveActivity.includes('Coaching:') ? effectiveActivity.split('Coaching:')[1]?.trim() : 'None');
+
     const newBooking = await Booking.create({
       bookingId,
       user: req.user?._id || req.user?.id,
@@ -473,6 +475,7 @@ const createBooking = async (req, res) => {
       paymentStatus: 'paid',
       paymentMethod: paymentMethod || 'UPI (Instant)',
       status: (status || 'confirmed').toLowerCase(),
+      trainerAssigned: effectiveTrainer,
       notes: notes || (passType ? `${passType.toUpperCase()} PASS: ${effectiveActivity}` : ''),
     });
 
