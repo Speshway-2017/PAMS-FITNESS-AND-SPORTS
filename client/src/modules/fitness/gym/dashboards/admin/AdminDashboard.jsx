@@ -315,8 +315,8 @@ export default function AdminDashboard({
   onOpenFitnessPage,
 }) {
   const navigate = useNavigate();
-  const auth = useAuth ? useAuth() : {};
-  const currentUser = auth.user || user;
+  const auth = useAuth();
+  const currentUser = auth?.user || user;
 
   const [activeTab, setActiveTab] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -1357,6 +1357,11 @@ export default function AdminDashboard({
             };
           });
         setTrainersList(liveTrainers);
+        try {
+          localStorage.setItem("pams_live_trainers", JSON.stringify(liveTrainers));
+          localStorage.setItem("titan_reception_trainers", JSON.stringify(liveTrainers));
+          window.dispatchEvent(new CustomEvent("pams_trainers_updated", { detail: liveTrainers }));
+        } catch (e) {}
 
         // 3. Genuine Registered Receptionists / Front Desk (Exclude dummy seed accounts)
         const liveReceptionists = allUsers
@@ -4040,24 +4045,32 @@ export default function AdminDashboard({
                 onStaffCreated={(newUser, role, tempPassword, emailSent) => {
                   fetchUsers();
                   if (role === "trainer") {
-                    setTrainersList((prev) => [
-                      {
-                        id: newUser.id || newUser._id,
-                        userId: newUser.id || newUser._id,
-                        name: newUser.name,
-                        email: newUser.email,
-                        phone: newUser.phone || "+91 98765 43210",
-                        spec: newUser.specialization || newUser.spec || "Master Coach & Conditioning",
-                        clients: 0,
-                        rating: "5.0 ★",
-                        status: "Active",
-                        shift: newUser.shift || "Morning (06:00 AM - 02:00 PM)",
-                        room: newUser.assignedRoom || "Main Strength Arena",
-                        days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-                        verified: true,
-                      },
-                      ...prev,
-                    ]);
+                    setTrainersList((prev) => {
+                      const updated = [
+                        {
+                          id: newUser.id || newUser._id,
+                          userId: newUser.id || newUser._id,
+                          name: newUser.name,
+                          email: newUser.email,
+                          phone: newUser.phone || "+91 98765 43210",
+                          spec: newUser.specialization || newUser.spec || "Master Coach & Conditioning",
+                          clients: 0,
+                          rating: "5.0 ★",
+                          status: "Active",
+                          shift: newUser.shift || "Morning (06:00 AM - 02:00 PM)",
+                          room: newUser.assignedRoom || "Main Strength Arena",
+                          days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+                          verified: true,
+                        },
+                        ...prev,
+                      ];
+                      try {
+                        localStorage.setItem("pams_live_trainers", JSON.stringify(updated));
+                        localStorage.setItem("titan_reception_trainers", JSON.stringify(updated));
+                        window.dispatchEvent(new CustomEvent("pams_trainers_updated", { detail: updated }));
+                      } catch (e) {}
+                      return updated;
+                    });
                   } else {
                     setReceptionistsList((prev) => [
                       {
@@ -5496,7 +5509,7 @@ export default function AdminDashboard({
               </div>
             )}
 
-            {false && activeTab === "customer-details" && selectedCustomer && (
+            {activeTab === "customer-details-legacy" && selectedCustomer && (
               <div className="space-y-6 animate-fadeIn pb-16 font-['Outfit',sans-serif]">
                 {/* Athlete Identity Card & 4x Summary KPI Row with Clean Back Button */}
                 <div className="p-6 rounded-3xl bg-[#141419] border border-[#202028] shadow-2xl space-y-4 font-['Outfit',sans-serif]">

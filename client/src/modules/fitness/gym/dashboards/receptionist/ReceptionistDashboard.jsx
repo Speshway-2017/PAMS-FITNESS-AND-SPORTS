@@ -87,6 +87,7 @@ import ReceptionistManualLogin from "./ReceptionistManualLogin";
 import ReceptionistCustomerManagement from "./ReceptionistCustomerManagement";
 import ReceptionistMembershipRenewals from "./ReceptionistMembershipRenewals";
 import ReceptionistBilling from "./ReceptionistBilling";
+import ReceptionistBookingsSection from "./ReceptionistBookingsSection";
 import ReceptionistTrainerAvailability from "./ReceptionistTrainerAvailability";
 import ReceptionistSettings from "./ReceptionistSettings";
 import ReceptionistCustomerOnboardingPage from "./ReceptionistCustomerOnboardingPage";
@@ -99,10 +100,21 @@ export default function ReceptionistDashboard({ user, onLogout }) {
   const { cmsData } = useLandingPageCMS();
   const [activeTab, setActiveTab] = useState("dashboard"); // 'dashboard' | 'checkin' | 'customers' | 'memberships' | 'renewals' | 'billing' | 'trainers' | 'settings'
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState(null);
   const [receiptModalData, setReceiptModalData] = useState(null);
   const [headerNotifDropdownOpen, setHeaderNotifDropdownOpen] = useState(false);
+  const [bookingsCount, setBookingsCount] = useState(() => {
+    try {
+      const rec = JSON.parse(localStorage.getItem("titan_reception_bookings") || "[]");
+      const gym = JSON.parse(localStorage.getItem("titan_gym_bookings") || "[]");
+      const unique = new Set([...rec.map((b) => b._id || b.bookingId), ...gym.map((b) => b._id || b.bookingId)].filter(Boolean));
+      return unique.size;
+    } catch (e) {
+      return 0;
+    }
+  });
   const notifDropdownRef = useRef(null);
   const avatarFileInputRef = useRef(null);
 
@@ -123,6 +135,26 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [headerNotifDropdownOpen]);
+
+  // Live booking sync listener for sidebar badge
+  useEffect(() => {
+    const handleBookingBadgeSync = () => {
+      try {
+        const rec = JSON.parse(localStorage.getItem("titan_reception_bookings") || "[]");
+        const gym = JSON.parse(localStorage.getItem("titan_gym_bookings") || "[]");
+        const unique = new Set([...rec.map((b) => b._id || b.bookingId), ...gym.map((b) => b._id || b.bookingId)].filter(Boolean));
+        setBookingsCount(unique.size);
+      } catch (e) {}
+    };
+
+    window.addEventListener("titan_booking_created", handleBookingBadgeSync);
+    window.addEventListener("storage", handleBookingBadgeSync);
+
+    return () => {
+      window.removeEventListener("titan_booking_created", handleBookingBadgeSync);
+      window.removeEventListener("storage", handleBookingBadgeSync);
+    };
+  }, []);
 
   const [pinnedNotifIds, setPinnedNotifIds] = useState(() => new Set(["NTF-REC-101", "NTF-REC-105"]));
 
@@ -825,6 +857,16 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       }
     } catch (enqErr) {
       console.log("Using local enquiries fallback:", enqErr.message);
+    }
+
+    // Live Bookings count fetched from MongoDB
+    try {
+      const bRes = await api.get("/api/admin/bookings");
+      if (bRes.data?.success && Array.isArray(bRes.data?.data)) {
+        setBookingsCount(bRes.data.data.length);
+      }
+    } catch (bErr) {
+      console.log("Using cached bookings count:", bErr.message);
     }
 
     // Live Support Tickets fetched from MongoDB / API
@@ -2354,6 +2396,13 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       count: invoices.length > 0 ? invoices.length : 1,
     },
     {
+      id: "bookings",
+      label: "Bookings",
+      icon: "fa-solid fa-calendar-check",
+      lucideIcon: CalendarCheck,
+      count: bookingsCount > 0 ? bookingsCount : undefined,
+    },
+    {
       id: "trainers",
       label: "Trainer Availability",
       icon: "fa-solid fa-dumbbell",
@@ -2518,10 +2567,22 @@ export default function ReceptionistDashboard({ user, onLogout }) {
           1. TOP NAVIGATION BAR (EXACT MODERN TOPBAR MATCHING ADMIN DASHBOARD)
           =================================================================== */}
       <header className="pams-modern-topbar">
-        <div className="topbar-brand-section">
+        <div className="topbar-brand-section flex items-center gap-2 sm:gap-3">
+          {/* Mobile Sidebar Hamburger Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+            className="pams-mobile-sidebar-toggle lg:hidden p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer mr-1"
+            aria-label="Toggle Navigation Menu"
+          >
+            {mobileSidebarOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
           <div
-            className="pams-brand-badge"
-            onClick={() => setActiveTab("dashboard")}
+            className="pams-brand-badge cursor-pointer"
+            onClick={() => {
+              setActiveTab("dashboard");
+              setMobileSidebarOpen(false);
+            }}
           >
             <div className="brand-gem-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF3278" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -2532,14 +2593,14 @@ export default function ReceptionistDashboard({ user, onLogout }) {
             </div>
             <div className="brand-text-block">
               <span className="brand-name">PAMS<span className="brand-accent-dot">.</span>ARENA</span>
-              <span className="brand-role-tag">FRONT DESK CONCIERGE</span>
+              <span className="brand-role-tag hidden sm:inline">FRONT DESK CONCIERGE</span>
             </div>
           </div>
         </div>
 
         <div className="topbar-actions-section">
           {/* Apple-Style Shift Duty Timing & Online/Offline Switch */}
-          <div className="flex items-center gap-2.5 sm:gap-3 px-3 py-1.5 rounded-xl bg-white/10 border border-white/10 backdrop-blur-md">
+          <div className="flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 border border-white/10 backdrop-blur-md">
             <div className="flex flex-col items-end text-right">
               <div className="flex items-center gap-1.5">
                 <span
@@ -2551,15 +2612,15 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                       : "bg-slate-400"
                   }`}
                 />
-                <span className="text-[11px] font-bold text-white tracking-tight">
+                <span className="text-[10px] sm:text-[11px] font-bold text-white tracking-tight">
                   {!shiftDutyInfo.isShiftActive
                     ? "Off Duty"
                     : isReceptionOnline
-                    ? "Online (Gate Live)"
-                    : "Break (Offline)"}
+                    ? "Online"
+                    : "Break"}
                 </span>
               </div>
-              <span className="text-[9px] text-slate-300 font-mono leading-none mt-0.5 max-w-[130px] sm:max-w-none truncate">
+              <span className="text-[9px] text-slate-300 font-mono leading-none mt-0.5 max-w-[110px] sm:max-w-none truncate hidden sm:block">
                 {!shiftDutyInfo.isShiftActive
                   ? shiftDutyInfo.nextShiftMessage || shiftDutyInfo.shiftWindowText
                   : shiftDutyInfo.shiftWindowText}
@@ -2741,9 +2802,17 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       {/* ===================================================================
           2. DASHBOARD BODY (WHITE SIDEBAR + MAIN CONTENT CANVAS)
           =================================================================== */}
-      <div className="pams-modern-layout">
+      <div className="pams-modern-layout relative">
+        {/* Mobile Backdrop Overlay */}
+        {mobileSidebarOpen && (
+          <div
+            className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-xs transition-opacity"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+        )}
+
         {/* LEFT WHITE SIDEBAR MATCHING IMAGE 2 EXACTLY */}
-        <aside className="pams-white-sidebar" data-lenis-prevent="true">
+        <aside className={`pams-white-sidebar ${mobileSidebarOpen ? "mobile-open" : ""}`} data-lenis-prevent="true">
           {/* Top Profile Header matching Image 2 */}
           <div className="sidebar-profile-card">
             <div className="sidebar-profile-avatar">
@@ -2752,17 +2821,28 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                 <circle cx="12" cy="7" r="4" />
               </svg>
             </div>
-            <div className="sidebar-profile-info">
-              <h3 className="sidebar-user-name">
+            <div className="sidebar-profile-info flex-1 min-w-0">
+              <h3 className="sidebar-user-name truncate">
                 {user?.name ? user.name.split(" ")[0].toLowerCase() : "abhi"}
               </h3>
               <span
                 className="sidebar-user-role-pink"
-                onClick={() => setActiveTab("settings")}
+                onClick={() => {
+                  setActiveTab("settings");
+                  setMobileSidebarOpen(false);
+                }}
               >
                 VIEW PROFILE
               </span>
             </div>
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-800 ml-auto cursor-pointer"
+              aria-label="Close menu"
+            >
+              <X size={18} />
+            </button>
           </div>
 
           {/* Clean Navigation Menu matching Image 2 & Admin Dashboard */}
@@ -2772,7 +2852,10 @@ export default function ReceptionistDashboard({ user, onLogout }) {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setMobileSidebarOpen(false);
+                  }}
                   className={`admin-nav-item-white pams-sidebar-item ${isActive ? "active" : ""}`}
                   title={tab.label}
                 >
@@ -2802,6 +2885,11 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                 <i className="fa-solid fa-arrow-right-from-bracket sidebar-fa-icon"></i>
                 <span className="sidebar-item-label">Logout</span>
               </div>
+              <button
+                type="button"
+                className="sr-only"
+                aria-label="Logout"
+              />
             </button>
           </nav>
         </aside>
@@ -2842,6 +2930,11 @@ export default function ReceptionistDashboard({ user, onLogout }) {
             />
           ) : activeTab === "billing" ? (
             <ReceptionistBilling
+              onOpenReceipt={(orderData) => setReceiptModalData(orderData)}
+              showToast={showToast}
+            />
+          ) : activeTab === "bookings" ? (
+            <ReceptionistBookingsSection
               onOpenReceipt={(orderData) => setReceiptModalData(orderData)}
               showToast={showToast}
             />

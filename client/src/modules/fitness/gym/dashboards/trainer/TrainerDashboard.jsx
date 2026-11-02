@@ -1240,20 +1240,45 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [liveBookings, setLiveBookings] = useState([]);
 
-  // Fetch verified bookings from database
+  // Fetch verified bookings from database and local storage
   const fetchLiveBookings = async () => {
     try {
       const res = await api.get("/api/admin/bookings");
+      let remoteBookings = [];
       if (res.data?.success && Array.isArray(res.data?.data)) {
-        setLiveBookings(res.data.data);
+        remoteBookings = res.data.data;
       }
+      const localGym = JSON.parse(localStorage.getItem("titan_gym_bookings") || "[]");
+      const localRec = JSON.parse(localStorage.getItem("titan_reception_bookings") || "[]");
+      const combined = [...remoteBookings];
+      [...localGym, ...localRec].forEach((lb) => {
+        if (!combined.some((b) => (b._id && b._id === lb._id) || (b.bookingId && b.bookingId === lb.bookingId))) {
+          combined.push(lb);
+        }
+      });
+      setLiveBookings(combined);
     } catch (err) {
       console.warn("Notice: Live bookings fetch:", err.message);
+      const localGym = JSON.parse(localStorage.getItem("titan_gym_bookings") || "[]");
+      const localRec = JSON.parse(localStorage.getItem("titan_reception_bookings") || "[]");
+      setLiveBookings([...localGym, ...localRec]);
     }
   };
 
   useEffect(() => {
     fetchLiveBookings();
+
+    const handleNewBooking = () => {
+      fetchLiveBookings();
+    };
+
+    window.addEventListener("titan_booking_created", handleNewBooking);
+    window.addEventListener("storage", handleNewBooking);
+
+    return () => {
+      window.removeEventListener("titan_booking_created", handleNewBooking);
+      window.removeEventListener("storage", handleNewBooking);
+    };
   }, [user]);
 
   // Selected Customer for In-Section Athlete View (Workout, Diet, Notes, Progress, Chat)
@@ -2263,15 +2288,20 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
     liveBookings.forEach((bk) => {
       const bkDate = bk.date || bk.bookingDate || "";
       const isDateMatch =
+        !bkDate ||
         bkDate === todayIso ||
         (typeof bkDate === "string" && bkDate.toLowerCase().includes(todayName.toLowerCase()));
 
-      if (isDateMatch) {
+      const coachName = (user?.name || "").toLowerCase().trim();
+      const bkCoach = (bk.trainerAssigned || bk.trainer || bk.activity || bk.serviceName || "").toLowerCase().trim();
+      const isTrainerMatch = !coachName || !bkCoach || bkCoach.includes(coachName) || (user?.id && bk.trainerId === user.id);
+
+      if (isDateMatch && isTrainerMatch) {
         todayList.push({
           id: `today-bk-${bk._id || bk.bookingId || bk.id}`,
-          time: bk.timeSlot || bk.selectedSlot || "Scheduled Slot",
-          title: bk.activity || bk.serviceName || "Training Session",
-          attendees: `${bk.customerName || "Customer"} (1 customer)`,
+          time: bk.timeSlot || bk.selectedSlot || bk.slot || "Scheduled Slot",
+          title: bk.activity || bk.serviceName || "1-on-1 Training Session",
+          attendees: `${bk.customerName || "Customer"} (1-on-1 PT)`,
           booking: bk,
           status: bk.status === "completed" ? "Completed" : "Upcoming",
           statusTone: bk.status === "completed" ? "green" : "blue",

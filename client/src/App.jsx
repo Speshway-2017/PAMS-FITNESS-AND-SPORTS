@@ -549,6 +549,16 @@ function App() {
       if (activePending.origin === 'sports' && !activePending.activity && !activePending.title && !activePending.selectedSlot) {
         targetView = 'sports-customer-dashboard';
         setPendingBooking(null);
+      } else if (activePending.bookingType === 'trainer') {
+        const trn = selectedTrainer || {
+          id: activePending.id || activePending.trainerId,
+          name: activePending.trainerName,
+          role: activePending.trainerRole || 'Strength & Conditioning Master',
+          image: activePending.trainerImage,
+          slots: [activePending.selectedSlot || '06:00 AM - 07:30 AM'],
+        };
+        setSelectedTrainer(trn);
+        targetView = 'trainer-profile';
       } else {
         setSelectedBookingService({
           ...activePending,
@@ -966,11 +976,13 @@ function App() {
         <main>
           <TrainerProfilePage
             trainer={selectedTrainer}
+            currentUser={currentUser}
             onBackToTrainers={handleBackToTrainers}
             onProceedToLogin={(bookingData) => {
               setPendingBooking({
                 bookingType: 'trainer',
                 id: bookingData.trainerId,
+                trainerId: bookingData.trainerId,
                 trainerName: bookingData.trainerName,
                 trainerRole: bookingData.trainerRole,
                 trainerImage: bookingData.trainerImage,
@@ -995,6 +1007,17 @@ function App() {
                 price: 999,
                 amount: 999,
               });
+            }}
+            onBookingSuccess={(booking) => {
+              try {
+                const userStr = localStorage.getItem('titan_user') || localStorage.getItem('pams_user');
+                if (userStr) {
+                  const usr = JSON.parse(userStr);
+                  usr.bookings = [booking, ...(usr.bookings || [])];
+                  usr.assignedTrainer = booking.trainerAssigned;
+                  localStorage.setItem('titan_user', JSON.stringify(usr));
+                }
+              } catch (e) {}
             }}
           />
         </main>

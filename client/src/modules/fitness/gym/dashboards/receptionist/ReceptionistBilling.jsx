@@ -20,97 +20,185 @@ export default function ReceptionistBilling({ onOpenReceipt, showToast = console
   const [searchQuery, setSearchQuery] = useState("");
   const [methodFilter, setMethodFilter] = useState("ALL"); // 'ALL' | 'ONLINE' | 'CASH' | 'PAID'
 
-  // Fetch real payment records from MongoDB backend
+  // Fetch real payment records from MongoDB backend + trainer booking payments
   const fetchRealPayments = async () => {
     setLoading(true);
     try {
-      const res = await api.get("/api/payments");
-      if (res.data?.status === "success" && Array.isArray(res.data?.data)) {
-        // Exclude dummy test seed names
-        const genuine = res.data.data.filter((p) => {
-          const name = (p.customer || p.customerName || "").toLowerCase();
-          const email = (p.customerEmail || "").toLowerCase();
-          return (
-            !name.includes("priya patel") &&
-            !name.includes("deepak chopra") &&
-            !name.includes("karthik reddy") &&
-            !email.includes("test@") &&
-            !email.includes("dummy")
-          );
-        });
+      let combinedRecords = [];
 
-        // Format clean records
-        const formatted = genuine.map((p, idx) => ({
-          id: p.invoiceId || p.id || `INV-PAMS-${1001 + idx}`,
-          invoiceId: p.invoiceId || p.id || `INV-PAMS-${1001 + idx}`,
-          customerName: p.customer || p.customerName || "Athlete Member",
-          customerEmail: p.customerEmail || "",
-          customerPhone: p.customerPhone || "",
-          customerId: p.customerId || p.userId ? `USR-${String(p.userId || p.customerId).slice(-4).toUpperCase()}` : "",
-          plan: p.plan || p.planOrItem || p.desc || "12 Month PAMS Pass Elite Plus",
-          amount: Number(p.amount) || 17850,
-          method: p.method || p.paymentMethod || "Online Payment (Prepaid)",
-          status: p.status || p.paymentStatus || "Paid",
-          date: p.date || (p.createdAt ? new Date(p.createdAt).toISOString().split("T")[0] : "2026-10-08"),
-        }));
+      // 1. Fetch server payments
+      try {
+        const res = await api.get("/api/payments");
+        if (res.data?.status === "success" && Array.isArray(res.data?.data)) {
+          // Exclude dummy test seed names
+          const genuine = res.data.data.filter((p) => {
+            const name = (p.customer || p.customerName || "").toLowerCase();
+            const email = (p.customerEmail || "").toLowerCase();
+            return (
+              !name.includes("priya patel") &&
+              !name.includes("deepak chopra") &&
+              !name.includes("karthik reddy") &&
+              !email.includes("test@") &&
+              !email.includes("dummy")
+            );
+          });
 
-        setPayments(formatted);
-      } else {
-        // Fallback: fetch active genuine users if payments table is empty
-        const userRes = await api.get("/api/users");
-        if (userRes.data?.status === "success" && Array.isArray(userRes.data?.data)) {
-          const payingAthletes = userRes.data.data
-            .filter((u) => {
-              const r = (u.role || "").toUpperCase().trim();
-              const name = (u.name || "").toLowerCase();
-              return (
-                (r === "CUSTOMER" || r === "MEMBER" || r === "ATHLETE") &&
-                !name.includes("priya patel") &&
-                !name.includes("deepak chopra") &&
-                !name.includes("karthik reddy") &&
-                u.amountPaid > 0
-              );
-            })
-            .map((u, idx) => ({
-              id: `INV-USR-${String(u._id || u.id || 104).slice(-4).toUpperCase()}`,
-              invoiceId: `INV-USR-${String(u._id || u.id || 104).slice(-4).toUpperCase()}`,
-              customerName: u.name,
-              customerEmail: u.email,
-              customerPhone: u.phone,
-              customerId: u.displayId || `USR-${104 + idx}`,
-              plan: u.membershipPlan || "12 Month PAMS Pass Elite Plus Subscription",
-              amount: u.amountPaid || 17850,
-              method: u.paymentMethod || "Online Payment (Prepaid)",
-              status: "Paid",
-              date: u.membershipStartDate
-                ? new Date(u.membershipStartDate).toISOString().split("T")[0]
-                : "2026-10-08",
-            }));
-          setPayments(payingAthletes);
+          genuine.forEach((p, idx) => {
+            combinedRecords.push({
+              id: p.invoiceId || p.id || `INV-PAMS-${1001 + idx}`,
+              invoiceId: p.invoiceId || p.id || `INV-PAMS-${1001 + idx}`,
+              customerName: p.customer || p.customerName || "Athlete Member",
+              customerEmail: p.customerEmail || "",
+              customerPhone: p.customerPhone || "",
+              customerId: p.customerId || p.userId ? `USR-${String(p.userId || p.customerId).slice(-4).toUpperCase()}` : "",
+              plan: p.plan || p.planOrItem || p.desc || "PRO ALL-ACCESS BIOMETRIC",
+              amount: Number(p.amount) || 999,
+              method: p.method || p.paymentMethod || "Online Payment (Prepaid)",
+              status: p.status || p.paymentStatus || "Paid",
+              date: p.date || (p.createdAt ? new Date(p.createdAt).toISOString().split("T")[0] : "2026-10-08"),
+            });
+          });
         }
+      } catch (err) {
+        console.warn("Server payments endpoint note:", err.message);
       }
+
+      // 2. Fetch server bookings (e.g. 1-on-1 trainer bookings)
+      try {
+        const bkgRes = await api.get("/api/admin/bookings");
+        let serverBookings = [];
+        if (bkgRes.data) {
+          if (Array.isArray(bkgRes.data.data)) serverBookings = bkgRes.data.data;
+          else if (Array.isArray(bkgRes.data)) serverBookings = bkgRes.data;
+        }
+
+        serverBookings.forEach((b) => {
+          const invId = b.bookingId?.startsWith("INV-")
+            ? b.bookingId
+            : `INV-${b.bookingId || String(b._id).slice(-6).toUpperCase()}`;
+
+          let formattedDate = b.date;
+          try {
+            if (b.date && b.date.includes("-") && b.date.length === 10) {
+              formattedDate = new Date(b.date).toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              });
+            }
+          } catch (e) {}
+
+          const exists = combinedRecords.some(
+            (c) => c.invoiceId === invId || c.id === invId || (c.customerName === b.customerName && c.plan === b.activity)
+          );
+
+          if (!exists) {
+            combinedRecords.push({
+              id: invId,
+              invoiceId: invId,
+              customerName: b.customerName,
+              customerEmail: b.customerEmail || "",
+              customerPhone: b.customerPhone || "",
+              customerId: b.user ? `USR-${String(b.user).slice(-4).toUpperCase()}` : "",
+              plan: b.activity || b.serviceName || "1-on-1 PT Coaching Session",
+              amount: Number(b.amount) || 999,
+              method: b.paymentMethod || "UPI / Online Pass",
+              status: "Paid",
+              date: formattedDate || "02 Nov 2026",
+            });
+          }
+        });
+      } catch (bErr) {
+        console.warn("Server bookings retrieval note:", bErr.message);
+      }
+
+      // 3. Merge local booking transactions from storage (instant realtime support)
+      try {
+        const localRec = JSON.parse(localStorage.getItem("titan_reception_bookings") || "[]");
+        const localGym = JSON.parse(localStorage.getItem("titan_gym_bookings") || "[]");
+        const localList = [...localRec, ...localGym];
+
+        localList.forEach((b) => {
+          const name = (b.customerName || "").toLowerCase();
+          if (name.includes("priya patel") || name.includes("deepak chopra") || name.includes("karthik reddy")) return;
+
+          const invId = b.bookingId?.startsWith("INV-")
+            ? b.bookingId
+            : `INV-${b.bookingId || String(b._id || b.id || Math.floor(1000 + Math.random() * 9000))}`;
+
+          let formattedDate = b.date;
+          try {
+            if (b.date && b.date.includes("-") && b.date.length === 10) {
+              formattedDate = new Date(b.date).toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              });
+            }
+          } catch (e) {}
+
+          const exists = combinedRecords.some(
+            (c) => c.invoiceId === invId || c.id === invId || (c.customerName === b.customerName && c.plan === b.activity)
+          );
+
+          if (!exists) {
+            combinedRecords.push({
+              id: invId,
+              invoiceId: invId,
+              customerName: b.customerName,
+              customerEmail: b.customerEmail || "",
+              customerPhone: b.customerPhone || "",
+              customerId: b.user ? `USR-${String(b.user).slice(-4).toUpperCase()}` : "",
+              plan: b.activity || b.serviceName || "1-on-1 PT Coaching Session",
+              amount: Number(b.amount) || 999,
+              method: b.paymentMethod || "UPI / Online Pass",
+              status: "Paid",
+              date: formattedDate || "02 Nov 2026",
+            });
+          }
+        });
+      } catch (lErr) {}
+
+      // 4. Fallback if empty: fetch active genuine members
+      if (combinedRecords.length === 0) {
+        try {
+          const userRes = await api.get("/api/users");
+          if (userRes.data?.status === "success" && Array.isArray(userRes.data?.data)) {
+            const payingAthletes = userRes.data.data
+              .filter((u) => {
+                const r = (u.role || "").toUpperCase().trim();
+                const name = (u.name || "").toLowerCase();
+                return (
+                  (r === "CUSTOMER" || r === "MEMBER" || r === "ATHLETE") &&
+                  !name.includes("priya patel") &&
+                  !name.includes("deepak chopra") &&
+                  !name.includes("karthik reddy") &&
+                  u.amountPaid > 0
+                );
+              })
+              .map((u, idx) => ({
+                id: `INV-USR-${String(u._id || u.id || 104).slice(-4).toUpperCase()}`,
+                invoiceId: `INV-USR-${String(u._id || u.id || 104).slice(-4).toUpperCase()}`,
+                customerName: u.name,
+                customerEmail: u.email,
+                customerPhone: u.phone,
+                customerId: u.displayId || `USR-${104 + idx}`,
+                plan: u.membershipPlan || "12 Month PAMS Pass Elite Plus Subscription",
+                amount: u.amountPaid || 17850,
+                method: u.paymentMethod || "Online Payment (Prepaid)",
+                status: "Paid",
+                date: u.membershipStartDate
+                  ? new Date(u.membershipStartDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+                  : "08 Oct 2026",
+              }));
+            combinedRecords = payingAthletes;
+          }
+        } catch (uErr) {}
+      }
+
+      setPayments(combinedRecords);
     } catch (err) {
       console.warn("Fetch payments error:", err);
-      // Read local genuine users as offline fallback
-      try {
-        const savedCust = JSON.parse(localStorage.getItem("titan_reception_customers") || "[]");
-        const genuine = savedCust
-          .filter((c) => !["Priya Patel", "Deepak Chopra", "Karthik Reddy"].includes(c.name))
-          .map((c, idx) => ({
-            id: `INV-USR-${104 + idx}`,
-            invoiceId: `INV-USR-${104 + idx}`,
-            customerName: c.name,
-            customerEmail: c.email,
-            customerPhone: c.phone,
-            customerId: c.id || `USR-${104 + idx}`,
-            plan: c.plan || "12 Month PAMS Pass Elite Plus Subscription",
-            amount: c.amountPaid || 17850,
-            method: c.paymentMethod || "Online Payment (Prepaid)",
-            status: "Paid",
-            date: c.startDate || "2026-10-08",
-          }));
-        setPayments(genuine);
-      } catch (e) {}
     } finally {
       setLoading(false);
     }
@@ -118,6 +206,14 @@ export default function ReceptionistBilling({ onOpenReceipt, showToast = console
 
   useEffect(() => {
     fetchRealPayments();
+
+    const handleSync = () => fetchRealPayments();
+    window.addEventListener("titan_booking_created", handleSync);
+    window.addEventListener("storage", handleSync);
+    return () => {
+      window.removeEventListener("titan_booking_created", handleSync);
+      window.removeEventListener("storage", handleSync);
+    };
   }, []);
 
   // Filtered payments

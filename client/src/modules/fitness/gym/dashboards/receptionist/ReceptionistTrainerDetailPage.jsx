@@ -243,6 +243,41 @@ export default function ReceptionistTrainerDetailPage({
       }
     }
 
+    // Ensure booked training sessions for this coach from titan_reception_bookings are displayed
+    try {
+      const bookedRaw = localStorage.getItem("titan_reception_bookings") || localStorage.getItem("titan_gym_bookings");
+      if (bookedRaw) {
+        const parsedBookings = JSON.parse(bookedRaw);
+        if (Array.isArray(parsedBookings)) {
+          parsedBookings.forEach((b) => {
+            const bCoach = (b.trainerAssigned || b.trainer || b.serviceName || b.activity || "").toLowerCase();
+            const matchesThisCoach = coachNames.some((cn) => bCoach.includes(cn)) || coachIds.some((cid) => cid === b.trainerId);
+            if (matchesThisCoach) {
+              const alreadyInList = directAssigned.some(
+                (c) => (c.email && c.email === b.customerEmail) || (c.name && c.name.toLowerCase() === b.customerName?.toLowerCase())
+              );
+              if (!alreadyInList) {
+                directAssigned.push({
+                  id: b._id || b.bookingId || `BK-${Date.now()}`,
+                  userId: b._id || b.bookingId,
+                  name: b.customerName || "Athlete Member",
+                  email: b.customerEmail || "",
+                  phone: b.customerPhone || "N/A",
+                  plan: "1-on-1 PT Session",
+                  assignedSlot: b.timeSlot || b.slot || "07:00 AM - 08:30 AM",
+                  assignedDays: "Session Booked",
+                  trainingGoal: b.trainingGoal || "Form Mastery & Strength",
+                  trainer: trainerName,
+                  assignedTrainerName: trainerName,
+                  isBookedSession: true,
+                });
+              }
+            }
+          });
+        }
+      }
+    } catch (e) {}
+
     return directAssigned;
   }, [safeCustomersList, currentTrainer, trainerName]);
 

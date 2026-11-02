@@ -1,110 +1,121 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../lib/api';
 import trainerRohitImg from '../assets/trainer_rohit_lineup.jpg';
 import trainerSnehaImg from '../assets/trainer_sneha_exact.jpg';
 import trainerArjunImg from '../assets/trainer_arjun_exact.jpg';
 import trainerRahulImg from '../assets/pams_member_rahul.jpg';
 import trainerAnanyaImg from '../assets/pams_member_ananya.jpg';
 
-export const LINEUP_TRAINERS = [
-  {
-    id: 'vasudha-strength',
-    displayName: 'VASUDHA',
-    discipline: 'STRENGTH',
-    name: 'Vasudha Sharma',
-    role: 'Strength & Conditioning Master',
-    specialization: 'Hypertrophy & Olympic Powerlifting',
-    experience: '8+ Years Experience',
-    rating: '4.9',
-    reviews: '148',
-    image: trainerRohitImg,
-    badge: 'Master Coach',
-    bio: 'Specialized in compound strength biomechanics, progressive overload hypertrophy programming, and athletic power building.',
-    certifications: ['NSCA-CSCS Specialist', 'ACE Master Personal Trainer', 'ISSA Sports Nutrition'],
-    specialties: ['Hypertrophy & Muscle Gain', 'Barbell Biomechanics', 'Explosive Strength'],
-    slots: ['06:00 AM - 07:30 AM', '08:00 AM - 09:30 AM', '05:30 PM - 07:00 PM', '07:30 PM - 09:00 PM'],
-    category: 'gym',
-    tag: 'STRENGTH & POWER',
-  },
-  {
-    id: 'anil-yoga',
-    displayName: 'ANIL',
-    discipline: 'YOGA',
-    name: 'Anil Kumar',
-    role: 'Mindfulness & Ashtanga Master',
-    specialization: 'Classical Hatha & Breathwork',
-    experience: '10+ Years Experience',
-    rating: '4.9',
-    reviews: '172',
-    image: trainerRahulImg,
-    badge: '500-Hr RYT Master',
-    bio: 'Deeply rooted in classical Ashtanga Vinyasa, breath-movement synchronicity, meditative alignment, and spinal restoration.',
-    certifications: ['500-Hour RYT Certified Yoga Master', 'Pranayama & Sound Healing Specialist'],
-    specialties: ['Ashtanga Flow', 'Pranayama Breathwork', 'Postural Realignment'],
-    slots: ['06:00 AM - 07:15 AM', '07:30 AM - 08:45 AM', '05:00 PM - 06:15 PM', '06:30 PM - 07:45 PM'],
-    category: 'yoga',
-    tag: 'MINDFUL YOGA',
-  },
-  {
-    id: 'divya-yoga',
-    displayName: 'DIVYA',
-    discipline: 'YOGA',
-    name: 'Divya Verma',
-    role: 'Yoga & Athletic Mobility Lead',
-    specialization: 'Vinyasa Flow & Deep Flexibility',
-    experience: '7+ Years Experience',
-    rating: '4.8',
-    reviews: '136',
-    image: trainerSnehaImg,
-    badge: 'Mobility Specialist',
-    bio: 'Specialized in athletic mobility recovery, active joint decompression, graceful transitions, and restorative breath therapy.',
-    certifications: ['500-Hr RYT Certified Master', 'Yin Yoga & Active Recovery Specialist'],
-    specialties: ['Athletic Flexibility', 'Hip & Shoulder Mobility', 'Core Stabilization'],
-    slots: ['06:30 AM - 07:45 AM', '08:00 AM - 09:15 AM', '05:00 PM - 06:15 PM', '06:30 PM - 07:45 PM'],
-    category: 'yoga',
-    tag: 'MOBILITY & RECOVERY',
-  },
-  {
-    id: 'arjun-hrx',
-    displayName: 'ARJUN',
-    discipline: 'HRX WORKOUT',
-    name: 'Arjun Rao',
-    role: 'HRX & High Intensity Conditioning Lead',
-    specialization: 'Metabolic Conditioning & Agility',
-    experience: '9+ Years Experience',
-    rating: '4.9',
-    reviews: '194',
-    image: trainerArjunImg,
-    badge: 'HRX Master',
-    bio: 'Master coach in high-intensity HRX conditioning, plyometric power, rapid energy system recruitment, and total stamina.',
-    certifications: ['HRX Master Trainer Level 3', 'CSCS Athletic Conditioning Specialist'],
-    specialties: ['HRX Protocols', 'Plyometric Power', 'High-Output Stamina'],
-    slots: ['06:30 AM - 08:00 AM', '08:30 AM - 10:00 AM', '05:00 PM - 06:30 PM', '07:00 PM - 08:30 PM'],
-    category: 'gym',
-    tag: 'METABOLIC CONDITIONING',
-  },
-  {
-    id: 'ishita-dance',
-    displayName: 'ISHITA',
-    discipline: 'DANCE',
-    name: 'Ishita Sen',
-    role: 'Dance Fitness & Zumba Head',
-    specialization: 'Cardio Dance & Rhythm Aerobics',
-    experience: '7+ Years Experience',
-    rating: '4.9',
-    reviews: '155',
-    image: trainerAnanyaImg,
-    badge: 'ZIN Master',
-    bio: 'Zumba international certified lead with infectious high-energy choreography, Latin cardio intervals, and joyful calorie-burning routines.',
-    certifications: ['ZIN Certified Master Instructor', 'ACE Group Fitness Specialist'],
-    specialties: ['Zumba Cardio Party', 'Latin Rhythm Drills', 'Aerobic Toning'],
-    slots: ['07:00 AM - 08:15 AM', '09:00 AM - 10:15 AM', '05:30 PM - 06:45 PM', '07:15 PM - 08:30 PM'],
-    category: 'fitness',
-    tag: 'CARDIO RHYTHM',
-  },
+const FALLBACK_TRAINER_IMAGES = [
+  trainerRohitImg,
+  trainerSnehaImg,
+  trainerArjunImg,
+  trainerRahulImg,
+  trainerAnanyaImg,
 ];
 
+// Normalize trainer object to ensure consistent fields
+const normalizeTrainer = (t, idx = 0) => {
+  const name = t.name || 'Master Coach';
+  const displayName = t.displayName || name.split(' ')[0].toUpperCase();
+  const spec = t.spec || t.specialization || 'Strength & Conditioning';
+  const discipline = t.discipline || spec.split(' ')[0].toUpperCase();
+  const experience = t.experience
+    ? t.experience.includes('Years') ? t.experience : `${t.experience} Years Experience`
+    : '6+ Years Experience';
+  const rating = String(t.rating || '4.9').replace('★', '').trim();
+  const image = t.image || t.avatar || FALLBACK_TRAINER_IMAGES[idx % FALLBACK_TRAINER_IMAGES.length];
+  const slots = Array.isArray(t.slots) && t.slots.length > 0
+    ? t.slots
+    : ['06:00 AM - 07:30 AM', '08:00 AM - 09:30 AM', '05:30 PM - 07:00 PM', '07:30 PM - 09:00 PM'];
+
+  return {
+    ...t,
+    id: t.id || t._id || t.userId || `trainer-${idx}`,
+    name,
+    displayName,
+    role: t.roleTitle || t.role || 'Fitness Coach',
+    discipline,
+    specialization: spec,
+    experience,
+    rating,
+    reviews: t.reviews || '120+',
+    image,
+    badge: t.badge || 'Master Coach',
+    bio: t.bio || 'Specialized in compound strength biomechanics, progressive overload hypertrophy programming, and athletic power building.',
+    slots,
+    category: t.category || 'gym',
+    tag: t.tag || 'STRENGTH & POWER',
+  };
+};
+
 const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
+  const [trainers, setTrainers] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_live_trainers') || localStorage.getItem('titan_reception_trainers');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((t, idx) => normalizeTrainer(t, idx));
+        }
+      }
+    } catch (e) {}
+    return [];
+  });
+
+  const [loading, setLoading] = useState(false);
   const [hoveredTrainerId, setHoveredTrainerId] = useState(null);
+
+  // Fetch admin-added trainers from backend API
+  const fetchLiveTrainers = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get('/api/trainers');
+      if (res.data?.status === 'success' && Array.isArray(res.data?.data)) {
+        const list = res.data.data.map((t, idx) => normalizeTrainer(t, idx));
+        setTrainers(list);
+        try {
+          localStorage.setItem('pams_live_trainers', JSON.stringify(list));
+        } catch (e) {}
+      }
+    } catch (err) {
+      console.warn('Could not fetch remote trainers, using local cache:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchLiveTrainers();
+
+    const handleTrainersUpdated = (e) => {
+      if (e.detail && Array.isArray(e.detail)) {
+        const list = e.detail.map((t, idx) => normalizeTrainer(t, idx));
+        setTrainers(list);
+      } else {
+        fetchLiveTrainers();
+      }
+    };
+
+    const handleStorage = (e) => {
+      if (e.key === 'pams_live_trainers' || e.key === 'titan_reception_trainers') {
+        try {
+          const parsed = JSON.parse(e.newValue || '[]');
+          if (Array.isArray(parsed)) {
+            setTrainers(parsed.map((t, idx) => normalizeTrainer(t, idx)));
+          }
+        } catch (err) {}
+      }
+    };
+
+    window.addEventListener('pams_trainers_updated', handleTrainersUpdated);
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.removeEventListener('pams_trainers_updated', handleTrainersUpdated);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
 
   const handleTrainerClick = (trainer) => {
     if (onSelectTrainer) {
@@ -130,78 +141,105 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
           </p>
         </div>
 
-        {/* 5-Trainer Horizontal Showcase Lineup */}
-        <div className="trainers-lineup-grid">
-          {LINEUP_TRAINERS.map((trainer) => {
-            const isHovered = hoveredTrainerId === trainer.id;
-            const isFeatured = trainer.id === 'divya-yoga';
-            const hasBeforeAfter = trainer.id === 'anil-yoga' || trainer.id === 'ishita-dance';
+        {/* Dynamic Admin-Added Trainers Showcase */}
+        {trainers.length === 0 ? (
+          <div 
+            className="trainers-empty-state"
+            style={{
+              textAlign: 'center',
+              padding: '64px 24px',
+              background: 'rgba(255, 255, 255, 0.02)',
+              borderRadius: '24px',
+              border: '1px dashed rgba(255, 255, 255, 0.12)',
+              margin: '20px 0',
+            }}
+          >
+            <div 
+              style={{
+                width: '68px',
+                height: '68px',
+                borderRadius: '50%',
+                background: 'rgba(235, 87, 87, 0.12)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: '16px',
+                fontSize: '30px',
+              }}
+            >
+              🏋️
+            </div>
+            <h3 style={{ fontSize: '20px', fontWeight: 700, color: '#ffffff', marginBottom: '8px' }}>
+              Coaching Roster Updating
+            </h3>
+            <p style={{ color: '#94a3b8', fontSize: '14px', maxWidth: '440px', margin: '0 auto', lineHeight: '1.6' }}>
+              Trainers added by the administrator in the Admin Portal will appear here dynamically. Please check back shortly or book directly with the front desk.
+            </p>
+          </div>
+        ) : (
+          <div className="trainers-lineup-grid">
+            {trainers.map((trainer) => {
+              const isHovered = hoveredTrainerId === trainer.id;
 
-            return (
-              <div
-                key={trainer.id}
-                className={`trainer-lineup-card ${isHovered ? 'hovered' : ''} ${isFeatured ? 'featured' : ''}`}
-                onMouseEnter={() => setHoveredTrainerId(trainer.id)}
-                onMouseLeave={() => setHoveredTrainerId(null)}
-                onClick={() => handleTrainerClick(trainer)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleTrainerClick(trainer);
-                  }
-                }}
-                aria-label={`View profile of ${trainer.name}, ${trainer.discipline} trainer`}
-              >
-                {/* Full-Bleed Atmospheric Background Photo */}
-                <img
-                  src={trainer.image}
-                  alt={trainer.name}
-                  className="trainer-card-bg-img"
-                  loading="lazy"
-                />
+              return (
+                <div
+                  key={trainer.id}
+                  className={`trainer-lineup-card ${isHovered ? 'hovered' : ''}`}
+                  onMouseEnter={() => setHoveredTrainerId(trainer.id)}
+                  onMouseLeave={() => setHoveredTrainerId(null)}
+                  onClick={() => handleTrainerClick(trainer)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleTrainerClick(trainer);
+                    }
+                  }}
+                  aria-label={`View profile of ${trainer.name}, ${trainer.discipline} trainer`}
+                >
+                  {/* Full-Bleed Atmospheric Background Photo */}
+                  <img
+                    src={trainer.image}
+                    alt={trainer.name}
+                    className="trainer-card-bg-img"
+                    loading="lazy"
+                  />
 
-                {/* Multi-stage Dark Gradient Scrim */}
-                <div className="trainer-card-gradient-overlay" />
+                  {/* Multi-stage Dark Gradient Scrim */}
+                  <div className="trainer-card-gradient-overlay" />
 
-                {/* Top Meta Badges (Before/After for transformation, Rating/Exp for others) */}
-                {hasBeforeAfter ? (
-                  <div className="trainer-card-top-chips before-after-row">
-                    <span className="trainer-chip-tag before-tag">BEFORE</span>
-                    <span className="trainer-chip-tag after-tag">AFTER</span>
-                  </div>
-                ) : (
+                  {/* Top Meta Badges */}
                   <div className="trainer-card-top-chips">
                     <span className="trainer-chip-tag rating-tag">⭐ {trainer.rating}</span>
                     <span className="trainer-chip-tag exp-tag">⏱ {trainer.experience?.replace(' Experience', '')}</span>
                   </div>
-                )}
 
-                {/* Bottom Integrated Typography & Brand Block */}
-                <div className="trainer-card-content">
-                  <span className="trainer-role-prefix">{trainer.badge || 'PAMS MASTER'}</span>
-                  <h3 className="trainer-hero-name">{trainer.displayName}</h3>
-                  <p className="trainer-discipline-sub">{trainer.discipline}</p>
+                  {/* Bottom Integrated Typography & Brand Block */}
+                  <div className="trainer-card-content">
+                    <span className="trainer-role-prefix">{trainer.badge || 'PAMS MASTER'}</span>
+                    <h3 className="trainer-hero-name">{trainer.displayName}</h3>
+                    <p className="trainer-discipline-sub">{trainer.discipline || trainer.specialization}</p>
 
-                  {/* Interactive Explore / Book Button */}
-                  <div className="trainer-action-wrap">
-                    <button
-                      type="button"
-                      className="btn-explore-trainer-pill"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleTrainerClick(trainer);
-                      }}
-                    >
-                      <span className="explore-pill-dots">::</span> EXPLORE
-                    </button>
+                    {/* Interactive Explore / Book Button */}
+                    <div className="trainer-action-wrap">
+                      <button
+                        type="button"
+                        className="btn-explore-trainer-pill"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleTrainerClick(trainer);
+                        }}
+                      >
+                        <span className="explore-pill-dots">::</span> EXPLORE
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Bottom Feature Bar */}
         <div className="trainers-lineup-footer-bar">

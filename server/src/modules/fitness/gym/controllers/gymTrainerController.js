@@ -1,29 +1,49 @@
 const mongoose = require('mongoose');
 const User = require('../../../../models/User');
+const Trainer = require('../../../../models/Trainer');
 
-// GET /api/trainers - Retrieve all genuine registered trainers/coaches
+// GET /api/trainers - Retrieve only genuine registered trainers/coaches added by admin
 const getAllTrainers = async (req, res) => {
   try {
-    const trainers = await User.find({ role: 'trainer' }).select('-password').lean().exec();
-    const formatted = trainers.map((t, idx) => ({
+    // Only fetch trainers added by admin from User collection (case-insensitive role: 'trainer' or 'TRAINER')
+    const trainers = await User.find({
+      role: { $regex: /^trainer$/i },
+      email: { $nin: ['trainer@titangym.com', 'trainer@example.com'] },
+    })
+      .select('-password')
+      .lean()
+      .exec()
+      .catch(() => []);
+
+    const formattedUsers = trainers.map((t, idx) => ({
       id: t._id.toString(),
-      displayId: `TRN-${501 + idx}`,
+      userId: t._id.toString(),
+      displayId: t.displayId || `TRN-${501 + idx}`,
       name: t.name,
+      displayName: (t.name || 'TRAINER').split(' ')[0].toUpperCase(),
       email: t.email,
       phone: t.phone && t.phone !== 'N/A' ? t.phone : 'N/A',
-      role: t.role,
+      role: 'trainer',
       avatar: t.avatar || '',
-      spec: t.specialization || 'Master Coach & Strength Specialist',
+      spec: t.specialization || t.spec || 'Strength & Conditioning Master',
+      roleTitle: t.specialization || t.spec || 'Strength & Conditioning Master',
+      discipline: (t.specialization || t.spec || 'STRENGTH').split(' ')[0].toUpperCase(),
       experience: t.experience || '6+ Years Experience',
       shift: t.shift || '06:00 AM - 02:00 PM',
       room: t.assignedRoom || 'Main Strength & Conditioning Arena',
       days: t.workingDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-      rating: t.rating || '5.0',
-      pricePerSession: t.pricePerSession || '₹1,499',
-      bio: t.bio || 'Certified strength, biomechanics and performance specialist.',
-      image: t.avatar || 'https://images.unsplash.com/photo-1567013127542-490d757e51fc?auto=format&fit=crop&w=400&q=80',
+      rating: String(t.rating || '4.9'),
+      reviews: String(t.reviews || '120+'),
+      pricePerSession: t.pricePerSession || '₹999',
+      price: 999,
+      bio: t.bio || 'Specialized in compound strength biomechanics, progressive overload hypertrophy programming, and athletic power building.',
+      image: t.avatar || t.image || 'https://images.unsplash.com/photo-1567013127542-490d757e51fc?auto=format&fit=crop&w=400&q=80',
+      badge: 'Certified Coach',
+      tag: 'STRENGTH & POWER',
+      slots: ['06:00 AM - 07:30 AM', '08:00 AM - 09:30 AM', '05:30 PM - 07:00 PM', '07:30 PM - 09:00 PM'],
     }));
-    res.status(200).json({ status: 'success', data: formatted });
+
+    res.status(200).json({ status: 'success', data: formattedUsers });
   } catch (err) {
     console.error('Error fetching trainers:', err);
     res.status(500).json({ status: 'error', message: 'Failed to fetch trainers' });
