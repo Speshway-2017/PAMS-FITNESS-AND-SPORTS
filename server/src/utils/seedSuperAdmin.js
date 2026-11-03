@@ -273,11 +273,7 @@ const seedSuperAdmin = async () => {
           user.status = 'active';
           isModified = true;
         }
-        const isMatch = await user.matchPassword(adminData.password);
-        if (!isMatch) {
-          user.password = adminData.password;
-          isModified = true;
-        }
+        // Do not overwrite user password if already configured
         if (isModified) {
           await user.save();
           console.log(`[SEED] Verified Master Super Admin: ${email}`);

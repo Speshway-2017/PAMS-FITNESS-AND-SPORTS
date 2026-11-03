@@ -32,87 +32,58 @@ export default function StaffMemberProfilePage({
     .join('')
     .toUpperCase();
 
-  const staffId = staff.id || `STAFF-${(staff.name || 'STF').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-104`;
-  const joinDateFormatted = staff.joinDate || '2025-11-15';
-  const roleName = staff.role || 'Senior Fitness Coach & Operations';
-  const shiftTime = staff.shift || '06:00 AM - 02:00 PM';
-  const ratingValue = staff.rating || '5.0 ★';
+  const staffId = staff.id || staff._id || `STAFF-${(staff.name || 'STF').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-104`;
+  const joinDateFormatted = staff.joinDate || (staff.createdAt ? new Date(staff.createdAt).toISOString().split('T')[0] : 'Registered');
+  const roleName = staff.role || staff.specialty || (isSports ? 'Sports & Arena Coach' : 'Certified Fitness Coach');
+  const shiftTime = staff.shift || 'General Shift (06:00 AM - 02:00 PM)';
 
   const isReceptionist =
     roleName.toLowerCase().includes('reception') ||
     roleName.toLowerCase().includes('front') ||
     roleName.toLowerCase().includes('desk') ||
-    (staff.name || '').toLowerCase().includes('meghana') ||
-    (staff.role || '').toLowerCase().includes('reception') ||
-    (staff.role || '').toLowerCase().includes('front') ||
-    (staff.role || '').toLowerCase().includes('desk') ||
-    (staff.specialty || '').toLowerCase().includes('reception') ||
-    (staff.specialty || '').toLowerCase().includes('front') ||
-    (staff.specialty || '').toLowerCase().includes('desk');
+    (staff.name || '').toLowerCase().includes('reception');
 
-  // Dynamic / Contextual Certifications based on role
-  const certifications = staff.certifications && staff.certifications.length > 0
-    ? staff.certifications
-    : roleName.toLowerCase().includes('admin')
-    ? [
-        { name: 'Certified Gym Operations & Facility Manager', issuer: 'PAMS Academy', year: '2025' },
-        { name: 'Automated Turnstile & RFID System Admin', issuer: 'PAMS Biometrics', year: '2025' },
-        { name: 'Emergency First Response & CPR / AED', issuer: 'Red Cross India', year: '2026' },
-      ]
-    : roleName.toLowerCase().includes('front') || roleName.toLowerCase().includes('reception')
-    ? [
-        { name: 'Front Desk Hospitality & Customer Relations', issuer: 'Hospitality Guild', year: '2025' },
-        { name: 'POS & Billing System Specialist', issuer: 'PAMS Enterprise', year: '2025' },
-        { name: 'Emergency CPR / First Aid Protocol', issuer: 'St. John Ambulance', year: '2026' },
-      ]
-    : [
-        { name: 'ACE Certified Personal Trainer (CPT)', issuer: 'American Council on Exercise', year: '2024' },
-        { name: 'Certified Strength & Conditioning Specialist (CSCS)', issuer: 'NSCA', year: '2025' },
-        { name: 'Sports Biomechanics & Injury Prevention', issuer: 'National Fitness Institute', year: '2025' },
-      ];
+  // Authentic credentials only — never mock data
+  const certifications = Array.isArray(staff.certifications) ? staff.certifications : [];
 
-  // Shift & Attendance History Logs
-  const shiftLogs = staff.shiftLogs && staff.shiftLogs.length > 0
+  // Authentic shift & attendance logs from database
+  const shiftLogs = Array.isArray(staff.shiftLogs)
     ? staff.shiftLogs
-    : [
-        { date: 'Today', shift: shiftTime, checkIn: '05:54 AM', checkOut: '02:05 PM', status: 'Completed', hours: '8.2 hrs', gate: 'Staff Turnstile G1' },
-        { date: 'Yesterday', shift: shiftTime, checkIn: '05:58 AM', checkOut: '02:10 PM', status: 'Completed', hours: '8.2 hrs', gate: 'Staff Turnstile G1' },
-        { date: '2 Days Ago', shift: shiftTime, checkIn: '06:02 AM', checkOut: '02:00 PM', status: 'Completed', hours: '8.0 hrs', gate: 'Staff Turnstile G2' },
-        { date: '3 Days Ago', shift: shiftTime, checkIn: '05:50 AM', checkOut: '02:15 PM', status: 'Completed', hours: '8.4 hrs', gate: 'Staff Turnstile G1' },
-        { date: '4 Days Ago', shift: shiftTime, checkIn: '05:55 AM', checkOut: '02:00 PM', status: 'Completed', hours: '8.1 hrs', gate: 'Staff Turnstile G1' },
-      ];
+    : Array.isArray(staff.attendance)
+    ? staff.attendance.map((a, idx) => ({
+        date: a.date || (a.createdAt ? new Date(a.createdAt).toISOString().split('T')[0] : `Log #${idx + 1}`),
+        shift: a.shift || shiftTime,
+        checkIn: a.timeIn || a.checkIn || a.in || '06:00 AM',
+        checkOut: a.timeOut || a.checkOut || a.out || '02:00 PM',
+        status: a.status || 'Completed',
+        hours: a.hours || '8.0 hrs',
+        gate: a.gate || 'Staff Turnstile G1',
+      }))
+    : [];
 
-  // Assigned Clients / Members roster
-  const assignedClients = staff.assignedClients && staff.assignedClients.length > 0
-    ? staff.assignedClients
-    : [
-        { id: 'u-101', name: 'Shiva', plan: 'Free Explorer', program: 'Strength & Conditioning', goal: 'Muscle Hypertrophy', sessions: '18 / 24' },
-        { id: 'u-102', name: 'Ananya Sharma', plan: 'Premium Annual', program: 'Weight Loss & Toning', goal: 'Athletic Endurance', sessions: '32 / 36' },
-        { id: 'u-103', name: 'Vikram Seth', plan: 'Standard 3-Month', program: 'Olympic Powerlifting', goal: '1RM Strength PRs', sessions: '12 / 16' },
-        { id: 'u-104', name: 'Rohan Gupta', plan: 'Basic Monthly', program: 'Functional Mobility', goal: 'Posture Correction', sessions: '8 / 12' },
-      ];
+  // Authentic assigned clients / member athletes only
+  const assignedClients = Array.isArray(staff.assignedClients) ? staff.assignedClients : [];
 
-  // Payroll & Compensation History
-  const payrollLogs = staff.payrollLogs && staff.payrollLogs.length > 0
-    ? staff.payrollLogs
-    : [
-        { id: 'PAY-2026-09', month: 'September 2026', base: '₹ 45,000.00', bonus: '₹ 8,500.00', total: '₹ 53,500.00', date: '2026-10-01', status: 'Settled & Paid' },
-        { id: 'PAY-2026-08', month: 'August 2026', base: '₹ 45,000.00', bonus: '₹ 7,200.00', total: '₹ 52,200.00', date: '2026-09-01', status: 'Settled & Paid' },
-        { id: 'PAY-2026-07', month: 'July 2026', base: '₹ 45,000.00', bonus: '₹ 6,800.00', total: '₹ 51,800.00', date: '2026-08-01', status: 'Settled & Paid' },
-      ];
+  // Authentic payroll records only
+  const payrollLogs = Array.isArray(staff.payrollLogs) ? staff.payrollLogs : [];
 
-  // Client Feedback & Reviews
-  const reviewsList = staff.reviews && staff.reviews.length > 0
-    ? staff.reviews
-    : [
-        { name: 'Ananya Sharma', rating: '5.0 ★', date: '3 days ago', comment: 'Extremely attentive and knowledgeable trainer. Fixed my squat form and created a personalized meal guide!' },
-        { name: 'Vikram Seth', rating: '5.0 ★', date: '1 week ago', comment: 'Always on time and very encouraging on the gym floor. Pushed me to achieve my personal deadlift PR.' },
-        { name: 'Shiva', rating: '5.0 ★', date: '2 weeks ago', comment: 'Great onboarding experience! Guided me through all biometric turnstile gates and gym floor equipment.' },
-      ];
+  // Authentic client feedback and reviews only
+  const reviewsList = Array.isArray(staff.reviews) ? staff.reviews : [];
+
+  // Calculate duty hours genuinely from shiftLogs
+  const dutyHoursTotal = shiftLogs.reduce((acc, s) => {
+    const h = parseFloat(s.hours || s.totalHours || 0);
+    return acc + (isNaN(h) ? 8 : h);
+  }, 0);
+  const dutyHoursDisplay = dutyHoursTotal > 0
+    ? `${dutyHoursTotal.toFixed(1).replace(/\.0$/, '')} Hours`
+    : shiftLogs.length > 0
+    ? `${shiftLogs.length * 8} Hours`
+    : '0 Hours';
 
   const handleCopyId = () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(staffId);
+      navigator.clipboard.writeText(String(staffId));
       setCopiedId(true);
       showToast(`Copied Staff ID ${staffId} to clipboard!`);
       setTimeout(() => setCopiedId(false), 2000);
@@ -147,82 +118,63 @@ export default function StaffMemberProfilePage({
               <i className="fa-solid fa-arrow-left"></i>
               <span>Back</span>
             </button>
-
-            <div className="staff-breadcrumbs">
-              <span className="breadcrumb-item" onClick={onBack}>
-                {config.name || 'Discipline'}
-              </span>
-              <span className="breadcrumb-separator">/</span>
-              <span className="breadcrumb-item" onClick={onBack}>
-                Staff & Coaches
-              </span>
-              <span className="breadcrumb-separator">/</span>
-              <span className="breadcrumb-current">{staff.name}</span>
+            <div className="staff-breadcrumb-trail">
+              <span className="crumb-root">{config.name}</span>
+              <span className="crumb-sep">/</span>
+              <span className="crumb-leaf">Staff Dossier</span>
             </div>
           </div>
 
           <div className="staff-page-nav-right">
             <button
               type="button"
-              className="btn-staff-top-action"
+              className="btn-staff-action"
               onClick={handleExportPDF}
+              title="Print or Export 360° Dossier as PDF"
             >
               <i className="fa-solid fa-file-arrow-down"></i>
               <span>Export Dossier</span>
+            </button>
+            <button
+              type="button"
+              className="btn-staff-action primary"
+              onClick={() => onEdit && onEdit(staff)}
+              title="Edit Profile Information"
+            >
+              <i className="fa-solid fa-pen-to-square"></i>
+              <span>Edit Coach</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* 2. MAIN PROFILE CARD */}
+      {/* 2. DEDICATED FULL-PAGE 360° DOSSIER CONTAINER */}
       <div className="staff-page-card">
-        {/* 2a. HERO BANNER HEADER */}
+        {/* 2a. HERO HEADER BANNER */}
         <div className="staff-hero-header">
           <div className="staff-hero-top">
             <div className="staff-hero-left">
-              {onBack && (
-                <button
-                  type="button"
-                  className="staff-hero-back-btn"
-                  onClick={onBack}
-                  title="Back to Staff Roster"
-                  aria-label="Back to Staff Roster"
-                >
-                  <i className="fa-solid fa-arrow-left"></i>
-                </button>
-              )}
               <div className={`staff-avatar-large ${isSports ? 'sports' : ''}`}>
-                {initials}
-                <div className="staff-avatar-star-badge">
+                <span>{initials}</span>
+                <div className="staff-avatar-star-badge" title="Verified Staff Coach">
                   <i className="fa-solid fa-star"></i>
                 </div>
               </div>
+
               <div className="staff-hero-title">
                 <div className="staff-name-row">
                   <h2>{staff.name}</h2>
-                  <span
-                    className={`staff-status-badge ${isOnDuty ? 'on-duty' : 'off-duty'}`}
-                    onClick={handleToggleDuty}
-                    title="Click to toggle On/Off duty"
-                    style={{ cursor: 'pointer' }}
-                  >
+                  <span className={`staff-status-badge ${isOnDuty ? 'on-duty' : 'off-duty'}`}>
                     <span className={`staff-status-dot ${isOnDuty ? 'on-duty' : 'off-duty'}`}></span>
                     {isOnDuty ? 'ON DUTY' : 'OFF DUTY'}
                   </span>
                 </div>
 
                 <div className="staff-hero-meta">
-                  <span
-                    className="staff-id-pill"
-                    onClick={handleCopyId}
-                    title="Click to copy ID"
-                  >
+                  <span className="staff-id-pill" onClick={handleCopyId} title="Click to copy Staff ID">
                     <i className="fa-solid fa-id-badge" style={{ marginRight: 4 }}></i>
                     ID: {staffId}
-                    <i
-                      className={`fa-solid ${copiedId ? 'fa-check text-green' : 'fa-copy'}`}
-                      style={{ marginLeft: 6, fontSize: '0.7rem' }}
-                    ></i>
+                    <i className={`fa-solid ${copiedId ? 'fa-check text-green' : 'fa-copy'}`} style={{ marginLeft: 6, fontSize: '0.7rem' }}></i>
                   </span>
 
                   <span className={`staff-role-pill ${isSports ? 'sports' : ''}`}>
@@ -232,7 +184,7 @@ export default function StaffMemberProfilePage({
 
                   <span className="staff-discipline-pill">
                     <i className="fa-solid fa-dumbbell" style={{ marginRight: 4 }}></i>
-                    {config.shortName || 'Fitness'}
+                    {config.name}
                   </span>
 
                   <span className="staff-shift-pill">
@@ -263,7 +215,7 @@ export default function StaffMemberProfilePage({
             </div>
           </div>
 
-          {/* 2b. QUICK 4-CARD KPI STRIP */}
+          {/* 2b. QUICK 4-CARD KPI STRIP (AUTHENTIC LIVE METRICS) */}
           <div className="staff-hero-kpis">
             <div className="staff-kpi-chip">
               <span className="kpi-label">DESIGNATION & SHIFT</span>
@@ -271,20 +223,20 @@ export default function StaffMemberProfilePage({
               <span className="kpi-subtext">{shiftTime}</span>
             </div>
             <div className="staff-kpi-chip">
-              <span className="kpi-label">MONTHLY DUTY LOGGED</span>
-              <span className="kpi-number">176 Hours</span>
-              <span className="kpi-subtext">98.4% Punctuality Index</span>
+              <span className="kpi-label">DUTY LOGGED</span>
+              <span className="kpi-number">{dutyHoursDisplay}</span>
+              <span className="kpi-subtext">{shiftLogs.length > 0 ? `${shiftLogs.length} Verified Shifts` : 'No Duty Logged'}</span>
             </div>
             <div className="staff-kpi-chip">
               <span className="kpi-label">COACH RATING</span>
-              <span className="kpi-number">{ratingValue}</span>
-              <span className="kpi-subtext">Verified 24 Client Reviews</span>
+              <span className="kpi-number">{staff.rating || (reviewsList.length > 0 ? '5.0 ★' : 'Unrated')}</span>
+              <span className="kpi-subtext">{reviewsList.length > 0 ? `Verified ${reviewsList.length} Client Review${reviewsList.length === 1 ? '' : 's'}` : 'Awaiting Member Reviews'}</span>
             </div>
             {!isReceptionist ? (
               <div className="staff-kpi-chip">
                 <span className="kpi-label">ACTIVE TRAINEES</span>
                 <span className="kpi-number">{assignedClients.length} Athletes</span>
-                <span className="kpi-subtext">Direct Personal Guidance</span>
+                <span className="kpi-subtext">{assignedClients.length > 0 ? 'Direct Personal Guidance' : 'Ready for Assignments'}</span>
               </div>
             ) : (
               <div className="staff-kpi-chip">
@@ -361,8 +313,8 @@ export default function StaffMemberProfilePage({
                   <span className="staff-card-header-label">
                     <i className="fa-solid fa-phone" style={{ color: '#3B82F6' }}></i> Contact Phone
                   </span>
-                  <span className="staff-card-value">{staff.phone || '+91 98929 39293'}</span>
-                  <span className="staff-card-sub">Verified Official Mobile Number</span>
+                  <span className="staff-card-value">{staff.phone || 'Not Provided'}</span>
+                  <span className="staff-card-sub">Official Contact Mobile Number</span>
                 </div>
 
                 <div className="staff-info-card">
@@ -378,7 +330,7 @@ export default function StaffMemberProfilePage({
                     <i className="fa-solid fa-calendar" style={{ color: '#F59E0B' }}></i> Joining / Hire Date
                   </span>
                   <span className="staff-card-value">{joinDateFormatted}</span>
-                  <span className="staff-card-sub">Active Duty for 11+ Months</span>
+                  <span className="staff-card-sub">Staff Active Record</span>
                 </div>
 
                 <div className="staff-info-card">
@@ -386,7 +338,7 @@ export default function StaffMemberProfilePage({
                     <i className="fa-solid fa-clock" style={{ color: '#10B981' }}></i> Shift Timing
                   </span>
                   <span className="staff-card-value">{shiftTime}</span>
-                  <span className="staff-card-sub">8 Hours Daily Floor Duty • 6 Days/Week</span>
+                  <span className="staff-card-sub">Scheduled Floor Duty</span>
                 </div>
 
                 <div className="staff-info-card">
@@ -399,10 +351,10 @@ export default function StaffMemberProfilePage({
 
                 <div className="staff-info-card">
                   <span className="staff-card-header-label">
-                    <i className="fa-solid fa-shield-halved" style={{ color: '#06B6D4' }}></i> Security Clearances
+                    <i className="fa-solid fa-shield-halved" style={{ color: '#06B6D4' }}></i> Facility Clearances
                   </span>
-                  <span className="staff-card-value">Level 3 Full Facility Access</span>
-                  <span className="staff-card-sub">Staff Turnstile, Equipment Suite & Admin Desk</span>
+                  <span className="staff-card-value">Standard Staff Access</span>
+                  <span className="staff-card-sub">Staff Turnstile, Equipment Suite & Operations</span>
                 </div>
               </div>
 
@@ -414,21 +366,28 @@ export default function StaffMemberProfilePage({
                 </div>
 
                 <div className="staff-certifications-grid">
-                  {certifications.map((c, idx) => (
-                    <div key={idx} className="staff-cert-card">
-                      <div className="staff-cert-icon">
-                        <i className="fa-solid fa-certificate"></i>
-                      </div>
-                      <div className="staff-cert-info">
-                        <h5>{c.name}</h5>
-                        <div className="staff-cert-meta">
-                          <span><strong>Issued by:</strong> {c.issuer}</span>
-                          <span><strong>Year:</strong> {c.year}</span>
-                          <span className="staff-cert-badge">✓ Verified</span>
+                  {certifications.length === 0 ? (
+                    <div style={{ padding: '24px', textAlign: 'center', color: '#94A3B8', gridColumn: '1 / -1', background: '#F8FAFC', borderRadius: 12, border: '1px dashed #CBD5E1' }}>
+                      <i className="fa-solid fa-certificate" style={{ fontSize: '1.8rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
+                      No certifications or accreditations uploaded for this staff member yet.
+                    </div>
+                  ) : (
+                    certifications.map((c, idx) => (
+                      <div key={idx} className="staff-cert-card">
+                        <div className="staff-cert-icon">
+                          <i className="fa-solid fa-certificate"></i>
+                        </div>
+                        <div className="staff-cert-info">
+                          <h5>{c.name}</h5>
+                          <div className="staff-cert-meta">
+                            <span><strong>Issued by:</strong> {c.issuer || 'PAMS Academy'}</span>
+                            <span><strong>Year:</strong> {c.year || '2026'}</span>
+                            <span className="staff-cert-badge">✓ Verified</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
             </div>
@@ -440,7 +399,7 @@ export default function StaffMemberProfilePage({
               <div className="staff-section-subhead">
                 <h4>Turnstile & Duty Attendance Ledger</h4>
                 <span className="staff-attendance-rate">
-                  ● 98.4% On-Time Record ({shiftLogs.length} Verified Entries)
+                  ● {shiftLogs.length} Verified Entries
                 </span>
               </div>
 
@@ -457,21 +416,30 @@ export default function StaffMemberProfilePage({
                   </tr>
                 </thead>
                 <tbody>
-                  {shiftLogs.map((s, idx) => (
-                    <tr key={idx}>
-                      <td><strong>{s.date}</strong></td>
-                      <td>{s.shift}</td>
-                      <td><code className="staff-time-code in">{s.checkIn}</code></td>
-                      <td><code className="staff-time-code out">{s.checkOut}</code></td>
-                      <td><strong>{s.hours}</strong></td>
-                      <td>{s.gate}</td>
-                      <td>
-                        <span className="staff-badge-completed">
-                          <i className="fa-solid fa-check"></i> {s.status}
-                        </span>
+                  {shiftLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan="7" style={{ textAlign: 'center', padding: '36px 16px', color: '#94A3B8' }}>
+                        <i className="fa-solid fa-calendar-check" style={{ fontSize: '1.8rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
+                        No turnstile attendance or shift logs recorded for this staff member.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    shiftLogs.map((s, idx) => (
+                      <tr key={idx}>
+                        <td><strong>{s.date}</strong></td>
+                        <td>{s.shift}</td>
+                        <td><code className="staff-time-code in">{s.checkIn}</code></td>
+                        <td><code className="staff-time-code out">{s.checkOut}</code></td>
+                        <td><strong>{s.hours}</strong></td>
+                        <td>{s.gate}</td>
+                        <td>
+                          <span className="staff-badge-completed">
+                            <i className="fa-solid fa-check"></i> {s.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -497,27 +465,41 @@ export default function StaffMemberProfilePage({
                   </tr>
                 </thead>
                 <tbody>
-                  {assignedClients.map((c) => (
-                    <tr key={c.id}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <div className="staff-client-avatar">
-                            {c.name.charAt(0).toUpperCase()}
-                          </div>
-                          <strong>{c.name}</strong>
-                        </div>
-                      </td>
-                      <td><span className="staff-plan-badge">{c.plan}</span></td>
-                      <td>{c.program}</td>
-                      <td>{c.goal}</td>
-                      <td><strong style={{ color: '#10B981' }}>{c.sessions}</strong></td>
-                      <td style={{ textAlign: 'right' }}>
-                        <span className="staff-badge-completed">
-                          <i className="fa-solid fa-circle-check"></i> Active
-                        </span>
+                  {assignedClients.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" style={{ textAlign: 'center', padding: '40px 16px', color: '#94A3B8' }}>
+                        <i className="fa-solid fa-users" style={{ fontSize: '2rem', color: '#CBD5E1', marginBottom: 10, display: 'block' }}></i>
+                        <strong style={{ display: 'block', fontSize: '1rem', color: '#475569' }}>
+                          No athletes or clients currently assigned to {staff.name}.
+                        </strong>
+                        <p style={{ margin: '6px 0 0', fontSize: '0.85rem' }}>
+                          Athletes assigned to this trainer by administrators will appear here automatically.
+                        </p>
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    assignedClients.map((c) => (
+                      <tr key={c.id}>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <div className="staff-client-avatar">
+                              {(c.name || 'A').charAt(0).toUpperCase()}
+                            </div>
+                            <strong>{c.name}</strong>
+                          </div>
+                        </td>
+                        <td><span className="staff-plan-badge">{c.plan || 'Active Plan'}</span></td>
+                        <td>{c.program || 'Fitness Program'}</td>
+                        <td>{c.goal || 'General Fitness'}</td>
+                        <td><strong style={{ color: '#10B981' }}>{c.sessions || '0 Sessions'}</strong></td>
+                        <td style={{ textAlign: 'right' }}>
+                          <span className="staff-badge-completed">
+                            <i className="fa-solid fa-circle-check"></i> {c.status || 'Active'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -545,30 +527,39 @@ export default function StaffMemberProfilePage({
                   </tr>
                 </thead>
                 <tbody>
-                  {payrollLogs.map((p) => (
-                    <tr key={p.id}>
-                      <td><strong>{p.id}</strong></td>
-                      <td>{p.month}</td>
-                      <td>{p.base}</td>
-                      <td style={{ color: '#10B981', fontWeight: 700 }}>+{p.bonus}</td>
-                      <td><strong style={{ fontSize: '0.95rem', color: '#1E293B' }}>{p.total}</strong></td>
-                      <td>{p.date}</td>
-                      <td>
-                        <span className="staff-badge-completed">
-                          <i className="fa-solid fa-check"></i> {p.status}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button
-                          type="button"
-                          className="btn-staff-receipt-download"
-                          onClick={() => showToast(`Downloading Payslip PDF for ${p.id}...`)}
-                        >
-                          <i className="fa-solid fa-download"></i> Slip
-                        </button>
+                  {payrollLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan="8" style={{ textAlign: 'center', padding: '36px 16px', color: '#94A3B8' }}>
+                        <i className="fa-solid fa-wallet" style={{ fontSize: '1.8rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
+                        No payroll disbursement records available yet for this staff member.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    payrollLogs.map((p) => (
+                      <tr key={p.id}>
+                        <td><strong>{p.id}</strong></td>
+                        <td>{p.month}</td>
+                        <td>{p.base}</td>
+                        <td style={{ color: '#10B981', fontWeight: 700 }}>+{p.bonus}</td>
+                        <td><strong style={{ fontSize: '0.95rem', color: '#1E293B' }}>{p.total}</strong></td>
+                        <td>{p.date}</td>
+                        <td>
+                          <span className="staff-badge-completed">
+                            <i className="fa-solid fa-check"></i> {p.status}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            className="btn-staff-receipt-download"
+                            onClick={() => showToast(`Downloading Payslip PDF for ${p.id}...`)}
+                          >
+                            <i className="fa-solid fa-download"></i> Slip
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -579,29 +570,36 @@ export default function StaffMemberProfilePage({
             <div className="staff-tab-section">
               <div className="staff-section-subhead">
                 <h4>Athlete Feedback & Performance Reviews</h4>
-                <span className="staff-attendance-rate">★ 5.0 Average Rating (100% Positive)</span>
+                <span className="staff-attendance-rate">{reviewsList.length} Verified Review{reviewsList.length === 1 ? '' : 's'}</span>
               </div>
 
-              <div className="staff-reviews-list">
-                {reviewsList.map((r, idx) => (
-                  <div key={idx} className="staff-review-card">
-                    <div className="staff-review-header">
-                      <div className="staff-review-author">
-                        <div className="staff-client-avatar">{r.name.charAt(0).toUpperCase()}</div>
-                        <div>
-                          <h6>{r.name}</h6>
-                          <span className="staff-review-date">{r.date}</span>
+              {reviewsList.length === 0 ? (
+                <div style={{ padding: '36px 16px', textAlign: 'center', color: '#94A3B8', background: '#F8FAFC', borderRadius: 12, border: '1px dashed #CBD5E1' }}>
+                  <i className="fa-solid fa-star" style={{ fontSize: '1.8rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
+                  No athlete reviews submitted for this staff member yet.
+                </div>
+              ) : (
+                <div className="staff-reviews-list">
+                  {reviewsList.map((r, idx) => (
+                    <div key={idx} className="staff-review-card">
+                      <div className="staff-review-header">
+                        <div className="staff-review-author">
+                          <div className="staff-client-avatar">{(r.name || 'M').charAt(0).toUpperCase()}</div>
+                          <div>
+                            <h6>{r.name}</h6>
+                            <span className="staff-review-date">{r.date || 'Recent'}</span>
+                          </div>
+                        </div>
+                        <div className="staff-rating-pill">
+                          <i className="fa-solid fa-star"></i>
+                          <span>{r.rating || '5.0 ★'}</span>
                         </div>
                       </div>
-                      <div className="staff-rating-pill">
-                        <i className="fa-solid fa-star"></i>
-                        <span>{r.rating}</span>
-                      </div>
+                      <p className="staff-review-text">"{r.comment}"</p>
                     </div>
-                    <p className="staff-review-text">"{r.comment}"</p>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

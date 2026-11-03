@@ -52,115 +52,7 @@ export const loginUser = async ({ emailOrPhone, password }) => {
   } catch (error) {
     clearTimeout(timeoutId);
 
-    // Check if offline fallback matches known seeded accounts or dynamically created admins
-    const cleanEmail = (emailOrPhone || '').toLowerCase().trim();
-
-    try {
-      const sportAdmins = JSON.parse(localStorage.getItem('pams_sports_admin_users') || '[]');
-      const matchedSport = sportAdmins.find((u) => u.email?.toLowerCase().trim() === cleanEmail);
-      if (matchedSport) {
-        return {
-          success: true,
-          token: `mock-sportsadmin-${matchedSport._id || Date.now()}`,
-          user: {
-            ...matchedSport,
-            role: 'admin',
-            assignedService: 'sports',
-            adminDomain: 'sports',
-            status: 'active',
-          },
-        };
-      }
-
-      const fitAdmins = JSON.parse(localStorage.getItem('pams_fitness_admin_users') || '[]');
-      const matchedFit = fitAdmins.find((u) => u.email?.toLowerCase().trim() === cleanEmail);
-      if (matchedFit) {
-        return {
-          success: true,
-          token: `mock-fitnessadmin-${matchedFit._id || Date.now()}`,
-          user: {
-            ...matchedFit,
-            role: 'admin',
-            assignedService: 'fitness',
-            adminDomain: 'fitness',
-            status: 'active',
-          },
-        };
-      }
-    } catch (e) {}
-    if (password === 'Abhinani@4154') {
-      if (cleanEmail === 'abhigangamolla@gmail.com' || cleanEmail === 'abhinani@gmail.com') {
-        return {
-          success: true,
-          token: 'mock-superadmin-jwt-token-2026',
-          user: {
-            _id: 'superadmin_master_1',
-            name: 'Abhishek G (Super Admin)',
-            email: cleanEmail,
-            role: 'superadmin',
-            membershipStatus: 'vip',
-            currentPlan: 'Super Admin Master Access',
-            status: 'active',
-          },
-        };
-      }
-      if (cleanEmail === 'gymadmin@titangym.com' || cleanEmail === 'admin@titangym.com') {
-        return {
-          success: true,
-          token: 'mock-gymadmin-jwt-token-2026',
-          user: {
-            _id: 'gymadmin_1',
-            name: 'Gym Admin Vikram',
-            email: cleanEmail,
-            role: 'admin',
-            status: 'active',
-          },
-        };
-      }
-      if (cleanEmail === 'receptionist@titangym.com') {
-        return {
-          success: true,
-          token: 'mock-receptionist-jwt-token-2026',
-          user: {
-            _id: 'receptionist_1',
-            name: 'Priya Sharma (Receptionist)',
-            email: cleanEmail,
-            role: 'receptionist',
-            shift: 'Morning (06:00 AM - 02:00 PM)',
-            status: 'active',
-          },
-        };
-      }
-      if (cleanEmail === 'trainer@titangym.com') {
-        return {
-          success: true,
-          token: 'mock-trainer-jwt-token-2026',
-          user: {
-            _id: 'trainer_1',
-            name: 'Coach Marcus Vance',
-            email: cleanEmail,
-            role: 'trainer',
-            specialization: 'Elite Strength & Conditioning, Hypertrophy',
-            status: 'active',
-          },
-        };
-      }
-      if (cleanEmail === 'customer@titangym.com' || cleanEmail === 'member@titangym.com') {
-        return {
-          success: true,
-          token: 'mock-customer-jwt-token-2026',
-          user: {
-            _id: 'customer_alex_1',
-            name: 'Alex Mercer',
-            email: cleanEmail,
-            role: 'customer',
-            membershipPlan: 'PRO MEMBERSHIP',
-            membershipStatus: 'Active',
-            status: 'active',
-          },
-        };
-      }
-    }
+    // Offline mock fallbacks removed for security
 
     if (error.name === 'AbortError') {
       throw new Error('Login request timed out. Please check your internet connection or try again.');
@@ -219,7 +111,7 @@ export const signupUser = async ({
         (domain || '').toLowerCase() === 'sports';
       return {
         success: true,
-        token: 'mock-member-jwt-token-2026',
+        token: '',
         user: {
           _id: 'member_' + Date.now(),
           name,
@@ -285,9 +177,6 @@ export const fetchAdminStats = async (token) => {
 
 export const fetchAdminUsers = async (token, filters = {}) => {
   const filterObj = typeof filters === 'string' ? { assignedService: filters } : (filters || {});
-  const rawCat = (filterObj.assignedService || filterObj.category || filterObj.adminDomain || '').toLowerCase();
-  const isSports = rawCat === 'sports' || rawCat.includes('sport') || ['badminton', 'cricket', 'football', 'swimming', 'turf'].includes(rawCat);
-  const storageKey = isSports ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
 
   try {
     const params = new URLSearchParams(filterObj).toString();
@@ -297,133 +186,15 @@ export const fetchAdminUsers = async (token, filters = {}) => {
     if (res.ok) {
       const data = await res.json();
       if (data?.data && Array.isArray(data.data)) {
-        if (storageKey) {
-          localStorage.setItem(storageKey, JSON.stringify(data.data));
-        }
         return data;
       }
     }
   } catch (err) {
-    console.warn('Using clean dynamic localStorage for admin users:', err.message);
+    console.warn('API error fetching admin users:', err.message);
   }
 
-  // Local fallback with strict table separation
-  try {
-    const masterAdmin = {
-      _id: 'superadmin_master_1',
-      name: 'Abhishek G (Super Admin)',
-      email: 'abhigangamolla@gmail.com',
-      phone: '+91 98765 43210',
-      role: 'superadmin',
-      assignedService: 'all',
-      status: 'active',
-      membershipStatus: 'vip',
-      currentPlan: 'Super Admin Lifetime Access',
-    };
-
-    const defaultGymAdmins = [
-      {
-        _id: 'admin_gym_marcus',
-        name: 'Marcus Vance',
-        role: 'admin',
-        specialty: 'Gym Operations Head & Strength Specialist',
-        shift: '06:00 AM - 02:00 PM (Morning)',
-        phone: '+91 98450 11223',
-        email: 'marcus.vance@pamsfitness.com',
-        rating: '5.0 ★',
-        assignedService: 'fitness',
-        adminDomain: 'fitness',
-        status: 'active',
-      },
-      {
-        _id: 'trainer_gym_elena',
-        name: 'Elena Rostova',
-        role: 'trainer',
-        specialty: 'HIIT & Functional Cross-Training Lead',
-        shift: '02:00 PM - 10:00 PM (Evening)',
-        phone: '+91 98450 33445',
-        email: 'elena.rostova@pamsfitness.com',
-        rating: '4.9 ★',
-        assignedService: 'fitness',
-        adminDomain: 'fitness',
-        status: 'active',
-      },
-    ];
-
-    const defaultSportsAdmins = [
-      {
-        _id: 'admin_sports_vikram',
-        name: 'Vikram Rajput',
-        role: 'admin',
-        specialty: 'Sports Arena Director & Head Coach',
-        shift: '06:00 AM - 02:00 PM (Morning)',
-        phone: '+91 98765 11223',
-        email: 'vikram.rajput@pamssports.com',
-        rating: '5.0 ★',
-        assignedService: 'sports',
-        adminDomain: 'sports',
-        status: 'active',
-      },
-      {
-        _id: 'coach_sports_rahul',
-        name: 'Rahul Sharma',
-        role: 'coach',
-        specialty: 'Cricket Turf & Bowling Specialist',
-        shift: '02:00 PM - 10:00 PM (Evening)',
-        phone: '+91 98765 44556',
-        email: 'rahul.sharma@pamssports.com',
-        rating: '4.9 ★',
-        assignedService: 'sports',
-        adminDomain: 'sports',
-        status: 'active',
-      },
-      {
-        _id: 'coach_sports_david',
-        name: 'David Miller',
-        role: 'coach',
-        specialty: 'Football Tactics & Match Coordinator',
-        shift: '06:00 AM - 02:00 PM (Morning)',
-        phone: '+91 98765 77889',
-        email: 'david.miller@pamssports.com',
-        rating: '4.9 ★',
-        assignedService: 'sports',
-        adminDomain: 'sports',
-        status: 'active',
-      },
-    ];
-
-    if (isSports) {
-      const saved = localStorage.getItem('pams_sports_admin_users');
-      let users = saved ? JSON.parse(saved) : defaultSportsAdmins;
-      if (!saved) {
-        try { localStorage.setItem('pams_sports_admin_users', JSON.stringify(defaultSportsAdmins)); } catch (e) {}
-      }
-      if (!users.some(u => u.email === masterAdmin.email)) {
-        users.unshift(masterAdmin);
-      }
-      return { success: true, data: users };
-    }
-
-    if (rawCat === 'fitness' || rawCat === 'gym') {
-      const saved = localStorage.getItem('pams_fitness_admin_users');
-      let users = saved ? JSON.parse(saved) : defaultGymAdmins;
-      if (!saved) {
-        try { localStorage.setItem('pams_fitness_admin_users', JSON.stringify(defaultGymAdmins)); } catch (e) {}
-      }
-      if (!users.some(u => u.email === masterAdmin.email)) {
-        users.unshift(masterAdmin);
-      }
-      return { success: true, data: users };
-    }
-
-    // Default: combine partitioned tables
-    const fitSaved = JSON.parse(localStorage.getItem('pams_fitness_admin_users') || JSON.stringify(defaultGymAdmins));
-    const sportSaved = JSON.parse(localStorage.getItem('pams_sports_admin_users') || JSON.stringify(defaultSportsAdmins));
-    const combined = [masterAdmin, ...fitSaved.filter(u => u.email !== masterAdmin.email), ...sportSaved.filter(u => u.email !== masterAdmin.email)];
-    return { success: true, data: combined };
-  } catch (e) {
-    return { success: true, data: [] };
-  }
+  // Strictly return genuine empty array - NO DUMMY ADMINS OR MOCK USERS
+  return { success: true, data: [] };
 };
 
 export const createAdminUser = async (token, userData) => {
@@ -710,7 +481,7 @@ export const fetchAdminLogs = async (token) => {
 // -------------------------------------------------------------
 
 export const uploadLandingImage = async (base64Image, folder = 'landing', token) => {
-  const authToken = token || localStorage.getItem('pams_admin_token') || localStorage.getItem('token');
+  const authToken = token || sessionStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || localStorage.getItem('token');
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000);
@@ -754,7 +525,7 @@ export const fetchLandingContent = async () => {
 };
 
 export const saveLandingContent = async (content, token) => {
-  const authToken = token || localStorage.getItem('pams_admin_token') || localStorage.getItem('token');
+  const authToken = token || sessionStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || localStorage.getItem('token');
   const res = await fetch(`${API_BASE_URL}/admin/landing-content`, {
     method: 'PUT',
     headers: {

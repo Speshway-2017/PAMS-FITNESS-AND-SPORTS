@@ -18,7 +18,7 @@ export default function FitnessDashboard({
 
   useEffect(() => {
     const loadServices = async () => {
-      const token = localStorage.getItem('pams_auth_token') || '';
+      const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || '';
       try {
         const res = await fetchAdminServices(token);
         if (res?.data && res.data.length > 0) {

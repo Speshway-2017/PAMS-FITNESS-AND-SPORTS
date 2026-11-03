@@ -6,41 +6,22 @@ import React, {
   useCallback,
 } from "react";
 import api from "../lib/api";
+import sessionManager from "../services/sessionManager";
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem("pams_current_user") || localStorage.getItem("titan_user");
-      return saved ? JSON.parse(saved) : null;
-    } catch (e) {
-      return null;
-    }
-  });
-  const [token, setToken] = useState(() => {
-    try {
-      return localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token") || null;
-    } catch (e) {
-      return null;
-    }
-  });
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    try {
-      const t = localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token");
-      return !!(t && t !== "null" && t !== "undefined");
-    } catch (e) {
-      return false;
-    }
-  });
+  const [user, setUser] = useState(() => sessionManager.getCurrentUser());
+  const [token, setToken] = useState(() => sessionManager.getAuthToken());
+  const [isAuthenticated, setIsAuthenticated] = useState(() => sessionManager.isAuthenticated());
   const [loading, setLoading] = useState(false);
 
   // Validate the current session token with the backend
   const checkAuth = useCallback(async () => {
-    const storedToken = localStorage.getItem("pams_auth_token") || localStorage.getItem("titan_token");
-    const storedUser = localStorage.getItem("pams_current_user") || localStorage.getItem("titan_user");
+    const storedToken = sessionManager.getAuthToken();
+    const storedUser = sessionManager.getCurrentUser();
 
-    if (!storedUser && (!storedToken || storedToken === "null" || storedToken === "undefined")) {
+    if (!storedUser || !storedToken || storedToken === "null" || storedToken === "undefined") {
       setUser(null);
       setToken(null);
       setIsAuthenticated(false);
@@ -48,36 +29,34 @@ export const AuthProvider = ({ children }) => {
       return false;
     }
 
-    // Immediately restore cached session so page refresh retains active state without flashing or redirecting
-    if (storedUser) {
-      try {
-        const parsed = JSON.parse(storedUser);
-        setUser(parsed);
-        setToken(storedToken || `session-${parsed.role || 'user'}`);
-        setIsAuthenticated(true);
-      } catch (e) {}
-    }
+    // Set verified tab session
+    setUser(storedUser);
+    setToken(storedToken);
+    setIsAuthenticated(true);
 
     // If token exists, attempt background profile sync
-    if (storedToken && storedToken !== "null" && storedToken !== "undefined" && !storedToken.startsWith("mock-") && !storedToken.startsWith("offline-")) {
-      try {
-        const res = await api.get("/api/auth/me", {
-          headers: {
-            Authorization: `Bearer ${storedToken}`,
-          },
-        });
+    try {
+      const res = await api.get("/api/auth/me", {
+        headers: {
+          Authorization: `Bearer ${storedToken}`,
+        },
+      });
 
-        const verifiedUser = res.data?.data?.user || res.data?.user;
-        if (verifiedUser) {
-          setUser(verifiedUser);
-          setToken(storedToken);
-          setIsAuthenticated(true);
-          localStorage.setItem("pams_current_user", JSON.stringify(verifiedUser));
-          localStorage.setItem("titan_user", JSON.stringify(verifiedUser));
-          localStorage.setItem("pams_auth_token", storedToken);
-          localStorage.setItem("titan_token", storedToken);
-        }
-      } catch (error) {
+      const verifiedUser = res.data?.data?.user || res.data?.user;
+      if (verifiedUser) {
+        setUser(verifiedUser);
+        setToken(storedToken);
+        setIsAuthenticated(true);
+        sessionManager.setSession(verifiedUser, storedToken);
+      }
+    } catch (error) {
+      if (error.response?.status === 401) {
+        // Session invalid on server
+        sessionManager.clearSession();
+        setUser(null);
+        setToken(null);
+        setIsAuthenticated(false);
+      } else {
         console.warn(
           "Session verification in background:",
           error.response?.data?.message || error.message,
@@ -94,11 +73,60 @@ export const AuthProvider = ({ children }) => {
     checkAuth();
   }, [checkAuth]);
 
+  // Multi-tab session synchronization listener
+  useEffect(() => {
+    const unsubscribe = sessionManager.subscribe((event) => {
+      if (!event) return;
+
+      if (event.type === 'LOGOUT') {
+        // If any tab logs out, all open tabs log out immediately
+        setUser(null);
+        setToken(null);
+        setIsAuthenticated(false);
+        window.location.hash = '';
+        window.dispatchEvent(new CustomEvent('pams:session_logout'));
+      } else if (event.type === 'FORCE_LOGOUT_DIFFERENT_USER') {
+        // Another tab logged in as a different user -> terminate this tab
+        const currentEmail = (user?.email || '').toLowerCase().trim();
+        const incomingEmail = (event.newUserEmail || '').toLowerCase().trim();
+        if (currentEmail && incomingEmail && currentEmail !== incomingEmail) {
+          sessionManager.clearSession();
+          setUser(null);
+          setToken(null);
+          setIsAuthenticated(false);
+          window.location.hash = '';
+          alert(`Session Terminated: Another user account (${event.newUserEmail}) has logged in on this browser. Simultaneous logins of different accounts are not permitted.`);
+          window.dispatchEvent(new CustomEvent('pams:session_logout'));
+        }
+      } else if (event.type === 'ACTIVE_USER_CHANGED') {
+        const currentEmail = (user?.email || '').toLowerCase().trim();
+        const newEmail = (event.newEmail || '').toLowerCase().trim();
+        if (currentEmail && newEmail && currentEmail !== newEmail) {
+          sessionManager.clearSession();
+          setUser(null);
+          setToken(null);
+          setIsAuthenticated(false);
+          window.location.hash = '';
+          window.dispatchEvent(new CustomEvent('pams:session_logout'));
+        }
+      }
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
   // Login handler
   const login = async (email, password) => {
     try {
       const cleanEmail = (email || "").toLowerCase().trim();
       const cleanPass = (password || "").trim();
+
+      // Check if a different user is currently active on another tab
+      const conflict = sessionManager.checkConflict(cleanEmail);
+      if (conflict.hasConflict) {
+        // Disconnect previous account across all tabs to enforce single-user rule
+        sessionManager.terminateOtherUserSessions(cleanEmail);
+      }
 
       const res = await api.post("/api/auth/login", {
         email: cleanEmail,
@@ -110,11 +138,7 @@ export const AuthProvider = ({ children }) => {
       const receivedToken = res.data?.data?.token || res.data?.token;
 
       if (loggedInUser && receivedToken) {
-        localStorage.setItem("titan_token", receivedToken);
-        localStorage.setItem("pams_auth_token", receivedToken);
-        localStorage.setItem("titan_user", JSON.stringify(loggedInUser));
-        localStorage.setItem("pams_current_user", JSON.stringify(loggedInUser));
-
+        sessionManager.setSession(loggedInUser, receivedToken);
         setToken(receivedToken);
         setUser(loggedInUser);
         setIsAuthenticated(true);
@@ -128,56 +152,6 @@ export const AuthProvider = ({ children }) => {
         };
       }
     } catch (error) {
-      const cleanEmail = (email || "").toLowerCase().trim();
-      const cleanPass = (password || "").trim();
-
-      // Offline / network fallback for standard demo accounts or updated custom passwords if backend unreachable
-      const customPass = localStorage.getItem("titan_user_custom_pass_" + cleanEmail);
-      if (!error.response && (cleanPass === "Abhinani@4154" || (customPass && cleanPass === customPass))) {
-        let fallbackRole = "customer";
-        let fallbackName = "Alex Mercer";
-        if (
-          cleanEmail === "abhigangamolla@gmail.com" ||
-          cleanEmail === "abhinani@gmail.com"
-        ) {
-          fallbackRole = "superadmin";
-          fallbackName = "Abhishek G (Super Admin)";
-        } else if (
-          cleanEmail === "gymadmin@titangym.com" ||
-          cleanEmail === "admin@titangym.com"
-        ) {
-          fallbackRole = "admin";
-          fallbackName = "Gym Admin Vikram";
-        } else if (cleanEmail === "receptionist@titangym.com") {
-          fallbackRole = "receptionist";
-          fallbackName = "Priya Sharma (Receptionist)";
-        } else if (cleanEmail === "trainer@titangym.com") {
-          fallbackRole = "trainer";
-          fallbackName = "Coach Marcus Vance";
-        } else if (cleanEmail === "customer@titangym.com") {
-          fallbackRole = "customer";
-          fallbackName = "Alex Mercer";
-        }
-        const fallbackUser = {
-          _id: "offline_" + fallbackRole,
-          name: fallbackName,
-          email: cleanEmail,
-          role: fallbackRole,
-          membershipStatus: "vip",
-          currentPlan: "Active Plan",
-          status: "active",
-        };
-        const fallbackToken = "offline-jwt-token-" + fallbackRole;
-        localStorage.setItem("titan_token", fallbackToken);
-        localStorage.setItem("pams_auth_token", fallbackToken);
-        localStorage.setItem("titan_user", JSON.stringify(fallbackUser));
-        localStorage.setItem("pams_current_user", JSON.stringify(fallbackUser));
-        setToken(fallbackToken);
-        setUser(fallbackUser);
-        setIsAuthenticated(true);
-        return { success: true, user: fallbackUser, token: fallbackToken };
-      }
-
       const errorMsg =
         error.response?.data?.message ||
         (error.response?.status === 401
@@ -190,9 +164,15 @@ export const AuthProvider = ({ children }) => {
   // Signup / Register handler
   const signup = async (userData) => {
     try {
+      const cleanEmail = userData.email.toLowerCase().trim();
+      const conflict = sessionManager.checkConflict(cleanEmail);
+      if (conflict.hasConflict) {
+        sessionManager.terminateOtherUserSessions(cleanEmail);
+      }
+
       const res = await api.post("/api/auth/register", {
         name: userData.name.trim(),
-        email: userData.email.toLowerCase().trim(),
+        email: cleanEmail,
         phone: (userData.phone || "").trim(),
         password: userData.password.trim(),
       });
@@ -201,11 +181,7 @@ export const AuthProvider = ({ children }) => {
       const receivedToken = res.data?.data?.token || res.data?.token;
 
       if (registeredUser && receivedToken) {
-        localStorage.setItem("titan_token", receivedToken);
-        localStorage.setItem("pams_auth_token", receivedToken);
-        localStorage.setItem("titan_user", JSON.stringify(registeredUser));
-        localStorage.setItem("pams_current_user", JSON.stringify(registeredUser));
-
+        sessionManager.setSession(registeredUser, receivedToken);
         setToken(receivedToken);
         setUser(registeredUser);
         setIsAuthenticated(true);
@@ -226,23 +202,25 @@ export const AuthProvider = ({ children }) => {
   };
 
   // Logout handler
-  const logout = () => {
+  const logout = async () => {
     try {
-      localStorage.removeItem("titan_token");
-      localStorage.removeItem("titan_user");
-      localStorage.removeItem("titan_cart");
-      localStorage.removeItem("pams_auth_token");
-      localStorage.removeItem("pams_current_user");
-      sessionStorage.removeItem("titan_token");
-      sessionStorage.removeItem("titan_user");
+      const activeToken = sessionManager.getAuthToken();
+      if (activeToken) {
+        await api.post("/api/auth/logout", {}, {
+          headers: { Authorization: `Bearer ${activeToken}` }
+        }).catch(() => {});
+      }
     } catch (e) {
-      console.error("Error during logout:", e);
+      console.warn("Backend logout notification warning:", e.message);
     }
+
+    sessionManager.clearSession();
     setUser(null);
     setToken(null);
     setIsAuthenticated(false);
+    window.location.hash = '';
+    window.dispatchEvent(new CustomEvent('pams:session_logout'));
   };
-
 
   return (
     <AuthContext.Provider

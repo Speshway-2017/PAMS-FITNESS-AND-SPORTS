@@ -52,17 +52,26 @@ export default function AthleteMemberProfilePage({
     user.bioTag ||
     (user.id || user._id ? `RFID-${String(user.id || user._id).replace(/[^a-zA-Z0-9]/g, '').slice(-4).toUpperCase()}` : 'Not Assigned');
 
-  // Live payments only (No dummy invoices)
+  // Live payments from database records
   const paymentsList =
     Array.isArray(user.payments) && user.payments.length > 0
-      ? user.payments
+      ? user.payments.map((p, idx) => ({
+          id: p.paymentId || p.razorpay_payment_id || p.orderId || p._id || `TXN-${idx + 1}`,
+          desc: p.planName || p.description || p.plan || `${planName} Subscription`,
+          date: p.date || p.paymentDate || (p.createdAt ? new Date(p.createdAt).toISOString().split('T')[0] : joinDateFormatted),
+          method: p.method || p.paymentMethod || user.paymentMethod || 'Online / UPI',
+          status: p.status || 'Paid',
+          amount: p.amount
+            ? (String(p.amount).includes('₹') ? p.amount : `₹ ${Number(p.amount).toLocaleString('en-IN')}`)
+            : '₹ 0.00',
+        }))
       : (user.amountPaid && Number(user.amountPaid) > 0
         ? [
             {
               id: `INV-MEM-${String(user._id || user.id || '101').replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase()}`,
               desc: `${planName} Subscription`,
               date: joinDateFormatted !== '--' ? joinDateFormatted : 'Recent',
-              method: user.paymentMethod || 'Online Payment',
+              method: user.paymentMethod || 'Online / UPI',
               status: user.membershipStatus === 'Active' || user.status === 'Active' ? 'Paid' : (user.status || 'Paid'),
               amount: `₹ ${Number(user.amountPaid).toLocaleString('en-IN')}`,
             },
@@ -78,14 +87,37 @@ export default function AthleteMemberProfilePage({
           }, 0).toLocaleString('en-IN')}`
         : '₹ 0.00');
 
-  // Live attendance only (No dummy logs)
+  // Live attendance from database records
   const attendanceLogs =
     Array.isArray(user.attendanceLogs) && user.attendanceLogs.length > 0
       ? user.attendanceLogs
-      : (Array.isArray(user.attendance) && user.attendance.length > 0 ? user.attendance : []);
+      : (Array.isArray(user.attendance) && user.attendance.length > 0
+          ? user.attendance.map((a, idx) => ({
+              id: a.logId || a.id || a._id || `ATT-${idx + 1}`,
+              date: a.date || (a.createdAt ? new Date(a.createdAt).toISOString().split('T')[0] : 'Recent'),
+              time: a.time || a.timeIn || a.in || '--',
+              timeIn: a.timeIn || a.in || '--',
+              timeOut: a.timeOut || a.out || '--',
+              accessPoint: a.gate || a.terminal || 'Turnstile Gate Alpha-1',
+              zone: isSports ? 'Sports Arena Floor' : 'Main Strength Floor',
+              verification: a.verification || a.method || 'Biometric / QR Scan',
+              status: a.status || 'Present',
+            }))
+          : []);
 
-  // Live bookings only (No dummy bookings)
-  const bookingsHistory = Array.isArray(user.bookings) ? user.bookings : [];
+  // Live bookings from database records
+  const bookingsHistory = Array.isArray(user.bookings) && user.bookings.length > 0
+    ? user.bookings.map((b, idx) => ({
+        id: b.bookingId || b.id || b._id || `BK-${idx + 1}`,
+        activity: b.activity || b.courtName || b.service || (isSports ? 'Arena Session' : 'Gym Training'),
+        date: b.date || (b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : 'Recent'),
+        slot: b.slot || b.timeSlot || '06:00 AM - 07:00 AM',
+        status: b.status || 'Confirmed',
+        amount: b.amount
+          ? (String(b.amount).includes('₹') ? b.amount : `₹ ${Number(b.amount).toLocaleString('en-IN')}`)
+          : '₹ 0.00',
+      }))
+    : [];
 
   const handleCopyId = () => {
     if (navigator.clipboard) {
