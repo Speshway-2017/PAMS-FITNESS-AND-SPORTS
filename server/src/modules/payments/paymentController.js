@@ -10,6 +10,7 @@ const dotenv = require('dotenv');
 const Payment = require('../../models/Payment');
 const User = require('../../models/User');
 const Booking = require('../../models/Booking');
+const { ROLES, normalizeRole } = require('../../constants/roles');
 
 const cleanKey = (k) => (k ? String(k).trim().replace(/^['"\s]+|['"\s]+$/g, '').replace(/[\r\n]+/g, '') : '');
 
@@ -83,26 +84,20 @@ const getRazorpayKey = (req, res) => {
 // POST /api/payments/create-order - Create Razorpay Order
 const createOrder = async (req, res) => {
   try {
-    const { amount, currency = 'INR', receipt, planName, planId, customerId } = req.body;
-    if (!amount || amount <= 0) {
-      return res.status(400).json({ status: 'error', message: 'Valid amount is required' });
+    const { amount, currency = 'INR', receipt, planName, planId } = req.body;
+    const customerId = req.user?._id || req.user?.id || req.body.customerId;
+
+    if (!amount || Number(amount) <= 0) {
+      return res.status(400).json({ status: 'error', message: 'Valid positive amount is required.' });
     }
 
-    const keyId = getRazorpayKeyId() || 'rzp_test_placeholder';
+    const keyId = getRazorpayKeyId();
     const razorpay = getRazorpayInstance();
 
     if (!razorpay) {
-      return res.status(200).json({
-        status: 'success',
-        simulated: true,
-        data: {
-          id: null,
-          amount: Math.round(Number(amount) * 100),
-          currency: currency,
-          receipt: receipt || `rcpt_${Date.now()}`,
-          key: keyId,
-          isRealOrder: false,
-        },
+      return res.status(400).json({
+        status: 'error',
+        message: 'Payment gateway is not currently configured. Please contact administrator.',
       });
     }
 
@@ -113,14 +108,13 @@ const createOrder = async (req, res) => {
       notes: {
         planName: planName || 'Gym Membership',
         planId: planId || '',
-        customerId: customerId || '',
+        customerId: customerId ? String(customerId) : '',
       },
     };
 
     const order = await razorpay.orders.create(options);
     return res.status(200).json({
       status: 'success',
-      simulated: false,
       data: {
         ...order,
         key: keyId,
@@ -129,16 +123,9 @@ const createOrder = async (req, res) => {
     });
   } catch (error) {
     console.error('Razorpay Create Order Error:', error);
-    return res.status(200).json({
-      status: 'success',
-      simulated: true,
-      data: {
-        id: null,
-        amount: Math.round(Number(req.body.amount || 0) * 100),
-        currency: req.body.currency || 'INR',
-        key: getRazorpayKeyId() || 'rzp_test_placeholder',
-        isRealOrder: false,
-      },
+    return res.status(500).json({
+      status: 'error',
+      message: error.message || 'Failed to initialize payment gateway order.',
     });
   }
 };
@@ -151,77 +138,128 @@ const verifyPayment = async (req, res) => {
       razorpay_payment_id,
       razorpay_signature,
       planName,
+      duration = 'Monthly',
       amount,
-      userId,
+      userId: requestedUserId,
     } = req.body;
 
-    const keySecret = process.env.RAZORPAY_KEY_SECRET || process.env.RAZORPAY_SECRET || process.env.RAZORPAY_API_SECRET;
-
-    if (keySecret && keySecret !== 'rzp_test_secret_placeholder' && razorpay_order_id && razorpay_payment_id && razorpay_signature) {
-      const generatedSignature = crypto
-        .createHmac('sha256', keySecret)
-        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-        .digest('hex');
-
-      if (generatedSignature !== razorpay_signature) {
-        return res.status(400).json({ status: 'error', message: 'Invalid payment signature verification' });
-      }
+    // Strict validation of cryptographic parameters
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Payment verification failed: razorpay_order_id, razorpay_payment_id, and razorpay_signature are required.',
+      });
     }
 
-    // Payment signature is valid, update user membership in MongoDB!
+    const keySecret = getRazorpayKeySecret();
+    if (!keySecret) {
+      return res.status(500).json({
+        status: 'error',
+        message: 'Payment gateway secret is not configured on the server.',
+      });
+    }
+
+    // Verify HMAC SHA256 Signature using constant-time comparison
+    const expectedSignature = crypto
+      .createHmac('sha256', keySecret)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+      .digest('hex');
+
+    const sigBuf = Buffer.from(String(razorpay_signature).trim(), 'utf8');
+    const expBuf = Buffer.from(expectedSignature.trim(), 'utf8');
+
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Cryptographic payment signature verification failed.',
+      });
+    }
+
+    // Prevent Replay Attacks: verify payment ID hasn't been processed already
+    const existingPayment = await Payment.findOne({
+      $or: [
+        { invoiceId: razorpay_payment_id },
+        { invoiceId: `INV-${razorpay_payment_id}` },
+      ],
+    });
+    if (existingPayment) {
+      return res.status(409).json({
+        status: 'error',
+        message: 'This payment transaction has already been processed and credited.',
+      });
+    }
+
+    // Access control: Ensure user is activating their own account unless caller is staff
+    const callerId = req.user?._id?.toString() || req.user?.id?.toString();
+    const callerRole = normalizeRole(req.user?.role);
+    const isStaff = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RECEPTIONIST].includes(callerRole);
+
+    const targetUserId = (isStaff && requestedUserId) ? requestedUserId : callerId;
+    if (!targetUserId) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Target user identifier required for membership activation.',
+      });
+    }
+
+    // Calculate genuine duration & expiry
     const today = new Date();
     const expDate = new Date();
-    expDate.setFullYear(expDate.getFullYear() + 1);
+    const planDuration = duration || 'Monthly';
+    if (planDuration === 'Monthly') expDate.setMonth(expDate.getMonth() + 1);
+    else if (planDuration === 'Quarterly') expDate.setMonth(expDate.getMonth() + 3);
+    else if (planDuration === 'Half-Yearly') expDate.setMonth(expDate.getMonth() + 6);
+    else if (planDuration === 'Annual') expDate.setFullYear(expDate.getFullYear() + 1);
+    else expDate.setMonth(expDate.getMonth() + 1);
 
     const startDateStr = today.toISOString().split('T')[0];
     const expiryDateStr = expDate.toISOString().split('T')[0];
-    const priceNum = typeof amount === 'number' ? amount : parseInt(String(amount || '0').replace(/[^\d]/g, ''), 10) || 2499;
+    const priceNum = typeof amount === 'number' ? amount : parseInt(String(amount || '0').replace(/[^\d]/g, ''), 10) || 0;
 
-    let updatedUser = null;
-    if (userId) {
-      updatedUser = await User.findByIdAndUpdate(
-        userId,
-        {
-          $set: {
-            membershipPlan: planName || 'Pro Membership',
-            membershipStatus: 'Active',
-            membershipStartDate: startDateStr,
-            membershipExpiry: expiryDateStr,
-            amountPaid: priceNum,
-            paymentMethod: req.body.paymentMethod || 'Card',
-          },
+    const updatedUser = await User.findByIdAndUpdate(
+      targetUserId,
+      {
+        $set: {
+          membershipPlan: planName || 'Pro Membership',
+          membershipDuration: planDuration,
+          membershipStatus: 'Active',
+          membershipStartDate: startDateStr,
+          membershipExpiry: expiryDateStr,
+          amountPaid: priceNum,
+          paymentMethod: req.body.paymentMethod || 'Razorpay Online',
         },
-        { new: true }
-      ).select('-password');
+      },
+      { new: true }
+    ).select('-password');
+
+    if (!updatedUser) {
+      return res.status(404).json({ status: 'error', message: 'Target member profile not found.' });
     }
 
-    // Record persistent payment transaction log
-    try {
-      const newPayDoc = new Payment({
-        invoiceId: `INV-${Date.now().toString().slice(-6)}`,
-        userId: userId || null,
-        customerName: updatedUser?.name || 'Gym Athlete',
-        customerEmail: updatedUser?.email || 'athlete@titanpulse.com',
-        customerPhone: updatedUser?.phone || '',
-        type: 'Membership',
-        planOrItem: planName || 'Pro Membership',
-        amount: priceNum,
-        paymentMethod: req.body.paymentMethod || 'Card (Online)',
-        paymentStatus: 'Paid',
-        date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-      });
-      await newPayDoc.save();
-    } catch (e) {
-      console.warn('Payment record log error:', e);
-    }
+    // Record verified payment transaction log
+    const invoiceId = `INV-${razorpay_payment_id}`;
+    const newPayDoc = new Payment({
+      invoiceId: invoiceId,
+      userId: updatedUser._id,
+      customerName: updatedUser.name,
+      customerEmail: updatedUser.email,
+      customerPhone: updatedUser.phone || '',
+      type: 'Membership',
+      planOrItem: planName || 'Pro Membership',
+      amount: priceNum,
+      paymentMethod: 'Razorpay Online',
+      paymentStatus: 'Paid',
+      date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+    });
+    await newPayDoc.save();
 
-    console.log(`💳 Razorpay Payment Verified: ${planName} activated for user ${userId || 'guest'}`);
+    console.log(`💳 Payment Verified & Saved: ${invoiceId} for ${updatedUser.name} (${planName})`);
 
     return res.status(200).json({
       status: 'success',
-      message: `Payment verified successfully! ${planName || 'Membership'} activated until ${expiryDateStr}.`,
+      message: `Payment verified successfully! ${planName} activated until ${expiryDateStr}.`,
       data: {
-        paymentId: razorpay_payment_id || `pay_${Date.now()}`,
+        paymentId: razorpay_payment_id,
         orderId: razorpay_order_id,
         user: updatedUser,
         membershipPlan: planName,
@@ -232,153 +270,68 @@ const verifyPayment = async (req, res) => {
     });
   } catch (error) {
     console.error('Razorpay Verify Error:', error);
-    return res.status(500).json({ status: 'error', message: error.message || 'Payment verification failed' });
+    return res.status(500).json({ status: 'error', message: error.message || 'Payment verification failed.' });
   }
 };
 
 // GET /api/payments - Fetch all payment & billing records for Admin & Receptionist
 const getAllPayments = async (req, res) => {
   try {
-    const recordedPayments = await Payment.find().sort({ createdAt: -1 }).lean().exec();
+    const callerRole = normalizeRole(req.user?.role);
+    const isCustomer = callerRole === ROLES.CUSTOMER;
+    const myId = req.user?._id?.toString() || req.user?.id?.toString();
+    const myEmail = (req.user?.email || '').toLowerCase().trim();
 
-    const payingUsers = await User.find({
-      $or: [
-        { role: { $in: ['customer', 'CUSTOMER', 'member', 'MEMBER', 'athlete', 'ATHLETE'] } },
-        { role: { $nin: ['superadmin', 'SUPER_ADMIN', 'admin', 'ADMIN', 'receptionist', 'RECEPTIONIST', 'trainer', 'TRAINER'] } },
-      ],
-      $and: [
-        {
-          $or: [
-            { membershipPlan: { $exists: true, $nin: ['No Active Plan', '', null] } },
-            { amountPaid: { $exists: true, $gt: 0 } },
-          ],
-        },
-      ],
-    }).select('-password').lean().exec();
-
-    const userPayments = payingUsers.map((u) => {
-      const invId = `INV-MEM-${String(u._id).slice(-6).toUpperCase()}`;
-      const defaultAmount = u.membershipPlan?.toLowerCase().includes('pt') ? 9999 : (u.membershipPlan?.toLowerCase().includes('elite') ? 4999 : 2499);
-      const cleanAmount = u.amountPaid && u.amountPaid > 0 ? u.amountPaid : defaultAmount;
-      const formattedDate = u.membershipStartDate
-        ? new Date(u.membershipStartDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-        : (u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '02 Sep 2026');
-
-      return {
-        id: invId,
-        invoiceId: invId,
-        customer: u.name,
-        customerEmail: u.email,
-        customerPhone: u.phone || '+91 99887 66554',
-        type: 'Membership',
-        plan: u.membershipPlan || 'PRO MEMBERSHIP',
-        amount: cleanAmount,
-        method: u.paymentMethod || 'Cash',
-        date: formattedDate,
-        createdAt: u.createdAt || u.membershipStartDate,
-        status: u.membershipStatus === 'Active' ? 'Paid' : (u.membershipStatus || 'Paid'),
-      };
-    });
-
-    const combined = [...recordedPayments.map((p) => ({
-      id: p.invoiceId,
-      invoiceId: p.invoiceId,
-      customer: p.customerName,
-      customerEmail: p.customerEmail,
-      customerPhone: p.customerPhone,
-      userId: p.userId ? String(p.userId) : '',
-      type: p.type,
-      plan: p.planOrItem,
-      amount: p.amount,
-      method: p.paymentMethod,
-      date: p.date || new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-      createdAt: p.createdAt,
-      status: p.paymentStatus,
-    }))];
-
-    userPayments.forEach((up) => {
-      if (!combined.some((c) => c.invoiceId === up.invoiceId || c.id === up.id || (c.customerEmail === up.customerEmail && c.plan === up.plan))) {
-        combined.push(up);
-      }
-    });
-
-    // Query paid bookings (e.g. 1-on-1 trainer bookings, court reservations)
-    try {
-      const bookingRecords = await Booking.find({
-        $or: [
-          { paymentStatus: { $in: ['paid', 'confirmed', 'completed', 'PAID'] } },
-          { status: { $in: ['confirmed', 'completed', 'active'] } },
-          { amount: { $gt: 0 } },
-        ],
-      }).sort({ createdAt: -1 }).lean().exec();
-
-      bookingRecords.forEach((b) => {
-        const invId = b.bookingId?.startsWith('INV-')
-          ? b.bookingId
-          : `INV-${b.bookingId || String(b._id).slice(-6).toUpperCase()}`;
-
-        const formattedDate = b.date
-          ? (b.date.includes('-') && b.date.length === 10
-              ? new Date(b.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-              : b.date)
-          : (b.createdAt ? new Date(b.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '02 Nov 2026');
-
-        const isDuplicate = combined.some(
-          (c) => c.invoiceId === invId || c.id === invId || (c.customerEmail === b.customerEmail && c.plan === (b.activity || b.serviceName))
-        );
-
-        if (!isDuplicate) {
-          combined.push({
-            id: invId,
-            invoiceId: invId,
-            bookingId: b.bookingId,
-            customer: b.customerName,
-            customerName: b.customerName,
-            customerEmail: b.customerEmail,
-            customerPhone: b.customerPhone || 'N/A',
-            userId: b.user ? String(b.user) : '',
-            type: 'Coaching',
-            plan: b.activity || b.serviceName || '1-on-1 PT Coaching Session',
-            amount: Number(b.amount) || 999,
-            method: b.paymentMethod || 'Online Payment (Prepaid)',
-            date: formattedDate,
-            createdAt: b.createdAt || b.date,
-            status: 'Paid',
-          });
-        }
-      });
-    } catch (bkgErr) {
-      console.warn('Booking payments retrieval note:', bkgErr.message);
-    }
-
-    combined.sort((a, b) => {
-      const timeA = a.createdAt ? new Date(a.createdAt).getTime() : (a.date ? new Date(a.date).getTime() : 0);
-      const timeB = b.createdAt ? new Date(b.createdAt).getTime() : (b.date ? new Date(b.date).getTime() : 0);
-      return timeB - timeA;
-    });
-
-    // If caller is a customer, return only their own payments
-    const callerRole = req.user ? String(req.user.role).toLowerCase() : '';
-    const isCustomer = callerRole === 'customer' || callerRole === 'member' || callerRole === 'athlete';
-
-    let result = combined;
+    let query = {};
     if (isCustomer) {
-      const myEmail = (req.user?.email || '').toLowerCase().trim();
-      const myName = (req.user?.name || '').toLowerCase().trim();
-      const myId = req.user?._id ? String(req.user._id) : '';
-
-      result = combined.filter((p) => {
-        if (p.userId && String(p.userId) === myId) return true;
-        if (p.customerEmail && p.customerEmail.toLowerCase().trim() === myEmail) return true;
-        if (p.customer && p.customer.toLowerCase().trim() === myName) return true;
-        return false;
-      });
+      query = {
+        $or: [
+          { userId: req.user._id },
+          { customerEmail: myEmail },
+        ],
+      };
     }
+
+    const { discipline, category, assignedService } = req.query;
+    const cat = (discipline || category || assignedService || '').toLowerCase();
+    if (cat === 'sports') {
+      const sportsRegex = /sport|badminton|cricket|football|swimming|turf|court|arena|tennis|basketball/i;
+      const gymRegex = /elite|biometric|pro all-access|gym|fitness|yoga|zumba|crossfit|hypertrophy|strength/i;
+      const sportsClause = {
+        $and: [
+          {
+            $or: [
+              { planOrItem: { $regex: sportsRegex } },
+              { type: { $regex: sportsRegex } },
+              { category: 'sports' },
+            ],
+          },
+          { planOrItem: { $not: { $regex: gymRegex } } },
+        ],
+      };
+      if (query.$or) {
+        query = { $and: [query, sportsClause] };
+      } else {
+        query = sportsClause;
+      }
+    } else if (cat === 'fitness' || cat === 'gym') {
+      const sportsRegex = /badminton|cricket|football|turf|box cricket/i;
+      const fitnessClause = {
+        planOrItem: { $not: { $regex: sportsRegex } },
+      };
+      if (query.$or) {
+        query = { $and: [query, fitnessClause] };
+      } else {
+        query = fitnessClause;
+      }
+    }
+
+    const recordedPayments = await Payment.find(query).sort({ createdAt: -1 }).lean().exec();
 
     res.status(200).json({
       status: 'success',
-      count: result.length,
-      data: result,
+      count: recordedPayments.length,
+      data: recordedPayments,
     });
   } catch (error) {
     console.error('Fetch payments error:', error);
@@ -386,12 +339,15 @@ const getAllPayments = async (req, res) => {
   }
 };
 
-// DELETE /api/payments/:id - Delete payment record
+// DELETE /api/payments/:id - Delete payment record (Super Admin Only)
 const deletePayment = async (req, res) => {
   try {
     const id = req.params.id;
-    await Payment.findOneAndDelete({ $or: [{ _id: id }, { invoiceId: id }] });
-    return res.status(200).json({ status: 'success', message: 'Payment record deleted' });
+    const deleted = await Payment.findOneAndDelete({ $or: [{ _id: id }, { invoiceId: id }] });
+    if (!deleted) {
+      return res.status(404).json({ status: 'error', message: 'Payment record not found.' });
+    }
+    return res.status(200).json({ status: 'success', message: 'Payment record deleted successfully.' });
   } catch (error) {
     return res.status(500).json({ status: 'error', message: error.message });
   }
@@ -404,4 +360,3 @@ module.exports = {
   getAllPayments,
   deletePayment,
 };
-

@@ -223,7 +223,6 @@ const requestOtp = async (req, res) => {
         email: targetEmail || '',
         expiresAt: otpData.expiresAt,
         requestedAt: otpData.requestedAt,
-        debugOtp: generatedOtp,
       },
     });
   } catch (error) {
@@ -241,6 +240,18 @@ const getActiveOtp = (req, res) => {
     }
 
     cleanupExpiredOtps();
+
+    // Authorization check: User can only check active OTP for themselves unless staff
+    const callerId = req.user?._id?.toString() || req.user?.id?.toString() || '';
+    const callerEmail = (req.user?.email || '').toLowerCase().trim();
+    const callerRole = (req.user?.role || '').toUpperCase().trim();
+    const isStaff = ['SUPER_ADMIN', 'SUPERADMIN', 'ADMIN', 'RECEPTIONIST'].includes(callerRole);
+    const target = rawId.toLowerCase().trim();
+    const isSelf = target === callerId.toLowerCase() || target === callerEmail || target === (req.user?.name || '').toLowerCase().trim();
+
+    if (!isStaff && !isSelf) {
+      return res.status(403).json({ status: 'error', message: 'Forbidden: You cannot view another athlete\'s OTP.' });
+    }
 
     const lookupKey = rawId.toLowerCase().trim();
     const active = activeOtpMap.get(lookupKey);
@@ -518,6 +529,16 @@ const getCustomerAttendance = async (req, res) => {
   try {
     await syncEndOfDayAttendance();
     const identifier = req.params.identifier;
+    const callerId = req.user?._id?.toString() || req.user?.id?.toString() || '';
+    const callerEmail = (req.user?.email || '').toLowerCase().trim();
+    const callerRole = (req.user?.role || '').toUpperCase().trim();
+    const isStaff = ['SUPER_ADMIN', 'SUPERADMIN', 'ADMIN', 'RECEPTIONIST', 'TRAINER'].includes(callerRole);
+    const target = (identifier || '').toLowerCase().trim();
+    const isSelf = target === callerId.toLowerCase() || target === callerEmail || target === (req.user?.name || '').toLowerCase().trim();
+
+    if (!isStaff && !isSelf) {
+      return res.status(403).json({ status: 'error', message: 'Forbidden: You can only access your own attendance history.' });
+    }
     const isObjectId = mongoose.Types.ObjectId.isValid(identifier);
     const orConditions = [
       { customerId: identifier },

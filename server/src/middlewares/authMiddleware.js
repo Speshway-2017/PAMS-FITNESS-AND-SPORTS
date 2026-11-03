@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { User } = require('../models');
+const { ROLES, normalizeRole } = require('../constants/roles');
 
 // Protect routes - verify Bearer Token
 const protect = async (req, res, next) => {
@@ -7,152 +8,92 @@ const protect = async (req, res, next) => {
 
   if (
     req.headers.authorization &&
-    req.headers.authorization.startsWith('Bearer')
+    req.headers.authorization.startsWith('Bearer ')
   ) {
     token = req.headers.authorization.split(' ')[1];
   }
 
-  if (!token) {
+  if (!token || token === 'null' || token === 'undefined') {
     return res.status(401).json({
       success: false,
       message: 'Not authorized to access this resource. No token provided.',
     });
   }
 
-  // Handle mock and offline tokens gracefully
-  if (token.startsWith('mock-') || token.startsWith('offline-')) {
-    let mockRole = 'customer';
-    let mockEmail = 'customer@titangym.com';
-    let mockName = 'Alex Mercer';
-    if (token.includes('superadmin')) {
-      mockRole = 'superadmin';
-      mockEmail = 'abhigangamolla@gmail.com';
-      mockName = 'Abhishek G (Super Admin)';
-    } else if (token.includes('admin') || token.includes('gymadmin')) {
-      mockRole = 'admin';
-      mockEmail = 'gymadmin@titangym.com';
-      mockName = 'Gym Admin Vikram';
-    } else if (token.includes('receptionist')) {
-      mockRole = 'receptionist';
-      mockEmail = 'receptionist@titangym.com';
-      mockName = 'Priya Sharma (Receptionist)';
-    } else if (token.includes('trainer')) {
-      mockRole = 'trainer';
-      mockEmail = 'trainer@titangym.com';
-      mockName = 'Coach Marcus';
-    }
-
-    try {
-      let user = await User.findOne({ email: mockEmail }).select('-password');
-      if (!user) {
-        user = {
-          _id: 'mock_' + mockRole,
-          id: 'mock_' + mockRole,
-          name: mockName,
-          email: mockEmail,
-          role: mockRole,
-          status: 'active',
-          membershipStatus: 'vip',
-          currentPlan: 'Pro All-Access Pass',
-        };
-      }
-      req.user = user;
-      return next();
-    } catch (e) {
-      req.user = {
-        _id: 'mock_' + mockRole,
-        id: 'mock_' + mockRole,
-        name: mockName,
-        email: mockEmail,
-        role: mockRole,
-        status: 'active',
-        membershipStatus: 'vip',
-        currentPlan: 'Pro All-Access Pass',
-      };
-      return next();
-    }
-  }
-
   try {
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure'
-    );
+    const jwtSecret = process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure';
+    const decoded = jwt.verify(token, jwtSecret);
 
-    if (decoded.id) {
-      try {
-        req.user = await User.findById(decoded.id).select('-password');
-      } catch (e) {}
+    const userId = decoded.id || decoded._id;
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid token payload: missing user identifier.',
+      });
     }
 
-    if (!req.user && decoded.email) {
-      try {
-        req.user = await User.findOne({ email: decoded.email.toLowerCase().trim() }).select('-password');
-      } catch (e) {}
+    const user = await User.findById(userId).select('-password');
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'The user belonging to this token no longer exists.',
+      });
     }
 
-    if (!req.user) {
-      const isSuperAdminEmail = (decoded.email || '').toLowerCase().trim() === 'abhigangamolla@gmail.com' || decoded.role === 'superadmin';
-      if (isSuperAdminEmail) {
-        req.user = {
-          _id: decoded.id || 'superadmin_master_1',
-          id: decoded.id || 'superadmin_master_1',
-          name: decoded.name || 'Abhishek G (Super Admin)',
-          email: 'abhigangamolla@gmail.com',
-          role: 'superadmin',
-          status: 'active',
-          membershipStatus: 'vip',
-          currentPlan: 'Super Admin Master Access',
-        };
-      } else if (decoded.email && decoded.role) {
-        req.user = {
-          _id: decoded.id || `user_${Date.now()}`,
-          id: decoded.id || `user_${Date.now()}`,
-          name: decoded.name || 'Member Athlete',
-          email: decoded.email,
-          role: decoded.role,
-          status: 'active',
-        };
-      } else {
-        return res.status(401).json({
-          success: false,
-          message: 'The user belonging to this token no longer exists.',
-        });
-      }
-    }
-
-    if (req.user.status === 'suspended') {
+    if (user.status === 'suspended') {
       return res.status(403).json({
         success: false,
         message: 'Account is suspended. Please contact Super Admin.',
       });
     }
 
+    req.user = user;
+    req.token = token;
     next();
   } catch (error) {
+    const isExpired = error.name === 'TokenExpiredError';
     return res.status(401).json({
       success: false,
-      message: 'Invalid or expired authentication token.',
+      message: isExpired
+        ? 'Authentication session has expired. Please log in again.'
+        : 'Invalid or expired authentication token.',
     });
   }
 };
 
-// Grant access to specific roles
+// Grant access to specific roles (case-insensitive & supports both enum variants)
 const authorize = (...roles) => {
+  const allowed = roles.map((r) => normalizeRole(r));
+
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({
+    if (!req.user) {
+      return res.status(401).json({
         success: false,
-        message: `Role (${req.user ? req.user.role : 'none'}) is not authorized to access this resource.`,
+        message: 'Unauthorized: Authentication required.',
       });
     }
-    next();
+
+    const userRole = normalizeRole(req.user.role);
+
+    // SUPER_ADMIN has platform-wide master bypass access
+    if (userRole === ROLES.SUPER_ADMIN) {
+      return next();
+    }
+
+    if (allowed.includes(userRole)) {
+      return next();
+    }
+
+    return res.status(403).json({
+      success: false,
+      message: `Role (${req.user.role || 'none'}) is not authorized to access this resource.`,
+    });
   };
 };
 
 // Superadmin-only guard
 const requireSuperAdmin = (req, res, next) => {
-  if (!req.user || req.user.role !== 'superadmin') {
+  if (!req.user || normalizeRole(req.user.role) !== ROLES.SUPER_ADMIN) {
     return res.status(403).json({
       success: false,
       message: 'Restricted area: Super Admin privileges required.',
@@ -165,4 +106,7 @@ module.exports = {
   protect,
   authorize,
   requireSuperAdmin,
+  // Cross-compatibility aliases
+  authenticateToken: protect,
+  authorizeRoles: authorize,
 };

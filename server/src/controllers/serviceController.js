@@ -1,3 +1,4 @@
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const Service = require('../models/Service');
 const FitnessService = require('../models/FitnessService');
 const SportsService = require('../models/SportsService');
@@ -17,8 +18,8 @@ const getAllServices = async (req, res) => {
 
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { tagline: { $regex: search, $options: 'i' } },
+        { name: { $regex: escapeRegex(search), $options: 'i' } },
+        { tagline: { $regex: escapeRegex(search), $options: 'i' } },
       ];
     }
 

@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const uploadController = require('./uploadController');
+const { authenticateToken } = require('../../middleware/authMiddleware');
 
-// Supports POST /api/upload and POST /upload
-router.post('/api/upload', uploadController.handleUpload);
-router.post('/upload', uploadController.handleUpload);
+// Authenticated image uploads with strict MIME and size validation
+router.post('/api/upload', authenticateToken, uploadController.handleUpload);
+router.post('/upload', authenticateToken, uploadController.handleUpload);
 
 module.exports = router;

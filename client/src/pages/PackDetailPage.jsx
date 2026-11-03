@@ -274,52 +274,107 @@ const PackDetailPage = ({
 
     const rawPrice = activePack.discountedPrice || '10999';
     const priceNum = parseInt(String(rawPrice).replace(/,/g, ''), 10) || 10999;
-    const paymentId = `PAY-PAMS-${Date.now().toString().slice(-6)}`;
-    const orderId = `ORD-${Date.now().toString().slice(-6)}`;
+    const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || localStorage.getItem('titan_token');
 
     try {
-      // Record payment & activate in MongoDB database
-      try {
-        await fetch('/api/payments/verify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            razorpay_order_id: orderId,
-            razorpay_payment_id: paymentId,
-            planName: activePack.title,
-            amount: priceNum,
-            userId: authenticatedUser?._id || authenticatedUser?.id,
-            paymentMethod: 'Online Payment (Prepaid)',
-          }),
-        });
-      } catch (err) {
-        console.warn('Backend payment log notice:', err);
+      // 1. Request authentic Razorpay order from backend
+      const orderRes = await fetch('/api/payments/create-order', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          amount: priceNum,
+          planName: activePack.title,
+          planId: activePack.id,
+        }),
+      });
+
+      const orderData = await orderRes.json();
+      if (!orderRes.ok || !orderData.data) {
+        throw new Error(orderData.message || 'Could not initiate payment session.');
       }
 
-      // Small realistic processing animation (850ms)
-      setTimeout(() => {
-        setIsProcessingPayment(false);
-        setOrderConfirmed(true);
-        setConfirmedTransactionId(paymentId);
+      const { id: orderId, key: razorpayKey } = orderData.data;
 
-        if (onProceedToCheckout) {
-          onProceedToCheckout({
-            packId: activePack.id,
-            title: activePack.title,
-            price: priceNum,
-            tier: activePack.tier,
-            months: activePack.months,
-            userName: authenticatedUser?.name || 'Valued Athlete',
-            userPhone: authenticatedUser?.phone || '',
-            userEmail: authenticatedUser?.email || '',
-            paymentId: paymentId,
-            orderId: orderId,
-            startDate: selectedStartDate,
-          });
-        }
-      }, 850);
+      // 2. If Razorpay modal is available in browser
+      if (typeof window !== 'undefined' && window.Razorpay && orderId) {
+        const rzp = new window.Razorpay({
+          key: razorpayKey,
+          amount: Math.round(priceNum * 100),
+          currency: 'INR',
+          name: 'PAMS Fitness & Sports',
+          description: `Subscription - ${activePack.title}`,
+          order_id: orderId,
+          prefill: {
+            name: authenticatedUser?.name || '',
+            email: authenticatedUser?.email || '',
+            contact: authenticatedUser?.phone || '',
+          },
+          theme: { color: '#E50914' },
+          handler: async (response) => {
+            try {
+              // 3. Cryptographically verify signature with backend
+              const verifyRes = await fetch('/api/payments/verify', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify({
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                  planName: activePack.title,
+                  duration: activePack.tier === 'ANNUAL' ? 'Annual' : 'Monthly',
+                  amount: priceNum,
+                  userId: authenticatedUser?._id || authenticatedUser?.id,
+                }),
+              });
+
+              const verifyData = await verifyRes.json();
+              if (!verifyRes.ok) {
+                throw new Error(verifyData.message || 'Payment signature verification failed.');
+              }
+
+              setIsProcessingPayment(false);
+              setOrderConfirmed(true);
+              setConfirmedTransactionId(response.razorpay_payment_id);
+
+              if (onProceedToCheckout) {
+                onProceedToCheckout({
+                  packId: activePack.id,
+                  title: activePack.title,
+                  price: priceNum,
+                  tier: activePack.tier,
+                  months: activePack.months,
+                  userName: authenticatedUser?.name || 'Valued Athlete',
+                  userPhone: authenticatedUser?.phone || '',
+                  userEmail: authenticatedUser?.email || '',
+                  paymentId: response.razorpay_payment_id,
+                  orderId: response.razorpay_order_id,
+                  startDate: selectedStartDate,
+                });
+              }
+            } catch (vErr) {
+              setIsProcessingPayment(false);
+              setPaymentError(vErr.message || 'Payment verification failed.');
+            }
+          },
+          modal: {
+            ondismiss: () => {
+              setIsProcessingPayment(false);
+            },
+          },
+        });
+
+        rzp.open();
+      } else {
+        throw new Error('Payment gateway SDK not loaded. Please refresh and try again.');
+      }
     } catch (error) {
-      console.error('Payment error:', error);
+      console.error('Payment initialization error:', error);
       setIsProcessingPayment(false);
       setPaymentError(error.message || 'Payment could not be completed.');
     }

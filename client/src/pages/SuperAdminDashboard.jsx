@@ -11,6 +11,7 @@ import {
   deleteAdminService,
 } from '../services/api';
 import DisciplineServiceManager from '../components/DisciplineServiceManager';
+import SportsSuperAdminDashboard from '../components/sports/SportsSuperAdminDashboard';
 import './SuperAdminDashboard.css';
 import '../components/StaffMemberProfilePage.css';
 
@@ -356,7 +357,12 @@ const SuperAdminDashboard = ({
   // -------------------------------------------------------------
   const [activeCategory, setActiveCategory] = useState(() => {
     if (initialServiceKey === 'sports') return 'sports';
-    return 'fitness';
+    if (initialServiceKey === 'fitness') return 'fitness';
+    try {
+      const saved = localStorage.getItem('pams_superadmin_active_category');
+      if (saved === 'sports' || saved === 'fitness') return saved;
+    } catch (e) {}
+    return 'sports';
   });
 
   // Navigation State: 'users' | 'staff' | 'bookings' | 'attendance' | 'services' | 'account' | 'support' | 'add-admin'
@@ -463,15 +469,21 @@ const SuperAdminDashboard = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const getServiceDisplayName = (key) => {
-    const s = (key || '').toLowerCase();
+  const getServiceDisplayName = (userOrKey) => {
+    let key = '';
+    if (typeof userOrKey === 'object' && userOrKey !== null) {
+      key = (userOrKey.adminDomain === 'sports' ? 'sports' : (userOrKey.assignedService || userOrKey.adminDomain || 'fitness'));
+    } else {
+      key = userOrKey || '';
+    }
+    const s = String(key || '').toLowerCase();
+    if (s.includes('sport') || ['badminton', 'cricket', 'football', 'swimming', 'turf', 'tennis'].some(k => s.includes(k))) return 'Sports Arenas';
     if (s === 'gym' || s === 'fitness' || s === 'yoga' || s === 'zumba') return 'Gym & Fitness';
-    if (s === 'sports' || s === 'badminton' || s === 'cricket' || s === 'football' || s === 'swimming') return 'Sports Arenas';
     if (s === 'all') return 'All Disciplines';
-    return key || 'Gym & Fitness';
+    return s ? s.toUpperCase() : (activeCategory === 'sports' ? 'Sports Arenas' : 'Gym & Fitness');
   };
 
-  const token = localStorage.getItem('pams_auth_token') || 'token';
+  const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || 'token';
 
   // Synchronize category switcher when initialServiceKey changes
   useEffect(() => {
@@ -504,16 +516,17 @@ const SuperAdminDashboard = ({
     setLoading(true);
     try {
       // Initialize seed tables if local storage is clean
-      if (!localStorage.getItem('pams_fitness_services')) {
+      // Clean legacy dummy services
+      if (false) {
         localStorage.setItem('pams_fitness_services', JSON.stringify(DEFAULT_INITIAL_SERVICES.filter(s => s.category === 'fitness')));
       }
-      if (!localStorage.getItem('pams_sports_services')) {
+      if (false) {
         localStorage.setItem('pams_sports_services', JSON.stringify(DEFAULT_INITIAL_SERVICES.filter(s => s.category === 'sports')));
       }
 
       // Refresh local seed tables if local storage has outdated single gym entry
       const existingFit = localStorage.getItem('pams_fitness_services');
-      if (!existingFit || JSON.parse(existingFit).length <= 1) {
+      if (false) {
         localStorage.setItem('pams_fitness_services', JSON.stringify(DEFAULT_INITIAL_SERVICES.filter(s => s.category === 'fitness')));
       }
 
@@ -563,7 +576,7 @@ const SuperAdminDashboard = ({
       }
 
       if (usersRes?.data) {
-        const nonSuperAdmins = usersRes.data.filter((u) => {
+        let nonSuperAdmins = usersRes.data.filter((u) => {
           if (!u) return false;
           const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
           return (
@@ -572,6 +585,22 @@ const SuperAdminDashboard = ({
             !(u.name && u.name.toLowerCase().includes('super admin'))
           );
         });
+
+        try {
+          const targetTable = cat === 'sports' ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
+          const localSaved = localStorage.getItem(targetTable);
+          if (localSaved) {
+            const parsed = JSON.parse(localSaved);
+            if (Array.isArray(parsed)) {
+              parsed.forEach((localU) => {
+                if (!nonSuperAdmins.some((x) => x.email === localU.email || x._id === localU._id)) {
+                  nonSuperAdmins.push(localU);
+                }
+              });
+            }
+          }
+        } catch (e) {}
+
         setUsers(nonSuperAdmins);
       }
     } catch (err) {
@@ -585,6 +614,9 @@ const SuperAdminDashboard = ({
   // CATEGORY SWITCH HANDLER (FITNESS <-> SPORTS)
   // -------------------------------------------------------------
   const handleSelectCategory = (cat) => {
+    try {
+      localStorage.setItem('pams_superadmin_active_category', cat);
+    } catch (e) {}
     setActiveCategory(cat);
     setSelectedDiscipline(cat === 'sports' ? 'sports' : 'gym');
     setOpenedService(null);
@@ -1039,24 +1071,24 @@ const SuperAdminDashboard = ({
       return false;
     }
 
-    const srv = (u.assignedService || u.adminDomain || 'fitness').toLowerCase();
+    const srv = String(u.assignedService || '').toLowerCase();
+    const dom = String(u.adminDomain || '').toLowerCase();
+    const dept = String(u.department || u.category || '').toLowerCase();
+    const spec = String(u.specialty || '').toLowerCase();
+    const acts = (Array.isArray(u.activities) ? u.activities : []).map((a) => String(a).toLowerCase());
+
+    const sportsKeywords = ['sport', 'badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis', 'court', 'athletics'];
+    const isSportsAdmin =
+      dom === 'sports' ||
+      srv === 'sports' ||
+      sportsKeywords.some((k) => srv.includes(k) || dept.includes(k) || spec.includes(k) || acts.some((a) => a.includes(k)));
+
+    const isUniversalAdmin = dom === 'all' || srv === 'all';
+
     if (activeCategory === 'sports') {
-      return (
-        srv === 'sports' ||
-        srv === 'badminton' ||
-        srv === 'cricket' ||
-        srv === 'football' ||
-        srv === 'swimming' ||
-        srv === 'all'
-      );
+      return isSportsAdmin || isUniversalAdmin;
     }
-    return (
-      srv === 'fitness' ||
-      srv === 'gym' ||
-      srv === 'yoga' ||
-      srv === 'zumba' ||
-      srv === 'all'
-    );
+    return !isSportsAdmin || isUniversalAdmin;
   });
 
   const filteredUsers = categoryAdmins.filter((u) => {
@@ -1072,6 +1104,20 @@ const SuperAdminDashboard = ({
   // Category Metrics
   const totalActiveCategoryServices = categoryServices.filter((s) => s.status === 'active').length;
   const totalCategoryCapacity = categoryServices.reduce((acc, s) => acc + (s.capacity || 0), 0);
+
+  // Dedicated Sports Super Admin Dashboard (matching reference design)
+  if (activeCategory === 'sports') {
+    return (
+      <SportsSuperAdminDashboard
+        currentUser={currentUser}
+        onLogout={onLogout}
+        onSwitchCategory={handleSelectCategory}
+        onBackToHome={onBackToHome}
+        token={token}
+        showToast={showToast}
+      />
+    );
+  }
 
   return (
     <div className={`pams-modern-superadmin ${activeCategory === 'sports' ? 'sports-mode' : 'fitness-mode'}`}>
@@ -1205,9 +1251,22 @@ const SuperAdminDashboard = ({
               </div>
             </button>
 
-            {/* 3. Payments */}
+            {/* 3. Bookings & Passes */}
             <button
-              className={`pams-sidebar-item ${activeTab === 'payments' || activeTab === 'bookings' ? 'active' : ''}`}
+              className={`pams-sidebar-item ${activeTab === 'bookings' ? 'active' : ''}`}
+              onClick={() => { setActiveTab('bookings'); setOpenedService(null); }}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-ticket sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">
+                  {activeCategory === 'sports' ? 'Arena Bookings' : 'Bookings & Passes'}
+                </span>
+              </div>
+            </button>
+
+            {/* 4. Payments */}
+            <button
+              className={`pams-sidebar-item ${activeTab === 'payments' ? 'active' : ''}`}
               onClick={() => { setActiveTab('payments'); setOpenedService(null); }}
             >
               <div className="sidebar-item-left">
@@ -1279,8 +1338,8 @@ const SuperAdminDashboard = ({
               <DisciplineServiceManager
                 key={`${activeCategory}-${selectedDiscipline}-${activeTab}`}
                 discipline={activeCategory === 'sports' ? 'sports' : 'gym'}
-                singleSection={activeTab === 'bookings' ? 'payments' : activeTab}
-                initialAccordion={activeTab === 'bookings' ? 'payments' : activeTab}
+                singleSection={activeTab}
+                initialAccordion={activeTab}
                 isSuperAdmin={true}
                 showToast={showToast}
               />
@@ -1340,118 +1399,112 @@ const SuperAdminDashboard = ({
                   />
                 </div>
               ) : (
-                /* Main Services Overview for Active Category - Formatted as 360° Profile Studio */
-                <div className="staff-page-card" style={{ marginTop: 4 }}>
-                  {/* 1. HERO HEADER BANNER (EXACT MATCH TO PROFILE PAGE FORMAT) */}
-                  <div className="staff-hero-header">
-                    <div className="staff-hero-top">
-                      <div className="staff-hero-left">
-                        <div className={`staff-avatar-large ${activeCategory === 'sports' ? 'sports' : ''}`}>
-                          <i className={`fa-solid ${activeCategory === 'sports' ? 'fa-trophy' : 'fa-dumbbell'}`} style={{ fontSize: '1.6rem' }}></i>
-                          <div className="staff-avatar-star-badge">
-                            <i className="fa-solid fa-star"></i>
-                          </div>
-                        </div>
-                        <div className="staff-hero-title">
-                          <div className="staff-name-row">
-                            <h2>{activeCategory === 'sports' ? 'Sports Arenas & Academy' : 'Service Management Studio'}</h2>
-                            <span className="staff-status-badge on-duty">
-                              <span className="staff-status-dot on-duty"></span>
-                              ON DUTY
-                            </span>
-                          </div>
-
-                          <div className="staff-hero-meta">
-                            <span className="staff-id-pill" title="Workspace Identifier">
-                              <i className="fa-solid fa-id-badge" style={{ marginRight: 4 }}></i>
-                              ID: {activeCategory === 'sports' ? 'sp-arena-master-001' : '6ac8bcb2bf6385f3a88716ae'}
-                              <i className="fa-solid fa-copy" style={{ marginLeft: 6, fontSize: '0.7rem' }}></i>
-                            </span>
-
-                            <span className={`staff-role-pill ${activeCategory === 'sports' ? 'sports' : ''}`}>
-                              <i className="fa-solid fa-user-tie" style={{ marginRight: 4 }}></i>
-                              {activeCategory === 'sports' ? 'Certified Sports Director' : 'Certified Fitness Studio'}
-                            </span>
-
-                            <span className="staff-discipline-pill">
-                              <i className="fa-solid fa-dumbbell" style={{ marginRight: 4 }}></i>
-                              {activeCategory === 'sports' ? 'Sports & Athletics' : 'Gym & Fitness'}
-                            </span>
-
-                            <span className="staff-shift-pill">
-                              <i className="fa-regular fa-clock" style={{ marginRight: 4 }}></i>
-                              General (09:00 AM - 06:00 PM)
-                            </span>
-                          </div>
-                        </div>
+                /* Main Services Overview for Active Category - Clean Studio View with Add Service Button */
+                <div className="services-overview-container" style={{ marginTop: 8 }}>
+                  {/* 1. MODERN SERVICES STUDIO HEADER WITH PROMINENT + ADD SERVICE BUTTON */}
+                  <div
+                    className="services-panel-header"
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: 16,
+                      border: '1px solid #E2E8F0',
+                      padding: '24px 28px',
+                      marginBottom: 20,
+                      boxShadow: '0 2px 10px rgba(0, 0, 0, 0.03)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 18,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                      <div
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: 14,
+                          background: activeCategory === 'sports'
+                            ? 'linear-gradient(135deg, #10B981, #059669)'
+                            : 'linear-gradient(135deg, #FF3278, #E02467)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: '#FFFFFF',
+                          fontSize: '1.35rem',
+                          boxShadow: activeCategory === 'sports'
+                            ? '0 4px 12px rgba(16, 185, 129, 0.3)'
+                            : '0 4px 12px rgba(255, 50, 120, 0.3)',
+                        }}
+                      >
+                        <i className={`fa-solid ${activeCategory === 'sports' ? 'fa-trophy' : 'fa-dumbbell'}`}></i>
                       </div>
-
-                      <div className="staff-hero-actions-right">
-                        {activeCategory === 'sports' && (
-                          <button
-                            type="button"
-                            className="staff-quick-action-btn"
-                            onClick={handleOpenAddService}
-                            style={{ background: 'rgba(16, 185, 129, 0.2)', borderColor: 'rgba(16, 185, 129, 0.4)' }}
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.3px' }}>
+                            {activeCategory === 'sports' ? 'Sports Arenas & Facilities' : 'Fitness Disciplines & Services'}
+                          </h2>
+                          <span
+                            style={{
+                              background: activeCategory === 'sports' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255, 50, 120, 0.12)',
+                              color: activeCategory === 'sports' ? '#10B981' : '#FF3278',
+                              fontSize: '0.75rem',
+                              fontWeight: 800,
+                              padding: '4px 10px',
+                              borderRadius: '999px',
+                              textTransform: 'uppercase',
+                            }}
                           >
-                            <i className="fa-solid fa-plus" style={{ color: '#10B981' }}></i>
-                            <span>+ Add Sports Arena</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="staff-quick-action-btn"
-                          style={{ cursor: 'default' }}
-                          title="View-Only Mode Active"
-                        >
-                          <i className="fa-solid fa-eye" style={{ color: '#FF3278' }}></i>
-                          <span>Studio Overview</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="staff-quick-action-btn close"
-                          onClick={() => setActiveTab('users')}
-                          title="Return to Member Management"
-                        >
-                          <i className="fa-solid fa-xmark"></i>
-                        </button>
+                            {filteredServices.length} {activeCategory === 'sports' ? 'Arenas' : 'Disciplines'}
+                          </span>
+                        </div>
+                        <p style={{ margin: '4px 0 0 0', fontSize: '0.86rem', color: '#64748B' }}>
+                          Manage facility capacities, timings, pricing, and live public visibility on the Landing Page.
+                        </p>
                       </div>
                     </div>
 
-                    {/* 2b. QUICK 4-CARD KPI STRIP (INSIDE DARK HEADER) */}
-                    <div className="staff-hero-kpis">
-                      <div className="staff-kpi-chip">
-                        <span className="kpi-label">DESIGNATION & SHIFT</span>
-                        <span className="kpi-number">{activeCategory === 'sports' ? 'Sports Arena Master' : 'Certified Fitness Disciplines'}</span>
-                        <span className="kpi-subtext">General (09:00 AM - 06:00 PM)</span>
-                      </div>
-                      <div className="staff-kpi-chip">
-                        <span className="kpi-label">MONTHLY DUTY LOGGED</span>
-                        <span className="kpi-number">{categoryServices.length * 44} Hours</span>
-                        <span className="kpi-subtext">98.4% Punctuality Index</span>
-                      </div>
-                      <div className="staff-kpi-chip">
-                        <span className="kpi-label">COACH RATING</span>
-                        <span className="kpi-number">5.0</span>
-                        <span className="kpi-subtext">Verified 24 Client Reviews</span>
-                      </div>
-                      <div className="staff-kpi-chip">
-                        <span className="kpi-label">ACTIVE TRAINEES</span>
-                        <span className="kpi-number">{totalCategoryCapacity} Athletes</span>
-                        <span className="kpi-subtext">Direct Personal Guidance</span>
-                      </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                      {/* + ADD SERVICE BUTTON */}
+                      <button
+                        type="button"
+                        className="btn-add-service-action"
+                        onClick={handleOpenAddService}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          padding: '11px 22px',
+                          borderRadius: 12,
+                          background: activeCategory === 'sports'
+                            ? 'linear-gradient(135deg, #10B981, #059669)'
+                            : 'linear-gradient(135deg, #FF3278, #E02467)',
+                          color: '#FFFFFF',
+                          border: 'none',
+                          fontWeight: 700,
+                          fontSize: '0.92rem',
+                          cursor: 'pointer',
+                          boxShadow: activeCategory === 'sports'
+                            ? '0 4px 14px rgba(16, 185, 129, 0.35)'
+                            : '0 4px 14px rgba(255, 50, 120, 0.35)',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        <i className="fa-solid fa-plus-circle" style={{ fontSize: '1.05rem' }}></i>
+                        <span>+ Add Service</span>
+                      </button>
                     </div>
                   </div>
 
-                  {/* 2c. SUB-NAV TABS (HORIZONTAL UNDERLINE STRIP) */}
-                  <div className="staff-page-nav-bar no-scrollbar" role="tablist">
+                  {/* 2. SUB-NAV FILTER STRIP */}
+                  <div className="staff-page-nav-bar no-scrollbar" role="tablist" style={{ marginBottom: 20 }}>
                     <button
                       type="button"
                       className={`staff-nav-tab ${subServiceFilter === 'all' ? 'active' : ''}`}
                       onClick={() => setSubServiceFilter('all')}
                     >
-                      <i className="fa-solid fa-address-card"></i>
-                      <span>Overview & Bio</span>
+                      <i className="fa-solid fa-list-check"></i>
+                      <span>All {activeCategory === 'sports' ? 'Arenas' : 'Disciplines'}</span>
                       <span className="staff-tab-badge">{categoryServices.length}</span>
                     </button>
                     {activeCategory === 'fitness' && (
@@ -1492,26 +1545,43 @@ const SuperAdminDashboard = ({
                     )}
                   </div>
 
-                  {/* 2d. BODY TAB CONTENT: 2x2 BENTO CARDS (EXACT MATCH TO SCREENSHOT) */}
-                  <div className="staff-page-body">
+                  {/* 3. BODY LIST: GENUINE SERVICE CARDS */}
+                  <div className="services-list-body">
                     {filteredServices.length === 0 ? (
-                      <div style={{ padding: '40px 20px', textAlign: 'center', background: '#F8FAFC', borderRadius: 14, border: '1px dashed #CBD5E1' }}>
+                      <div style={{ padding: '48px 20px', textAlign: 'center', background: '#F8FAFC', borderRadius: 16, border: '1px dashed #CBD5E1' }}>
                         <i className={`fa-solid ${activeCategory === 'sports' ? 'fa-trophy' : 'fa-dumbbell'}`} style={{ fontSize: '2.5rem', color: '#CBD5E1', marginBottom: 12, display: 'block' }}></i>
                         <h3 style={{ margin: '0 0 6px 0', color: '#1E2024' }}>
-                          No {activeCategory === 'sports' ? 'sports arenas' : 'gym sub-services'} match filter.
+                          No {activeCategory === 'sports' ? 'sports arenas' : 'fitness services'} found.
                         </h3>
                         <p style={{ color: '#7E8494', fontSize: '0.9rem', marginBottom: 16 }}>
-                          Click below to reset filters.
+                          Click the "+ Add Service" button above to publish a new service to the system.
                         </p>
-                        <button className="btn-topbar-pink" onClick={() => setSubServiceFilter('all')}>
-                          Show All Sub-Services
+                        <button
+                          className="btn-add-service-action"
+                          onClick={handleOpenAddService}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            padding: '10px 20px',
+                            borderRadius: 10,
+                            background: activeCategory === 'sports' ? '#10B981' : '#FF3278',
+                            color: '#FFFFFF',
+                            border: 'none',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <i className="fa-solid fa-plus-circle"></i>
+                          <span>+ Add First Service</span>
                         </button>
                       </div>
                     ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                         {filteredServices.map((service) => {
                           const theme = getSubServiceTheme(service);
-                          const cleanEmail = `${(service.name || 'service').toLowerCase().replace(/[^a-z0-9]/g, '')}@speshway.com`;
+                          const isServiceActive = service.status === 'active' || service.status === 'Active';
+
                           return (
                             <div
                               key={service._id}
@@ -1520,10 +1590,10 @@ const SuperAdminDashboard = ({
                                 border: '1px solid #E2E8F0',
                                 borderRadius: 16,
                                 padding: '22px 24px',
-                                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
+                                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)',
                               }}
                             >
-                              {/* Discipline Header Row */}
+                              {/* Service Header Row */}
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                                   <div
@@ -1531,36 +1601,20 @@ const SuperAdminDashboard = ({
                                       width: 48,
                                       height: 48,
                                       borderRadius: 14,
-                                      background: 'linear-gradient(135deg, #FF3278 0%, #E62065 100%)',
+                                      background: activeCategory === 'sports'
+                                        ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)'
+                                        : 'linear-gradient(135deg, #FF3278 0%, #E62065 100%)',
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
                                       color: '#FFFFFF',
-                                      boxShadow: '0 4px 14px rgba(255, 50, 120, 0.28)',
+                                      boxShadow: activeCategory === 'sports'
+                                        ? '0 4px 14px rgba(16, 185, 129, 0.28)'
+                                        : '0 4px 14px rgba(255, 50, 120, 0.28)',
                                       flexShrink: 0,
-                                      position: 'relative'
                                     }}
                                   >
-                                    <ServiceIcon name={service.icon || 'zumba'} size={22} color="#FFFFFF" />
-                                    <div
-                                      style={{
-                                        position: 'absolute',
-                                        bottom: -3,
-                                        right: -3,
-                                        width: 16,
-                                        height: 16,
-                                        borderRadius: '50%',
-                                        background: '#F59E0B',
-                                        color: '#FFFFFF',
-                                        fontSize: '0.55rem',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        border: '1.5px solid #FFFFFF'
-                                      }}
-                                    >
-                                      <i className="fa-solid fa-star"></i>
-                                    </div>
+                                    <ServiceIcon name={service.icon || (activeCategory === 'sports' ? 'badminton' : 'dumbbell')} size={22} color="#FFFFFF" />
                                   </div>
 
                                   <div>
@@ -1568,13 +1622,18 @@ const SuperAdminDashboard = ({
                                       <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.3px' }}>
                                         {service.name}
                                       </h3>
-                                      <span className="staff-status-badge on-duty">
-                                        <span className="staff-status-dot on-duty"></span>
-                                        ON DUTY
+                                      <span
+                                        className={`staff-status-badge ${isServiceActive ? 'on-duty' : 'off-duty'}`}
+                                        style={{ cursor: 'pointer' }}
+                                        onClick={(e) => handleToggleServiceStatus(service, e)}
+                                        title="Click to toggle Landing Page visibility"
+                                      >
+                                        <span className={`staff-status-dot ${isServiceActive ? 'on-duty' : 'off-duty'}`}></span>
+                                        {isServiceActive ? 'LIVE ON LANDING' : 'HIDDEN'}
                                       </span>
                                     </div>
-                                    <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#FF3278', letterSpacing: '0.5px' }}>
-                                      {theme.tag}
+                                    <span style={{ fontSize: '0.74rem', fontWeight: 800, color: activeCategory === 'sports' ? '#10B981' : '#FF3278', letterSpacing: '0.5px' }}>
+                                      {theme.tag || (activeCategory === 'sports' ? 'SPORTS FACILITY' : 'FITNESS DISCIPLINE')}
                                     </span>
                                   </div>
                                 </div>
@@ -1585,54 +1644,67 @@ const SuperAdminDashboard = ({
                                       {service.tagline}
                                     </span>
                                   )}
-                                  {activeCategory === 'sports' && (
-                                    <div className="discipline-tool-icons" onClick={(e) => e.stopPropagation()}>
-                                      <button type="button" className="btn-card-tool" title={service.status === 'active' ? 'Deactivate' : 'Activate'} onClick={(e) => handleToggleServiceStatus(service, e)}>
-                                        <i className="fa-solid fa-lock"></i>
-                                      </button>
-                                      <button type="button" className="btn-card-tool" title="Edit Configuration" onClick={(e) => handleOpenEditService(service, e)}>
-                                        <i className="fa-solid fa-pen-to-square"></i>
-                                      </button>
-                                      <button type="button" className="btn-card-tool delete" title="Delete Service" onClick={(e) => handleDeleteService(service, e)}>
-                                        <i className="fa-solid fa-trash-can"></i>
-                                      </button>
-                                    </div>
-                                  )}
+                                  <div className="discipline-tool-icons" onClick={(e) => e.stopPropagation()}>
+                                    <button
+                                      type="button"
+                                      className="btn-card-tool"
+                                      title={isServiceActive ? 'Deactivate from Landing Page' : 'Activate on Landing Page'}
+                                      onClick={(e) => handleToggleServiceStatus(service, e)}
+                                    >
+                                      <i className={`fa-solid ${isServiceActive ? 'fa-eye' : 'fa-eye-slash'}`}></i>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-card-tool"
+                                      title="Edit Service Configuration"
+                                      onClick={(e) => handleOpenEditService(service, e)}
+                                    >
+                                      <i className="fa-solid fa-pen-to-square"></i>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-card-tool delete"
+                                      title="Delete Service"
+                                      onClick={(e) => handleDeleteService(service, e)}
+                                    >
+                                      <i className="fa-solid fa-trash-can"></i>
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
 
-                              {/* 4 BENTO INFO CARDS (EXACT MATCH TO USER'S SCREENSHOT) */}
+                              {/* Authentic Service Details Bento Grid */}
                               <div className="staff-bento-grid">
                                 <div className="staff-info-card">
                                   <span className="staff-card-header-label">
-                                    <i className="fa-solid fa-phone" style={{ color: '#38BDF8' }}></i> CONTACT PHONE
+                                    <i className="fa-regular fa-clock" style={{ color: '#10B981' }}></i> OPERATING TIMINGS
                                   </span>
-                                  <span className="staff-card-value">8074407095</span>
-                                  <span className="staff-card-sub">Verified Official Mobile Number</span>
+                                  <span className="staff-card-value">{service.timings || '06:00 AM – 10:00 PM'}</span>
+                                  <span className="staff-card-sub">Daily Schedule & Floor Access</span>
                                 </div>
 
                                 <div className="staff-info-card">
                                   <span className="staff-card-header-label">
-                                    <i className="fa-solid fa-envelope" style={{ color: '#8B5CF6' }}></i> OFFICIAL EMAIL ADDRESS
+                                    <i className="fa-solid fa-users" style={{ color: '#38BDF8' }}></i> SLOT CAPACITY
                                   </span>
-                                  <span className="staff-card-value">{cleanEmail}</span>
-                                  <span className="staff-card-sub">Primary Communications & Shift Dispatch</span>
+                                  <span className="staff-card-value">{service.capacity || 35} Athletes</span>
+                                  <span className="staff-card-sub">Concurrent Session Capacity</span>
                                 </div>
 
                                 <div className="staff-info-card">
                                   <span className="staff-card-header-label">
-                                    <i className="fa-solid fa-calendar-days" style={{ color: '#FF3278' }}></i> JOINING / HIRE DATE
+                                    <i className="fa-solid fa-ticket" style={{ color: '#F59E0B' }}></i> DAY / SESSION PASS
                                   </span>
-                                  <span className="staff-card-value">2025-11-15</span>
-                                  <span className="staff-card-sub">Active Duty for 11+ Months • {service.capacity || 35} Slots Capacity</span>
+                                  <span className="staff-card-value">₹ {Number(service.dayPassPrice || 299).toLocaleString('en-IN')}</span>
+                                  <span className="staff-card-sub">Single Drop-in Entry Rate</span>
                                 </div>
 
                                 <div className="staff-info-card">
                                   <span className="staff-card-header-label">
-                                    <i className="fa-regular fa-clock" style={{ color: '#10B981' }}></i> SHIFT TIMING
+                                    <i className="fa-solid fa-calendar-check" style={{ color: '#FF3278' }}></i> MONTHLY MEMBERSHIP
                                   </span>
-                                  <span className="staff-card-value">{service.timings || 'General (09:00 AM - 06:00 PM)'}</span>
-                                  <span className="staff-card-sub">8 Hours Daily Floor Duty • 6 Days/Week • {theme.supervision}</span>
+                                  <span className="staff-card-value">₹ {Number(service.monthlyPrice || 2499).toLocaleString('en-IN')}</span>
+                                  <span className="staff-card-sub">Unlimited Monthly Access Pass</span>
                                 </div>
                               </div>
                             </div>
@@ -1710,7 +1782,7 @@ const SuperAdminDashboard = ({
                           </td>
                           <td>
                             <span className="table-service-pill">
-                              {getServiceDisplayName(user.assignedService)}
+                              {getServiceDisplayName(user)}
                             </span>
                           </td>
                           <td>

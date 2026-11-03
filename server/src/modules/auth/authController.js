@@ -5,7 +5,11 @@ const { generateToken } = require('../../utils/token');
 // GET /api/auth/me - Verify current session token and retrieve fresh user profile
 const getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id || req.user._id).select('-password').lean();
+    const userId = req.user.id || req.user._id;
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(401).json({ status: 'error', message: 'Invalid session token' });
+    }
+    const user = await User.findById(userId).select('-password').lean();
     if (!user) {
       return res.status(404).json({ status: 'error', message: 'User not found' });
     }
@@ -67,6 +71,10 @@ const register = async (req, res) => {
       return res.status(400).json({ status: 'error', message: 'Name, email and password are required' });
     }
 
+    if (String(password).trim().length < 8) {
+      return res.status(400).json({ status: 'error', message: 'Password must be at least 8 characters long' });
+    }
+
     const lowerEmail = email.toLowerCase().trim();
     const existingUser = await User.findOne({ email: lowerEmail });
     if (existingUser) {
@@ -89,7 +97,7 @@ const register = async (req, res) => {
     });
 
     await user.save();
-    console.log(`✅ New user registered in MongoDB: ${user.name} (${lowerEmail}) [Role: CUSTOMER]`);
+    console.log(`✅ New user registered: ${user.name} (${lowerEmail}) [Role: CUSTOMER]`);
 
     const token = generateToken(user);
 
@@ -99,6 +107,7 @@ const register = async (req, res) => {
       data: {
         user: {
           id: user._id.toString(),
+          _id: user._id.toString(),
           name: user.name,
           email: user.email,
           phone: user.phone || '',
@@ -108,12 +117,12 @@ const register = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Register API Error:', error);
+    console.error('Registration error:', error);
     res.status(500).json({ status: 'error', message: error.message || 'Registration failed' });
   }
 };
 
-// POST /api/auth/login - Secure login endpoint with JWT generation
+// POST /api/auth/login - User authentication
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -124,8 +133,9 @@ const login = async (req, res) => {
     const lowerEmail = email.toLowerCase().trim();
     const cleanPassword = password.trim();
 
-    // Look up user in database
-    const user = await User.findOne({ email: lowerEmail });
+    // Look up user in database - explicitly select password
+    const user = await User.findOne({ email: lowerEmail }).select('+password');
+    // Unified error message to prevent user enumeration
     if (!user) {
       return res.status(401).json({
         status: 'error',
@@ -133,7 +143,14 @@ const login = async (req, res) => {
       });
     }
 
-    // Verify password
+    if (user.status === 'suspended') {
+      return res.status(403).json({
+        status: 'error',
+        message: 'This account has been suspended by the Super Admin.',
+      });
+    }
+
+    // Verify password with bcrypt
     const isMatch = await user.matchPassword(cleanPassword);
     if (!isMatch) {
       return res.status(401).json({
@@ -181,45 +198,36 @@ const login = async (req, res) => {
 const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    if (!newPassword || newPassword.length < 6) {
-      return res.status(400).json({ status: 'error', message: 'New password must be at least 6 characters long' });
+    if (!currentPassword) {
+      return res.status(400).json({ status: 'error', message: 'Current password is required to verify your identity' });
+    }
+    if (!newPassword || newPassword.length < 8) {
+      return res.status(400).json({ status: 'error', message: 'New password must be at least 8 characters long' });
     }
 
     const userId = req.user?._id || req.user?.id;
-    const userEmail = (req.user?.email || '').toLowerCase().trim();
-    let user;
-
-    if (userId && mongoose.Types.ObjectId.isValid(userId)) {
-      user = await User.findById(userId);
-    }
-    if (!user && userEmail) {
-      user = await User.findOne({ email: userEmail });
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(401).json({ status: 'error', message: 'Invalid session' });
     }
 
+    const user = await User.findById(userId).select('+password');
     if (!user) {
-      user = await User.create({
-        name: req.user?.name || 'Staff User',
-        email: userEmail || 'user@pamsfitness.com',
-        password: newPassword,
-        role: req.user?.role || 'receptionist',
-        status: 'active',
-      });
-    } else {
-      if (currentPassword) {
-        const isMatch = await user.matchPassword(currentPassword);
-        if (!isMatch) {
-          return res.status(400).json({ status: 'error', message: 'Current password is incorrect. Please verify and try again.' });
-        }
-      }
-      user.password = newPassword;
-      await user.save();
+      return res.status(404).json({ status: 'error', message: 'User not found' });
     }
 
-    console.log(`🔐 Password successfully updated and hashed in MongoDB for: ${user.email}`);
+    const isMatch = await user.matchPassword(currentPassword);
+    if (!isMatch) {
+      return res.status(400).json({ status: 'error', message: 'Current password is incorrect. Please verify and try again.' });
+    }
+
+    user.password = newPassword.trim();
+    await user.save();
+
+    console.log(`🔐 Password successfully updated for: ${user.email}`);
 
     return res.status(200).json({
       status: 'success',
-      message: 'Password updated and saved successfully in MongoDB Atlas!',
+      message: 'Password updated successfully!',
     });
   } catch (error) {
     console.error('Change password error:', error);
@@ -227,9 +235,19 @@ const changePassword = async (req, res) => {
   }
 };
 
+// POST /api/auth/logout - Invalidate session
+const logout = async (req, res) => {
+  return res.status(200).json({
+    status: 'success',
+    success: true,
+    message: 'Session closed successfully.',
+  });
+};
+
 module.exports = {
   getMe,
   register,
   login,
   changePassword,
+  logout,
 };

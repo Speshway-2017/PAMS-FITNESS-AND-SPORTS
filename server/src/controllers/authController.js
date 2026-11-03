@@ -2,6 +2,9 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const { User, ActivityLog } = require('../models');
 
+// Helper to escape special regex characters for safe matching
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // Generate JWT Token helper
 const generateToken = (userOrId) => {
   const id = typeof userOrId === 'object' && userOrId ? (userOrId._id || userOrId.id) : userOrId;
@@ -83,24 +86,27 @@ const login = async (req, res) => {
       });
     }
 
-    // Find user by email or phone (case-insensitive email & digits-aware phone)
+    const safeRegex = escapeRegex(searchIdentifier);
     const digitsOnly = searchIdentifier.replace(/\D/g, '');
+
+    // Find user by email or phone - explicitly select password for verification
     const user = await User.findOne({
       $or: [
         { email: searchIdentifier },
         { email: rawIdentifier },
-        { email: { $regex: `^${searchIdentifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' } },
+        { email: { $regex: `^${safeRegex}$`, $options: 'i' } },
         { phone: searchIdentifier },
         { phone: rawIdentifier },
         ...(digitsOnly.length >= 7 ? [{ phone: { $regex: digitsOnly, $options: 'i' } }] : []),
       ],
-    });
+    }).select('+password');
 
+    // Generic error to prevent account enumeration
     if (!user) {
       return res.status(401).json({
         success: false,
         status: 'error',
-        message: 'Invalid credentials. User not found.',
+        message: 'Invalid email/phone or password.',
       });
     }
 
@@ -117,7 +123,7 @@ const login = async (req, res) => {
       return res.status(401).json({
         success: false,
         status: 'error',
-        message: 'Invalid email or password.',
+        message: 'Invalid email/phone or password.',
       });
     }
 
@@ -166,13 +172,21 @@ const login = async (req, res) => {
 // @access  Public
 const signup = async (req, res) => {
   try {
-    const { name, email, phone, password, assignedService, adminDomain, activities, role, category, domain } = req.body;
+    const { name, email, phone, password, assignedService, adminDomain, activities, category, domain } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
         status: 'error',
         message: 'Please provide full name, email, and password.',
+      });
+    }
+
+    if (String(password).trim().length < 8) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Password must be at least 8 characters long.',
       });
     }
 
@@ -194,12 +208,14 @@ const signup = async (req, res) => {
       (category || '').toLowerCase() === 'sports' ||
       (Array.isArray(activities) && activities.some((a) => String(a).toLowerCase().includes('sport')));
 
+    // Security: Normal user registration strictly defaults to CUSTOMER.
+    // Elevated roles (SUPER_ADMIN, ADMIN, RECEPTIONIST, TRAINER) cannot be claimed via public register.
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
       phone: (phone || '').trim(),
       password: password.trim(),
-      role: role || 'customer',
+      role: 'CUSTOMER',
       assignedService: isSports ? 'sports' : (assignedService || 'gym'),
       adminDomain: isSports ? 'sports' : (adminDomain || 'fitness'),
       membershipStatus: isSports ? 'Active' : 'none',
@@ -272,55 +288,57 @@ const getMe = async (req, res) => {
 const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    if (!newPassword || newPassword.length < 6) {
+    if (!currentPassword) {
       return res.status(400).json({
         success: false,
         status: 'error',
-        message: 'New password must be at least 6 characters long',
+        message: 'Current password is required to verify your identity.',
+      });
+    }
+    if (!newPassword || String(newPassword).trim().length < 8) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'New password must be at least 8 characters long.',
       });
     }
 
     const userId = req.user?._id || req.user?.id;
-    const userEmail = (req.user?.email || '').toLowerCase().trim();
-    let user;
-
-    if (userId && mongoose.Types.ObjectId.isValid(userId)) {
-      user = await User.findById(userId);
-    }
-    if (!user && userEmail) {
-      user = await User.findOne({ email: userEmail });
-    }
-
-    if (!user) {
-      // If user document does not exist yet (e.g. offline/mock demo account), create it so password actually persists!
-      user = await User.create({
-        name: req.user?.name || 'Staff User',
-        email: userEmail || 'user@pamsfitness.com',
-        password: newPassword,
-        role: req.user?.role || 'receptionist',
-        status: 'active',
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(401).json({
+        success: false,
+        status: 'error',
+        message: 'Invalid authentication session.',
       });
-    } else {
-      if (currentPassword) {
-        const isMatch = await user.matchPassword(currentPassword);
-        if (!isMatch) {
-          return res.status(400).json({
-            success: false,
-            status: 'error',
-            message: 'Current password is incorrect. Please verify and try again.',
-          });
-        }
-      }
-      user.password = newPassword;
-      await user.save();
     }
 
-    console.log(`🔐 Password successfully updated and hashed in MongoDB for user: ${user.email}`);
+    const user = await User.findById(userId).select('+password');
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        status: 'error',
+        message: 'User profile not found.',
+      });
+    }
+
+    const isMatch = await user.matchPassword(currentPassword);
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Current password is incorrect. Please verify and try again.',
+      });
+    }
+
+    user.password = newPassword.trim();
+    await user.save();
+
+    console.log(`🔐 Password successfully updated for user: ${user.email}`);
 
     return res.status(200).json({
       success: true,
       status: 'success',
-      message: 'Password updated and saved successfully in MongoDB Atlas!',
+      message: 'Password updated successfully!',
     });
   } catch (error) {
     console.error('Change password error:', error);
@@ -332,9 +350,39 @@ const changePassword = async (req, res) => {
   }
 };
 
+// @desc    Logout user / record session destruction
+// @route   POST /api/auth/logout
+// @access  Public / Private
+const logout = async (req, res) => {
+  try {
+    const userId = req.user?._id || req.user?.id;
+    if (userId) {
+      await ActivityLog.create({
+        userId,
+        action: 'LOGOUT',
+        description: `User ${req.user.email || userId} logged out.`,
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      }).catch(() => {});
+    }
+    return res.status(200).json({
+      success: true,
+      status: 'success',
+      message: 'Logged out successfully.',
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      status: 'error',
+      message: error.message || 'Error processing logout.',
+    });
+  }
+};
+
 module.exports = {
   login,
   signup,
   getMe,
   changePassword,
+  logout,
 };

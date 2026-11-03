@@ -27,7 +27,8 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: [true, 'Please provide a password'],
-      minlength: [6, 'Password must be at least 6 characters'],
+      minlength: [8, 'Password must be at least 8 characters'],
+      select: false,
     },
     role: {
       type: String,
@@ -300,10 +301,8 @@ userSchema.pre('save', async function () {
 // Match user entered password to hashed password in database
 userSchema.methods.matchPassword = async function (enteredPassword) {
   if (!enteredPassword || !this.password) return false;
-  const cleanEntered = String(enteredPassword).trim();
-  if (this.password === cleanEntered || this.password === enteredPassword) return true;
   try {
-    return await bcrypt.compare(cleanEntered, this.password);
+    return await bcrypt.compare(String(enteredPassword).trim(), this.password);
   } catch (e) {
     return false;
   }

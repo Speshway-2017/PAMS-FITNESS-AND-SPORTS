@@ -3,16 +3,17 @@ const { ACTIVITIES } = require('../constants/roles');
 
 const autoSeedAdmin = async () => {
   try {
-    const masterEmail = 'abhigangamolla@gmail.com';
+    const masterEmail = process.env.INITIAL_ADMIN_EMAIL || 'abhigangamolla@gmail.com';
+    const defaultPassword = process.env.INITIAL_ADMIN_PASSWORD || 'Abhinani@4154';
 
-    // 1. Ensure Master Super Admin exists and credentials are up to date
+    // 1. Ensure Master Super Admin exists
     let masterAdmin = await User.findOne({ email: masterEmail });
     if (!masterAdmin) {
-      console.log('🌱 Seeding Master Super Admin (abhigangamolla@gmail.com)...');
+      console.log(`🌱 Seeding initial Master Super Admin (${masterEmail})...`);
       masterAdmin = new User({
         name: 'Abhishek G (Super Admin)',
         email: masterEmail,
-        password: 'Abhinani@4154',
+        password: defaultPassword,
         phone: '+91 98765 43210',
         role: 'superadmin',
         membershipStatus: 'vip',
@@ -30,8 +31,9 @@ const autoSeedAdmin = async () => {
         adminDomain: 'all',
       });
       await masterAdmin.save();
-      console.log('👑 Master Super Admin (abhigangamolla@gmail.com) seeded successfully!');
+      console.log(`👑 Master Super Admin (${masterEmail}) seeded successfully!`);
     } else {
+      // Never overwrite the user's password if they have updated it
       let isModified = false;
       if (masterAdmin.role !== 'superadmin') {
         masterAdmin.role = 'superadmin';
@@ -41,18 +43,13 @@ const autoSeedAdmin = async () => {
         masterAdmin.status = 'active';
         isModified = true;
       }
-      const isMatch = await masterAdmin.matchPassword('Abhinani@4154');
-      if (!isMatch) {
-        masterAdmin.password = 'Abhinani@4154';
-        isModified = true;
-      }
       if (isModified) {
         await masterAdmin.save();
-        console.log('👑 Master Super Admin (abhigangamolla@gmail.com) verified with password Abhinani@4154.');
+        console.log(`👑 Master Super Admin (${masterEmail}) status verified.`);
       }
     }
   } catch (err) {
-    console.error('⚠️ Auto-seed admin error:', err.message);
+    console.error('⚠️ Auto-seed admin notice:', err.message);
   }
 };
 

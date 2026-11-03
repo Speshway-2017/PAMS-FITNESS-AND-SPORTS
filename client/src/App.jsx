@@ -38,6 +38,9 @@ import SportsAdminDashboard from './pages/SportsAdminDashboard';
 import ReceptionistDashboard from './modules/fitness/gym/dashboards/receptionist/ReceptionistDashboard';
 import TrainerDashboard from './modules/fitness/gym/dashboards/trainer/TrainerDashboard';
 import CustomerDashboard from './modules/fitness/gym/dashboards/customer/CustomerDashboard';
+import ProtectedRoute from './components/auth/ProtectedRoute';
+import PamsServicesSection from './components/PamsServicesSection';
+import sessionManager from './services/sessionManager';
 import { useAuth } from './context/AuthContext';
 import './App.css';
 import './PamsLanding.css';
@@ -47,11 +50,10 @@ import './PamsFitnessWhite.css';
 function App() {
   const { user: authUser, logout: authLogout, setUser: setAuthUser } = useAuth();
 
-  // Auth & Booking Flow State - initialize user from local storage
+  // Auth & Booking Flow State - initialize user from tab-isolated session
   const [currentUser, setCurrentUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
-      return saved ? JSON.parse(saved) : null;
+      return sessionManager.getCurrentUser();
     } catch (e) {
       return null;
     }
@@ -60,8 +62,7 @@ function App() {
   // Determine initial view based on saved session, URL, and saved view
   const [currentView, setCurrentView] = useState(() => {
     try {
-      const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
-      const parsedUser = savedUser ? JSON.parse(savedUser) : null;
+      const parsedUser = sessionManager.getCurrentUser();
       const hashView = typeof window !== 'undefined' && window.location.hash ? window.location.hash.replace('#', '') : null;
       const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
 
@@ -86,28 +87,40 @@ function App() {
         ? hashView 
         : (savedStorageView && savedStorageView !== 'auth-page' && savedStorageView !== 'login' ? savedStorageView : null);
 
+      // Helper to identify protected dashboard views
+      const isProtectedViewName = (viewName) => {
+        if (!viewName) return false;
+        const clean = viewName.toLowerCase().trim();
+        return (
+          clean.includes('admin') ||
+          clean.includes('dashboard') ||
+          clean.includes('trainer') ||
+          clean.includes('receptionist') ||
+          clean.includes('customer') ||
+          clean === 'sports-profile'
+        );
+      };
+
+      // Pasting protected URL into a new tab without active session: REDIRECT TO LOGIN (Requirement 3)
+      if (hashView && isProtectedViewName(hashView) && !parsedUser) {
+        return 'auth-page';
+      }
+
       // If a view was previously active and saved
       if (savedView) {
-        const isProtectedDashboard =
-          savedView === 'superadmin-dashboard' ||
-          savedView === 'gym-admin' ||
-          savedView === 'sports-admin' ||
-          savedView === 'receptionist-dashboard' ||
-          savedView === 'trainer-dashboard' ||
-          savedView === 'customer-dashboard' ||
-          savedView === 'sports-customer-dashboard' ||
-          savedView === 'sports-profile' ||
-          savedView === 'fitness-dashboard' ||
-          savedView === 'sports-dashboard' ||
-          savedView === 'landing-dashboard';
+        if (!isProtectedViewName(savedView)) {
+          return savedView;
+        }
 
-        // If it's a protected dashboard and user is logged in, or if it's a public view, restore it
-        if (!isProtectedDashboard || parsedUser) {
+        if (parsedUser) {
           if (typeof window !== 'undefined' && isAuthUrl) {
             const cleanHash = savedView === 'home' ? '' : `#${savedView}`;
             window.history.replaceState({ view: savedView }, '', window.location.pathname + cleanHash);
           }
           return savedView;
+        } else {
+          // Protected view requested without active tab session -> Redirect to login page
+          return 'auth-page';
         }
       }
 
@@ -253,27 +266,36 @@ function App() {
     if (authUser) {
       setCurrentUser(authUser);
     } else {
-      const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
-      if (savedUser) {
-        try {
-          const parsed = JSON.parse(savedUser);
-          setCurrentUser(parsed);
-        } catch (e) {}
-      }
+      const savedUser = sessionManager.getCurrentUser();
+      setCurrentUser(savedUser || null);
     }
   }, [authUser]);
+
+  // Listen for remote multi-tab logout events
+  useEffect(() => {
+    const handleRemoteLogout = () => {
+      setCurrentUser(null);
+      setPendingBooking(null);
+      setIsBookingPreConfirmed(false);
+      setAuthInitialMode('login');
+      window.location.hash = '';
+      setCurrentView('auth-page');
+    };
+    window.addEventListener('pams:session_logout', handleRemoteLogout);
+    return () => window.removeEventListener('pams:session_logout', handleRemoteLogout);
+  }, []);
 
   // Persist current view to localStorage so reloading keeps user on current screen
   useEffect(() => {
     if (currentView && currentView !== 'auth-page') {
-      localStorage.setItem('pams_current_view', currentView);
+      sessionStorage.setItem('pams_current_view', currentView);
     }
   }, [currentView]);
 
   // Centralized View Navigation Helper with Browser History Sync
   const navigateToView = (targetView, extraState = {}, updateHistory = true) => {
     setCurrentView(targetView);
-    localStorage.setItem('pams_current_view', targetView);
+    sessionStorage.setItem('pams_current_view', targetView);
     if (updateHistory && typeof window !== 'undefined') {
       const hash = targetView === 'home' ? '' : `#${targetView}`;
       const newUrl = window.location.pathname + hash;
@@ -417,8 +439,13 @@ function App() {
     navigateToView(target);
   };
 
-  const handleOpenSuperAdmin = (serviceKey = 'fitness', subModule = null) => {
-    setAdminInitialNav({ serviceKey, subModule });
+  const handleOpenSuperAdmin = (serviceKey = null, subModule = null) => {
+    let saved = 'sports';
+    try {
+      saved = localStorage.getItem('pams_superadmin_active_category') || 'sports';
+    } catch (e) {}
+    const finalServiceKey = serviceKey || saved;
+    setAdminInitialNav({ serviceKey: finalServiceKey, subModule });
     navigateToView('superadmin-dashboard');
   };
 
@@ -582,14 +609,7 @@ function App() {
     setCurrentUser(null);
     setPendingBooking(null);
     setIsBookingPreConfirmed(false);
-    localStorage.removeItem('pams_auth_token');
-    localStorage.removeItem('pams_current_user');
-    localStorage.removeItem('pams_current_view');
-    localStorage.removeItem('titan_token');
-    localStorage.removeItem('titan_user');
-    localStorage.removeItem('titan_cart');
-    sessionStorage.removeItem('titan_token');
-    sessionStorage.removeItem('titan_user');
+    sessionManager.clearSession();
     if (authLogout) authLogout();
     setAuthInitialMode('login');
     window.location.hash = '';
@@ -789,8 +809,10 @@ function App() {
     const targetId =
       sectionId === 'pams-elite' || sectionId === 'elite' || sectionId === 'membership'
         ? 'pass-pricing'
-        : sectionId === 'fitness' || sectionId === 'programs'
-        ? 'group-classes'
+        : (sectionId === 'programs' || sectionId === 'services')
+        ? 'services'
+        : sectionId === 'fitness'
+        ? 'services'
         : sectionId;
 
     const el = document.getElementById(targetId) || document.getElementById(sectionId);
@@ -837,7 +859,8 @@ function App() {
       {/* Main Page Content Router */}
       {currentView === 'sports-admin' ? (
         <main>
-          <SportsAdminDashboard
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <SportsAdminDashboard
             user={currentUser}
             onLogout={handleLogout}
             onBackToHome={handleBackToHome}
@@ -851,10 +874,12 @@ function App() {
               }, 100);
             }}
           />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'gym-admin' ? (
         <main>
-          <GymAdminDashboard
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <GymAdminDashboard
             user={currentUser}
             onLogout={handleLogout}
             onBackToHome={handleBackToHome}
@@ -868,20 +893,25 @@ function App() {
               }, 100);
             }}
           />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'receptionist-dashboard' ? (
         <main>
-          <ReceptionistDashboard
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST']}>
+            <ReceptionistDashboard
             user={currentUser}
             onLogout={handleLogout}
           />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'trainer-dashboard' ? (
         <main>
-          <TrainerDashboard
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TRAINER']}>
+            <TrainerDashboard
             user={currentUser}
             onLogout={handleLogout}
           />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'customer-dashboard' ? (
         <main>
@@ -943,7 +973,8 @@ function App() {
         </main>
       ) : currentView === 'superadmin-dashboard' ? (
         <main>
-          <SuperAdminDashboard
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+            <SuperAdminDashboard
             currentUser={currentUser}
             onBackToHome={handleBackToHome}
             onLogout={handleLogout}
@@ -959,6 +990,7 @@ function App() {
             initialServiceKey={adminInitialNav.serviceKey}
             initialSubModule={adminInitialNav.subModule}
           />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'booking-page' ? (
         <main>
@@ -1221,6 +1253,15 @@ function App() {
             onNavigateGyms={handleOpenProPage}
             onOpenClassDetail={handleOpenClassDetail}
           />
+
+          {/* 3b-2. Live Dynamic Disciplines & Arenas Showcase (Added/Enabled from Super Admin) */}
+          <div id="services">
+            <PamsServicesSection
+              onBookService={handleBookItem}
+              onExplorePricing={handleOpenPassPricing}
+              onOpenArenaDetail={handleOpenArenaDetail}
+            />
+          </div>
 
           {/* 3c. Third Section: Trainer-led group classes (Exact Reference Carousel) */}
           <div id="group-classes">

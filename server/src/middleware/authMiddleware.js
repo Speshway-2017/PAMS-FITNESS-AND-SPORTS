@@ -1,7 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-
-const JWT_SECRET = process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure';
+const { ROLES, normalizeRole } = require('../constants/roles');
 
 /**
  * Middleware to authenticate requests using a Bearer JWT.
@@ -27,65 +26,10 @@ const authenticateToken = async (req, res, next) => {
       });
     }
 
-    // Support mock or offline tokens gracefully
-    if (token.startsWith('mock-') || token.startsWith('offline-')) {
-      let mockRole = 'customer';
-      let mockEmail = 'customer@titangym.com';
-      let mockName = 'Alex Mercer';
-      if (token.includes('superadmin')) {
-        mockRole = 'superadmin';
-        mockEmail = 'abhigangamolla@gmail.com';
-        mockName = 'Abhishek G (Super Admin)';
-      } else if (token.includes('admin') || token.includes('gymadmin')) {
-        mockRole = 'admin';
-        mockEmail = 'gymadmin@titangym.com';
-        mockName = 'Gym Admin Vikram';
-      } else if (token.includes('receptionist')) {
-        mockRole = 'receptionist';
-        mockEmail = 'receptionist@titangym.com';
-        mockName = 'Priya Sharma (Receptionist)';
-      } else if (token.includes('trainer')) {
-        mockRole = 'trainer';
-        mockEmail = 'trainer@titangym.com';
-        mockName = 'Coach Marcus';
-      }
-
-      try {
-        let user = await User.findOne({ email: mockEmail }).select('-password');
-        if (!user) {
-          user = {
-            _id: 'mock_' + mockRole,
-            id: 'mock_' + mockRole,
-            name: mockName,
-            email: mockEmail,
-            role: mockRole,
-            status: 'active',
-            membershipStatus: 'vip',
-            currentPlan: 'Pro All-Access Pass',
-          };
-        }
-        req.user = user;
-        req.token = token;
-        return next();
-      } catch (e) {
-        req.user = {
-          _id: 'mock_' + mockRole,
-          id: 'mock_' + mockRole,
-          name: mockName,
-          email: mockEmail,
-          role: mockRole,
-          status: 'active',
-          membershipStatus: 'vip',
-          currentPlan: 'Pro All-Access Pass',
-        };
-        req.token = token;
-        return next();
-      }
-    }
-
+    const jwtSecret = process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure';
     let decoded;
     try {
-      decoded = jwt.verify(token, JWT_SECRET);
+      decoded = jwt.verify(token, jwtSecret);
     } catch (err) {
       const isExpired = err.name === 'TokenExpiredError';
       return res.status(401).json({
@@ -96,12 +40,27 @@ const authenticateToken = async (req, res, next) => {
       });
     }
 
+    const userId = decoded.id || decoded._id;
+    if (!userId) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Invalid token payload: missing user identifier.',
+      });
+    }
+
     // Look up the user in database to ensure account is active and role is fresh
-    const user = await User.findById(decoded.id || decoded._id).select('-password');
+    const user = await User.findById(userId).select('-password');
     if (!user) {
       return res.status(401).json({
         status: 'error',
         message: 'User account not found or deactivated.',
+      });
+    }
+
+    if (user.status === 'suspended') {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Account is suspended. Please contact Super Admin.',
       });
     }
 
@@ -117,8 +76,6 @@ const authenticateToken = async (req, res, next) => {
     });
   }
 };
-
-const { ROLES, normalizeRole } = require('../constants/roles');
 
 /**
  * Middleware to restrict access based on allowed roles.
@@ -147,7 +104,7 @@ const authorizeRoles = (...roles) => {
       return next();
     }
 
-    // If ADMIN is in allowed roles, or userRole directly matches allowed roles
+    // If allowed roles includes user's normalized role
     if (allowed.includes(userRole)) {
       return next();
     }

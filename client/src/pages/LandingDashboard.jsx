@@ -36,7 +36,7 @@ export default function LandingDashboard({
     sendEmail: true,
   });
 
-  const token = localStorage.getItem('pams_auth_token') || 'token';
+  const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || 'token';
 
   useEffect(() => {
     loadData();

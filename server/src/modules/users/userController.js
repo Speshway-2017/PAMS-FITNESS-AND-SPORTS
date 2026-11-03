@@ -69,6 +69,16 @@ const getUserById = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(404).json({ status: 'error', message: 'User not found (Invalid ID format)' });
     }
+
+    // BOLA / IDOR Protection: Verify caller is viewing their own profile or is staff
+    const callerId = req.user?._id?.toString() || req.user?.id?.toString();
+    const callerRole = normalizeRole(req.user?.role);
+    const isStaff = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RECEPTIONIST, ROLES.TRAINER].includes(callerRole);
+    const isSelf = callerId === req.params.id;
+
+    if (!isSelf && !isStaff) {
+      return res.status(403).json({ status: 'error', message: 'Forbidden: You can only view your own profile.' });
+    }
     const userDoc = await User.findById(req.params.id).select('-password').lean().exec();
     if (!userDoc) {
       return res.status(404).json({ status: 'error', message: 'User not found' });
@@ -405,6 +415,10 @@ const updateUser = async (req, res) => {
     const isSuperAdmin = callerRole === ROLES.SUPER_ADMIN;
     const isAdmin = callerRole === ROLES.SUPER_ADMIN || callerRole === ROLES.ADMIN;
 
+    if (!isSelf && !isAdmin) {
+      return res.status(403).json({ status: 'error', message: 'Forbidden: You can only update your own profile.' });
+    }
+
     const {
       name,
       email,
@@ -426,8 +440,17 @@ const updateUser = async (req, res) => {
       ...otherFields
     } = req.body;
 
-    const updateFields = { ...otherFields };
+    // Prevent Mass Assignment: Non-admins cannot alter unlisted/privileged fields
+    const updateFields = isAdmin ? { ...otherFields } : {};
     delete updateFields.password;
+    if (!isAdmin) {
+      delete updateFields.role;
+      delete updateFields.membershipStatus;
+      delete updateFields.membershipPlan;
+      delete updateFields.membershipExpiry;
+      delete updateFields.amountPaid;
+      delete updateFields.status;
+    }
 
     if (name) updateFields.name = name;
     if (email) updateFields.email = email.toLowerCase().trim();

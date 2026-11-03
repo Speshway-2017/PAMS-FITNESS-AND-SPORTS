@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { loginUser, signupUser } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import sessionManager from '../services/sessionManager';
 import authHeroGymImg from '../assets/auth_hero_gym.jpg';
 import authHeroBadmintonImg from '../assets/auth_hero_badminton.jpg';
 import authHeroFootballImg from '../assets/auth_hero_football.jpg';
@@ -173,19 +174,21 @@ const AuthPage = ({
       const receivedToken = res.token || res.data?.token;
       const receivedUser = res.user || res.data?.user;
 
-      if (receivedToken) {
-        localStorage.setItem('pams_auth_token', receivedToken);
-        localStorage.setItem('titan_token', receivedToken);
+      if (receivedToken && receivedUser) {
+        const conflict = sessionManager.checkConflict(receivedUser.email);
+        if (conflict.hasConflict) {
+          sessionManager.terminateOtherUserSessions(receivedUser.email);
+        }
+        sessionManager.setSession(receivedUser, receivedToken);
+        if (setAuthToken) setAuthToken(receivedToken);
+        if (setAuthUser) setAuthUser(receivedUser);
+        if (setIsAuthenticated) setIsAuthenticated(true);
+      } else if (receivedToken) {
+        sessionStorage.setItem('pams_auth_token', receivedToken);
         sessionStorage.setItem('titan_token', receivedToken);
         if (setAuthToken) setAuthToken(receivedToken);
+        if (setIsAuthenticated) setIsAuthenticated(true);
       }
-      if (receivedUser) {
-        localStorage.setItem('pams_current_user', JSON.stringify(receivedUser));
-        localStorage.setItem('titan_user', JSON.stringify(receivedUser));
-        sessionStorage.setItem('titan_user', JSON.stringify(receivedUser));
-        if (setAuthUser) setAuthUser(receivedUser);
-      }
-      if (setIsAuthenticated) setIsAuthenticated(true);
 
       const userData = receivedUser || {
         name: fullName || emailOrPhone.split('@')[0] || 'Member',

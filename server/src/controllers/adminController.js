@@ -1,4 +1,5 @@
-const { User, Booking, Trainer, Plan, ActivityLog, SiteContent } = require('../models');
+const { User, Booking, Trainer, Plan, ActivityLog, SiteContent, Payment, Attendance } = require('../models');
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const { sendAdminCredentialsEmail } = require('../utils/emailService');
 
 // @desc    Get complete super admin dashboard overview stats
@@ -94,28 +95,72 @@ const getAllUsers = async (req, res) => {
     const andClauses = [];
 
     if (role && role !== 'all') {
-      andClauses.push({ role });
+      andClauses.push({
+        role: { $in: [role.toLowerCase(), role.toUpperCase(), role] },
+      });
     }
     if (status && status !== 'all') {
-      andClauses.push({ status });
+      andClauses.push({
+        status: { $in: [status.toLowerCase(), status.toUpperCase(), status] },
+      });
     }
     if (assignedService && assignedService !== 'all') {
+      const sportsRegex = /sport|badminton|cricket|football|swimming|turf|court|tennis|basketball|athletics/i;
+      const gymRegex = /fitness|gym|yoga|zumba|crossfit|bodybuilding|powerlifting|cardio|hiit/i;
+
       if (assignedService === 'fitness' || assignedService === 'gym') {
         andClauses.push({
           $or: [
-            { assignedService: { $in: ['fitness', 'gym', 'yoga', 'zumba', 'all'] } },
-            { adminDomain: { $in: ['fitness', 'all'] } },
+            { assignedService: { $regex: gymRegex } },
+            { adminDomain: { $regex: /fitness|gym|all/i } },
+            { activities: { $elemMatch: { $regex: gymRegex } } },
+            { department: { $regex: gymRegex } },
+            { category: { $regex: gymRegex } },
+            { assignedService: { $exists: false } },
+            { assignedService: null },
+            { assignedService: '' },
+            { assignedService: 'gym' },
+            // Administrators assigned to fitness or universal
+            {
+              role: { $in: ['admin', 'ADMIN', 'administrator', 'superadmin', 'SUPER_ADMIN'] },
+              $or: [
+                { adminDomain: { $in: ['fitness', 'gym', 'all', 'Fitness', 'All'] } },
+                { assignedService: { $regex: gymRegex } },
+                { assignedService: { $in: ['all', 'All', 'gym', 'fitness'] } },
+              ],
+            },
           ],
         });
       } else if (assignedService === 'sports') {
         andClauses.push({
           $or: [
-            { assignedService: { $in: ['sports', 'badminton', 'turf', 'cricket', 'swimming', 'basketball', 'all'] } },
-            { adminDomain: { $in: ['sports', 'all'] } },
+            // Explicit sports assignedService (case-insensitive regex)
+            { assignedService: { $regex: sportsRegex } },
+            // Explicit sports adminDomain
+            { adminDomain: { $regex: /sport|all/i } },
+            // Explicit sports activities
+            { activities: { $elemMatch: { $regex: sportsRegex } } },
+            // Explicit department / category
+            { department: { $regex: sportsRegex } },
+            { category: { $regex: sportsRegex } },
+            // Administrators assigned to sports or universal
+            {
+              role: { $in: ['admin', 'ADMIN', 'administrator', 'superadmin', 'SUPER_ADMIN'] },
+              $or: [
+                { adminDomain: { $in: ['sports', 'all', 'Sports', 'All'] } },
+                { assignedService: { $regex: sportsRegex } },
+                { assignedService: { $in: ['all', 'All', 'sports', 'Sports'] } },
+              ],
+            },
           ],
         });
       } else {
-        andClauses.push({ assignedService });
+        andClauses.push({
+          $or: [
+            { assignedService: { $regex: new RegExp(assignedService, 'i') } },
+            { adminDomain: { $regex: new RegExp(assignedService, 'i') } },
+          ],
+        });
       }
     }
     if (adminDomain && adminDomain !== 'all') {
@@ -124,20 +169,110 @@ const getAllUsers = async (req, res) => {
     if (search) {
       andClauses.push({
         $or: [
-          { name: { $regex: search, $options: 'i' } },
-          { email: { $regex: search, $options: 'i' } },
-          { phone: { $regex: search, $options: 'i' } },
+          { name: { $regex: escapeRegex(search), $options: 'i' } },
+          { email: { $regex: escapeRegex(search), $options: 'i' } },
+          { phone: { $regex: escapeRegex(search), $options: 'i' } },
         ],
       });
     }
 
     const query = andClauses.length > 0 ? { $and: andClauses } : {};
-    const users = await User.find(query).select('-password').sort({ createdAt: -1 });
+    const rawUsers = await User.find(query).select('-password').sort({ createdAt: -1 }).lean();
+
+    if (!rawUsers || rawUsers.length === 0) {
+      return res.status(200).json({ success: true, count: 0, data: [] });
+    }
+
+    const userIds = rawUsers.map((u) => u._id);
+    const userEmails = rawUsers.map((u) => (u.email || '').toLowerCase().trim()).filter(Boolean);
+
+    // Fetch live bookings, payments, and attendance concurrently
+    const [allBookings, allPayments, allAttendance] = await Promise.all([
+      Booking.find({
+        $or: [
+          { user: { $in: userIds } },
+          { userId: { $in: userIds } },
+          { customerEmail: { $in: userEmails } },
+          { email: { $in: userEmails } },
+        ],
+      }).sort({ createdAt: -1 }).lean().catch(() => []),
+
+      Payment.find({
+        $or: [
+          { user: { $in: userIds } },
+          { userId: { $in: userIds } },
+          { userEmail: { $in: userEmails } },
+          { email: { $in: userEmails } },
+        ],
+      }).sort({ createdAt: -1 }).lean().catch(() => []),
+
+      Attendance.find({
+        $or: [
+          { user: { $in: userIds } },
+          { userId: { $in: userIds } },
+          { customerId: { $in: userIds } },
+          { email: { $in: userEmails } },
+        ],
+      }).sort({ createdAt: -1 }).lean().catch(() => []),
+    ]);
+
+    const enrichedUsers = rawUsers.map((u) => {
+      const uIdStr = String(u._id);
+      const uEmailLower = (u.email || '').toLowerCase().trim();
+
+      const userBookings = allBookings.filter((b) =>
+        (b.user && String(b.user) === uIdStr) ||
+        (b.userId && String(b.userId) === uIdStr) ||
+        (b.customerEmail && b.customerEmail.toLowerCase().trim() === uEmailLower) ||
+        (b.email && b.email.toLowerCase().trim() === uEmailLower)
+      );
+
+      const userPayments = allPayments.filter((p) =>
+        (p.user && String(p.user) === uIdStr) ||
+        (p.userId && String(p.userId) === uIdStr) ||
+        (p.userEmail && p.userEmail.toLowerCase().trim() === uEmailLower) ||
+        (p.email && p.email.toLowerCase().trim() === uEmailLower)
+      );
+
+      const userAttendance = allAttendance.filter((a) =>
+        (a.user && String(a.user) === uIdStr) ||
+        (a.userId && String(a.userId) === uIdStr) ||
+        (a.customerId && String(a.customerId) === uIdStr) ||
+        (a.email && a.email.toLowerCase().trim() === uEmailLower)
+      );
+
+      // Real total amount paid calculated from actual payments
+      const totalFromPayments = userPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const realAmountPaid = u.amountPaid && u.amountPaid > 0 ? u.amountPaid : totalFromPayments;
+
+      // Real active membership plan
+      const latestPayment = userPayments[0];
+      const realPlan = (u.membershipPlan && u.membershipPlan !== 'No Active Plan')
+        ? u.membershipPlan
+        : (latestPayment?.planName || u.currentPlan || 'No Active Plan');
+
+      const realPaymentMethod = u.paymentMethod || latestPayment?.paymentMethod || latestPayment?.method || 'Online / UPI';
+
+      return {
+        ...u,
+        membershipPlan: realPlan,
+        currentPlan: realPlan,
+        plan: realPlan,
+        amountPaid: realAmountPaid,
+        paymentMethod: realPaymentMethod,
+        bookings: userBookings,
+        payments: userPayments,
+        attendance: userAttendance,
+        totalBookings: userBookings.length,
+        totalPayments: userPayments.length,
+        totalAttendance: userAttendance.length,
+      };
+    });
 
     return res.status(200).json({
       success: true,
-      count: users.length,
-      data: users,
+      count: enrichedUsers.length,
+      data: enrichedUsers,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -219,10 +354,11 @@ const createUserByAdmin = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: `Administrator ${user.name} created successfully!${emailStatus.sent ? ' Login credentials sent to ' + user.email : ' (Email pending)'}`,
-      data: {
-        ...user.toObject(),
-        generatedPassword: autoPassword,
-      },
+      data: (() => {
+        const uObj = user.toObject();
+        delete uObj.password;
+        return { ...uObj, generatedPassword: autoPassword };
+      })(),
       emailSent: emailStatus.sent,
     });
   } catch (error) {
@@ -312,7 +448,11 @@ const updateUser = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: `Administrator details updated successfully!${emailDispatched ? ` Credentials dispatched to ${user.email}.` : ''}`,
-      data: user,
+      data: (() => {
+        const uObj = user.toObject();
+        delete uObj.password;
+        return uObj;
+      })(),
       emailSent: emailDispatched,
       generatedPassword: tempPassword,
     });
@@ -400,7 +540,7 @@ const getAllBookings = async (req, res) => {
     if (status && status !== 'all') query.status = status;
     if (activity && activity !== 'all') query.activity = { $regex: activity, $options: 'i' };
     if (search) {
-      const searchRegex = { $regex: search, $options: 'i' };
+      const searchRegex = { $regex: escapeRegex(search), $options: 'i' };
       const searchConditions = [
         { customerName: searchRegex },
         { customerEmail: searchRegex },
@@ -461,12 +601,33 @@ const createBooking = async (req, res) => {
 
     const effectiveTrainer = req.body.trainerAssigned || req.body.trainerName || (effectiveActivity.includes('Coaching:') ? effectiveActivity.split('Coaching:')[1]?.trim() : 'None');
 
+    // Concurrency / Double-booking protection: Ensure slot is not already reserved
+    const existingConflict = await Booking.findOne({
+      facilityCourt: effectiveCourt,
+      date: effectiveDate,
+      timeSlot: effectiveSlot,
+      status: { $in: ['confirmed', 'active', 'pending'] },
+    });
+
+    if (existingConflict) {
+      return res.status(409).json({
+        success: false,
+        message: `Slot ${effectiveSlot} for ${effectiveCourt} on ${effectiveDate} is already booked. Please choose another slot.`,
+      });
+    }
+
+    const callerRole = (req.user?.role || '').toLowerCase();
+    const isStaffUser = ['superadmin', 'admin', 'receptionist', 'trainer'].includes(callerRole);
+    const finalName = isStaffUser ? effectiveName : (req.user?.name || effectiveName);
+    const finalEmail = isStaffUser ? effectiveEmail : (req.user?.email || effectiveEmail);
+    const finalPhone = isStaffUser ? effectivePhone : (req.user?.phone || effectivePhone);
+
     const newBooking = await Booking.create({
       bookingId,
       user: req.user?._id || req.user?.id,
-      customerName: effectiveName,
-      customerEmail: effectiveEmail,
-      customerPhone: effectivePhone,
+      customerName: finalName,
+      customerEmail: finalEmail,
+      customerPhone: finalPhone,
       activity: effectiveActivity,
       facilityCourt: effectiveCourt,
       date: effectiveDate,

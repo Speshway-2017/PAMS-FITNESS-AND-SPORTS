@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   fetchAdminUsers,
   fetchAdminBookings,
@@ -149,6 +149,7 @@ export default function DisciplineServiceManager({
   showToast,
 }) {
   const currentDiscipline = discipline || initialDiscipline || 'gym';
+  const isSports = currentDiscipline.toLowerCase() === 'sports';
   const config = DISCIPLINE_CONFIGS[currentDiscipline] || DISCIPLINE_CONFIGS.gym;
 
   // Active accordion section when in multi-accordion view
@@ -196,6 +197,29 @@ export default function DisciplineServiceManager({
   const cleanLegacyDummyDayPasses = (list) => Array.isArray(list) ? list.filter(p => !['DP-901', 'DP-902'].includes(p?.id)) : [];
   const cleanLegacyDummyAttendance = (list) => Array.isArray(list) ? list.filter(a => !['att-1', 'att-2', 'att-3'].includes(a?.id)) : [];
 
+  // Helper to determine if a payment transaction belongs to sports vs gym
+  const isPaymentForSports = (p) => {
+    if (!p) return false;
+    const pPlan = String(p.plan || p.planOrItem || p.planName || '').toLowerCase();
+    const pType = String(p.type || '').toLowerCase();
+    const pCat = String(p.category || p.discipline || p.service || '').toLowerCase();
+    const pNotes = String(p.notes || '').toLowerCase();
+
+    const sportsKeywords = ['sport', 'badminton', 'cricket', 'football', 'swimming', 'turf', 'court', 'arena', 'tennis', 'basketball', 'athletics', 'box cricket', 'academy'];
+    const gymKeywords = ['elite', 'biometric', 'pro access', 'pro all-access', 'gym', 'fitness', 'yoga', 'zumba', 'crossfit', 'bodybuilding', 'powerlifting', 'hypertrophy', 'weight loss', 'strength floor'];
+
+    if (pCat === 'sports') return true;
+    if (pCat === 'gym' || pCat === 'fitness') return false;
+
+    const hasSportsKeyword = sportsKeywords.some(k => pPlan.includes(k) || pCat.includes(k) || pType.includes(k) || pNotes.includes(k));
+    const hasGymKeyword = gymKeywords.some(k => pPlan.includes(k) || pCat.includes(k) || pType.includes(k) || pNotes.includes(k));
+
+    if (hasSportsKeyword && !hasGymKeyword) return true;
+    if (hasGymKeyword) return false;
+
+    return hasSportsKeyword;
+  };
+
   // Helper to filter and map coaches and staff per discipline (EXCLUDING admins, superadmins, customers and regular members)
   const extractAndMapStaff = (adminList = [], customStaff = [], targetDiscipline = 'gym') => {
     const isSports = (targetDiscipline || '').toLowerCase() === 'sports';
@@ -204,7 +228,7 @@ export default function DisciplineServiceManager({
       .filter((u) => {
         if (!u) return false;
         const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
-        // Exclude superadmin, admin and administrator roles (Admins are strictly managed under Admin Management table, not staff roster)
+        // Exclude superadmin, admin and administrator roles
         if (
           roleLower === 'superadmin' ||
           roleLower === 'admin' ||
@@ -227,34 +251,32 @@ export default function DisciplineServiceManager({
         if (!isStaff) return false;
 
         // Strict discipline isolation:
-        const srv = (u.assignedService || u.adminDomain || u.category || u.discipline || '').toLowerCase();
+        const srv = String(u.assignedService || '').toLowerCase();
+        const dom = String(u.adminDomain || '').toLowerCase();
+        const dept = String(u.department || u.category || u.discipline || '').toLowerCase();
+        const spec = String(u.specialty || '').toLowerCase();
+        const acts = (Array.isArray(u.activities) ? u.activities : []).map((a) => String(a).toLowerCase());
+
+        const sportsKeywords = ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis', 'court', 'athletics'];
+        const gymKeywords = ['gym', 'fitness', 'yoga', 'zumba', 'crossfit', 'bodybuilding', 'powerlifting', 'aerobic', 'strength', 'hiit'];
+
+        const isExplicitSports =
+          srv === 'sports' ||
+          dom === 'sports' ||
+          sportsKeywords.some((k) => srv.includes(k) || dept.includes(k) || spec.includes(k) || acts.some((a) => a.includes(k)));
+
+        const isExplicitGym =
+          srv === 'gym' ||
+          srv === 'fitness' ||
+          dom === 'fitness' ||
+          gymKeywords.some((k) => srv.includes(k) || dept.includes(k) || spec.includes(k) || acts.some((a) => a.includes(k)));
+
         if (isSports) {
-          // In Sports Arenas: sports personnel only
-          const isSportsMatch =
-            srv === 'sports' ||
-            ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis', 'court'].some((k) =>
-              srv.includes(k)
-            );
-          const isGymSpecific = ['gym', 'fitness', 'yoga', 'zumba', 'crossfit'].includes(srv);
-          return isSportsMatch && !isGymSpecific;
+          // In Sports Arenas: sports personnel strictly only — NEVER gym staff!
+          return isExplicitSports && !isExplicitGym;
         } else {
-          // In Gym & Fitness: gym/fitness personnel only
-          const isGymMatch =
-            srv === 'fitness' ||
-            srv === 'gym' ||
-            ['fitness', 'gym', 'yoga', 'zumba', 'crossfit', 'strength', 'powerlifting'].some((k) =>
-              srv.includes(k)
-            ) ||
-            (!srv.includes('sport') &&
-              !['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some((k) =>
-                srv.includes(k)
-              ));
-          const isSportsSpecific =
-            srv === 'sports' ||
-            ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some((k) =>
-              srv.includes(k)
-            );
-          return isGymMatch && !isSportsSpecific;
+          // In Gym & Fitness: gym personnel strictly only — NEVER sports staff!
+          return isExplicitGym || (!isExplicitSports && !srv.includes('sport'));
         }
       })
       .map((u, idx) => {
@@ -274,6 +296,7 @@ export default function DisciplineServiceManager({
 
         return {
           id: u._id || `staff_${u.email || Date.now()}_${idx}`,
+          _id: u._id,
           name: u.name,
           role: displayRole,
           shift: u.shift || (idx % 2 === 0 ? '06:00 AM - 02:00 PM (Morning)' : '02:00 PM - 10:00 PM (Evening)'),
@@ -295,6 +318,15 @@ export default function DisciplineServiceManager({
         sRoleLower.includes('superadmin') ||
         sRoleLower.includes('administrator')
       ) return;
+
+      const srv = String(s.assignedService || s.discipline || '').toLowerCase();
+      const sSpec = String(s.specialty || s.role || '').toLowerCase();
+      const isStaffSports = srv === 'sports' || ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some(k => srv.includes(k) || sSpec.includes(k));
+      const isStaffGym = srv === 'gym' || srv === 'fitness' || ['gym', 'fitness', 'yoga', 'zumba', 'crossfit'].some(k => srv.includes(k) || sSpec.includes(k));
+
+      if (isSports && (!isStaffSports || isStaffGym)) return;
+      if (!isSports && isStaffSports && !isStaffGym) return;
+
       if (
         !combined.some(
           (c) =>
@@ -309,15 +341,15 @@ export default function DisciplineServiceManager({
     return combined;
   };
 
-  // Helper to filter and map customers/members per discipline into Users Management
+  // Helper to map and format real database users with strict discipline isolation
   const extractAndMapUsers = (adminList = [], customUsers = [], targetDiscipline = 'gym') => {
     const isSports = (targetDiscipline || '').toLowerCase() === 'sports';
 
+    // Filter genuine customers/members from database, strictly excluding admin/superadmin accounts
     const matchedUsers = (adminList || [])
       .filter((u) => {
         if (!u) return false;
         const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
-        // Exclude superadmins, admins and staff from regular user management list
         if (
           roleLower === 'superadmin' ||
           roleLower === 'admin' ||
@@ -333,104 +365,82 @@ export default function DisciplineServiceManager({
           return false;
         }
 
-        // Must be customer, member, user
         const isCustomer = roleLower === 'customer' || roleLower === 'member' || roleLower === 'user' || !roleLower;
         if (!isCustomer) return false;
 
-        // Strict discipline isolation
-        const srv = (u.assignedService || u.adminDomain || u.category || u.discipline || '').toLowerCase();
+        const srv = String(u.assignedService || '').toLowerCase();
+        const dom = String(u.adminDomain || '').toLowerCase();
+        const cat = String(u.category || u.discipline || '').toLowerCase();
+        const plan = String(u.membershipPlan || u.currentPlan || u.plan || '').toLowerCase();
+        const acts = (Array.isArray(u.activities) ? u.activities : []).map((a) => String(a).toLowerCase());
+        const hasSportsBooking = Array.isArray(u.bookings) && u.bookings.some((b) => {
+          const act = (b.activity || b.facilityCourt || '').toLowerCase();
+          return act.includes('sport') || ['badminton', 'cricket', 'football', 'swimming', 'turf', 'court', 'basketball', 'tennis'].some((k) => act.includes(k));
+        });
+
+        const sportsKeywords = ['sports pass', 'sports arena', 'badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis', 'court', 'box cricket', 'academy'];
+        const gymKeywords = ['pro membership', 'gold membership', 'free explorer', 'fitness', 'gym', 'zumba', 'yoga', 'crossfit', 'basic monthly', 'elite', 'biometric', 'pro all-access', 'hypertrophy', 'strength'];
+
+        const hasGymKeywords = gymKeywords.some((k) => plan.includes(k)) || acts.some((a) => ['gym', 'fitness', 'yoga', 'zumba'].includes(a));
+        const hasSportsKeywords = sportsKeywords.some((k) => plan.includes(k) || srv.includes(k) || cat.includes(k)) || acts.some((a) => a.includes('sport') || sportsKeywords.some((sk) => a.includes(sk)));
+
+        const isExplicitSports =
+          (srv === 'sports' || dom === 'sports' || cat === 'sports' || hasSportsKeywords || hasSportsBooking) && !hasGymKeywords;
+
+        const isExplicitGym =
+          srv === 'gym' ||
+          srv === 'fitness' ||
+          dom === 'fitness' ||
+          cat === 'fitness' ||
+          cat === 'gym' ||
+          hasGymKeywords;
+
         if (isSports) {
-          const isSportsMatch =
-            srv === 'sports' ||
-            ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis', 'court'].some((k) =>
-              srv.includes(k)
-            );
-          const isGymSpecific = ['gym', 'fitness', 'yoga', 'zumba', 'crossfit'].includes(srv);
-          return isSportsMatch && !isGymSpecific;
+          // In Sports: strictly require sports association and NEVER pure gym members
+          return isExplicitSports && !isExplicitGym;
         } else {
-          const isGymMatch =
-            srv === 'fitness' ||
-            srv === 'gym' ||
-            ['fitness', 'gym', 'yoga', 'zumba', 'crossfit', 'strength', 'powerlifting'].some((k) =>
-              srv.includes(k)
-            ) ||
-            (!srv.includes('sport') &&
-              !['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some((k) =>
-                srv.includes(k)
-              ));
-          const isSportsSpecific =
-            srv === 'sports' ||
-            ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some((k) =>
-              srv.includes(k)
-            );
-          return isGymMatch && !isSportsSpecific;
+          // In Fitness: gym members, and strictly exclude sports-only members
+          return isExplicitGym || (!isExplicitSports && !srv.includes('sport'));
         }
       })
-      .map((u, idx) => ({
-        id: u._id || `u_${u.email || Date.now()}_${idx}`,
-        name: u.name || 'Member Athlete',
-        phone: u.phone || '+91 98765 43210',
-        email: u.email || 'customer@pamsfitness.com',
-        plan: u.currentPlan || u.plan || u.membershipStatus || 'Free Explorer',
-        status: u.status === 'inactive' || u.status === 'Suspended' ? 'Suspended' : 'Active',
-        joinDate: u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : (u.joinDate || '2026-10-08'),
-        emergencyContact: u.emergencyContact || '+91 94401 88992',
-        bioTag: u.bioTag || `PAMS-BIO-${(u.name || 'USR').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-941`,
-        assignedService: u.assignedService || (isSports ? 'Sports Arenas' : 'Gym & Fitness'),
-        memberships: u.memberships || [],
-        payments: u.payments || [],
-        attendance: u.attendance || [],
-        bookings: u.bookings || [],
-        raw: u,
-      }));
+      .map((u, idx) => {
+        // Resolve original membership plan
+        const realPlan = u.membershipPlan && u.membershipPlan !== 'No Active Plan'
+          ? u.membershipPlan
+          : (u.currentPlan && u.currentPlan !== 'Free Explorer' ? u.currentPlan : (u.plan || 'No Active Plan'));
 
-    const combined = [...matchedUsers];
-    (customUsers || []).forEach((u) => {
-      if (!combined.some((c) => c.id === u.id || (u.email && c.email === u.email) || (u.name && c.name?.toLowerCase() === u.name?.toLowerCase()))) {
-        combined.push({
-          id: u.id || `u_custom_${Date.now()}`,
-          name: u.name || 'Member Athlete',
-          phone: u.phone || '+91 98765 43210',
-          email: u.email || 'customer@pamsfitness.com',
-          plan: u.plan || 'Standard Monthly',
-          status: u.status || 'Active',
-          joinDate: u.joinDate || '2026-10-08',
-          emergencyContact: u.emergencyContact || '+91 94401 88992',
-          bioTag: u.bioTag || `PAMS-BIO-${(u.name || 'USR').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()}-941`,
-          assignedService: u.assignedService || (isSports ? 'Sports Arenas' : 'Gym & Fitness'),
-          memberships: u.memberships || [],
-          payments: u.payments || [],
-          attendance: u.attendance || [],
-          bookings: u.bookings || [],
+        // Resolve original dates
+        const joinDateFormatted = u.membershipStartDate
+          ? u.membershipStartDate
+          : (u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : (u.joinDate || 'Recent'));
+
+        return {
+          id: u._id || u.id || `u_${idx}`,
+          _id: u._id || u.id,
+          name: u.name || 'Member',
+          phone: u.phone || '--',
+          email: u.email || '',
+          rfidTag: u.rfidTag || u.rfidCardNumber || `RFID-IND-${String(idx + 1).padStart(4, '0')}`,
+          membershipPlan: realPlan,
+          currentPlan: realPlan,
+          plan: realPlan,
+          joinDate: joinDateFormatted,
+          membershipExpiry: u.membershipEndDate || u.membershipExpiry || '2026-12-31',
+          status: u.membershipStatus === 'Active' || u.status === 'active' || u.status === 'Active' ? 'Active' : (u.status || 'Active'),
+          amountPaid: Number(u.amountPaid) || 0,
+          paymentMethod: u.paymentMethod || 'Online / UPI',
+          attendance: Array.isArray(u.attendance) ? u.attendance : [],
+          payments: Array.isArray(u.payments) ? u.payments : [],
+          bookings: Array.isArray(u.bookings) ? u.bookings : [],
           raw: u,
-        });
-      }
-    });
-    return combined;
+        };
+      });
+
+    return matchedUsers;
   };
-
+  
   // 1. User Management State (Customers / Members Roster)
-  const [usersList, setUsersList] = useState(() => {
-    try {
-      const stored = localStorage.getItem(USERS_KEY);
-      const customUsers = stored ? cleanLegacyDummyUsers(JSON.parse(stored)) : [];
-
-      const isSports = currentDiscipline.toLowerCase() === 'sports';
-      const categoryKey = isSports ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
-      const adminStorage = localStorage.getItem(categoryKey);
-      let adminList = [];
-      if (adminStorage) {
-        try {
-          adminList = JSON.parse(adminStorage);
-        } catch (e) {
-          adminList = [];
-        }
-      }
-
-      return extractAndMapUsers(adminList, customUsers, currentDiscipline);
-    } catch (e) {}
-    return [];
-  });
+  const [usersList, setUsersList] = useState([]);
 
   const [userSearch, setUserSearch] = useState('');
   const [showUserForm, setShowUserForm] = useState(false);
@@ -443,65 +453,145 @@ export default function DisciplineServiceManager({
   const [newUserPlan, setNewUserPlan] = useState('Standard Monthly');
 
   // 2. Staff Management State (Dedicated Coach, Admin & Trainer Roster)
-  const [staffList, setStaffList] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STAFF_KEY);
-      const customStaff = stored ? cleanLegacyDummyStaff(JSON.parse(stored)) : [];
-
-      const isSports = currentDiscipline.toLowerCase() === 'sports';
-      const categoryKey = isSports ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
-      const adminStorage = localStorage.getItem(categoryKey);
-      let adminList = [];
-      if (adminStorage) {
-        try {
-          adminList = JSON.parse(adminStorage);
-        } catch (e) {
-          adminList = [];
-        }
-      }
-
-      return extractAndMapStaff(adminList, customStaff, currentDiscipline);
-    } catch (e) {}
-    return [];
-  });
+  const [staffList, setStaffList] = useState([]);
 
   useEffect(() => {
     let isMounted = true;
     const loadDisciplineData = async () => {
       try {
-        const storedStaff = localStorage.getItem(STAFF_KEY);
-        const customStaff = storedStaff ? cleanLegacyDummyStaff(JSON.parse(storedStaff)) : [];
-
-        const storedUsers = localStorage.getItem(USERS_KEY);
-        const customUsers = storedUsers ? cleanLegacyDummyUsers(JSON.parse(storedUsers)) : [];
-
-        let adminList = [];
-        const isSports = currentDiscipline.toLowerCase() === 'sports';
-        const categoryKey = isSports ? 'pams_sports_admin_users' : 'pams_fitness_admin_users';
-        const adminStorage = localStorage.getItem(categoryKey);
-        if (adminStorage) {
-          try {
-            adminList = JSON.parse(adminStorage);
-          } catch (e) {
-            adminList = [];
-          }
-        }
-
-        const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+        // Purge any stale legacy dummy admins from browser localStorage
         try {
-          const cat = isSports ? 'sports' : 'fitness';
-          const res = await fetchAdminUsers(token, { assignedService: cat });
-          if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
-            adminList = res.data;
-          }
+          localStorage.removeItem('pams_sports_admin_users');
+          localStorage.removeItem('pams_fitness_admin_users');
+          localStorage.removeItem('pams_custom_users');
+          localStorage.removeItem('pams_custom_staff');
+          localStorage.removeItem('pams_custom_bookings');
+          localStorage.removeItem('pams_custom_attendance');
         } catch (e) {}
 
+        const isSports = currentDiscipline.toLowerCase() === 'sports';
+        const cat = isSports ? 'sports' : 'fitness';
+        const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || 'token';
+
+        let adminList = [];
+        let liveBookings = [];
+        let liveAttendance = [];
+        let livePayments = [];
+
+        // Concurrently fetch all authentic database records
+        try {
+          const [usersRes, bRes, attRes, payRes] = await Promise.all([
+            fetchAdminUsers(token, { assignedService: cat }).catch(() => ({ data: [] })),
+            fetchAdminBookings(token).catch(() => ({ data: [] })),
+            fetchAdminAttendance(token).catch(() => ({ data: [] })),
+            fetchAdminPayments(token, { discipline: cat }).catch(() => ({ data: [] })),
+          ]);
+
+          if (usersRes?.data && Array.isArray(usersRes.data)) {
+            adminList = usersRes.data;
+          }
+          if (bRes?.data && Array.isArray(bRes.data)) {
+            liveBookings = bRes.data.map(b => ({
+              id: b.bookingId || b._id,
+              _id: b._id,
+              customerName: b.customerName || 'Member Athlete',
+              customerEmail: b.customerEmail || '',
+              customerPhone: b.customerPhone || '',
+              activity: b.activity || (b.facilityCourt ? 'Facility Booking' : 'General Session'),
+              facilityCourt: b.facilityCourt || 'Facility Floor',
+              date: b.date || (b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : 'Recent'),
+              timeSlot: b.timeSlot || '06:00 AM - 07:00 AM',
+              amount: b.amount ? `₹ ${Number(b.amount).toLocaleString('en-IN')}` : '₹ 0',
+              numericAmount: Number(b.amount) || 0,
+              paymentStatus: b.paymentStatus || 'paid',
+              paymentMode: b.paymentMethod || 'Online / UPI',
+              status: b.status || 'confirmed',
+              user: b.user || b.userId || '',
+            }));
+          }
+          if (attRes?.data && Array.isArray(attRes.data)) {
+            liveAttendance = attRes.data.map(l => ({
+              id: l.id || l.logId || `LOG-${String(l._id).slice(-4)}`,
+              _id: l._id,
+              name: l.name || 'Member Athlete',
+              email: l.email || '',
+              phone: l.phone || '',
+              date: l.date || (l.createdAt ? new Date(l.createdAt).toISOString().split('T')[0] : 'Today'),
+              timeIn: l.timeIn || l.in || '--',
+              timeOut: l.timeOut || l.out || '--',
+              status: l.status || 'Active Inside',
+              user: l.user || l.userId || l.customerId || '',
+            }));
+          }
+          if (payRes?.data && Array.isArray(payRes.data)) {
+            livePayments = payRes.data.filter((p) => isSports ? isPaymentForSports(p) : !isPaymentForSports(p));
+          }
+        } catch (fetchErr) {
+          console.warn('Error fetching authentic discipline data:', fetchErr);
+        }
+
+        // Cross-enrich each user with their original database records
+        adminList = adminList.map((u) => {
+          const uId = String(u._id || u.id || '');
+          const uEmail = (u.email || '').toLowerCase().trim();
+
+          const myBookings = (u.bookings && u.bookings.length > 0)
+            ? u.bookings
+            : liveBookings.filter((b) =>
+                (b.user && String(b.user) === uId) ||
+                (b.userId && String(b.userId) === uId) ||
+                (b.customerEmail && b.customerEmail.toLowerCase().trim() === uEmail) ||
+                (b.email && b.email.toLowerCase().trim() === uEmail)
+              );
+
+          const myPayments = (u.payments && u.payments.length > 0)
+            ? u.payments
+            : livePayments.filter((p) =>
+                (p.user && String(p.user) === uId) ||
+                (p.userId && String(p.userId) === uId) ||
+                (p.userEmail && p.userEmail.toLowerCase().trim() === uEmail) ||
+                (p.email && p.email.toLowerCase().trim() === uEmail)
+              );
+
+          const myAttendance = (u.attendance && u.attendance.length > 0)
+            ? u.attendance
+            : liveAttendance.filter((a) =>
+                (a.user && String(a.user) === uId) ||
+                (a.userId && String(a.userId) === uId) ||
+                (a.customerId && String(a.customerId) === uId) ||
+                (a.email && a.email.toLowerCase().trim() === uEmail)
+              );
+
+          const totalPaid = u.amountPaid && u.amountPaid > 0
+            ? u.amountPaid
+            : myPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+          const latestPay = myPayments[0];
+          const activePlan = (u.membershipPlan && u.membershipPlan !== 'No Active Plan')
+            ? u.membershipPlan
+            : (latestPay?.planName || u.currentPlan || 'No Active Plan');
+
+          return {
+            ...u,
+            membershipPlan: activePlan,
+            currentPlan: activePlan,
+            plan: activePlan,
+            amountPaid: totalPaid,
+            bookings: myBookings,
+            payments: myPayments,
+            attendance: myAttendance,
+          };
+        });
+
         if (isMounted) {
-          const finalStaff = extractAndMapStaff(adminList, customStaff, currentDiscipline);
+          const finalStaff = extractAndMapStaff(adminList, [], currentDiscipline);
           setStaffList(finalStaff);
 
-          const finalUsers = extractAndMapUsers(adminList, customUsers, currentDiscipline);
+          const finalUsers = extractAndMapUsers(adminList, [], currentDiscipline);
           setUsersList(finalUsers);
+          setBookingsList(liveBookings);
+          setAttendanceLog(liveAttendance);
+          setPaymentsList(livePayments);
 
           try {
             const bRes = await fetchAdminBookings(token);
@@ -546,7 +636,7 @@ export default function DisciplineServiceManager({
                 }
               });
 
-                            setBookingsList(disciplineBookings.length > 0 ? disciplineBookings : liveBookings);
+                            setBookingsList(disciplineBookings);
             }
           } catch (bErr) {
             console.error('Error fetching admin bookings:', bErr);
@@ -590,9 +680,9 @@ export default function DisciplineServiceManager({
           }
 
           try {
-            const payRes = await fetchAdminPayments(token);
+            const payRes = await fetchAdminPayments(token, { discipline: cat });
             if (payRes?.data && Array.isArray(payRes.data)) {
-              setPaymentsList(payRes.data);
+              setPaymentsList(payRes.data.filter((p) => isSports ? isPaymentForSports(p) : !isPaymentForSports(p)));
             }
           } catch (payErr) {
             console.error('Error fetching admin payments:', payErr);
@@ -680,10 +770,11 @@ export default function DisciplineServiceManager({
 
   const refreshPayments = async () => {
     try {
-      const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
-      const payRes = await fetchAdminPayments(token);
+      const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || localStorage.getItem('pams_admin_token') || 'token';
+      const cat = isSports ? 'sports' : 'fitness';
+      const payRes = await fetchAdminPayments(token, { discipline: cat });
       if (payRes?.data && Array.isArray(payRes.data)) {
-        setPaymentsList(payRes.data);
+        setPaymentsList(payRes.data.filter((p) => isSports ? isPaymentForSports(p) : !isPaymentForSports(p)));
         if (showToast) showToast('Payment records synchronized from database');
       }
     } catch (err) {
@@ -694,7 +785,7 @@ export default function DisciplineServiceManager({
   const handleDeletePayment = async (p) => {
     if (!window.confirm(`Are you sure you want to remove payment record ${p.invoiceId || p.id} for ${p.customer || 'customer'}?`)) return;
     try {
-      const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+      const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || localStorage.getItem('pams_admin_token') || 'token';
       await deleteAdminPayment(token, p._id || p.id || p.invoiceId);
       setPaymentsList(paymentsList.filter((item) => (item.id !== p.id && item._id !== p._id && item.invoiceId !== p.invoiceId)));
       if (showToast) showToast('Payment transaction deleted successfully');
@@ -709,7 +800,7 @@ export default function DisciplineServiceManager({
 
   const refreshAttendance = async () => {
     try {
-      const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+      const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || localStorage.getItem('pams_admin_token') || 'token';
       const attRes = await fetchAdminAttendance(token);
       if (attRes?.data && Array.isArray(attRes.data)) {
         const liveAttendance = attRes.data.map((l) => ({
@@ -866,7 +957,7 @@ export default function DisciplineServiceManager({
       return;
     }
 
-    const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+    const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || localStorage.getItem('pams_admin_token') || 'token';
     const amountVal = Number(String(bookingForm.amount).replace(/[^0-9.]/g, '')) || 1200;
 
     const payload = {
@@ -926,7 +1017,7 @@ export default function DisciplineServiceManager({
   const handleDeleteBooking = async (target) => {
     const targetId = typeof target === 'object' ? (target._id || target.id) : target;
     const mongoId = typeof target === 'object' ? target._id : null;
-    const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+    const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || localStorage.getItem('pams_admin_token') || 'token';
     try {
       if (mongoId) {
         await deleteAdminBooking(token, mongoId);
@@ -941,7 +1032,7 @@ export default function DisciplineServiceManager({
 
   const handleUpdateBookingStatus = async (target, newStatus) => {
     const mongoId = target._id;
-    const token = localStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+    const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || localStorage.getItem('pams_admin_token') || 'token';
     try {
       if (mongoId) {
         await updateAdminBookingStatus(token, mongoId, { status: newStatus });
@@ -1264,11 +1355,53 @@ export default function DisciplineServiceManager({
   // =========================================================================
   // STAFF / COACH 360° PROFILE PAGE (DEDICATED FULL PAGE VIEW)
   // =========================================================================
+  const activeViewingStaff = useMemo(() => {
+    if (!viewingStaff) return null;
+    const sId = String(viewingStaff.id || viewingStaff._id || '');
+    const sName = (viewingStaff.name || '').toLowerCase().trim();
+    const sEmail = (viewingStaff.email || '').toLowerCase().trim();
+
+    // Match genuine athletes from authentic usersList assigned to this staff
+    const genuineAssignedClients = (usersList || []).filter((u) => {
+      const t = String(u.assignedTrainer || u.trainer || u.coach || '').toLowerCase().trim();
+      return t === sId.toLowerCase() || (sName && t === sName) || (sEmail && t === sEmail);
+    }).map((u) => ({
+      id: u.id || u._id,
+      name: u.name || 'Member Athlete',
+      plan: u.membershipPlan || u.currentPlan || 'Active Plan',
+      program: isSports ? 'Sports Athlete Program' : 'Strength & Fitness Program',
+      goal: u.fitnessGoal || u.goal || 'General Fitness',
+      sessions: `${(u.attendance || []).length} / 24`,
+      status: u.membershipStatus || u.status || 'Active',
+    }));
+
+    // Match genuine duty attendance logs from database
+    const genuineDutyLogs = (attendanceLog || []).filter((a) => {
+      return (a.email && a.email.toLowerCase().trim() === sEmail) ||
+             (a.userId && String(a.userId) === sId) ||
+             (a.user && String(a.user) === sId) ||
+             (a.name && a.name.toLowerCase().trim() === sName);
+    });
+
+    return {
+      ...viewingStaff,
+      assignedClients: (viewingStaff.assignedClients && viewingStaff.assignedClients.length > 0)
+        ? viewingStaff.assignedClients
+        : genuineAssignedClients,
+      shiftLogs: (viewingStaff.shiftLogs && viewingStaff.shiftLogs.length > 0)
+        ? viewingStaff.shiftLogs
+        : genuineDutyLogs,
+      certifications: viewingStaff.certifications || [],
+      payrollLogs: viewingStaff.payrollLogs || [],
+      reviews: viewingStaff.reviews || [],
+    };
+  }, [viewingStaff, usersList, attendanceLog, isSports]);
+
   if (viewingStaff) {
     return (
       <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
         <StaffMemberProfilePage
-          staff={viewingStaff}
+          staff={activeViewingStaff || viewingStaff}
           disciplineConfig={config}
           currentDiscipline={currentDiscipline}
           onBack={() => setViewingStaff(null)}
@@ -1694,13 +1827,21 @@ export default function DisciplineServiceManager({
     yesterdayDate.setDate(yesterdayDate.getDate() - 1);
     const yesterdayDateStr = yesterdayDate.toISOString().split('T')[0];
 
-    const totalGross = paymentsList.reduce(
+    const categoryScopedPayments = paymentsList.filter((p) => {
+      if (isSports) {
+        return isPaymentForSports(p);
+      } else {
+        return !isPaymentForSports(p);
+      }
+    });
+
+    const totalGross = categoryScopedPayments.reduce(
       (acc, p) => acc + (Number(p.amount) || 0),
       0
     );
-    const avgGross = paymentsList.length > 0 ? Math.round(totalGross / paymentsList.length) : 0;
+    const avgGross = categoryScopedPayments.length > 0 ? Math.round(totalGross / categoryScopedPayments.length) : 0;
 
-    const filteredPayments = paymentsList.filter((p) => {
+    const filteredPayments = categoryScopedPayments.filter((p) => {
       // Date filter
       if (paymentDateFilter) {
         const pDate = p.date || (p.createdAt ? new Date(p.createdAt).toISOString().split('T')[0] : '');
@@ -1769,7 +1910,7 @@ export default function DisciplineServiceManager({
               <div className="kpi-left-group">
                 <span className="kpi-mini-icon" style={{ color: '#3B82F6' }}><i className="fa-solid fa-receipt"></i></span>
                 <span className="kpi-lbl-inline">PAID TRANSACTIONS:</span>
-                <span className="kpi-val-inline" style={{ color: '#3B82F6' }}>{paymentsList.length}</span>
+                <span className="kpi-val-inline" style={{ color: '#3B82F6' }}>{categoryScopedPayments.length}</span>
               </div>
               <span className="kpi-sub-inline">Cleared member receipts</span>
             </div>
@@ -2099,7 +2240,9 @@ export default function DisciplineServiceManager({
                   <tr>
                     <th>Athlete Name</th>
                     <th>Contact Info</th>
-                    <th>Subscription Tier</th>
+                    <th>Membership Plan</th>
+                    <th>Amount Paid</th>
+                    <th>Bookings / Passes</th>
                     <th>Join Date</th>
                     <th>Status</th>
                     <th>Action</th>
@@ -2108,7 +2251,7 @@ export default function DisciplineServiceManager({
                 <tbody>
                   {filteredUsers.length === 0 ? (
                     <tr>
-                      <td colSpan="6" style={{ textAlign: 'center', padding: '36px 20px', color: '#94A3B8' }}>
+                      <td colSpan="8" style={{ textAlign: 'center', padding: '36px 20px', color: '#94A3B8' }}>
                         <i className="fa-solid fa-users" style={{ fontSize: '1.8rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
                         No registered athletes found in {config.name}.
                       </td>
@@ -2121,19 +2264,41 @@ export default function DisciplineServiceManager({
                             <div className="table-user-avatar" style={{ width: 32, height: 32, fontSize: '0.8rem', background: currentDiscipline === 'sports' ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : '#FF3278' }}>
                               {u.name ? u.name.charAt(0).toUpperCase() : 'A'}
                             </div>
-                            <strong style={{ color: '#1E293B', cursor: 'pointer' }}>{u.name}</strong>
+                            <div>
+                              <strong style={{ color: '#1E293B', cursor: 'pointer', display: 'block' }}>{u.name}</strong>
+                              <span style={{ fontSize: '10px', color: '#64748B', fontFamily: 'monospace' }}>{u.bioTag || 'RFID-MEMBER'}</span>
+                            </div>
                           </div>
                         </td>
                         <td>
-                          <div>{u.phone}</div>
+                          <div>{u.phone || 'Not Provided'}</div>
                           <small style={{ color: '#94A3B8' }}>{u.email}</small>
                         </td>
                         <td>
-                          <span className="badge-plan-tier">{u.plan}</span>
+                          <span className="badge-plan-tier" style={{ background: '#F8FAFC', color: '#0F172A', fontWeight: 600, border: '1px solid #E2E8F0' }}>
+                            {u.membershipPlan || u.plan || 'No Active Plan'}
+                          </span>
+                        </td>
+                        <td>
+                          <strong style={{ color: Number(u.amountPaid) > 0 ? '#10B981' : '#64748B' }}>
+                            {Number(u.amountPaid) > 0 ? `₹ ${Number(u.amountPaid).toLocaleString('en-IN')}` : '₹ 0'}
+                          </strong>
+                        </td>
+                        <td>
+                          <span style={{
+                            fontSize: '11px',
+                            padding: '3px 8px',
+                            borderRadius: '6px',
+                            background: u.bookings && u.bookings.length > 0 ? 'rgba(16, 185, 129, 0.1)' : 'rgba(148, 163, 184, 0.1)',
+                            color: u.bookings && u.bookings.length > 0 ? '#059669' : '#64748B',
+                            fontWeight: 600,
+                          }}>
+                            {u.bookings && u.bookings.length > 0 ? `${u.bookings.length} Booked` : '0 Bookings'}
+                          </span>
                         </td>
                         <td>{u.joinDate}</td>
                         <td>
-                          <span className={`badge-status-pill ${u.status.toLowerCase()}`}>{u.status}</span>
+                          <span className={`badge-status-pill ${(u.status || 'Active').toLowerCase()}`}>{u.status || 'Active'}</span>
                         </td>
                         <td>
                           <div className="table-action-btn-group">
