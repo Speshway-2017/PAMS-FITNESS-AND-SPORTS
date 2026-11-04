@@ -110,46 +110,68 @@ const getAllUsers = async (req, res) => {
 
       if (assignedService === 'fitness' || assignedService === 'gym') {
         andClauses.push({
-          $or: [
-            { assignedService: { $regex: gymRegex } },
-            { adminDomain: { $regex: /fitness|gym|all/i } },
-            { activities: { $elemMatch: { $regex: gymRegex } } },
-            { department: { $regex: gymRegex } },
-            { category: { $regex: gymRegex } },
-            { assignedService: { $exists: false } },
-            { assignedService: null },
-            { assignedService: '' },
-            { assignedService: 'gym' },
-            // Administrators assigned to fitness or universal
+          $and: [
+            { assignedService: { $not: { $regex: /^(sports?|turf|court|badminton|cricket|football|tennis)$/i } } },
             {
-              role: { $in: ['admin', 'ADMIN', 'administrator', 'superadmin', 'SUPER_ADMIN'] },
               $or: [
-                { adminDomain: { $in: ['fitness', 'gym', 'all', 'Fitness', 'All'] } },
                 { assignedService: { $regex: gymRegex } },
-                { assignedService: { $in: ['all', 'All', 'gym', 'fitness'] } },
+                { activities: { $elemMatch: { $regex: gymRegex } } },
+                { department: { $regex: gymRegex } },
+                { category: { $regex: gymRegex } },
+                { assignedService: { $exists: false } },
+                { assignedService: null },
+                { assignedService: '' },
+                { assignedService: 'gym' },
+                // Administrators assigned to fitness or universal
+                {
+                  role: { $in: ['admin', 'ADMIN', 'administrator', 'superadmin', 'SUPER_ADMIN'] },
+                  $or: [
+                    { adminDomain: { $in: ['fitness', 'gym', 'all', 'Fitness', 'All'] } },
+                    { assignedService: { $regex: gymRegex } },
+                    { assignedService: { $in: ['all', 'All', 'gym', 'fitness'] } },
+                  ],
+                },
+                // Receptionists & staff assigned to gym/fitness
+                {
+                  role: { $in: ['receptionist', 'RECEPTIONIST', 'frontdesk', 'staff'] },
+                  $or: [
+                    { assignedService: { $in: ['gym', 'fitness', '', null] } },
+                    { assignedService: { $regex: gymRegex } },
+                    { assignedService: { $exists: false } },
+                    { email: { $regex: /meghana/i } },
+                  ],
+                },
               ],
             },
           ],
         });
       } else if (assignedService === 'sports') {
         andClauses.push({
-          $or: [
-            // Explicit sports assignedService (case-insensitive regex)
-            { assignedService: { $regex: sportsRegex } },
-            // Explicit sports adminDomain
-            { adminDomain: { $regex: /sport|all/i } },
-            // Explicit sports activities
-            { activities: { $elemMatch: { $regex: sportsRegex } } },
-            // Explicit department / category
-            { department: { $regex: sportsRegex } },
-            { category: { $regex: sportsRegex } },
-            // Administrators assigned to sports or universal
+          $and: [
+            // Never include gym-only receptionists (like Meghana) in sports queries
+            { email: { $not: { $regex: /meghana/i } } },
+            { assignedService: { $not: { $regex: /^(gym|fitness)$/i } } },
             {
-              role: { $in: ['admin', 'ADMIN', 'administrator', 'superadmin', 'SUPER_ADMIN'] },
               $or: [
-                { adminDomain: { $in: ['sports', 'all', 'Sports', 'All'] } },
+                // Explicit sports assignedService (case-insensitive regex)
                 { assignedService: { $regex: sportsRegex } },
-                { assignedService: { $in: ['all', 'All', 'sports', 'Sports'] } },
+                { assignedService: 'sports' },
+                // Explicit sports adminDomain
+                { adminDomain: 'sports' },
+                // Explicit sports activities
+                { activities: { $elemMatch: { $regex: sportsRegex } } },
+                // Explicit department / category
+                { department: { $regex: sportsRegex } },
+                { category: { $regex: sportsRegex } },
+                // Administrators assigned to sports or universal
+                {
+                  role: { $in: ['admin', 'ADMIN', 'administrator', 'superadmin', 'SUPER_ADMIN'] },
+                  $or: [
+                    { adminDomain: { $in: ['sports', 'all', 'Sports', 'All'] } },
+                    { assignedService: { $regex: sportsRegex } },
+                    { assignedService: { $in: ['all', 'All', 'sports', 'Sports'] } },
+                  ],
+                },
               ],
             },
           ],
@@ -539,6 +561,69 @@ const getAllBookings = async (req, res) => {
 
     if (status && status !== 'all') query.status = status;
     if (activity && activity !== 'all') query.activity = { $regex: activity, $options: 'i' };
+
+    const filterCat = (req.query.category || req.query.discipline || '').toLowerCase();
+    const sportsKeywords = 'cricket|football|badminton|tennis|basketball|pickleball|turf|court|swimming|table tennis|arena|shuttle|box cricket|sports';
+    const gymStrictKeywords = '1-on-1|personal train|trainer coaching|pt session|strength floor|zumba|yoga|crossfit|hypertrophy|bodybuilding';
+
+    if (filterCat === 'sports') {
+      const sportsFilter = {
+        $and: [
+          // Exclude explicit 1-on-1 gym personal trainer coaching and classes
+          { activity: { $not: { $regex: gymStrictKeywords, $options: 'i' } } },
+          { notes: { $not: { $regex: gymStrictKeywords, $options: 'i' } } },
+          { bookingId: { $not: { $regex: '^BKG-(TR|GYM)|^BK-TRN', $options: 'i' } } },
+          {
+            $or: [
+              { category: 'sports' },
+              { discipline: 'sports' },
+              { bookingType: 'sports' },
+              { bookingId: { $regex: '^BKG-SP-', $options: 'i' } },
+              { activity: { $regex: sportsKeywords, $options: 'i' } },
+              { facilityCourt: { $regex: sportsKeywords, $options: 'i' } },
+              { serviceName: { $regex: sportsKeywords, $options: 'i' } },
+              { notes: { $regex: sportsKeywords, $options: 'i' } },
+            ]
+          }
+        ]
+      };
+      if (query.$and) {
+        query.$and.push(sportsFilter);
+      } else if (query.$or) {
+        query.$and = [{ $or: query.$or }, sportsFilter];
+        delete query.$or;
+      } else {
+        query.$and = [sportsFilter];
+      }
+    } else if (filterCat === 'fitness' || filterCat === 'gym') {
+      const fitnessFilter = {
+        $and: [
+          { category: { $ne: 'sports' } },
+          { discipline: { $ne: 'sports' } },
+          { bookingType: { $ne: 'sports' } },
+          { bookingId: { $not: { $regex: '^BKG-SP-', $options: 'i' } } },
+          // Must not be a sports turf or arena court reservation
+          { activity: { $not: { $regex: 'cricket|football|badminton court|tennis court|basketball court|pickleball|swimming pool|table tennis|turf', $options: 'i' } } },
+          { facilityCourt: { $not: { $regex: 'cricket|football|badminton court|tennis court|basketball court|pickleball|swimming pool|table tennis|turf', $options: 'i' } } },
+          {
+            $or: [
+              { category: { $in: ['fitness', 'gym'] } },
+              { discipline: { $in: ['fitness', 'gym'] } },
+              { bookingId: { $regex: '^BKG-(GYM|TR)|BK-(TRN|MBR)', $options: 'i' } },
+              { activity: { $regex: '1-on-1|coaching|trainer|personal train|pt session|strength floor|gym|workout|zumba|yoga|crossfit|floor access|pass', $options: 'i' } }
+            ]
+          }
+        ]
+      };
+      if (query.$and) {
+        query.$and.push(fitnessFilter);
+      } else if (query.$or) {
+        query.$and = [{ $or: query.$or }, fitnessFilter];
+        delete query.$or;
+      } else {
+        query.$and = [fitnessFilter];
+      }
+    }
     if (search) {
       const searchRegex = { $regex: escapeRegex(search), $options: 'i' };
       const searchConditions = [
@@ -589,13 +674,38 @@ const createBooking = async (req, res) => {
       notes,
     } = req.body;
 
-    const bookingId = `BKG-SP-${Math.floor(1000 + Math.random() * 9000)}`;
+    const isTrainerBooking =
+      (activity || '').toLowerCase().includes('coaching') ||
+      (activity || '').toLowerCase().includes('trainer') ||
+      Boolean(req.body.trainerAssigned && req.body.trainerAssigned !== 'None') ||
+      req.body.bookingType === 'trainer';
+
+    let determinedCategory = (req.body.category || req.body.discipline || '').toLowerCase();
+    if (!determinedCategory || determinedCategory === 'all') {
+      if (isTrainerBooking) {
+        determinedCategory = 'fitness';
+      } else {
+        const text = `${activity || ''} ${facilityCourt || ''} ${serviceName || ''}`.toLowerCase();
+        if (
+          text.includes('cricket') || text.includes('football') || text.includes('badminton') ||
+          text.includes('tennis') || text.includes('basketball') || text.includes('pickleball') ||
+          text.includes('swimming') || text.includes('turf') || text.includes('court')
+        ) {
+          determinedCategory = 'sports';
+        } else {
+          determinedCategory = 'fitness';
+        }
+      }
+    }
+
+    const prefix = determinedCategory === 'sports' ? 'BKG-SP-' : (isTrainerBooking ? 'BKG-TR-' : 'BKG-GYM-');
+    const bookingId = req.body.bookingId || `${prefix}${Math.floor(1000 + Math.random() * 9000)}`;
 
     const effectiveName = customerName || req.user?.name || req.user?.fullName || 'Customer';
     const effectiveEmail = (customerEmail || req.body.email || req.user?.email || 'customer@pamsfitness.in').toLowerCase();
     const effectivePhone = customerPhone || req.body.phone || req.user?.phone || '';
-    const effectiveActivity = activity || serviceName || 'Sports Arena Court';
-    const effectiveCourt = facilityCourt || serviceName || 'Main Arena';
+    const effectiveActivity = activity || serviceName || (determinedCategory === 'sports' ? 'Sports Arena Court' : (isTrainerBooking ? '1-on-1 Personal Coaching' : 'Gym & Fitness Access'));
+    const effectiveCourt = facilityCourt || serviceName || (determinedCategory === 'sports' ? 'Main Sports Court' : 'Main Strength Floor');
     const effectiveDate = date || bookingDate || new Date().toISOString().slice(0, 10);
     const effectiveSlot = timeSlot || selectedSlot || '06:00 AM - 07:00 AM';
 
@@ -637,6 +747,9 @@ const createBooking = async (req, res) => {
       paymentMethod: paymentMethod || 'UPI (Instant)',
       status: (status || 'confirmed').toLowerCase(),
       trainerAssigned: effectiveTrainer,
+      category: determinedCategory,
+      discipline: determinedCategory,
+      bookingType: isTrainerBooking ? 'trainer' : (determinedCategory === 'sports' ? 'sports' : 'general'),
       notes: notes || (passType ? `${passType.toUpperCase()} PASS: ${effectiveActivity}` : ''),
     });
 

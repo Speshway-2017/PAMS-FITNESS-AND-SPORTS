@@ -90,7 +90,7 @@ export default function ReceptionistBookingsSection({
 
     return {
       _id: b._id || b.id || `BK-${Date.now()}`,
-      bookingId: b.bookingId || b.id || (b._id ? `BKG-SP-${b._id.slice(-4).toUpperCase()}` : "BKG-LIVE"),
+      bookingId: b.bookingId || b.id || (b._id ? `${isPT ? 'BKG-TR-' : (isSports ? 'BKG-SP-' : 'BKG-GYM-')}${b._id.slice(-4).toUpperCase()}` : "BKG-LIVE"),
       customerName: b.customerName || b.name || "Athlete Member",
       customerEmail: b.customerEmail || b.email || "N/A",
       customerPhone: b.customerPhone || b.phone || "N/A",

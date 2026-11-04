@@ -216,6 +216,7 @@ const SportDetailPage = ({
           'pams_user_sports_bookings',
           JSON.stringify([bookingPayload, ...existingBookings])
         );
+        window.dispatchEvent(new Event('pams:sports_data_updated'));
       } catch (e) {}
 
       // 3. Trigger success callback in App.jsx to update user membership / state
