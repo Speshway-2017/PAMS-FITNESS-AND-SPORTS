@@ -197,6 +197,62 @@ export default function DisciplineServiceManager({
   const cleanLegacyDummyDayPasses = (list) => Array.isArray(list) ? list.filter(p => !['DP-901', 'DP-902'].includes(p?.id)) : [];
   const cleanLegacyDummyAttendance = (list) => Array.isArray(list) ? list.filter(a => !['att-1', 'att-2', 'att-3'].includes(a?.id)) : [];
 
+  // Helper to determine if a booking belongs to sports vs gym
+  const isBookingForSports = (b) => {
+    if (!b) return false;
+    const cat = String(b.category || b.discipline || '').toLowerCase();
+    if (cat === 'sports') return true;
+
+    const bkgId = String(b.bookingId || b.id || b._id || '').toUpperCase();
+    if (bkgId.startsWith('BKG-SP-')) return true;
+
+    const act = `${b.activity || ''} ${b.sport || ''} ${b.facilityCourt || ''} ${b.serviceName || ''} ${b.notes || ''}`.toLowerCase();
+    const trn = String(b.trainerAssigned || '').toLowerCase();
+
+    // If explicit personal trainer or gym workout, it's gym
+    if (
+      act.includes('1-on-1') ||
+      act.includes('personal train') ||
+      act.includes('strength floor') ||
+      act.includes('zumba') ||
+      act.includes('yoga') ||
+      act.includes('crossfit') ||
+      bkgId.startsWith('BKG-TR-') ||
+      bkgId.startsWith('BK-TRN-') ||
+      trn.includes('rohit') ||
+      trn.includes('sneha') ||
+      trn.includes('vishnu')
+    ) {
+      return false;
+    }
+
+    const sportsKeywords = [
+      'cricket',
+      'football',
+      'badminton',
+      'tennis',
+      'basketball',
+      'pickleball',
+      'turf',
+      'court',
+      'swimming',
+      'table tennis',
+      'arena',
+      'shuttle',
+      'box cricket',
+    ];
+    if (sportsKeywords.some((kw) => act.includes(kw))) {
+      return true;
+    }
+
+    if (cat === 'fitness' || cat === 'gym') return false;
+    if (bkgId.startsWith('BKG-GYM-')) return false;
+
+    return false;
+  };
+
+  const isBookingForGym = (b) => !isBookingForSports(b);
+
   // Helper to determine if a payment transaction belongs to sports vs gym
   const isPaymentForSports = (p) => {
     if (!p) return false;
@@ -272,10 +328,14 @@ export default function DisciplineServiceManager({
           gymKeywords.some((k) => srv.includes(k) || dept.includes(k) || spec.includes(k) || acts.some((a) => a.includes(k)));
 
         if (isSports) {
-          // In Sports Arenas: sports personnel strictly only — NEVER gym staff!
+          // In Sports Arenas: sports personnel strictly only — NEVER gym staff or gym receptionists!
+          const emailLower = (u.email || '').toLowerCase();
+          if (emailLower.includes('meghana') || emailLower === 'meghanamallela@gmail.com' || emailLower === 'meghanamallela69@gmail.com') return false;
           return isExplicitSports && !isExplicitGym;
         } else {
           // In Gym & Fitness: gym personnel strictly only — NEVER sports staff!
+          const emailLower = (u.email || '').toLowerCase();
+          if (emailLower.includes('meghana') || emailLower === 'meghanamallela@gmail.com' || emailLower === 'meghanamallela69@gmail.com') return true;
           return isExplicitGym || (!isExplicitSports && !srv.includes('sport'));
         }
       })
@@ -299,10 +359,11 @@ export default function DisciplineServiceManager({
           _id: u._id,
           name: u.name,
           role: displayRole,
-          shift: u.shift || (idx % 2 === 0 ? '06:00 AM - 02:00 PM (Morning)' : '02:00 PM - 10:00 PM (Evening)'),
+          shift: u.shift || u.dutyShift || (idx % 2 === 0 ? '06:00 AM - 02:00 PM (Morning)' : '02:00 PM - 10:00 PM (Evening)'),
           phone: u.phone || '+91 98765 43210',
           rating: u.rating || '5.0 ★',
           email: u.email || '',
+          terminal: u.terminal || u.room || (isSports ? 'Sports Arena Desk' : 'Main Fitness Reception Desk'),
           discipline: isSports ? 'sports' : 'gym',
         };
       });
@@ -319,13 +380,16 @@ export default function DisciplineServiceManager({
         sRoleLower.includes('administrator')
       ) return;
 
+      const sEmailLower = String(s.email || '').toLowerCase();
+      if (isSports && (sEmailLower.includes('meghana') || sEmailLower === 'meghanamallela@gmail.com')) return;
+
       const srv = String(s.assignedService || s.discipline || '').toLowerCase();
       const sSpec = String(s.specialty || s.role || '').toLowerCase();
       const isStaffSports = srv === 'sports' || ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some(k => srv.includes(k) || sSpec.includes(k));
       const isStaffGym = srv === 'gym' || srv === 'fitness' || ['gym', 'fitness', 'yoga', 'zumba', 'crossfit'].some(k => srv.includes(k) || sSpec.includes(k));
 
       if (isSports && (!isStaffSports || isStaffGym)) return;
-      if (!isSports && isStaffSports && !isStaffGym) return;
+      if (!isSports && isStaffSports && !isStaffGym && !sEmailLower.includes('meghana')) return;
 
       if (
         !combined.some(
@@ -482,7 +546,7 @@ export default function DisciplineServiceManager({
         try {
           const [usersRes, bRes, attRes, payRes] = await Promise.all([
             fetchAdminUsers(token, { assignedService: cat }).catch(() => ({ data: [] })),
-            fetchAdminBookings(token).catch(() => ({ data: [] })),
+            fetchAdminBookings(token, { category: cat }).catch(() => ({ data: [] })),
             fetchAdminAttendance(token).catch(() => ({ data: [] })),
             fetchAdminPayments(token, { discipline: cat }).catch(() => ({ data: [] })),
           ]);
@@ -491,14 +555,16 @@ export default function DisciplineServiceManager({
             adminList = usersRes.data;
           }
           if (bRes?.data && Array.isArray(bRes.data)) {
-            liveBookings = bRes.data.map(b => ({
+            const scoped = bRes.data.filter((b) => isSports ? isBookingForSports(b) : isBookingForGym(b));
+            liveBookings = scoped.map(b => ({
               id: b.bookingId || b._id,
               _id: b._id,
-              customerName: b.customerName || 'Member Athlete',
+              bookingId: b.bookingId || b._id,
+              customerName: b.customerName || (isSports ? 'Athlete Member' : 'Gym Member'),
               customerEmail: b.customerEmail || '',
               customerPhone: b.customerPhone || '',
-              activity: b.activity || (b.facilityCourt ? 'Facility Booking' : 'General Session'),
-              facilityCourt: b.facilityCourt || 'Facility Floor',
+              activity: b.activity || (isSports ? 'Court Reservation' : 'Gym Training Session'),
+              facilityCourt: b.facilityCourt || (isSports ? 'Court 1 / Main Arena' : 'Main Strength Floor'),
               date: b.date || (b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : 'Recent'),
               timeSlot: b.timeSlot || '06:00 AM - 07:00 AM',
               amount: b.amount ? `₹ ${Number(b.amount).toLocaleString('en-IN')}` : '₹ 0',
@@ -506,7 +572,9 @@ export default function DisciplineServiceManager({
               paymentStatus: b.paymentStatus || 'paid',
               paymentMode: b.paymentMethod || 'Online / UPI',
               status: b.status || 'confirmed',
+              category: b.category || cat,
               user: b.user || b.userId || '',
+              notes: b.notes || '',
             }));
           }
           if (attRes?.data && Array.isArray(attRes.data)) {
@@ -593,54 +661,7 @@ export default function DisciplineServiceManager({
           setAttendanceLog(liveAttendance);
           setPaymentsList(livePayments);
 
-          try {
-            const bRes = await fetchAdminBookings(token);
-            if (bRes?.data && Array.isArray(bRes.data)) {
-              const liveBookings = bRes.data.map((b) => ({
-                id: b.bookingId || b._id,
-                _id: b._id,
-                customerName: b.customerName || 'Athlete Member',
-                customerEmail: b.customerEmail || '',
-                customerPhone: b.customerPhone || '',
-                activity: b.activity || (isSports ? 'Sports Arena Session' : 'Gym & Fitness Access'),
-                facilityCourt: b.facilityCourt || (isSports ? 'Court 1 / Main Arena' : 'Main Strength Floor'),
-                date: b.date || (b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : 'Today'),
-                timeSlot: b.timeSlot || '06:00 AM - 07:00 AM',
-                amount: b.amount ? `₹ ${Number(b.amount).toLocaleString('en-IN')}` : '₹ 0',
-                numericAmount: Number(b.amount) || 0,
-                paymentStatus: b.paymentStatus || 'paid',
-                paymentMode: b.paymentMethod || 'Online / UPI',
-                status: b.status || 'confirmed',
-                notes: b.notes || '',
-              }));
 
-              const disciplineBookings = liveBookings.filter((b) => {
-                const act = (b.activity || '').toLowerCase();
-                if (isSports) {
-                  return (
-                    act.includes('sport') ||
-                    act.includes('badminton') ||
-                    act.includes('cricket') ||
-                    act.includes('football') ||
-                    act.includes('swim') ||
-                    act.includes('court') ||
-                    act.includes('turf')
-                  );
-                } else {
-                  return (
-                    !act.includes('badminton') &&
-                    !act.includes('cricket') &&
-                    !act.includes('football') &&
-                    !act.includes('swim')
-                  );
-                }
-              });
-
-                            setBookingsList(disciplineBookings);
-            }
-          } catch (bErr) {
-            console.error('Error fetching admin bookings:', bErr);
-          }
 
           try {
             const attRes = await fetchAdminAttendance(token);
@@ -960,17 +981,20 @@ export default function DisciplineServiceManager({
     const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || localStorage.getItem('pams_admin_token') || 'token';
     const amountVal = Number(String(bookingForm.amount).replace(/[^0-9.]/g, '')) || 1200;
 
+    const cat = isSports ? 'sports' : 'fitness';
     const payload = {
       customerName: bookingForm.athleteName.trim(),
       customerPhone: bookingForm.athletePhone.trim(),
       customerEmail: bookingForm.customerEmail ? bookingForm.customerEmail.trim().toLowerCase() : '',
-      activity: bookingForm.program || (currentDiscipline === 'sports' ? 'Badminton Court' : 'Gym & Fitness'),
-      facilityCourt: bookingForm.facilityCourt || (currentDiscipline === 'sports' ? 'Court 1 / Main Arena' : 'Main Strength Floor'),
+      activity: bookingForm.program || (isSports ? 'Badminton Court' : 'Gym & Fitness Access'),
+      facilityCourt: bookingForm.facilityCourt || (isSports ? 'Court 1 / Main Arena' : 'Main Strength Floor'),
       date: bookingForm.date || new Date().toISOString().split('T')[0],
       timeSlot: bookingForm.timeSlot || '06:00 AM - 07:00 AM',
       amount: amountVal,
       paymentMethod: bookingForm.paymentMode || 'UPI / QR Code',
       status: bookingForm.status || 'confirmed',
+      category: cat,
+      discipline: cat,
     };
 
     try {
@@ -1184,7 +1208,7 @@ export default function DisciplineServiceManager({
 
     if (staffShiftFilter === 'ALL') return true;
     if (staffShiftFilter === 'MORNING') {
-      return (s.shift || '').toLowerCase().includes('06:00') || (s.shift || '').toLowerCase().includes('morning') || (s.shift || '').toLowerCase().includes('07:00');
+      return (s.shift || '').toLowerCase().includes('06:00') || (s.shift || '').toLowerCase().includes('morning') || (s.shift || '').toLowerCase().includes('07:00') || (s.shift || '').toLowerCase().includes('09:00') || (s.shift || '').toLowerCase().includes('general');
     }
     if (staffShiftFilter === 'EVENING') {
       return (s.shift || '').toLowerCase().includes('02:00') || (s.shift || '').toLowerCase().includes('evening') || (s.shift || '').toLowerCase().includes('10:00');
@@ -1821,7 +1845,7 @@ export default function DisciplineServiceManager({
   // =========================================================================
   // ISOLATED VIEW 2: PAYMENTS ONLY (ORIGINAL DATABASE TRANSACTIONS - NO DUMMY DATA)
   // =========================================================================
-  if (singleSection === 'payments' || singleSection === 'bookings') {
+  if (singleSection === 'payments') {
     const todayDateStr = new Date().toISOString().split('T')[0];
     const yesterdayDate = new Date();
     yesterdayDate.setDate(yesterdayDate.getDate() - 1);
@@ -2169,6 +2193,241 @@ export default function DisciplineServiceManager({
                               <i className="fa-solid fa-trash-can"></i>
                             </button>
                           </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // ISOLATED VIEW: BOOKINGS & PASSES LEDGER (100% STRICTLY DISCIPLINE ISOLATED)
+  // =========================================================================
+  if (singleSection === 'bookings') {
+    const totalBookingsCount = filteredBookings.length;
+    const confirmedCount = filteredBookings.filter((b) => (b.status || '').toLowerCase() === 'confirmed').length;
+    const totalBookingsRevenue = filteredBookings.reduce(
+      (sum, b) => sum + (Number(b.numericAmount || String(b.amount).replace(/[^0-9.]/g, '')) || 0),
+      0
+    );
+
+    return (
+      <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
+        <div className="isolated-module-card">
+          {/* Header Banner */}
+          <div className="isolated-header-banner">
+            <div className="isolated-title-left">
+              <span className="isolated-main-icon anim-icon-float">
+                <i className="fa-solid fa-ticket" style={{ color: isSports ? '#10B981' : '#FF3278' }}></i>
+              </span>
+              <div>
+                <h2>{isSports ? 'Sports Arena Bookings Ledger' : 'Gym & Fitness Bookings & Passes Ledger'}</h2>
+                <p>
+                  {isSports
+                    ? 'Dedicated sports turf bookings, badminton & tennis court reservations, and match slots'
+                    : 'Personal trainer sessions, strength floor access, and active gym member pass bookings'}
+                </p>
+              </div>
+            </div>
+            <div className="isolated-actions-right">
+              <button
+                type="button"
+                className="btn-primary-action"
+                onClick={() => setShowBookingForm(true)}
+              >
+                <i className="fa-solid fa-plus"></i> + Add {isSports ? 'Court Booking' : 'Gym Booking'}
+              </button>
+            </div>
+          </div>
+
+          {/* KPI Stat Cards */}
+          <div className="isolated-kpi-row compact-single-line-row">
+            <div className="isolated-kpi-box compact-kpi-card">
+              <div className="kpi-left-group">
+                <span className="kpi-mini-icon" style={{ color: isSports ? '#10B981' : '#FF3278' }}>
+                  <i className="fa-solid fa-calendar-check"></i>
+                </span>
+                <span className="kpi-lbl-inline">TOTAL {isSports ? 'SPORTS' : 'GYM'} BOOKINGS:</span>
+                <span className="kpi-val-inline" style={{ color: isSports ? '#10B981' : '#FF3278' }}>
+                  {totalBookingsCount}
+                </span>
+              </div>
+              <span className="kpi-sub-inline">{isSports ? 'Arena reservations' : 'Scheduled gym sessions'}</span>
+            </div>
+
+            <div className="isolated-kpi-box compact-kpi-card">
+              <div className="kpi-left-group">
+                <span className="kpi-mini-icon" style={{ color: '#10B981' }}>
+                  <i className="fa-solid fa-circle-check"></i>
+                </span>
+                <span className="kpi-lbl-inline">CONFIRMED SESSIONS:</span>
+                <span className="kpi-val-inline" style={{ color: '#10B981' }}>
+                  {confirmedCount}
+                </span>
+              </div>
+              <span className="kpi-sub-inline">Active & confirmed slots</span>
+            </div>
+
+            <div className="isolated-kpi-box compact-kpi-card">
+              <div className="kpi-left-group">
+                <span className="kpi-mini-icon" style={{ color: '#3B82F6' }}>
+                  <i className="fa-solid fa-indian-rupee-sign"></i>
+                </span>
+                <span className="kpi-lbl-inline">BOOKINGS REVENUE:</span>
+                <span className="kpi-val-inline" style={{ color: '#3B82F6' }}>
+                  ₹ {totalBookingsRevenue.toLocaleString('en-IN')}
+                </span>
+              </div>
+              <span className="kpi-sub-inline">Total booking value</span>
+            </div>
+          </div>
+
+          {/* Search & Filter Toolbar */}
+          <div className="isolated-section-box">
+            <div className="attendance-toolbar-header">
+              <div>
+                <h4 className="section-subtitle" style={{ margin: 0 }}>
+                  <i className="fa-solid fa-clipboard-list" style={{ color: isSports ? '#10B981' : '#FF3278', marginRight: 8 }}></i>
+                  {isSports ? 'Sports Court Bookings' : 'Gym Sessions & Trainer Bookings'} ({filteredBookings.length})
+                </h4>
+                <p style={{ margin: '4px 0 0 0', fontSize: '0.8rem', color: '#64748B' }}>
+                  {isSports
+                    ? 'Strictly arena courts & turfs — 100% separated from gym passes'
+                    : 'Strictly fitness & personal training sessions — 100% separated from sports courts'}
+                </p>
+              </div>
+            </div>
+
+            <div className="attendance-filter-bar">
+              {/* Search */}
+              <div className="att-search-box" style={{ minWidth: 260 }}>
+                <i className="fa-solid fa-magnifying-glass"></i>
+                <input
+                  type="text"
+                  placeholder={`Search ${isSports ? 'court, sport, athlete...' : 'trainer, gym session, member...'}`}
+                  value={bookingSearch}
+                  onChange={(e) => setBookingSearch(e.target.value)}
+                />
+                {bookingSearch && (
+                  <button type="button" className="att-search-clear" onClick={() => setBookingSearch('')}>
+                    ×
+                  </button>
+                )}
+              </div>
+
+              {/* Status Filter */}
+              <div className="att-filter-group">
+                <span className="att-filter-label">Status:</span>
+                <div className="att-filter-chips">
+                  {['ALL', 'Confirmed', 'Pending', 'Cancelled'].map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      className={`btn-att-chip ${bookingStatusFilter.toUpperCase() === st.toUpperCase() ? 'active' : ''}`}
+                      onClick={() => setBookingStatusFilter(st)}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Bookings Data Table */}
+            <div className="acc-table-wrapper" style={{ marginTop: 12 }}>
+              <table className="acc-data-table">
+                <thead>
+                  <tr>
+                    <th style={{ whiteSpace: 'nowrap' }}>Booking ID & Member</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>{isSports ? 'Sport / Court' : 'Activity & Program'}</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Venue / Facility</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Date & Time Slot</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Amount</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Payment</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Status</th>
+                    <th style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredBookings.length === 0 ? (
+                    <tr>
+                      <td colSpan="8" style={{ textAlign: 'center', padding: '38px 20px', color: '#94A3B8' }}>
+                        <i className="fa-solid fa-calendar-xmark" style={{ fontSize: '2.2rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
+                        <div style={{ fontWeight: 700, color: '#475569', fontSize: '0.94rem' }}>
+                          No {isSports ? 'sports arena reservations' : 'gym or personal trainer bookings'} found
+                        </div>
+                        <div style={{ fontSize: '0.8rem', color: '#94A3B8', marginTop: 4 }}>
+                          {bookingSearch || bookingStatusFilter !== 'ALL'
+                            ? 'No reservations match your search or status filter.'
+                            : `New ${isSports ? 'court bookings' : 'gym and personal trainer sessions'} will appear here in real-time.`}
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredBookings.map((b) => (
+                      <tr key={b.id || b.bookingId || b._id}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}>
+                            <div className="att-user-avatar" style={{ background: isSports ? '#D1FAE5' : '#FFE4E6', color: isSports ? '#065F46' : '#9F1239' }}>
+                              {(b.customerName || b.athlete || 'M').charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <strong style={{ color: '#0F172A', fontSize: '0.88rem', display: 'block' }}>
+                                {b.customerName || b.athlete || 'Member'}
+                              </strong>
+                              <span style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                                {b.id || b.bookingId} {b.customerPhone ? `• ${b.customerPhone}` : ''}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className="badge-plan-tier" style={{ background: isSports ? 'rgba(16, 185, 129, 0.1)' : 'rgba(255, 50, 120, 0.1)', color: isSports ? '#059669' : '#E11D48', fontWeight: 700 }}>
+                            {b.activity || b.program || (isSports ? 'Sports Arena' : 'Gym Training')}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '0.82rem', color: '#475569' }}>
+                            <i className="fa-solid fa-location-dot" style={{ color: '#94A3B8', marginRight: 5 }}></i>
+                            {b.facilityCourt || (isSports ? 'Main Arena Court' : 'Strength Floor')}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ fontSize: '0.82rem', color: '#1E293B', fontWeight: 600 }}>{b.date}</div>
+                          <div style={{ fontSize: '0.74rem', color: '#64748B' }}>{b.timeSlot || '06:00 AM - 07:00 AM'}</div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <strong style={{ color: '#0F172A', fontSize: '0.92rem' }}>
+                            {typeof b.amount === 'number' ? `₹ ${b.amount.toLocaleString('en-IN')}` : (b.amount || '₹ 0')}
+                          </strong>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '0.78rem', color: '#475569' }}>
+                            <i className="fa-solid fa-wallet" style={{ color: '#94A3B8', marginRight: 4 }}></i>
+                            {b.paymentMode || b.paymentMethod || 'Online'}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className={`badge-status-pill ${(b.status || 'confirmed').toLowerCase()}`}>
+                            {b.status || 'Confirmed'}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
+                          <button
+                            type="button"
+                            className="btn-table-action delete"
+                            onClick={() => handleDeleteBooking(b)}
+                            title="Cancel Booking"
+                            aria-label="Cancel Booking"
+                          >
+                            <i className="fa-solid fa-trash-can"></i>
+                          </button>
                         </td>
                       </tr>
                     ))

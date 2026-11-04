@@ -1579,7 +1579,21 @@ export default function AdminDashboard({
               basePrice: 2966,
             }));
 
-          const formattedRaw = rawBackendBookings.map((b, idx) => {
+          const gymBackendBookings = rawBackendBookings.filter((b) => {
+            const cat = String(b.category || b.discipline || '').toLowerCase();
+            if (cat === 'sports') return false;
+            const text = `${b.activity || ''} ${b.facilityCourt || ''} ${b.serviceName || ''}`.toLowerCase();
+            if (
+              text.includes('cricket') || text.includes('football') || text.includes('badminton') ||
+              text.includes('pickleball') || text.includes('swimming') || text.includes('tennis') ||
+              text.includes('basketball') || text.includes('turf')
+            ) {
+              return false;
+            }
+            return true;
+          });
+
+          const formattedRaw = gymBackendBookings.map((b, idx) => {
             const isTrainer =
               (b.activity || "").toLowerCase().includes("trainer") ||
               (b.activity || "").toLowerCase().includes("coach") ||

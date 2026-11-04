@@ -252,19 +252,52 @@ export default function SportsAdminDashboard({
       } catch (e) {}
 
       const sportsOnlyBookings = rawBookings.filter((b) => {
-        const act = `${b.activity || ""} ${b.serviceName || ""} ${b.category || ""} ${b.facilityCourt || ""}`.toLowerCase();
-        return (
-          act.includes("badminton") ||
+        if (!b) return false;
+        const category = String(b.category || b.discipline || '').toLowerCase();
+        const act = `${b.activity || ""} ${b.serviceName || ""} ${b.facilityCourt || ""} ${b.notes || ""}`.toLowerCase();
+        const trainer = String(b.trainerAssigned || b.trainer || '').toLowerCase();
+        const bkgId = String(b.bookingId || b.id || '').toUpperCase();
+
+        // Check if it matches sports keywords
+        const isSportActivity =
+          category === "sports" ||
           act.includes("cricket") ||
-          act.includes("football") ||
           act.includes("turf") ||
-          act.includes("swimming") ||
-          act.includes("court") ||
+          act.includes("football") ||
+          act.includes("badminton") ||
+          act.includes("tennis") ||
           act.includes("basketball") ||
           act.includes("pickleball") ||
-          act.includes("sports") ||
-          act.includes("sport")
-        );
+          act.includes("swimming") ||
+          act.includes("table tennis") ||
+          act.includes("court") ||
+          act.includes("arena") ||
+          act.includes("box cricket");
+
+        // Exclude gym personal trainers and fitness classes
+        const isGymSession =
+          act.includes("coaching:") ||
+          act.includes("1-on-1") ||
+          act.includes("personal train") ||
+          act.includes("strength floor") ||
+          act.includes("zumba") ||
+          act.includes("yoga") ||
+          bkgId.startsWith('BKG-TR-') ||
+          bkgId.startsWith('BK-TRN-') ||
+          trainer.includes("vishnu") ||
+          trainer.includes("rohit") ||
+          trainer.includes("sneha") ||
+          trainer.includes("arjun");
+
+        if (isSportActivity && !isGymSession) {
+          return true;
+        }
+
+        if (isGymSession) return false;
+        if (category === 'fitness' || category === 'gym') return false;
+        if (bkgId.startsWith('BKG-GYM-') || bkgId.startsWith('BKG-TR-')) return false;
+
+        return isSportActivity;
       });
       setBookingsList(sportsOnlyBookings);
 

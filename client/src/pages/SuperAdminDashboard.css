@@ -1976,3 +1976,13 @@
   cursor: default !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
+
+.topbar-nav-link.sports-tab.active,
+.topbar-nav-link.sports-tab:hover {
+  color: #10B981 !important;
+}
+.topbar-nav-link.sports-tab.active::after,
+.topbar-nav-link.sports-tab:hover::after {
+  background: #10B981 !important;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6) !important;
+}

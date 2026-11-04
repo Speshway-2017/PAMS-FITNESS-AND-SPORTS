@@ -71,6 +71,20 @@ const bookingSchema = new mongoose.Schema(
       type: String,
       default: 'None',
     },
+    category: {
+      type: String,
+      enum: ['fitness', 'sports'],
+      default: 'fitness',
+    },
+    discipline: {
+      type: String,
+      enum: ['fitness', 'sports'],
+      default: 'fitness',
+    },
+    bookingType: {
+      type: String,
+      default: 'general',
+    },
     notes: {
       type: String,
       default: '',

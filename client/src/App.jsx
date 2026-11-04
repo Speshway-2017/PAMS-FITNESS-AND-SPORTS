@@ -39,7 +39,6 @@ import ReceptionistDashboard from './modules/fitness/gym/dashboards/receptionist
 import TrainerDashboard from './modules/fitness/gym/dashboards/trainer/TrainerDashboard';
 import CustomerDashboard from './modules/fitness/gym/dashboards/customer/CustomerDashboard';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-import PamsServicesSection from './components/PamsServicesSection';
 import sessionManager from './services/sessionManager';
 import { useAuth } from './context/AuthContext';
 import './App.css';
@@ -809,10 +808,8 @@ function App() {
     const targetId =
       sectionId === 'pams-elite' || sectionId === 'elite' || sectionId === 'membership'
         ? 'pass-pricing'
-        : (sectionId === 'programs' || sectionId === 'services')
-        ? 'services'
-        : sectionId === 'fitness'
-        ? 'services'
+        : sectionId === 'fitness' || sectionId === 'programs'
+        ? 'group-classes'
         : sectionId;
 
     const el = document.getElementById(targetId) || document.getElementById(sectionId);
@@ -1253,15 +1250,6 @@ function App() {
             onNavigateGyms={handleOpenProPage}
             onOpenClassDetail={handleOpenClassDetail}
           />
-
-          {/* 3b-2. Live Dynamic Disciplines & Arenas Showcase (Added/Enabled from Super Admin) */}
-          <div id="services">
-            <PamsServicesSection
-              onBookService={handleBookItem}
-              onExplorePricing={handleOpenPassPricing}
-              onOpenArenaDetail={handleOpenArenaDetail}
-            />
-          </div>
 
           {/* 3c. Third Section: Trainer-led group classes (Exact Reference Carousel) */}
           <div id="group-classes">

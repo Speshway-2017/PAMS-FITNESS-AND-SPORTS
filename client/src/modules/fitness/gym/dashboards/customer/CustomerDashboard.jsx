@@ -942,7 +942,17 @@ export default function CustomerDashboard({
           const bEmail = (b.customerEmail || b.email || "").toLowerCase().trim();
           const bPhone = (b.customerPhone || b.phone || "").trim();
           const bName = (b.customerName || b.name || "").toLowerCase().trim();
-          const isCategorySports = (b.category || "").toLowerCase() === "sports" ||
+          const isGymTrainerBooking =
+            (b.category || "").toLowerCase() === "fitness" ||
+            (b.activity || "").toLowerCase().includes("coaching") ||
+            (b.activity || "").toLowerCase().includes("trainer") ||
+            (b.activity || "").toLowerCase().includes("1-on-1") ||
+            (b.activity || "").toLowerCase().includes("personal") ||
+            (b.activity || "").toLowerCase().includes("gym") ||
+            (b.activity || "").toLowerCase().includes("strength");
+
+          const isCategorySports = !isGymTrainerBooking && (
+            (b.category || "").toLowerCase() === "sports" ||
             (b.serviceName || "").toLowerCase().includes("court") ||
             (b.serviceName || "").toLowerCase().includes("cricket") ||
             (b.serviceName || "").toLowerCase().includes("badminton") ||
@@ -954,7 +964,8 @@ export default function CustomerDashboard({
             (b.activity || "").toLowerCase().includes("badminton") ||
             (b.activity || "").toLowerCase().includes("turf") ||
             (b.activity || "").toLowerCase().includes("swim") ||
-            (b.activity || "").toLowerCase().includes("sports");
+            (b.activity || "").toLowerCase().includes("sports")
+          );
 
           const matchesUser =
             (uEmail && bEmail && uEmail === bEmail) ||
