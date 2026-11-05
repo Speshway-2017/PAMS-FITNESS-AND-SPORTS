@@ -72,7 +72,6 @@ import trainerRohitImg from "@/assets/trainer_rohit_exact.jpg";
 import trainerSnehaImg from "@/assets/trainer_sneha_exact.jpg";
 import trainerArjunImg from "@/assets/trainer_arjun_exact.jpg";
 import quickActionsHeroAthlete from "@/assets/quick_actions_hero_athlete.jpg";
-import { trainersData } from "@/components/TrainersSection";
 import { resolveArenaImage, DEFAULT_SPORTS_ARENAS, fetchSportsArenas } from "@/services/sportsConfigService";
 
 // Custom SVG Icons matching the PAMS member portal design
@@ -695,9 +694,9 @@ export default function CustomerDashboard({
     const primaryName = userTrainerName || receptionTrainerName;
     const primaryId = userTrainerId || receptionTrainerId;
 
-    // Helper to find coach details in liveTrainersList or trainersData
+    // Helper to find coach details in liveTrainersList
     const findCoach = (name, id) => {
-      const pool = [...liveTrainersList, ...trainersData];
+      const pool = [...liveTrainersList];
       if (id) {
         const byId = pool.find(
           (t) =>
@@ -2889,34 +2888,40 @@ export default function CustomerDashboard({
                       Available Master Coaches & Trainers
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-                      {(liveTrainersList.length > 0 ? liveTrainersList : trainersData).slice(0, 3).map((t, tIdx) => (
-                        <div key={t.id || tIdx} className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 flex flex-col justify-between">
-                          <div className="flex items-center gap-3">
-                            <img
-                              src={t.image || t.avatar || (tIdx === 0 ? trainerRohitImg : tIdx === 1 ? trainerSnehaImg : trainerArjunImg)}
-                              alt={t.name}
-                              className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <h5 className="font-bold text-xs text-slate-900 truncate">{t.name}</h5>
-                              <p className="text-[11px] text-slate-500 truncate">{t.specialization || t.spec || t.role}</p>
-                              <span className="text-[10px] text-amber-600 font-bold">★ {t.rating || "4.9"}</span>
+                      {liveTrainersList.length > 0 ? (
+                        liveTrainersList.slice(0, 3).map((t, tIdx) => (
+                          <div key={t.id || tIdx} className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 flex flex-col justify-between">
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={t.image || t.avatar || (tIdx === 0 ? trainerRohitImg : tIdx === 1 ? trainerSnehaImg : trainerArjunImg)}
+                                alt={t.name}
+                                className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <h5 className="font-bold text-xs text-slate-900 truncate">{t.name}</h5>
+                                <p className="text-[11px] text-slate-500 truncate">{t.specialization || t.spec || t.role}</p>
+                                <span className="text-[10px] text-amber-600 font-bold">★ {t.rating || "4.9"}</span>
+                              </div>
+                            </div>
+                            <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
+                              <span className="text-slate-500 font-medium">{t.experience || "6+ Years"}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  showToast(`Assignment request for ${t.name} submitted to reception desk!`, "success");
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-black text-white font-bold text-[10px] cursor-pointer"
+                              >
+                                Request Coach
+                              </button>
                             </div>
                           </div>
-                          <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
-                            <span className="text-slate-500 font-medium">{t.experience || "6+ Years"}</span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                showToast(`Assignment request for ${t.name} submitted to reception desk!`, "success");
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-black text-white font-bold text-[10px] cursor-pointer"
-                            >
-                              Request Coach
-                            </button>
-                          </div>
+                        ))
+                      ) : (
+                        <div className="col-span-full py-6 text-center text-xs text-slate-400 italic">
+                          No certified coaches currently assigned.
                         </div>
-                      ))}
+                      )}
                     </div>
                   </div>
                 </div>

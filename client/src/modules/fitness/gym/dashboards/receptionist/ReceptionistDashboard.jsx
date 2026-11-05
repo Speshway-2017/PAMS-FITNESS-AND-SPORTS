@@ -557,6 +557,10 @@ export default function ReceptionistDashboard({ user, onLogout }) {
             "Aarav Sharma",
             "Sneha Roy",
             "Pooja Verma",
+            "Rahul Mehta",
+            "Ananya Sharma",
+            "Vikram Singh",
+            "Kavita Rao",
           ];
           const cleaned = parsed.filter(
             (c) =>
@@ -568,7 +572,13 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                 "karthik.reddy@gmail.com",
                 "saikiran@gmail.com",
                 "rahul@gmail.com",
-              ].includes(c.email)
+                "rahul.mehta@gmail.com",
+                "ananya.sharma@gmail.com",
+                "vikram.singh@gmail.com",
+                "kavita.rao@gmail.com",
+              ].includes(c.email) &&
+              !String(c.id || "").startsWith("user-gym-") &&
+              !String(c.rfidTag || "").startsWith("RFID-GYM-")
           );
           if (cleaned.length > 0) {
             const hasShiva = cleaned.some(
@@ -608,9 +618,11 @@ export default function ReceptionistDashboard({ user, onLogout }) {
             "Rohit Sharma",
             "Priya Nair",
             "Kabir Mehta",
+            "Sneha Verma",
+            "Arjun Kapoor",
           ];
           const cleaned = parsed.filter(
-            (t) => !dummyNames.includes(t.name) && !dummyNames.includes(t.trainerName)
+            (t) => !dummyNames.includes(t.name) && !dummyNames.includes(t.trainerName) && !String(t.id || "").startsWith("staff-gym-")
           );
           if (cleaned.length > 0) return cleaned;
         }
@@ -760,6 +772,8 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                 "rohit sharma",
                 "priya nair",
                 "kabir mehta",
+                "sneha verma",
+                "arjun kapoor",
               ];
               const uName = (u.name || "").toLowerCase().trim();
               return (

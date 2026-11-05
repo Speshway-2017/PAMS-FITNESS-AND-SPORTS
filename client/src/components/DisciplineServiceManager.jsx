@@ -1,6 +1,11 @@
+export const BASELINE_GYM_STAFF = [];
+export const BASELINE_GYM_USERS = [];
+
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   fetchAdminUsers,
+  createAdminUser,
+  resendAdminUserCredentials,
   fetchAdminBookings,
   createAdminBooking,
   updateAdminBookingStatus,
@@ -170,20 +175,74 @@ export default function DisciplineServiceManager({
   const DAYPASS_KEY = `pams_${discipline}_daypasses`;
 
   // Legacy dummy data filter helpers
-  const cleanLegacyDummyUsers = (list) => Array.isArray(list) ? list.filter(u => !['u1', 'u2', 'u3', 'u4'].includes(u?.id)) : [];
-  const cleanLegacyDummyStaff = (list) =>
-    Array.isArray(list)
-      ? list.filter(
-          (s) =>
-            s &&
-            !['s1', 's2'].includes(s?.id) &&
-            (s.role || '').toLowerCase().replace(/[\s_-]/g, '') !== 'superadmin' &&
-            !(s.role || '').toLowerCase().includes('admin') &&
-            !(s.role || '').toLowerCase().includes('administrator') &&
-            s.email !== 'abhigangamolla@gmail.com' &&
-            !(s.name && s.name.toLowerCase().includes('super admin'))
-        )
-      : [];
+  const cleanLegacyDummyUsers = (list) => {
+    if (!Array.isArray(list)) return [];
+    const DUMMY_IDS = new Set([
+      'u1', 'u2', 'u3', 'u4',
+      'user-gym-01', 'user-gym-02', 'user-gym-03', 'user-gym-04',
+      'RFID-GYM-0001', 'RFID-GYM-0002', 'RFID-GYM-0003', 'RFID-GYM-0004',
+    ]);
+    const DUMMY_NAMES = new Set([
+      'rahul mehta',
+      'ananya sharma',
+      'vikram singh',
+      'kavita rao',
+    ]);
+    const DUMMY_EMAILS = new Set([
+      'rahul.mehta@gmail.com',
+      'ananya.sharma@gmail.com',
+      'vikram.singh@gmail.com',
+      'kavita.rao@gmail.com',
+    ]);
+    return list.filter((u) => {
+      if (!u) return false;
+      const id = String(u.id || u._id || '');
+      if (DUMMY_IDS.has(id) || id.startsWith('user-gym-')) return false;
+      const name = String(u.name || '').toLowerCase().trim();
+      if (DUMMY_NAMES.has(name)) return false;
+      const email = String(u.email || '').toLowerCase().trim();
+      if (DUMMY_EMAILS.has(email)) return false;
+      const rfid = String(u.rfidTag || u.bioTag || '');
+      if (rfid.startsWith('RFID-GYM-000')) return false;
+      return true;
+    });
+  };
+
+  const cleanLegacyDummyStaff = (list) => {
+    if (!Array.isArray(list)) return [];
+    const DUMMY_IDS = new Set([
+      's1', 's2',
+      'staff-gym-01', 'staff-gym-02', 'staff-gym-03', 'staff-gym-04',
+    ]);
+    const DUMMY_NAMES = new Set([
+      'rohit sharma',
+      'sneha verma',
+      'arjun kapoor',
+    ]);
+    const DUMMY_EMAILS = new Set([
+      'rohit.sharma@pamsfitness.com',
+      'sneha.verma@pamsfitness.com',
+      'arjun.kapoor@pamsfitness.com',
+    ]);
+    return list.filter((s) => {
+      if (!s) return false;
+      const id = String(s.id || s._id || '');
+      if (DUMMY_IDS.has(id) || id.startsWith('staff-gym-')) return false;
+      const name = String(s.name || '').toLowerCase().trim();
+      if (DUMMY_NAMES.has(name)) return false;
+      const email = String(s.email || '').toLowerCase().trim();
+      if (DUMMY_EMAILS.has(email)) return false;
+      const role = String(s.role || '').toLowerCase().replace(/[\s_-]/g, '');
+      if (
+        role === 'superadmin' ||
+        role.includes('admin') ||
+        role.includes('administrator') ||
+        email === 'abhigangamolla@gmail.com' ||
+        name.includes('super admin')
+      ) return false;
+      return true;
+    });
+  };
   const cleanLegacyDummyBookings = (list) =>
     Array.isArray(list)
       ? list.filter(
@@ -402,7 +461,8 @@ export default function DisciplineServiceManager({
         combined.push(s);
       }
     });
-    return combined;
+
+    return cleanLegacyDummyStaff(combined);
   };
 
   // Helper to map and format real database users with strict discipline isolation
@@ -500,11 +560,52 @@ export default function DisciplineServiceManager({
         };
       });
 
-    return matchedUsers;
+    const combinedUsers = [...matchedUsers];
+    (customUsers || []).forEach((u) => {
+      if (!u) return;
+      const uRoleLower = (u.role || '').toLowerCase();
+      if (
+        uRoleLower === 'admin' ||
+        uRoleLower === 'superadmin' ||
+        uRoleLower.includes('admin') ||
+        uRoleLower.includes('superadmin') ||
+        u.email === 'abhigangamolla@gmail.com'
+      ) return;
+
+      const srv = String(u.assignedService || u.discipline || '').toLowerCase();
+      const plan = String(u.membershipPlan || u.currentPlan || u.plan || '').toLowerCase();
+      const isUserSports = srv === 'sports' || ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis'].some(k => srv.includes(k) || plan.includes(k));
+
+      if (isSports && !isUserSports) return;
+      if (!isSports && isUserSports) return;
+
+      if (
+        !combinedUsers.some(
+          (c) =>
+            c.id === u.id ||
+            c._id === u._id ||
+            (u.email && c.email?.toLowerCase() === u.email.toLowerCase()) ||
+            (u.name && c.name?.toLowerCase() === u.name.toLowerCase())
+        )
+      ) {
+        combinedUsers.push(u);
+      }
+    });
+
+    return cleanLegacyDummyUsers(combinedUsers);
   };
   
-  // 1. User Management State (Customers / Members Roster)
-  const [usersList, setUsersList] = useState([]);
+  // 1. User Management State (Customers / Members Roster - Pure Authentic Data)
+  const [usersList, setUsersList] = useState(() => {
+    try {
+      const saved = localStorage.getItem(USERS_KEY) || (!isSports ? (localStorage.getItem('pams_gym_users') || localStorage.getItem('pams_live_customers')) : null);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return cleanLegacyDummyUsers(parsed);
+      }
+    } catch (e) {}
+    return [];
+  });
 
   const [userSearch, setUserSearch] = useState('');
   const [showUserForm, setShowUserForm] = useState(false);
@@ -516,26 +617,75 @@ export default function DisciplineServiceManager({
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserPlan, setNewUserPlan] = useState('Standard Monthly');
 
-  // 2. Staff Management State (Dedicated Coach, Admin & Trainer Roster)
-  const [staffList, setStaffList] = useState([]);
+  // 2. Staff Management State (Dedicated Coach, Admin & Trainer Roster - Pure Authentic Data)
+  const [staffList, setStaffList] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STAFF_KEY) || (!isSports ? (localStorage.getItem('pams_gym_staff') || localStorage.getItem('pams_live_trainers')) : null);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return cleanLegacyDummyStaff(parsed);
+      }
+    } catch (e) {}
+    return [];
+  });
+
+  // Proactively purge legacy dummy staff & member entries from browser storage
+  useEffect(() => {
+    try {
+      [
+        'pams_gym_staff',
+        'pams_gym_users',
+        'pams_fitness_staff',
+        'pams_fitness_users',
+        'pams_custom_staff_gym',
+        'pams_custom_users_gym',
+        'pams_live_trainers',
+        'pams_live_customers',
+        'titan_reception_trainers',
+        'titan_reception_customers',
+      ].forEach((key) => {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          try {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) {
+              const cleaned = key.includes('staff') || key.includes('trainer')
+                ? cleanLegacyDummyStaff(arr)
+                : cleanLegacyDummyUsers(arr);
+              localStorage.setItem(key, JSON.stringify(cleaned));
+            }
+          } catch (e) {}
+        }
+      });
+    } catch (e) {}
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
     const loadDisciplineData = async () => {
       try {
-        // Purge any stale legacy dummy admins from browser localStorage
-        try {
-          localStorage.removeItem('pams_sports_admin_users');
-          localStorage.removeItem('pams_fitness_admin_users');
-          localStorage.removeItem('pams_custom_users');
-          localStorage.removeItem('pams_custom_staff');
-          localStorage.removeItem('pams_custom_bookings');
-          localStorage.removeItem('pams_custom_attendance');
-        } catch (e) {}
-
         const isSports = currentDiscipline.toLowerCase() === 'sports';
         const cat = isSports ? 'sports' : 'fitness';
-        const token = (sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token')) || 'token';
+        const token =
+          sessionStorage.getItem('pams_auth_token') ||
+          localStorage.getItem('pams_auth_token') ||
+          sessionStorage.getItem('titan_token') ||
+          localStorage.getItem('titan_token') ||
+          localStorage.getItem('pams_admin_token') ||
+          localStorage.getItem('token') ||
+          '';
+
+        let storedStaff = [];
+        try {
+          const raw = localStorage.getItem(STAFF_KEY) || (!isSports ? (localStorage.getItem('pams_gym_staff') || localStorage.getItem('pams_live_trainers') || localStorage.getItem('titan_reception_trainers')) : null);
+          if (raw) storedStaff = cleanLegacyDummyStaff(JSON.parse(raw));
+        } catch (e) {}
+
+        let storedUsers = [];
+        try {
+          const raw = localStorage.getItem(USERS_KEY) || (!isSports ? (localStorage.getItem('pams_gym_users') || localStorage.getItem('pams_live_customers') || localStorage.getItem('titan_reception_customers')) : null);
+          if (raw) storedUsers = cleanLegacyDummyUsers(JSON.parse(raw));
+        } catch (e) {}
 
         let adminList = [];
         let liveBookings = [];
@@ -551,8 +701,13 @@ export default function DisciplineServiceManager({
             fetchAdminPayments(token, { discipline: cat }).catch(() => ({ data: [] })),
           ]);
 
-          if (usersRes?.data && Array.isArray(usersRes.data)) {
+          if (usersRes?.data && Array.isArray(usersRes.data) && usersRes.data.length > 0) {
             adminList = usersRes.data;
+          } else {
+            const allUsersRes = await fetchAdminUsers(token).catch(() => ({ data: [] }));
+            if (allUsersRes?.data && Array.isArray(allUsersRes.data) && allUsersRes.data.length > 0) {
+              adminList = allUsersRes.data;
+            }
           }
           if (bRes?.data && Array.isArray(bRes.data)) {
             const scoped = bRes.data.filter((b) => isSports ? isBookingForSports(b) : isBookingForGym(b));
@@ -652,11 +807,25 @@ export default function DisciplineServiceManager({
         });
 
         if (isMounted) {
-          const finalStaff = extractAndMapStaff(adminList, [], currentDiscipline);
+          const finalStaff = cleanLegacyDummyStaff(extractAndMapStaff(adminList, storedStaff, currentDiscipline));
           setStaffList(finalStaff);
+          try {
+            localStorage.setItem(STAFF_KEY, JSON.stringify(finalStaff));
+            if (!isSports) {
+              localStorage.setItem('pams_gym_staff', JSON.stringify(finalStaff));
+              localStorage.setItem('pams_live_trainers', JSON.stringify(finalStaff));
+            }
+          } catch (e) {}
 
-          const finalUsers = extractAndMapUsers(adminList, [], currentDiscipline);
+          const finalUsers = cleanLegacyDummyUsers(extractAndMapUsers(adminList, storedUsers, currentDiscipline));
           setUsersList(finalUsers);
+          try {
+            localStorage.setItem(USERS_KEY, JSON.stringify(finalUsers));
+            if (!isSports) {
+              localStorage.setItem('pams_gym_users', JSON.stringify(finalUsers));
+              localStorage.setItem('pams_live_customers', JSON.stringify(finalUsers));
+            }
+          } catch (e) {}
           setBookingsList(liveBookings);
           setAttendanceLog(liveAttendance);
           setPaymentsList(livePayments);
@@ -858,12 +1027,26 @@ export default function DisciplineServiceManager({
 
   // Save changes helpers
   const saveUsers = (newList) => {
-    setUsersList(newList);
-    localStorage.setItem(USERS_KEY, JSON.stringify(newList));
+    const cleaned = cleanLegacyDummyUsers(newList);
+    setUsersList(cleaned);
+    try {
+      localStorage.setItem(USERS_KEY, JSON.stringify(cleaned));
+      if (!isSports) {
+        localStorage.setItem('pams_gym_users', JSON.stringify(cleaned));
+        localStorage.setItem('pams_live_customers', JSON.stringify(cleaned));
+      }
+    } catch (e) {}
   };
   const saveStaff = (newList) => {
-    setStaffList(newList);
-    localStorage.setItem(STAFF_KEY, JSON.stringify(newList));
+    const cleaned = cleanLegacyDummyStaff(newList);
+    setStaffList(cleaned);
+    try {
+      localStorage.setItem(STAFF_KEY, JSON.stringify(cleaned));
+      if (!isSports) {
+        localStorage.setItem('pams_gym_staff', JSON.stringify(cleaned));
+        localStorage.setItem('pams_live_trainers', JSON.stringify(cleaned));
+      }
+    } catch (e) {}
   };
   const saveBookings = (newList) => {
     setBookingsList(newList);
@@ -939,6 +1122,34 @@ export default function DisciplineServiceManager({
       discipline: currentDiscipline,
     };
     saveStaff([...staffList, newStaff]);
+
+    // Dispatch credentials via SMTP email if email was provided
+    if (newStaffEmail.trim()) {
+      try {
+        const authToken = (typeof token !== 'undefined' && token && token !== 'token' ? token : '') ||
+          sessionStorage.getItem('pams_auth_token') ||
+          localStorage.getItem('pams_auth_token') ||
+          localStorage.getItem('pams_admin_token') ||
+          '';
+        createAdminUser(authToken, {
+          name: newStaffName.trim(),
+          email: newStaffEmail.trim(),
+          phone: newStaffPhone.trim() || '',
+          role: 'coach',
+          assignedService: currentDiscipline || 'fitness',
+          adminDomain: (currentDiscipline || '').toLowerCase() === 'sports' ? 'sports' : 'fitness',
+          specialty: newStaffRole.trim(),
+          specialization: newStaffRole.trim(),
+          shift: newStaffShift,
+          sendEmail: true,
+        }).then(() => {
+          if (showToast) showToast(`Login credentials emailed to ${newStaff.email} via SMTP!`);
+        }).catch((err) => {
+          console.warn('Background staff user creation error:', err);
+        });
+      } catch (err) {}
+    }
+
     setNewStaffName('');
     setNewStaffRole('Senior Fitness Coach');
     setNewStaffPhone('');
@@ -1341,43 +1552,7 @@ export default function DisciplineServiceManager({
   };
 
   // =========================================================================
-  // ATHLETE / MEMBER 360° PROFILE PAGE (DEDICATED FULL PAGE VIEW)
-  // =========================================================================
-  if (viewingUser) {
-    return (
-      <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
-        <AthleteMemberProfilePage
-          user={viewingUser}
-          disciplineConfig={config}
-          currentDiscipline={currentDiscipline}
-          onBack={() => setViewingUser(null)}
-          onEdit={(target) => setEditingUser({ ...target })}
-          onCheckIn={(target) => {
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            const newEntry = {
-              id: `att-${Date.now()}`,
-              name: target.name,
-              plan: target.plan || 'Standard Athlete Pass',
-              time: timeStr,
-              date: 'Today',
-              gate: 'Main Turnstile Gate 1',
-              zone: currentDiscipline === 'sports' ? 'Badminton Court Floor' : 'Weight Floor & Cardio Area',
-              method: 'Biometric RFID Scan',
-              status: 'Present',
-            };
-            saveAttendance([newEntry, ...attendanceLog]);
-            if (showToast) showToast(`✓ Biometric Check-in verified for ${target.name} at ${timeStr}!`);
-          }}
-          showToast={showToast}
-        />
-        {renderEditUserModal()}
-      </div>
-    );
-  }
-
-  // =========================================================================
-  // STAFF / COACH 360° PROFILE PAGE (DEDICATED FULL PAGE VIEW)
+  // STAFF / COACH 360° PROFILE PAGE COMPUTATION (UNCONDITIONAL HOOK)
   // =========================================================================
   const activeViewingStaff = useMemo(() => {
     if (!viewingStaff) return null;
@@ -1420,6 +1595,44 @@ export default function DisciplineServiceManager({
       reviews: viewingStaff.reviews || [],
     };
   }, [viewingStaff, usersList, attendanceLog, isSports]);
+
+  // =========================================================================
+  // ATHLETE / MEMBER 360° PROFILE PAGE (DEDICATED FULL PAGE VIEW)
+  // =========================================================================
+  if (viewingUser) {
+    return (
+      <div className={`discipline-manager-wrapper ${config.accentClass || 'gym'}`}>
+        <AthleteMemberProfilePage
+          user={viewingUser}
+          disciplineConfig={config}
+          currentDiscipline={currentDiscipline}
+          onBack={() => setViewingUser(null)}
+          onEdit={(target) => setEditingUser({ ...target })}
+          onCheckIn={(target) => {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const newEntry = {
+              id: `att-${Date.now()}`,
+              name: target.name,
+              plan: target.plan || 'Standard Athlete Pass',
+              time: timeStr,
+              date: 'Today',
+              gate: 'Main Turnstile Gate 1',
+              zone: currentDiscipline === 'sports' ? 'Badminton Court Floor' : 'Weight Floor & Cardio Area',
+              method: 'Biometric RFID Scan',
+              status: 'Present',
+            };
+            saveAttendance([newEntry, ...attendanceLog]);
+            if (showToast) showToast(`✓ Biometric Check-in verified for ${target.name} at ${timeStr}!`);
+          }}
+          showToast={showToast}
+        />
+        {renderEditUserModal()}
+      </div>
+    );
+  }
+
+
 
   if (viewingStaff) {
     return (

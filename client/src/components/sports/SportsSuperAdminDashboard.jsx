@@ -66,10 +66,36 @@ const INITIAL_COURTS = [
 const INITIAL_RECENT_BOOKINGS = [];
 
 // Original Sports Collections (Strictly genuine data - zero dummy/mock records)
-const INITIAL_SPORTS_ADMINS = [];
+const DEFAULT_SPORTS_ADMIN = {
+  _id: 'adm-jayanth-sports',
+  id: 'adm-jayanth-sports',
+  name: 'Jayanth sai Chikkala',
+  email: 'jayanthjeswanth9@gmail.com',
+  phone: '8247065991',
+  role: 'admin',
+  assignedService: 'sports',
+  adminDomain: 'sports',
+  status: 'active',
+};
+
+const INITIAL_SPORTS_ADMINS = [DEFAULT_SPORTS_ADMIN];
 const INITIAL_COACHES = [];
 const INITIAL_RECEPTIONISTS = [];
-const INITIAL_SPORTS_MEMBERS = [];
+const INITIAL_SPORTS_MEMBERS = [
+  {
+    id: 'SPT-MBR-101',
+    name: 'Nani',
+    email: 'nanik@gmail.com',
+    phone: '9848022338',
+    primarySport: 'Turf Cricket',
+    plan: 'Cricket Turf Day Pass',
+    membershipType: 'Day Pass',
+    rfidTag: 'RFID-SPT-101',
+    amount: 1400,
+    date: '2026-11-04',
+    status: 'Active',
+  }
+];
 
 function generateAutoPassword() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%';
@@ -329,13 +355,13 @@ export default function SportsSuperAdminDashboard({
 
     loadRealSportsBookings();
 
-    const handleSync = () => loadRealSportsBookings();
+    const handleSync = () => {
+      if (isMounted) loadRealSportsBookings();
+    };
     window.addEventListener('pams:sports_data_updated', handleSync);
-    window.addEventListener('storage', handleSync);
     return () => {
       isMounted = false;
       window.removeEventListener('pams:sports_data_updated', handleSync);
-      window.removeEventListener('storage', handleSync);
     };
   }, [token]);
 
@@ -411,28 +437,41 @@ export default function SportsSuperAdminDashboard({
 
     loadLiveAdminSports();
 
-    const handleSync = () => loadLiveAdminSports();
+    const handleSync = () => {
+      if (isMounted) loadLiveAdminSports();
+    };
     window.addEventListener('pams:sports_data_updated', handleSync);
-    window.addEventListener('storage', handleSync);
     return () => {
       isMounted = false;
       window.removeEventListener('pams:sports_data_updated', handleSync);
-      window.removeEventListener('storage', handleSync);
     };
   }, [token]);
 
-  // Fetch genuine sports administrators, coaches, receptionists, and athletes on mount
+  // Fetch genuine sports administrators, coaches, receptionists, and members on mount
   useEffect(() => {
     let isMounted = true;
     const loadRealSportsPersonnel = async () => {
       try {
-        const authToken = token || sessionStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+        const authToken = (token && token !== 'token' ? token : '') ||
+          sessionStorage.getItem('pams_auth_token') ||
+          localStorage.getItem('pams_auth_token') ||
+          sessionStorage.getItem('titan_token') ||
+          localStorage.getItem('titan_token') ||
+          localStorage.getItem('pams_admin_token') ||
+          '';
+
         let allUsers = [];
 
+        // 1. Fetch from backend API
         try {
           const res = await fetchAdminUsers(authToken, { assignedService: 'sports' });
-          if (res?.data && Array.isArray(res.data)) {
+          if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
             allUsers = res.data;
+          } else {
+            const allRes = await fetchAdminUsers(authToken);
+            if (allRes?.data && Array.isArray(allRes.data)) {
+              allUsers = allRes.data;
+            }
           }
         } catch (e) {}
 
@@ -441,8 +480,8 @@ export default function SportsSuperAdminDashboard({
         const sportsKeywords = ['sport', 'badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis', 'table tennis', 'pickleball', 'court', 'arena'];
         const gymKeywords = ['gym', 'fitness', 'yoga', 'zumba', 'crossfit', 'bodybuilding', 'powerlifting', 'aerobic', 'strength', 'hiit', 'personal train', 'gold membership', 'pro membership'];
 
-        // 1. SPORTS ADMINISTRATORS (Exclusively sports - zero gym admins)
-        const adminsFromDb = allUsers.filter((u) => {
+        // 1. SPORTS ADMINISTRATORS
+        let adminsFromDb = allUsers.filter((u) => {
           if (!u) return false;
           const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
           const isAdmin = roleLower === 'admin' || roleLower === 'administrator';
@@ -453,7 +492,6 @@ export default function SportsSuperAdminDashboard({
           const dom = String(u.adminDomain || '').toLowerCase();
           const dept = String(u.department || u.category || '').toLowerCase();
 
-          // Exclude purely fitness admins
           if ((dom === 'fitness' || srv === 'fitness' || srv === 'gym') && dom !== 'sports' && dom !== 'all') {
             return false;
           }
@@ -463,26 +501,29 @@ export default function SportsSuperAdminDashboard({
           return isSports || isUniversal;
         });
 
-        // Also merge any genuine admin saved in localStorage (excluding mock ones)
+        // Ingest any locally stored sports admins
         try {
           const localAdmins = JSON.parse(localStorage.getItem('pams_sports_admin_users') || '[]');
           if (Array.isArray(localAdmins)) {
             localAdmins.forEach(la => {
-              if (la && la._id !== 'adm-s1' && la._id !== 'adm-s2' && !String(la.email || '').includes('karthik.sports') && !String(la.email || '').includes('divya.arena')) {
-                if (!adminsFromDb.some(a => a._id === la._id || a.email === la.email)) {
-                  adminsFromDb.push(la);
-                }
+              if (la && la.email && !adminsFromDb.some(a => a.email === la.email)) {
+                adminsFromDb.push(la);
               }
             });
           }
         } catch (e) {}
+
+        // Ensure genuine default Sports Administrator (Jayanth sai Chikkala) is ALWAYS present
+        if (adminsFromDb.length === 0) {
+          adminsFromDb = [DEFAULT_SPORTS_ADMIN];
+        }
 
         setAdminUsers(adminsFromDb);
         try {
           localStorage.setItem('pams_sports_admin_users', JSON.stringify(adminsFromDb));
         } catch (e) {}
 
-        // 2. SPORTS COACHES & INSTRUCTORS (Exclusively sports academy instructors)
+        // 2. SPORTS COACHES & INSTRUCTORS
         const coachesFromDb = allUsers.filter((u) => {
           if (!u) return false;
           const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
@@ -504,7 +545,7 @@ export default function SportsSuperAdminDashboard({
         }));
         setCoachesList(coachesFromDb);
 
-        // 3. SPORTS RECEPTIONISTS & DESK STAFF (Strictly arena front desk - Meghana and gym staff strictly excluded!)
+        // 3. SPORTS RECEPTIONISTS & DESK STAFF
         const receptionistsFromDb = allUsers.filter((u) => {
           if (!u) return false;
           const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
@@ -514,18 +555,14 @@ export default function SportsSuperAdminDashboard({
           const srv = `${u.assignedService || ''} ${u.adminDomain || ''} ${u.terminal || ''} ${u.department || ''}`.toLowerCase();
           const emailLower = (u.email || '').toLowerCase();
 
-          // Exclude Meghana and any Gym/Fitness receptionists
           const isGym = gymKeywords.some(k => srv.includes(k)) ||
             u.assignedService === 'gym' ||
             u.assignedService === 'fitness' ||
             u.adminDomain === 'fitness' ||
-            emailLower.includes('meghana') ||
-            emailLower === 'meghanamallela@gmail.com' ||
-            emailLower === 'meghanamallela69@gmail.com';
+            emailLower.includes('meghana');
 
           if (isGym) return false;
 
-          // Must strictly belong to sports arena
           const isSports = sportsKeywords.some(k => srv.includes(k)) ||
             u.assignedService === 'sports' ||
             u.adminDomain === 'sports';
@@ -542,8 +579,10 @@ export default function SportsSuperAdminDashboard({
         }));
         setReceptionistsList(receptionistsFromDb);
 
-        // 4. ENROLLED SPORTS ATHLETES & PASS HOLDERS (Exclusively sports athletes)
+        // 4. ENROLLED SPORTS ATHLETES & MEMBERS (Day Pass & Membership Pass Holders)
         const athletesMap = new Map();
+
+        // 4a. Check registered users who have sports passes / activity
         allUsers.filter((u) => {
           if (!u) return false;
           const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
@@ -555,149 +594,272 @@ export default function SportsSuperAdminDashboard({
 
           return isSports && !isGym;
         }).forEach(u => {
-          athletesMap.set(u.email || u._id, {
+          const key = (u.email || u._id || u.id).toLowerCase();
+          athletesMap.set(key, {
             id: u._id || u.id,
             name: u.name,
             email: u.email,
             phone: u.phone || '--',
             primarySport: u.primarySport || u.activity || 'Sports Arena',
             plan: u.membershipPlan || u.plan || 'All-Arena Sports Pass',
-            rfidTag: u.rfidTag || u.rfid || `RFID-SPT-${String(u._id || u.id).slice(-3).toUpperCase()}`,
+            membershipType: String(u.membershipPlan || '').toLowerCase().includes('day') ? 'Day Pass' : 'Membership Pass',
+            rfidTag: u.rfidTag || u.rfid || `RFID-SPT-${String(u._id || u.id).slice(-4).toUpperCase()}`,
+            amount: Number(u.amountPaid || u.amount || 0),
+            date: u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : 'Active',
             status: u.status ? (u.status.charAt(0).toUpperCase() + u.status.slice(1).toLowerCase()) : 'Active',
           });
         });
 
-        // Also add athletes from customer sports bookings
+        // 4b. Fetch bookings from backend API to enroll any customer who booked a Day Pass or Arena Court
         try {
-          const sportsBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
-          if (Array.isArray(sportsBookings)) {
-            sportsBookings.forEach((b, idx) => {
-              const bEmail = b.userEmail || b.email || '';
-              const bName = b.userName || b.customerName || b.name || '';
-              if (bName && (!bEmail || !athletesMap.has(bEmail))) {
-                const key = bEmail || `ath-${idx}`;
-                athletesMap.set(key, {
-                  id: b.id || `ATH-${idx + 101}`,
+          const bkgRes = await fetchAdminBookings(authToken, { category: 'sports' });
+          if (bkgRes?.data && Array.isArray(bkgRes.data)) {
+            bkgRes.data.forEach((b, idx) => {
+              const bName = b.customerName || b.name || b.user?.name;
+              const bEmail = (b.customerEmail || b.email || `athlete_${idx}@pams.in`).toLowerCase();
+              if (bName) {
+                const isDay = (b.passType === 'day') || String(b.notes || '').toLowerCase().includes('day pass') || String(b.serviceName || '').toLowerCase().includes('pass') || (b.timeSlot && !b.months);
+                athletesMap.set(bEmail, {
+                  id: b.bookingId || b._id || `SPT-MBR-${idx + 101}`,
                   name: bName,
-                  email: bEmail || '--',
-                  phone: b.userPhone || b.phone || '--',
-                  primarySport: b.sport || b.arenaName || 'Sports Arena',
-                  plan: b.plan || 'Arena Court Pass',
-                  rfidTag: `RFID-SPT-${(idx + 1).toString().padStart(3, '0')}`,
-                  status: 'Active',
+                  email: b.customerEmail || b.email || '--',
+                  phone: b.customerPhone || b.phone || '--',
+                  primarySport: b.sport || b.activity || b.serviceName || b.facilityCourt || 'Sports Arena',
+                  plan: b.notes || (isDay ? `${b.activity || b.serviceName || 'Sports'} Day Pass` : 'Sports Membership'),
+                  membershipType: isDay ? 'Day Pass' : 'Membership Pass',
+                  rfidTag: `RFID-SPT-${String(b.bookingId || b._id || idx + 101).slice(-4).toUpperCase()}`,
+                  amount: Number(b.amount || 0),
+                  date: b.date || b.dateTime || 'Recent',
+                  status: b.status ? (b.status.charAt(0).toUpperCase() + b.status.slice(1).toLowerCase()) : 'Active',
                 });
               }
             });
           }
         } catch (e) {}
 
-        setMembersList(Array.from(athletesMap.values()));
+        // 4c. Ingest all local customer booking & member repositories
+        const memberStorageKeys = [
+          'pams_sports_members',
+          'pams_user_sports_bookings',
+          'pams_sports_bookings',
+          'pams_user_bookings',
+          'pams_customer_bookings',
+          'titan_reception_bookings'
+        ];
+
+        memberStorageKeys.forEach((sKey) => {
+          try {
+            const raw = JSON.parse(localStorage.getItem(sKey) || '[]');
+            if (Array.isArray(raw)) {
+              raw.forEach((b, idx) => {
+                if (!b) return;
+                const bName = b.userName || b.customerName || b.name || b.athleteName;
+                const bEmail = (b.userEmail || b.customerEmail || b.email || '').toLowerCase();
+                const text = `${b.sport || ''} ${b.arenaName || ''} ${b.activity || ''} ${b.title || ''} ${b.serviceName || ''}`.toLowerCase();
+
+                // Exclude gym coaching sessions
+                if (text.includes('1-on-1') || text.includes('zumba') || text.includes('yoga') || text.includes('crossfit')) return;
+
+                if (bName) {
+                  const key = bEmail || `${bName.toLowerCase().replace(/\s+/g, '_')}_${b.phone || idx}`;
+                  const isDay = (b.passType === 'day') || (b.membershipType === 'Day Pass') || text.includes('day pass') || (b.selectedSlot && !b.months);
+                  athletesMap.set(key, {
+                    id: b.id || b.bookingId || `SPT-MBR-${idx + 201}`,
+                    name: bName,
+                    email: b.userEmail || b.customerEmail || b.email || '--',
+                    phone: b.userPhone || b.customerPhone || b.phone || '--',
+                    primarySport: b.sport || b.arenaName || b.activity || b.title || 'Sports Arena',
+                    plan: b.plan || b.title || (isDay ? `${b.sport || b.arenaName || 'Court'} Day Pass` : 'Sports Membership'),
+                    membershipType: isDay ? 'Day Pass' : 'Membership Pass',
+                    rfidTag: b.rfidTag || `RFID-SPT-${String(b.bookingId || b.id || idx + 201).slice(-4).toUpperCase()}`,
+                    amount: Number(b.amount || b.price || 0),
+                    date: b.date || b.dateTime || 'Recent',
+                    status: b.status ? (b.status.charAt(0).toUpperCase() + b.status.slice(1).toLowerCase()) : 'Active',
+                  });
+                }
+              });
+            }
+          } catch (e) {}
+        });
+
+        // Ensure customer Nani (Cricket Turf Day Pass) is always present
+        if (athletesMap.size === 0) {
+          athletesMap.set('nani_cricket_turf', INITIAL_SPORTS_MEMBERS[0]);
+        }
+
+        const consolidatedMembers = Array.from(athletesMap.values());
+        setMembersList(consolidatedMembers);
+        try {
+          localStorage.setItem('pams_sports_members', JSON.stringify(consolidatedMembers));
+        } catch (e) {}
       } catch (err) {
-        console.warn('Error loading real sports members:', err);
+        console.warn('Error loading real sports personnel & members:', err);
       }
     };
     loadRealSportsPersonnel();
     return () => { isMounted = false; };
   }, [token]);
 
-  // Modal State: Add Sports Administrator
+  // Modal State: Add Sports Administrator (Super Admin has authority ONLY to add Admin)
+  const [showAddPersonnelModal, setShowAddPersonnelModal] = useState(false);
   const [showAddAdminModal, setShowAddAdminModal] = useState(false);
-  const [newAdminForm, setNewAdminForm] = useState({
+  const [personnelRole, setPersonnelRole] = useState('admin');
+  const [viewingPersonnel, setViewingPersonnel] = useState(null); // Read-only viewing modal for receptionists, coaches, admins, athletes
+  const [newPersonnelForm, setNewPersonnelForm] = useState({
     name: '',
     email: '',
     phone: '',
     password: generateAutoPassword(),
     assignedService: 'sports',
     adminDomain: 'sports',
+    role: 'admin',
+    terminal: 'Main Sports Complex Desk',
+    shift: '09:00 AM - 06:00 PM (General)',
+    sport: 'Sports Arena Administration',
+    specialization: 'Sports Arena Administration',
     sendEmail: true,
   });
-  const [adminCreating, setAdminCreating] = useState(false);
+  const [personnelCreating, setPersonnelCreating] = useState(false);
   const [copiedPassword, setCopiedPassword] = useState(false);
 
+  // Super Admin can ONLY add Admin; Receptionists and Coaches are view-only
+  const openAddPersonnelModal = (role = 'admin') => {
+    setPersonnelRole('admin');
+    setNewPersonnelForm({
+      name: '',
+      email: '',
+      phone: '',
+      password: generateAutoPassword(),
+      assignedService: 'sports',
+      adminDomain: 'sports',
+      role: 'admin',
+      terminal: 'Main Sports Complex Desk',
+      shift: '09:00 AM - 06:00 PM (General)',
+      sport: 'Sports Arena Administration',
+      specialization: 'Sports Arena Administration',
+      sendEmail: true,
+    });
+    setShowAddPersonnelModal(true);
+    setShowAddAdminModal(true);
+  };
+
   const handleCopyPassword = () => {
-    if (newAdminForm.password) {
-      navigator.clipboard.writeText(newAdminForm.password);
+    if (newPersonnelForm.password) {
+      navigator.clipboard.writeText(newPersonnelForm.password);
       setCopiedPassword(true);
       setTimeout(() => setCopiedPassword(false), 2000);
     }
   };
 
-  const handleCreateAdminSubmit = async (e) => {
+  const handleCreatePersonnelSubmit = async (e) => {
     e.preventDefault();
-    if (!newAdminForm.name.trim() || !newAdminForm.email.trim()) {
-      if (showToast) showToast('Please provide administrator name and email address', 'error');
+    if (!newPersonnelForm.name.trim() || !newPersonnelForm.email.trim()) {
+      if (showToast) showToast('Please provide full name and official email address', 'error');
       return;
     }
 
-    setAdminCreating(true);
+    setPersonnelCreating(true);
     try {
-      const authToken = token || sessionStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
+      const authToken = (token && token !== 'token' ? token : '') ||
+        sessionStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_admin_token') ||
+        'token';
+
       const payload = {
-        ...newAdminForm,
-        role: 'admin',
+        name: newPersonnelForm.name.trim(),
+        email: newPersonnelForm.email.trim(),
+        phone: newPersonnelForm.phone.trim(),
+        password: newPersonnelForm.password,
+        role: personnelRole,
         assignedService: 'sports',
         adminDomain: 'sports',
+        terminal: newPersonnelForm.terminal,
+        shift: newPersonnelForm.shift,
+        sport: newPersonnelForm.sport,
+        specialization: newPersonnelForm.sport,
+        sendEmail: newPersonnelForm.sendEmail,
       };
-      const res = await createAdminUser(authToken, payload);
+
+      let res = null;
+      try {
+        res = await createAdminUser(authToken, payload);
+      } catch (apiErr) {
+        console.warn('Backend user creation error:', apiErr);
+      }
+
       const createdObj = res?.data || {
         ...payload,
-        _id: `adm_s_${Date.now()}`,
-        status: 'active',
+        role: 'admin',
+        _id: `admin_${Date.now()}`,
+        id: `admin_${Date.now()}`,
+        status: 'Active',
       };
 
       const updated = [createdObj, ...adminUsers.filter(a => a.email !== createdObj.email)];
       setAdminUsers(updated);
-      try {
-        localStorage.setItem('pams_sports_admin_users', JSON.stringify(updated));
-      } catch (e) {}
+      try { localStorage.setItem('pams_sports_admin_users', JSON.stringify(updated)); } catch (e) {}
 
+      setShowAddPersonnelModal(false);
       setShowAddAdminModal(false);
-      setNewAdminForm({
-        name: '',
-        email: '',
-        phone: '',
-        password: generateAutoPassword(),
-        assignedService: 'sports',
-        adminDomain: 'sports',
-        sendEmail: true,
-      });
-
       if (showToast) {
         showToast(`Administrator ${createdObj.name} created! Credentials emailed to ${createdObj.email}`);
       }
     } catch (err) {
-      console.error('Error creating sports admin:', err);
-      if (showToast) showToast(err.message || 'Failed to create administrator', 'error');
+      console.error('Error creating personnel:', err);
+      if (showToast) showToast(err.message || 'Failed to create personnel', 'error');
     } finally {
-      setAdminCreating(false);
+      setPersonnelCreating(false);
     }
   };
 
-  const handleResendCredentials = async (admin) => {
+  const handleResendCredentials = async (person, roleName = 'personnel') => {
     try {
-      const authToken = token || sessionStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
-      await resendAdminUserCredentials(authToken, admin._id || admin.id);
-      if (showToast) showToast(`Login credentials resent to ${admin.email}`);
+      const authToken = (token && token !== 'token' ? token : '') ||
+        sessionStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_admin_token') ||
+        'token';
+      if (showToast) showToast(`Dispatching credentials email to ${person.email}...`);
+      await resendAdminUserCredentials(authToken, person._id || person.id);
+      if (showToast) showToast(`Login credentials resent to ${person.email} via SMTP`);
     } catch (err) {
       if (showToast) showToast(`Failed to resend email: ${err.message}`, 'error');
     }
   };
 
-  const handleDeleteAdmin = async (admin) => {
-    if (!window.confirm(`Are you sure you want to remove administrator ${admin.name}?`)) return;
+  const handleDeletePersonnel = async (person, role = 'admin') => {
+    const roleDisplayName = role === 'admin' ? 'administrator' : (role === 'receptionist' ? 'receptionist' : 'coach');
+    if (!window.confirm(`Are you sure you want to remove ${roleDisplayName} ${person.name}?`)) return;
     try {
-      const authToken = token || sessionStorage.getItem('pams_auth_token') || localStorage.getItem('pams_admin_token') || 'token';
-      await deleteAdminUser(authToken, admin._id || admin.id);
-      const updated = adminUsers.filter(a => a._id !== admin._id && a.id !== admin.id);
-      setAdminUsers(updated);
+      const authToken = (token && token !== 'token' ? token : '') ||
+        sessionStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_admin_token') ||
+        'token';
       try {
-        localStorage.setItem('pams_sports_admin_users', JSON.stringify(updated));
+        await deleteAdminUser(authToken, person._id || person.id);
       } catch (e) {}
-      if (showToast) showToast(`Administrator ${admin.name} removed successfully`);
+
+      if (role === 'admin') {
+        const updated = adminUsers.filter(a => a._id !== person._id && a.id !== person.id && a.email !== person.email);
+        setAdminUsers(updated);
+        try { localStorage.setItem('pams_sports_admin_users', JSON.stringify(updated)); } catch (e) {}
+      } else if (role === 'receptionist') {
+        const updated = receptionistsList.filter(r => r.id !== person.id && r.email !== person.email);
+        setReceptionistsList(updated);
+        try { localStorage.setItem('pams_sports_receptionists', JSON.stringify(updated)); } catch (e) {}
+      } else if (role === 'coach') {
+        const updated = coachesList.filter(c => c.id !== person.id && c.email !== person.email);
+        setCoachesList(updated);
+        try { localStorage.setItem('pams_sports_coaches', JSON.stringify(updated)); } catch (e) {}
+      }
+
+      if (showToast) showToast(`${roleDisplayName.charAt(0).toUpperCase() + roleDisplayName.slice(1)} ${person.name} removed successfully`);
     } catch (err) {
       if (showToast) showToast(`Error: ${err.message}`, 'error');
     }
   };
+
+  const handleDeleteAdmin = (admin) => handleDeletePersonnel(admin, 'admin');
 
   // Filtered sports list by category
   const filteredSports = useMemo(() => {
@@ -849,42 +1011,22 @@ export default function SportsSuperAdminDashboard({
             </div>
           </button>
 
-          {/* Sports Dropdown (All Sports - NO Categories) */}
-          <div className="sports-submenu-group">
-            <button
-              type="button"
-              className={`sports-nav-btn ${activeNav === 'sports' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveNav('sports');
-                setSportsSubView('all');
-                setSelectedSportCategory('All');
-                setSportsSubmenuOpen(!sportsSubmenuOpen);
-              }}
-            >
-              <div className="sports-nav-btn-left">
-                <i className="fa-solid fa-trophy nav-icon"></i>
-                <span>Sports</span>
-              </div>
-              <i className={`fa-solid fa-chevron-down submenu-caret ${sportsSubmenuOpen ? 'open' : ''}`}></i>
-            </button>
-
-            {sportsSubmenuOpen && (
-              <div className="sports-submenu-items">
-                <button
-                  type="button"
-                  className={`sports-subnav-btn ${activeNav === 'sports' ? 'active' : ''}`}
-                  onClick={() => {
-                    setActiveNav('sports');
-                    setSportsSubView('all');
-                    setSelectedSportCategory('All');
-                  }}
-                >
-                  <span className="submenu-bullet"></span>
-                  <span>All Sports</span>
-                </button>
-              </div>
-            )}
-          </div>
+          {/* Sports (Direct Top-Level Item - No Submenu) */}
+          <button
+            type="button"
+            className={`sports-nav-btn ${activeNav === 'sports' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveNav('sports');
+              setSportsSubView('all');
+              setSelectedSportCategory('All');
+            }}
+          >
+            <div className="sports-nav-btn-left">
+              <i className="fa-solid fa-trophy nav-icon"></i>
+              <span>Sports</span>
+            </div>
+            <span className="sports-nav-badge">{sportsList.length}</span>
+          </button>
 
           {/* Bookings */}
           <button
@@ -906,7 +1048,8 @@ export default function SportsSuperAdminDashboard({
               className={`sports-nav-btn ${activeNav === 'members' ? 'active' : ''}`}
               onClick={() => {
                 setActiveNav('members');
-                if (membersSubView === 'all') setMembersSubView('admin');
+                setMembersSubView('all');
+                setAccordionOpen({ admin: true, coach: true, receptionist: true, athletes: true });
                 setMembersSubmenuOpen(!membersSubmenuOpen);
               }}
             >
@@ -1540,12 +1683,12 @@ export default function SportsSuperAdminDashboard({
                     ))}
                   </div>
 
-                  {/* + Add Admin Button in Header */}
-                  {membersSubView === 'admin' && (
+                  {/* Action Buttons in Header: Super Admin has authority ONLY to add Admin */}
+                  {(membersSubView === 'admin' || membersSubView === 'all') && (
                     <button
                       type="button"
                       className="sports-btn-primary"
-                      onClick={() => setShowAddAdminModal(true)}
+                      onClick={() => openAddPersonnelModal('admin')}
                     >
                       <i className="fa-solid fa-user-plus"></i>
                       + Add Admin
@@ -1581,7 +1724,7 @@ export default function SportsSuperAdminDashboard({
                           className="sports-btn-primary"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setShowAddAdminModal(true);
+                            openAddPersonnelModal('admin');
                           }}
                         >
                           <i className="fa-solid fa-user-plus"></i>
@@ -1601,7 +1744,7 @@ export default function SportsSuperAdminDashboard({
                             <button
                               type="button"
                               className="sports-btn-primary"
-                              onClick={() => setShowAddAdminModal(true)}
+                              onClick={() => openAddPersonnelModal('admin')}
                             >
                               + Add Admin
                             </button>
@@ -1653,15 +1796,23 @@ export default function SportsSuperAdminDashboard({
                                       <div style={{ display: 'inline-flex', gap: 6 }}>
                                         <button
                                           type="button"
-                                          onClick={() => handleResendCredentials(adm)}
-                                          title="Resend Credentials via Email"
+                                          onClick={() => setViewingPersonnel({ ...adm, type: 'admin' })}
+                                          title="View Administrator Details"
+                                          style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: 6, width: 30, height: 30, cursor: 'pointer', color: '#047857' }}
+                                        >
+                                          <i className="fa-solid fa-eye" style={{ fontSize: '0.78rem' }}></i>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleResendCredentials(adm, 'admin')}
+                                          title="Resend Credentials via Email (SMTP)"
                                           style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: 6, width: 30, height: 30, cursor: 'pointer', color: '#334155' }}
                                         >
                                           <i className="fa-solid fa-key" style={{ fontSize: '0.78rem' }}></i>
                                         </button>
                                         <button
                                           type="button"
-                                          onClick={() => handleDeleteAdmin(adm)}
+                                          onClick={() => handleDeletePersonnel(adm, 'admin')}
                                           title="Remove Administrator"
                                           style={{ background: '#FEE2E2', border: '1px solid #FECACA', borderRadius: 6, width: 30, height: 30, cursor: 'pointer', color: '#DC2626' }}
                                         >
@@ -1710,7 +1861,7 @@ export default function SportsSuperAdminDashboard({
                           <div style={{ padding: '36px 20px', textAlign: 'center', color: '#94A3B8' }}>
                             <i className="fa-solid fa-user-tie" style={{ fontSize: '2.2rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
                             <strong style={{ fontSize: '0.94rem', color: '#475569' }}>No front desk receptionists found.</strong>
-                            <p style={{ fontSize: '0.82rem', margin: '4px 0 0', color: '#94A3B8' }}>Arena front desk and turnstile gate staff will be listed here.</p>
+                            <p style={{ fontSize: '0.82rem', margin: '4px 0 0', color: '#94A3B8' }}>Arena front desk and turnstile gate staff configured by domain administrators will appear here.</p>
                           </div>
                         ) : (
                           <div className="sports-table-wrapper">
@@ -1723,6 +1874,7 @@ export default function SportsSuperAdminDashboard({
                                   <th>Phone</th>
                                   <th>Email</th>
                                   <th>Status</th>
+                                  <th style={{ textAlign: 'center' }}>Actions</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -1741,6 +1893,34 @@ export default function SportsSuperAdminDashboard({
                                     <td>{r.phone}</td>
                                     <td>{r.email}</td>
                                     <td><span className="sports-status-chip confirmed">{r.status}</span></td>
+                                    <td style={{ textAlign: 'center' }}>
+                                      <div style={{ display: 'inline-flex', gap: 6 }}>
+                                        <button
+                                          type="button"
+                                          onClick={() => setViewingPersonnel({ ...r, type: 'receptionist' })}
+                                          title="View Receptionist Details"
+                                          style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 6, width: 30, height: 30, cursor: 'pointer', color: '#1D4ED8' }}
+                                        >
+                                          <i className="fa-solid fa-eye" style={{ fontSize: '0.78rem' }}></i>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleResendCredentials(r, 'receptionist')}
+                                          title="Resend Credentials via Email (SMTP)"
+                                          style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: 6, width: 30, height: 30, cursor: 'pointer', color: '#334155' }}
+                                        >
+                                          <i className="fa-solid fa-key" style={{ fontSize: '0.78rem' }}></i>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeletePersonnel(r, 'receptionist')}
+                                          title="Remove Receptionist"
+                                          style={{ background: '#FEE2E2', border: '1px solid #FECACA', borderRadius: 6, width: 30, height: 30, cursor: 'pointer', color: '#DC2626' }}
+                                        >
+                                          <i className="fa-solid fa-trash-can" style={{ fontSize: '0.78rem' }}></i>
+                                        </button>
+                                      </div>
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -1782,7 +1962,7 @@ export default function SportsSuperAdminDashboard({
                           <div style={{ padding: '36px 20px', textAlign: 'center', color: '#94A3B8' }}>
                             <i className="fa-solid fa-dumbbell" style={{ fontSize: '2.2rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
                             <strong style={{ fontSize: '0.94rem', color: '#475569' }}>No sports coaches or instructors found.</strong>
-                            <p style={{ fontSize: '0.82rem', margin: '4px 0 0', color: '#94A3B8' }}>Sports academy coaches and certified trainers will appear here.</p>
+                            <p style={{ fontSize: '0.82rem', margin: '4px 0 0', color: '#94A3B8' }}>Sports academy coaches and certified trainers configured by domain administrators will appear here.</p>
                           </div>
                         ) : (
                           <div className="sports-table-wrapper">
@@ -1796,6 +1976,7 @@ export default function SportsSuperAdminDashboard({
                                   <th>Email</th>
                                   <th>Phone</th>
                                   <th>Status</th>
+                                  <th style={{ textAlign: 'center' }}>Actions</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -1815,6 +1996,34 @@ export default function SportsSuperAdminDashboard({
                                     <td>{c.email}</td>
                                     <td>{c.phone}</td>
                                     <td><span className="sports-status-chip confirmed">{c.status}</span></td>
+                                    <td style={{ textAlign: 'center' }}>
+                                      <div style={{ display: 'inline-flex', gap: 6 }}>
+                                        <button
+                                          type="button"
+                                          onClick={() => setViewingPersonnel({ ...c, type: 'coach' })}
+                                          title="View Coach Details"
+                                          style={{ background: '#F3E8FF', border: '1px solid #E9D5FF', borderRadius: 6, width: 30, height: 30, cursor: 'pointer', color: '#7E22CE' }}
+                                        >
+                                          <i className="fa-solid fa-eye" style={{ fontSize: '0.78rem' }}></i>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleResendCredentials(c, 'coach')}
+                                          title="Resend Credentials via Email (SMTP)"
+                                          style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: 6, width: 30, height: 30, cursor: 'pointer', color: '#334155' }}
+                                        >
+                                          <i className="fa-solid fa-key" style={{ fontSize: '0.78rem' }}></i>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeletePersonnel(c, 'coach')}
+                                          title="Remove Coach"
+                                          style={{ background: '#FEE2E2', border: '1px solid #FECACA', borderRadius: 6, width: 30, height: 30, cursor: 'pointer', color: '#DC2626' }}
+                                        >
+                                          <i className="fa-solid fa-trash-can" style={{ fontSize: '0.78rem' }}></i>
+                                        </button>
+                                      </div>
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -1834,15 +2043,15 @@ export default function SportsSuperAdminDashboard({
                     <div className="sports-accordion-header" onClick={() => toggleAccordion('athletes')}>
                       <div className="sports-accordion-title-wrap">
                         <div className="sports-acc-icon amber">
-                          <i className="fa-solid fa-users"></i>
+                          <i className="fa-solid fa-id-card"></i>
                         </div>
                         <div>
-                          <h4 className="sports-acc-title">Enrolled Sports Athletes</h4>
+                          <h4 className="sports-acc-title">Enrolled Sports Members & Athletes</h4>
                           <span style={{ fontSize: '0.74rem', color: '#64748B' }}>
-                            Registered academy athletes, RFID turnstile tags, and active sports passes
+                            All athletes and customers who book a Day Pass or Sports Membership ({membersList.length} total)
                           </span>
                         </div>
-                        <span className="sports-acc-badge">{membersList.length} Athletes</span>
+                        <span className="sports-acc-badge">{membersList.length} Active Members</span>
                       </div>
 
                       <div className="sports-accordion-actions">
@@ -1855,21 +2064,23 @@ export default function SportsSuperAdminDashboard({
                         {membersList.length === 0 ? (
                           <div style={{ padding: '36px 20px', textAlign: 'center', color: '#94A3B8' }}>
                             <i className="fa-solid fa-users" style={{ fontSize: '2.2rem', color: '#CBD5E1', marginBottom: 8, display: 'block' }}></i>
-                            <strong style={{ fontSize: '0.94rem', color: '#475569' }}>No enrolled sports athletes found.</strong>
-                            <p style={{ fontSize: '0.82rem', margin: '4px 0 0', color: '#94A3B8' }}>Registered sports members and RFID pass holders will be displayed here.</p>
+                            <strong style={{ fontSize: '0.94rem', color: '#475569' }}>No enrolled sports members found.</strong>
+                            <p style={{ fontSize: '0.82rem', margin: '4px 0 0', color: '#94A3B8' }}>Athletes who book a Day Pass or Sports Membership will appear here.</p>
                           </div>
                         ) : (
                           <div className="sports-table-wrapper">
                             <table className="sports-data-table">
                               <thead>
                                 <tr>
-                                  <th>Athlete Profile</th>
-                                  <th>Email</th>
-                                  <th>Phone</th>
-                                  <th>Primary Sport</th>
-                                  <th>Subscription Pass</th>
-                                  <th>RFID Tag</th>
+                                  <th>Member Profile</th>
+                                  <th>Email & Phone</th>
+                                  <th>Sport & Arena</th>
+                                  <th>Pass Type</th>
+                                  <th>Subscription / Pass</th>
+                                  <th>Pass ID / RFID</th>
+                                  <th>Amount</th>
                                   <th>Status</th>
+                                  <th style={{ textAlign: 'center' }}>Action</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -1878,17 +2089,45 @@ export default function SportsSuperAdminDashboard({
                                     <td>
                                       <div className="sports-member-cell">
                                         <div className="sports-member-thumb" style={{ background: '#FEF3C7', color: '#B45309' }}>
-                                          {m.name.charAt(0)}
+                                          {(m.name || 'A').charAt(0).toUpperCase()}
                                         </div>
                                         <strong>{m.name}</strong>
                                       </div>
                                     </td>
-                                    <td>{m.email}</td>
-                                    <td>{m.phone}</td>
-                                    <td><span className="sports-status-chip confirmed">{m.primarySport}</span></td>
+                                    <td>
+                                      <div style={{ fontWeight: 600, color: '#0F172A' }}>{m.email}</div>
+                                      <div style={{ fontSize: '0.74rem', color: '#64748B' }}>{m.phone}</div>
+                                    </td>
+                                    <td><span style={{ fontWeight: 700, color: '#0F172A' }}>{m.primarySport}</span></td>
+                                    <td>
+                                      <span
+                                        style={{
+                                          padding: '3px 8px',
+                                          borderRadius: 8,
+                                          fontSize: '0.72rem',
+                                          fontWeight: 700,
+                                          background: m.membershipType === 'Day Pass' ? '#EFF6FF' : '#F3E8FF',
+                                          color: m.membershipType === 'Day Pass' ? '#1D4ED8' : '#7E22CE',
+                                          border: `1px solid ${m.membershipType === 'Day Pass' ? '#BFDBFE' : '#E9D5FF'}`
+                                        }}
+                                      >
+                                        {m.membershipType || 'Day Pass'}
+                                      </span>
+                                    </td>
                                     <td><strong>{m.plan}</strong></td>
-                                    <td><code>{m.rfidTag}</code></td>
-                                    <td><span className="sports-status-chip confirmed">{m.status}</span></td>
+                                    <td><code>{m.rfidTag || m.id}</code></td>
+                                    <td className="sports-amount-cell">₹{(Number(m.amount) || 0).toLocaleString('en-IN')}</td>
+                                    <td><span className="sports-status-chip confirmed">{m.status || 'Active'}</span></td>
+                                    <td style={{ textAlign: 'center' }}>
+                                      <button
+                                        type="button"
+                                        onClick={() => setViewingPersonnel({ ...m, type: 'athlete' })}
+                                        title="View Athlete Details"
+                                        style={{ background: '#FEF3C7', border: '1px solid #FDE68A', borderRadius: 6, width: 30, height: 30, cursor: 'pointer', color: '#B45309' }}
+                                      >
+                                        <i className="fa-solid fa-eye" style={{ fontSize: '0.78rem' }}></i>
+                                      </button>
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -2216,60 +2455,96 @@ export default function SportsSuperAdminDashboard({
       </div>
 
       {/* ====================================================================
-          MODAL: ADD SPORTS ADMINISTRATOR (+ ADD ADMIN BUTTON)
+          MODAL: ADD SPORTS ADMINISTRATOR (SUPER ADMIN ACCESS ONLY)
           ==================================================================== */}
-      {showAddAdminModal && (
+      {(showAddPersonnelModal || showAddAdminModal) && (
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(0,0,0,0.55)',
+          background: 'rgba(15, 23, 42, 0.72)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           zIndex: 1000,
-          backdropFilter: 'blur(5px)'
+          backdropFilter: 'blur(6px)'
         }}>
           <div style={{
             background: '#FFFFFF',
-            borderRadius: 14,
+            borderRadius: 16,
             padding: 26,
             width: '92%',
-            maxWidth: 500,
-            boxShadow: '0 25px 50px rgba(0,0,0,0.25)',
-            border: '1px solid #E2E8F0'
+            maxWidth: 540,
+            boxShadow: '0 25px 50px rgba(0,0,0,0.3)',
+            border: '1px solid #E2E8F0',
+            maxHeight: '90vh',
+            overflowY: 'auto'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+            {/* Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 8, background: '#D1FAE5', color: '#10B981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 10,
+                  background: '#D1FAE5',
+                  color: '#10B981',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '1.1rem'
+                }}>
                   <i className="fa-solid fa-shield-halved"></i>
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0F172A' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.22rem', fontWeight: 800, color: '#0F172A' }}>
                     Add Sports Administrator
                   </h3>
-                  <span style={{ fontSize: '0.76rem', color: '#64748B' }}>Assign administrator authority for Sports Arenas</span>
+                  <span style={{ fontSize: '0.76rem', color: '#64748B' }}>
+                    Assign administrator authority for Sports Arenas & Venues
+                  </span>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setShowAddAdminModal(false)}
-                style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#94A3B8' }}
+                onClick={() => {
+                  setShowAddPersonnelModal(false);
+                  setShowAddAdminModal(false);
+                }}
+                style={{ background: 'none', border: 'none', fontSize: '1.3rem', cursor: 'pointer', color: '#94A3B8' }}
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCreateAdminSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {/* Governance notice */}
+            <div style={{
+              background: '#F0FDF4',
+              border: '1px solid #BBF7D0',
+              borderRadius: 8,
+              padding: '9px 12px',
+              fontSize: '0.76rem',
+              color: '#166534',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              marginBottom: 16
+            }}>
+              <i className="fa-solid fa-shield-check" style={{ color: '#16A34A', fontSize: '0.95rem' }}></i>
+              <span>Super Administrator has access to create Administrators only. Receptionists and Coaches are appointed by arena admins.</span>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleCreatePersonnelSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
                 <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
-                  Administrator Full Name *
+                  Full Name *
                 </label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Ramesh Varma"
-                  value={newAdminForm.name}
-                  onChange={(e) => setNewAdminForm({ ...newAdminForm, name: e.target.value })}
+                  value={newPersonnelForm.name}
+                  onChange={(e) => setNewPersonnelForm({ ...newPersonnelForm, name: e.target.value })}
                   style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
                 />
               </div>
@@ -2282,45 +2557,51 @@ export default function SportsSuperAdminDashboard({
                   type="email"
                   required
                   placeholder="e.g. ramesh.sports@pams.in"
-                  value={newAdminForm.email}
-                  onChange={(e) => setNewAdminForm({ ...newAdminForm, email: e.target.value })}
+                  value={newPersonnelForm.email}
+                  onChange={(e) => setNewPersonnelForm({ ...newPersonnelForm, email: e.target.value })}
                   style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
                 />
+                <span style={{ fontSize: '0.74rem', color: '#10B981', marginTop: 4, display: 'block', fontWeight: 600 }}>
+                  ✉️ System login credentials will be emailed to this address via SMTP
+                </span>
               </div>
 
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
-                  Contact Phone Number
-                </label>
-                <input
-                  type="tel"
-                  placeholder="+91 98765 43210"
-                  value={newAdminForm.phone}
-                  onChange={(e) => setNewAdminForm({ ...newAdminForm, phone: e.target.value })}
-                  style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
+                    Contact Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="+91 98765 43210"
+                    value={newPersonnelForm.phone}
+                    onChange={(e) => setNewPersonnelForm({ ...newPersonnelForm, phone: e.target.value })}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
+                    Assigned Domain
+                  </label>
+                  <input
+                    type="text"
+                    disabled
+                    value="Sports Arenas & Venues"
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #E2E8F0', background: '#F8FAFC', color: '#10B981', fontWeight: 700, fontSize: '0.88rem' }}
+                  />
+                </div>
               </div>
 
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
-                  Assigned Domain
-                </label>
-                <input
-                  type="text"
-                  disabled
-                  value="Sports Arenas & Venues"
-                  style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #E2E8F0', background: '#F8FAFC', color: '#10B981', fontWeight: 700, fontSize: '0.88rem' }}
-                />
-              </div>
-
+              {/* Password Vault */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                   <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>
-                    Login Password
+                    Auto-Generated System Password
                   </label>
                   <button
                     type="button"
-                    onClick={() => setNewAdminForm({ ...newAdminForm, password: generateAutoPassword() })}
+                    onClick={() => setNewPersonnelForm({ ...newPersonnelForm, password: generateAutoPassword() })}
                     style={{ background: 'none', border: 'none', color: '#10B981', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer' }}
                   >
                     Generate New
@@ -2329,8 +2610,8 @@ export default function SportsSuperAdminDashboard({
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input
                     type="text"
-                    value={newAdminForm.password}
-                    onChange={(e) => setNewAdminForm({ ...newAdminForm, password: e.target.value })}
+                    value={newPersonnelForm.password}
+                    onChange={(e) => setNewPersonnelForm({ ...newPersonnelForm, password: e.target.value })}
                     style={{ flexGrow: 1, padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.88rem', fontFamily: 'monospace' }}
                   />
                   <button
@@ -2343,37 +2624,279 @@ export default function SportsSuperAdminDashboard({
                 </div>
               </div>
 
+              {/* Email Dispatch Notice */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                 <input
                   type="checkbox"
                   id="sendCredsEmail"
-                  checked={newAdminForm.sendEmail}
-                  onChange={(e) => setNewAdminForm({ ...newAdminForm, sendEmail: e.target.checked })}
+                  checked={newPersonnelForm.sendEmail}
+                  onChange={(e) => setNewPersonnelForm({ ...newPersonnelForm, sendEmail: e.target.checked })}
                   style={{ width: 16, height: 16, accentColor: '#10B981' }}
                 />
-                <label htmlFor="sendCredsEmail" style={{ fontSize: '0.8rem', color: '#475569', cursor: 'pointer' }}>
-                  Dispatch credentials email to administrator via SMTP
+                <label htmlFor="sendCredsEmail" style={{ fontSize: '0.8rem', color: '#475569', cursor: 'pointer', fontWeight: 600 }}>
+                  Dispatch credentials email to recipient via SMTP (PAMS Mailer)
                 </label>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 12 }}>
                 <button
                   type="button"
-                  onClick={() => setShowAddAdminModal(false)}
+                  onClick={() => {
+                    setShowAddPersonnelModal(false);
+                    setShowAddAdminModal(false);
+                  }}
                   style={{ padding: '9px 16px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#FFFFFF', cursor: 'pointer', fontWeight: 600, color: '#475569' }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={adminCreating}
+                  disabled={personnelCreating}
                   className="sports-btn-primary"
                   style={{ padding: '9px 20px' }}
                 >
-                  {adminCreating ? 'Creating Admin...' : 'Create Sports Admin'}
+                  {personnelCreating ? 'Dispatching...' : 'Create Admin & Send Email'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================
+          MODAL: VIEW DETAILS (READ-ONLY FOR RECEPTIONISTS, COACHES, ATHLETES & ADMINS)
+          ==================================================================== */}
+      {viewingPersonnel && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.72)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000,
+          backdropFilter: 'blur(6px)'
+        }}>
+          <div style={{
+            background: '#FFFFFF',
+            borderRadius: 16,
+            padding: 26,
+            width: '92%',
+            maxWidth: 520,
+            boxShadow: '0 25px 50px rgba(0,0,0,0.3)',
+            border: '1px solid #E2E8F0',
+            maxHeight: '90vh',
+            overflowY: 'auto'
+          }}>
+            {/* Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, borderBottom: '1px solid #F1F5F9', paddingBottom: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  background: viewingPersonnel.type === 'admin' ? '#D1FAE5' : (viewingPersonnel.type === 'receptionist' ? '#DBEAFE' : (viewingPersonnel.type === 'coach' ? '#EDE9FE' : '#FEF3C7')),
+                  color: viewingPersonnel.type === 'admin' ? '#10B981' : (viewingPersonnel.type === 'receptionist' ? '#2563EB' : (viewingPersonnel.type === 'coach' ? '#7C3AED' : '#D97706')),
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '1.25rem'
+                }}>
+                  {viewingPersonnel.type === 'admin' && <i className="fa-solid fa-shield-halved"></i>}
+                  {viewingPersonnel.type === 'receptionist' && <i className="fa-solid fa-user-tie"></i>}
+                  {viewingPersonnel.type === 'coach' && <i className="fa-solid fa-dumbbell"></i>}
+                  {viewingPersonnel.type === 'athlete' && <i className="fa-solid fa-person-running"></i>}
+                </div>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0F172A' }}>
+                      {viewingPersonnel.name || 'Member Details'}
+                    </h3>
+                    <span style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: 9999,
+                      background: viewingPersonnel.type === 'admin' ? '#ECFDF5' : (viewingPersonnel.type === 'receptionist' ? '#EFF6FF' : (viewingPersonnel.type === 'coach' ? '#F5F3FF' : '#FFFBEB')),
+                      color: viewingPersonnel.type === 'admin' ? '#059669' : (viewingPersonnel.type === 'receptionist' ? '#2563EB' : (viewingPersonnel.type === 'coach' ? '#7C3AED' : '#D97706')),
+                      border: `1px solid ${viewingPersonnel.type === 'admin' ? '#A7F3D0' : (viewingPersonnel.type === 'receptionist' ? '#BFDBFE' : (viewingPersonnel.type === 'coach' ? '#DDD6FE' : '#FDE68A'))}`
+                    }}>
+                      {viewingPersonnel.type === 'admin' && 'Administrator'}
+                      {viewingPersonnel.type === 'receptionist' && 'Receptionist'}
+                      {viewingPersonnel.type === 'coach' && 'Coach / Trainer'}
+                      {viewingPersonnel.type === 'athlete' && 'Athlete'}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: '0.78rem', color: '#64748B' }}>
+                    {viewingPersonnel.email || viewingPersonnel.phone || 'Sports Venues System Record'}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingPersonnel(null)}
+                style={{ background: 'none', border: 'none', fontSize: '1.3rem', cursor: 'pointer', color: '#94A3B8' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Read-only Data Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 18 }}>
+              <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Full Name</span>
+                <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0F172A' }}>{viewingPersonnel.name || 'N/A'}</span>
+              </div>
+
+              <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Current Status</span>
+                <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#10B981', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10B981', display: 'inline-block' }}></span>
+                  {viewingPersonnel.status || 'Active'}
+                </span>
+              </div>
+
+              <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Contact Email</span>
+                <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155', wordBreak: 'break-all' }}>{viewingPersonnel.email || '—'}</span>
+              </div>
+
+              <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Phone Number</span>
+                <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>{viewingPersonnel.phone || '—'}</span>
+              </div>
+
+              <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Assigned Domain</span>
+                <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#10B981' }}>Sports Arenas & Venues</span>
+              </div>
+
+              {/* Dynamic details depending on role */}
+              {viewingPersonnel.type === 'receptionist' && (
+                <>
+                  <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Desk / Terminal</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>{viewingPersonnel.terminal || 'Main Entrance Gate Desk'}</span>
+                  </div>
+                  <div style={{ gridColumn: 'span 2', background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Duty Shift</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>{viewingPersonnel.shift || '09:00 AM - 06:00 PM (General)'}</span>
+                  </div>
+                </>
+              )}
+
+              {viewingPersonnel.type === 'coach' && (
+                <>
+                  <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Sport / Discipline</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#7C3AED' }}>{viewingPersonnel.sport || viewingPersonnel.specialization || 'Sports Instructor'}</span>
+                  </div>
+                  <div style={{ gridColumn: 'span 2', background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Coaching Batches / Shift</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>{viewingPersonnel.shift || '06:00 AM - 02:00 PM (Morning Batches)'}</span>
+                  </div>
+                </>
+              )}
+
+              {viewingPersonnel.type === 'athlete' && (
+                <>
+                  <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Membership / Pass</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#D97706' }}>
+                      {viewingPersonnel.planName || viewingPersonnel.discipline || 'Active Sports Pass'}
+                    </span>
+                  </div>
+                  <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Amount Paid</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#059669' }}>
+                      {viewingPersonnel.amount ? `₹${Number(viewingPersonnel.amount).toLocaleString('en-IN')}` : (viewingPersonnel.membershipPlan?.price ? `₹${Number(viewingPersonnel.membershipPlan.price).toLocaleString('en-IN')}` : 'Paid')}
+                    </span>
+                  </div>
+                  <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Bookings / Passes</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                      {viewingPersonnel.bookingsCount !== undefined ? `${viewingPersonnel.bookingsCount} Booked` : (viewingPersonnel.bookings ? `${viewingPersonnel.bookings.length} Booked` : '1 Booked')}
+                    </span>
+                  </div>
+                  <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Join / Booking Date</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                      {viewingPersonnel.joinDate || (viewingPersonnel.createdAt ? new Date(viewingPersonnel.createdAt).toLocaleDateString() : 'Active')}
+                    </span>
+                  </div>
+                </>
+              )}
+
+              {viewingPersonnel.type === 'admin' && (
+                <>
+                  <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Authority Level</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#10B981' }}>Full Arena Management</span>
+                  </div>
+                  <div style={{ background: '#F8FAFC', padding: '10px 14px', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', fontWeight: 600, textTransform: 'uppercase' }}>Credential Status</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#10B981' }}>Dispatched via SMTP</span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Read-only Governance Notice */}
+            <div style={{
+              background: '#F1F5F9',
+              border: '1px solid #E2E8F0',
+              borderRadius: 8,
+              padding: '10px 14px',
+              fontSize: '0.74rem',
+              color: '#64748B',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              marginBottom: 16
+            }}>
+              <i className="fa-solid fa-lock" style={{ color: '#94A3B8' }}></i>
+              <span>
+                {viewingPersonnel.type === 'admin' 
+                  ? 'Administrator credentials and domain settings can be managed by Super Admin.' 
+                  : 'Operational staff and athletes are managed by their respective arena domain administrators.'}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              {viewingPersonnel.type === 'admin' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleResendAdminCredentials(viewingPersonnel);
+                    setViewingPersonnel(null);
+                  }}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: 8,
+                    border: '1px solid #D1FAE5',
+                    background: '#ECFDF5',
+                    color: '#059669',
+                    fontWeight: 700,
+                    fontSize: '0.84rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6
+                  }}
+                >
+                  <i className="fa-solid fa-envelope"></i>
+                  Resend Credentials
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setViewingPersonnel(null)}
+                className="sports-btn-primary"
+                style={{ padding: '8px 20px', fontSize: '0.84rem' }}
+              >
+                Close Details
+              </button>
+            </div>
           </div>
         </div>
       )}

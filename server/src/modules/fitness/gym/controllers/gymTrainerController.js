@@ -5,9 +5,9 @@ const Trainer = require('../../../../models/Trainer');
 // GET /api/trainers - Retrieve only genuine registered trainers/coaches added by admin
 const getAllTrainers = async (req, res) => {
   try {
-    // Only fetch trainers added by admin from User collection (case-insensitive role: 'trainer' or 'TRAINER')
+    // Only fetch trainers/coaches added by admin from User collection (case-insensitive role: 'trainer', 'coach')
     const trainers = await User.find({
-      role: { $regex: /^trainer$/i },
+      role: { $regex: /^(trainer|coach)$/i },
       email: { $nin: ['trainer@titangym.com', 'trainer@example.com'] },
     })
       .select('-password')

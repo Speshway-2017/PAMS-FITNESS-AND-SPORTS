@@ -237,19 +237,18 @@ export const fetchSportsArenas = async () => {
     console.warn('API error fetching sports arenas, loading local cache:', err.message);
   }
 
-  // Fallback to local storage or defaults
+  // Fallback to local storage (respects empty list when admin clears/resets sports)
   try {
     const saved = localStorage.getItem(STORAGE_KEYS.ARENAS);
-    if (saved) {
+    if (saved !== null) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
         return parsed;
       }
     }
   } catch (e) {}
 
-  localStorage.setItem(STORAGE_KEYS.ARENAS, JSON.stringify(DEFAULT_SPORTS_ARENAS));
-  return DEFAULT_SPORTS_ARENAS;
+  return [];
 };
 
 /**
@@ -282,13 +281,15 @@ export const saveSportsArena = async (arenaData) => {
 
   let savedArena = null;
 
+  const isMongoId = Boolean(targetId && /^[0-9a-fA-F]{24}$/.test(String(targetId)));
+
   try {
-    if (isEdit && !String(targetId).startsWith('srv-') && !String(targetId).startsWith('arena-')) {
+    if (isEdit && isMongoId) {
       const res = await api.put(`/api/services/${targetId}`, payload);
       if (res.data?.data) savedArena = res.data.data;
     } else {
-      const res = await api.post('/api/services', payload);
-      if (res.data?.data) savedArena = res.data.data;
+      const res = await api.post('/api/services', payload).catch(() => null);
+      if (res?.data?.data) savedArena = res.data.data;
     }
   } catch (err) {
     console.warn('Backend save notice, saving locally:', err.message);
@@ -298,9 +299,9 @@ export const saveSportsArena = async (arenaData) => {
   let currentList = [];
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.ARENAS);
-    currentList = raw ? JSON.parse(raw) : [...DEFAULT_SPORTS_ARENAS];
+    currentList = raw ? JSON.parse(raw) : [];
   } catch (e) {
-    currentList = [...DEFAULT_SPORTS_ARENAS];
+    currentList = [];
   }
 
   const finalObj = {
@@ -337,9 +338,9 @@ export const deleteSportsArena = async (arenaId) => {
   let currentList = [];
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.ARENAS);
-    currentList = raw ? JSON.parse(raw) : [...DEFAULT_SPORTS_ARENAS];
+    currentList = raw ? JSON.parse(raw) : [];
   } catch (e) {
-    currentList = [...DEFAULT_SPORTS_ARENAS];
+    currentList = [];
   }
 
   const updatedList = currentList.filter((a) => a._id !== arenaId && a.id !== arenaId);

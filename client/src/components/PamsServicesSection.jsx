@@ -124,26 +124,61 @@ export default function PamsServicesSection({
     const loadServices = async () => {
       try {
         const token = sessionStorage.getItem('pams_auth_token') || sessionStorage.getItem('titan_token');
-        const res = await fetchAdminServices(token);
-
         let liveData = [];
-        if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
-          liveData = res.data;
-        } else {
-          // Check localStorage tables
-          const fit = JSON.parse(localStorage.getItem('pams_fitness_services') || '[]');
-          const sp = JSON.parse(localStorage.getItem('pams_sports_services') || '[]');
-          if (fit.length > 0 || sp.length > 0) {
-            liveData = [...fit, ...sp];
+        try {
+          const res = await fetchAdminServices(token);
+          if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
+            liveData = res.data;
+          }
+        } catch (e) {}
+
+        // Check sports configured by admin
+        let adminSports = [];
+        try {
+          const spCatalog = JSON.parse(localStorage.getItem('pams_admin_sports_catalog') || '[]');
+          const spArenas = JSON.parse(localStorage.getItem('pams_sports_arenas_data') || '[]');
+          const spServices = JSON.parse(localStorage.getItem('pams_sports_services') || '[]');
+          adminSports = [...spCatalog, ...spArenas, ...spServices];
+        } catch (e) {}
+
+        // Check fitness services
+        let fitnessList = [];
+        try {
+          fitnessList = JSON.parse(localStorage.getItem('pams_fitness_services') || '[]');
+        } catch (e) {}
+
+        if (fitnessList.length === 0) {
+          fitnessList = DEFAULT_LANDING_SERVICES.filter(s => s.category === 'fitness');
+        }
+
+        // Deduplicate and combine
+        const combined = [...fitnessList];
+        const seenNames = new Set(combined.map(s => s.name?.toLowerCase().trim()));
+
+        for (const sp of adminSports) {
+          const nameClean = sp.name?.toLowerCase().trim();
+          if (nameClean && !seenNames.has(nameClean)) {
+            seenNames.add(nameClean);
+            combined.push({
+              _id: sp._id || sp.id || `sp_${Date.now()}`,
+              name: sp.name,
+              category: 'sports',
+              sport: sp.sport || sp.name,
+              icon: sp.icon || 'trophy',
+              tagline: sp.tagline || sp.desc || `${sp.facilities || 4} Courts & Facilities`,
+              description: sp.description || sp.desc || 'Professional sports training and court booking.',
+              timings: sp.timings || '06:00 AM – 10:00 PM',
+              capacity: sp.capacity || 20,
+              dayPassPrice: sp.dayPassPrice || sp.pricePerHour || 499,
+              monthlyPrice: sp.monthlyPrice || 3499,
+              status: sp.status || 'active',
+              image: sp.image || '',
+            });
           }
         }
 
         if (isMounted) {
-          if (liveData.length > 0) {
-            // Keep only active services enabled on landing
-            const activeOnly = liveData.filter((s) => s.status === 'active' || s.status === 'Active' || !s.status);
-            setServicesList(activeOnly.length > 0 ? activeOnly : DEFAULT_LANDING_SERVICES);
-          }
+          setServicesList(combined);
           setLoading(false);
         }
       } catch (e) {
@@ -152,7 +187,21 @@ export default function PamsServicesSection({
     };
 
     loadServices();
-    return () => { isMounted = false; };
+
+    const handleSync = () => {
+      loadServices();
+    };
+
+    window.addEventListener('pams:sports_data_updated', handleSync);
+    window.addEventListener('pams_services_updated', handleSync);
+    window.addEventListener('storage', handleSync);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('pams:sports_data_updated', handleSync);
+      window.removeEventListener('pams_services_updated', handleSync);
+      window.removeEventListener('storage', handleSync);
+    };
   }, []);
 
   const filteredServices = servicesList.filter((s) => {

@@ -34,12 +34,12 @@ router.get('/plans', protect, authorize('superadmin', 'admin'), getAllPlans);
 router.get('/landing-content', getLandingContent);
 router.post('/upload-image', protect, authorize('superadmin', 'admin'), uploadImage);
 
-// Super Admin Only Exclusive Access
-router.get('/users', protect, requireSuperAdmin, getAllUsers);
-router.post('/users', protect, requireSuperAdmin, createUserByAdmin);
-router.post('/users/:id/resend-credentials', protect, requireSuperAdmin, resendAdminCredentials);
-router.put('/users/:id', protect, requireSuperAdmin, updateUser);
-router.delete('/users/:id', protect, requireSuperAdmin, deleteUser);
+// Super Admin & Admin User Roster Management
+router.get('/users', protect, authorize('superadmin', 'admin'), getAllUsers);
+router.post('/users', protect, authorize('superadmin', 'admin'), createUserByAdmin);
+router.post('/users/:id/resend-credentials', protect, authorize('superadmin', 'admin'), resendAdminCredentials);
+router.put('/users/:id', protect, authorize('superadmin', 'admin'), updateUser);
+router.delete('/users/:id', protect, authorize('superadmin', 'admin'), deleteUser);
 
 router.post('/trainers', protect, requireSuperAdmin, createTrainer);
 router.put('/trainers/:id', protect, requireSuperAdmin, updateTrainer);

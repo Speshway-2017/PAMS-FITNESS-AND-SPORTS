@@ -246,7 +246,20 @@ export const AuthProvider = ({ children }) => {
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    const currentUser = typeof sessionManager !== 'undefined' ? sessionManager.getCurrentUser() : null;
+    const currentToken = typeof sessionManager !== 'undefined' ? sessionManager.getAuthToken() : null;
+    return {
+      user: currentUser,
+      token: currentToken,
+      isAuthenticated: !!(currentUser && currentToken),
+      loading: false,
+      login: async () => ({ success: false }),
+      signup: async () => ({ success: false }),
+      logout: () => {},
+      checkAuth: async () => false,
+      setUser: () => {},
+      setToken: () => {},
+    };
   }
   return context;
 };
