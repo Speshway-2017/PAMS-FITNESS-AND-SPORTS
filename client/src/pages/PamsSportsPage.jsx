@@ -18,16 +18,16 @@ const PamsSportsPage = ({
   onSelectArena,
   currentUser,
 }) => {
-  // Live Arenas state initialized from cached storage or defaults
+  // Live Arenas state initialized from cached storage (reflects admin-configured sports in real-time)
   const [arenas, setArenas] = useState(() => {
     try {
       const saved = localStorage.getItem('pams_sports_arenas_data');
-      if (saved) {
+      if (saved !== null) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
-    return DEFAULT_SPORTS_ARENAS;
+    return [];
   });
 
   // Live Sports Pass Plans initialized from cached storage or defaults
@@ -53,7 +53,7 @@ const PamsSportsPage = ({
 
     const loadLiveSportsData = async () => {
       const liveArenas = await fetchSportsArenas();
-      if (liveArenas && Array.isArray(liveArenas) && liveArenas.length > 0) {
+      if (Array.isArray(liveArenas)) {
         setArenas(liveArenas);
       }
       const livePasses = fetchSportsPassPlans();

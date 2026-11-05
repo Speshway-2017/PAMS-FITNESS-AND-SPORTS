@@ -15,8 +15,17 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     try {
-      const token = sessionManager.getAuthToken();
-      if (token && token !== "null" && token !== "undefined") {
+      const token =
+        sessionManager.getAuthToken() ||
+        (typeof window !== 'undefined'
+          ? sessionStorage.getItem('pams_auth_token') ||
+            localStorage.getItem('pams_auth_token') ||
+            sessionStorage.getItem('titan_token') ||
+            localStorage.getItem('titan_token') ||
+            localStorage.getItem('pams_admin_token') ||
+            localStorage.getItem('token')
+          : null);
+      if (token && token !== "null" && token !== "undefined" && token !== "token") {
         config.headers.Authorization = `Bearer ${token}`;
       }
     } catch (e) {

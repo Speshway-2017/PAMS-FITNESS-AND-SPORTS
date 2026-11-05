@@ -506,6 +506,25 @@ function App() {
       try {
         localStorage.setItem('pams_current_user', JSON.stringify(updatedUser));
         localStorage.setItem('titan_user', JSON.stringify(updatedUser));
+
+        if (bookingData?.category === 'sports' || (bookingData?.activity || '').toLowerCase().includes('sport') || (bookingData?.title || '').toLowerCase().includes('sport')) {
+          const sportsMembers = JSON.parse(localStorage.getItem('pams_sports_members') || '[]');
+          const newRec = {
+            id: bookingData.bookingId || `ATH-${Date.now()}`,
+            name: updatedUser.name || 'Member',
+            email: updatedUser.email || '--',
+            phone: updatedUser.phone || '--',
+            primarySport: bookingData.sport || 'Sports Arena',
+            plan: planTitle,
+            membershipType: 'Membership Pass',
+            rfidTag: `RFID-SPT-${String(bookingData.bookingId || Date.now()).slice(-4).toUpperCase()}`,
+            amount: priceNum,
+            date: new Date().toISOString().split('T')[0],
+            status: 'Active',
+          };
+          localStorage.setItem('pams_sports_members', JSON.stringify([newRec, ...sportsMembers.filter(m => m.email !== newRec.email)]));
+          window.dispatchEvent(new Event('pams:sports_data_updated'));
+        }
       } catch (e) {}
     }
   };

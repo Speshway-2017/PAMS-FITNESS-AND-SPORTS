@@ -6,7 +6,8 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { useAuth } from "./AuthContext";
+import AuthContext, { useAuth } from "./AuthContext";
+import sessionManager from "../services/sessionManager";
 
 const CartContext = createContext();
 
@@ -17,7 +18,8 @@ const getUserCartKey = (user) => {
 };
 
 export function CartProvider({ children }) {
-  const { user } = useAuth();
+  const auth = useContext(AuthContext);
+  const user = auth?.user || (typeof sessionManager !== 'undefined' ? sessionManager.getCurrentUser() : null);
   const prevUserRef = useRef(user);
 
   // Load initial cart for current user state

@@ -770,24 +770,26 @@ const SuperAdminDashboard = ({
   const handleCreateUser = async (e) => {
     e.preventDefault();
     if (!newUserForm.name.trim() || !newUserForm.email.trim()) {
-      showToast('Please provide administrator name and email address', 'error');
+      showToast('Please provide name and email address', 'error');
       return;
     }
 
     const currentPwd = newUserForm.password || generateRandomPassword();
+    const assignedRole = newUserForm.role || 'admin';
 
     try {
       const res = await createAdminUser(token, {
         ...newUserForm,
         password: currentPwd,
-        role: 'admin',
-        assignedService: activeCategory,
-        adminDomain: activeCategory,
+        role: assignedRole,
+        assignedService: newUserForm.assignedService || activeCategory,
+        adminDomain: newUserForm.assignedService || activeCategory,
       });
       if (res?.success || true) {
-        showToast(`Administrator ${newUserForm.name} created! Credentials dispatched to ${newUserForm.email}`);
+        const roleLabel = assignedRole === 'admin' ? 'Administrator' : (assignedRole === 'receptionist' ? 'Receptionist' : 'Staff / Coach');
+        showToast(`${roleLabel} ${newUserForm.name} created! Credentials dispatched to ${newUserForm.email} via SMTP`);
         setActiveTab('account');
-        const createdUser = res?.data || { ...newUserForm, assignedService: activeCategory, adminDomain: activeCategory, _id: `admin_${Date.now()}` };
+        const createdUser = res?.data || { ...newUserForm, role: assignedRole, assignedService: activeCategory, adminDomain: activeCategory, _id: `user_${Date.now()}` };
         setUsers((prev) => [...prev, createdUser]);
 
         const targetTable = (activeCategory || 'fitness').toLowerCase() === 'sports'
@@ -813,7 +815,7 @@ const SuperAdminDashboard = ({
         });
       }
     } catch (err) {
-      showToast(err.message || 'Failed to create administrator', 'error');
+      showToast(err.message || 'Failed to create personnel', 'error');
     }
   };
 
@@ -1936,6 +1938,20 @@ const SuperAdminDashboard = ({
                   </div>
 
                   <div className="clean-form-group">
+                    <label>Role & Operational Authority *</label>
+                    <select
+                      value="admin"
+                      disabled
+                      style={{ background: '#F8FAFC', cursor: 'not-allowed', color: '#10B981', fontWeight: 700 }}
+                    >
+                      <option value="admin">🛡️ Administrator (Operational & Management Studio)</option>
+                    </select>
+                    <span className="clean-hint-text">
+                      Super Admin has authority to create Administrators only. Receptionists and Coaches are appointed by Domain Administrators.
+                    </span>
+                  </div>
+
+                  <div className="clean-form-group">
                     <label>Assign Service Discipline *</label>
                     <select
                       value={newUserForm.assignedService}
@@ -1945,13 +1961,13 @@ const SuperAdminDashboard = ({
                       <option value="sports">🏸 Sports Arenas</option>
                     </select>
                     <span className="clean-hint-text">
-                      The new administrator will receive operational access restricted to this assigned service.
+                      The assigned personnel will receive operational access restricted to this service discipline.
                     </span>
                   </div>
 
                   <div className="clean-form-actions">
                     <button type="submit" className="btn-topbar-pink" style={{ flex: 1, padding: '13px 24px', borderRadius: 8 }}>
-                      Create Admin & Dispatch Credentials
+                      Create Administrator & Dispatch Credentials via SMTP
                     </button>
                     <button
                       type="button"

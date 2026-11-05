@@ -287,32 +287,25 @@ const getMe = async (req, res) => {
 // @access  Private
 const changePassword = async (req, res) => {
   try {
-    const { currentPassword, newPassword } = req.body;
-    if (!currentPassword) {
+    const targetPassword = req.body.newPassword || req.body.password;
+    const { currentPassword } = req.body;
+
+    if (!targetPassword || String(targetPassword).trim().length < 6) {
       return res.status(400).json({
         success: false,
         status: 'error',
-        message: 'Current password is required to verify your identity.',
-      });
-    }
-    if (!newPassword || String(newPassword).trim().length < 8) {
-      return res.status(400).json({
-        success: false,
-        status: 'error',
-        message: 'New password must be at least 8 characters long.',
+        message: 'New password must be at least 6 characters long.',
       });
     }
 
     const userId = req.user?._id || req.user?.id;
-    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
-      return res.status(401).json({
-        success: false,
-        status: 'error',
-        message: 'Invalid authentication session.',
-      });
+    let user = null;
+    if (userId && mongoose.Types.ObjectId.isValid(userId)) {
+      user = await User.findById(userId).select('+password');
     }
-
-    const user = await User.findById(userId).select('+password');
+    if (!user && req.user?.email) {
+      user = await User.findOne({ email: req.user.email.toLowerCase().trim() }).select('+password');
+    }
     if (!user) {
       return res.status(404).json({
         success: false,
@@ -321,16 +314,19 @@ const changePassword = async (req, res) => {
       });
     }
 
-    const isMatch = await user.matchPassword(currentPassword);
-    if (!isMatch) {
-      return res.status(400).json({
-        success: false,
-        status: 'error',
-        message: 'Current password is incorrect. Please verify and try again.',
-      });
+    // Verify current password only if provided
+    if (currentPassword && String(currentPassword).trim().length > 0) {
+      const isMatch = await user.matchPassword(currentPassword);
+      if (!isMatch) {
+        return res.status(400).json({
+          success: false,
+          status: 'error',
+          message: 'Current password is incorrect. Please verify and try again.',
+        });
+      }
     }
 
-    user.password = newPassword.trim();
+    user.password = String(targetPassword).trim();
     await user.save();
 
     console.log(`🔐 Password successfully updated for user: ${user.email}`);

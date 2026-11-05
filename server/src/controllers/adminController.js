@@ -1,6 +1,6 @@
 const { User, Booking, Trainer, Plan, ActivityLog, SiteContent, Payment, Attendance } = require('../models');
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const { sendAdminCredentialsEmail } = require('../utils/emailService');
+const { sendCredentialsEmail, sendAdminCredentialsEmail } = require('../utils/emailService');
 
 // @desc    Get complete super admin dashboard overview stats
 // @route   GET /api/admin/stats
@@ -122,6 +122,9 @@ const getAllUsers = async (req, res) => {
                 { assignedService: null },
                 { assignedService: '' },
                 { assignedService: 'gym' },
+                { assignedService: 'fitness' },
+                { assignedService: 'all' },
+                { adminDomain: { $in: ['fitness', 'gym', 'all', 'Fitness', 'All'] } },
                 // Administrators assigned to fitness or universal
                 {
                   role: { $in: ['admin', 'ADMIN', 'administrator', 'superadmin', 'SUPER_ADMIN'] },
@@ -133,12 +136,30 @@ const getAllUsers = async (req, res) => {
                 },
                 // Receptionists & staff assigned to gym/fitness
                 {
-                  role: { $in: ['receptionist', 'RECEPTIONIST', 'frontdesk', 'staff'] },
+                  role: { $in: ['receptionist', 'RECEPTIONIST', 'frontdesk', 'staff', 'STAFF'] },
                   $or: [
-                    { assignedService: { $in: ['gym', 'fitness', '', null] } },
+                    { assignedService: { $in: ['gym', 'fitness', 'all', '', null] } },
                     { assignedService: { $regex: gymRegex } },
                     { assignedService: { $exists: false } },
                     { email: { $regex: /meghana/i } },
+                  ],
+                },
+                // Coaches & trainers assigned to gym/fitness
+                {
+                  role: { $in: ['trainer', 'TRAINER', 'coach', 'COACH', 'instructor'] },
+                  $or: [
+                    { assignedService: { $in: ['gym', 'fitness', 'all', '', null] } },
+                    { assignedService: { $regex: gymRegex } },
+                    { assignedService: { $exists: false } },
+                  ],
+                },
+                // Members & customers assigned to gym/fitness
+                {
+                  role: { $in: ['customer', 'CUSTOMER', 'member', 'MEMBER', 'athlete', 'user'] },
+                  $or: [
+                    { assignedService: { $in: ['gym', 'fitness', 'all', '', null] } },
+                    { assignedService: { $regex: gymRegex } },
+                    { assignedService: { $exists: false } },
                   ],
                 },
               ],
@@ -349,16 +370,22 @@ const createUserByAdmin = async (req, res) => {
       status: 'active',
     });
 
-    // Send onboarding credentials email via SMTP to the assigned administrator
+    // Send onboarding credentials email via SMTP to the assigned administrator or staff
     let emailStatus = { sent: false };
-    if (sendEmail || assignedRole === 'admin' || assignedRole === 'superadmin') {
-      const emailResult = await sendAdminCredentialsEmail({
+    const staffRoles = ['admin', 'superadmin', 'receptionist', 'coach', 'trainer', 'staff'];
+    const isStaffOrAdmin = staffRoles.includes((assignedRole || '').toLowerCase());
+
+    if (sendEmail || isStaffOrAdmin) {
+      const emailResult = await sendCredentialsEmail({
         to: user.email,
         name: user.name,
         role: user.role,
         domain: user.adminDomain,
         assignedService: user.assignedService,
         password: autoPassword,
+        shift: req.body.shift,
+        terminal: req.body.terminal,
+        specialty: req.body.specialty || req.body.specialization || req.body.sport,
       });
       emailStatus = {
         sent: emailResult.success,
@@ -396,7 +423,19 @@ const updateUser = async (req, res) => {
     const { id } = req.params;
     const { name, email, phone, role, password, status, membershipStatus, currentPlan, assignedService, sendEmail } = req.body;
 
-    const user = await User.findById(id);
+    let user = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      user = await User.findById(id);
+    }
+    if (!user && (email || id)) {
+      user = await User.findOne({
+        $or: [
+          { email: (email || id).toLowerCase().trim() },
+          { customId: id },
+          { id: id },
+        ],
+      });
+    }
     if (!user) {
       return res.status(404).json({ success: false, message: 'Administrator not found.' });
     }
@@ -449,7 +488,7 @@ const updateUser = async (req, res) => {
 
     let emailDispatched = false;
     if (emailChanged || sendEmail) {
-      const emailResult = await sendAdminCredentialsEmail({
+      const emailResult = await sendCredentialsEmail({
         to: user.email,
         name: user.name,
         role: user.role,
@@ -837,17 +876,47 @@ const createTrainer = async (req, res) => {
   try {
     const trainer = await Trainer.create(req.body);
 
+    let emailStatus = { sent: false };
+    if (req.body.email) {
+      const autoPassword = req.body.password || generateAutoPassword();
+      const existingUser = await User.findOne({ email: req.body.email.toLowerCase().trim() });
+      if (!existingUser) {
+        await User.create({
+          name: trainer.name,
+          email: req.body.email.toLowerCase().trim(),
+          phone: trainer.phone || '',
+          password: autoPassword,
+          role: 'trainer',
+          adminDomain: (trainer.discipline || 'sports').toLowerCase() === 'sports' ? 'sports' : 'fitness',
+          assignedService: trainer.discipline || trainer.specialty || 'sports',
+          status: 'active',
+        });
+      }
+
+      const emailResult = await sendCredentialsEmail({
+        to: req.body.email,
+        name: trainer.name,
+        role: 'coach',
+        domain: (trainer.discipline || 'sports').toLowerCase() === 'sports' ? 'sports' : 'fitness',
+        assignedService: trainer.discipline || 'Sports Academy',
+        specialty: trainer.specialty,
+        password: autoPassword,
+      });
+      emailStatus = { sent: emailResult.success, error: emailResult.error };
+    }
+
     await ActivityLog.create({
-      action: 'Added New Trainer',
+      action: 'Added New Trainer/Coach',
       category: 'trainer',
       performedBy: req.user ? req.user.name : 'Super Admin',
-      details: `Added coach ${trainer.name} (${trainer.specialty}).`,
+      details: `Added coach ${trainer.name} (${trainer.specialty || trainer.discipline}). Credentials emailed: ${emailStatus.sent ? 'YES' : 'NO'}.`,
     });
 
     return res.status(201).json({
       success: true,
-      message: 'Trainer added successfully.',
+      message: `Coach ${trainer.name} added successfully!${emailStatus.sent ? ' Credentials emailed to ' + req.body.email : ''}`,
       data: trainer,
+      emailSent: emailStatus.sent,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

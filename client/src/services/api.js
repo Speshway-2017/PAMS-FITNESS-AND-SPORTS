@@ -136,10 +136,25 @@ export const signupUser = async ({
 // SUPER ADMIN DASHBOARD APIs
 // -------------------------------------------------------------
 
-const getAuthHeaders = (token) => ({
-  'Content-Type': 'application/json',
-  ...(token ? { Authorization: `Bearer ${token}` } : {}),
-});
+const getAuthHeaders = (token) => {
+  const resolvedToken =
+    token && token !== 'token' && token !== 'null' && token !== 'undefined'
+      ? token
+      : typeof window !== 'undefined'
+      ? sessionStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_auth_token') ||
+        sessionStorage.getItem('titan_token') ||
+        localStorage.getItem('titan_token') ||
+        localStorage.getItem('pams_admin_token') ||
+        localStorage.getItem('token') ||
+        ''
+      : '';
+
+  return {
+    'Content-Type': 'application/json',
+    ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
+  };
+};
 
 export const fetchAdminStats = async (token) => {
   try {

@@ -209,13 +209,36 @@ const SportDetailPage = ({
         console.warn('Backend booking API notice (saved to local cache):', apiErr.message);
       }
 
-      // 2. Persist booking to user's local bookings list
+      // 2. Persist booking to user's local bookings list & enrolled members registry
       try {
         const existingBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
         localStorage.setItem(
           'pams_user_sports_bookings',
           JSON.stringify([bookingPayload, ...existingBookings])
         );
+
+        // Also persist as an active enrolled member (Day Pass / Membership)
+        const isDayPass = bookingPayload.passType === 'day';
+        const memberRecord = {
+          id: bookingPayload.bookingId || `ATH-${Date.now()}`,
+          name: bookingPayload.userName,
+          email: bookingPayload.userEmail || '--',
+          phone: bookingPayload.userPhone || '--',
+          primarySport: bookingPayload.sport || bookingPayload.arenaName || 'Sports Arena',
+          plan: bookingPayload.title || (isDayPass ? `${bookingPayload.arenaName} Day Pass` : 'Sports Membership'),
+          membershipType: isDayPass ? 'Day Pass' : 'Membership Pass',
+          rfidTag: `RFID-SPT-${String(bookingPayload.bookingId || Date.now()).slice(-4).toUpperCase()}`,
+          amount: Number(bookingPayload.amount || 0),
+          date: bookingPayload.date || new Date().toISOString().split('T')[0],
+          status: 'Active',
+        };
+        const existingMembers = JSON.parse(localStorage.getItem('pams_sports_members') || '[]');
+        const updatedMembers = [
+          memberRecord,
+          ...existingMembers.filter(m => (m.email && m.email !== memberRecord.email) || (m.phone && m.phone !== memberRecord.phone))
+        ];
+        localStorage.setItem('pams_sports_members', JSON.stringify(updatedMembers));
+
         window.dispatchEvent(new Event('pams:sports_data_updated'));
       } catch (e) {}
 

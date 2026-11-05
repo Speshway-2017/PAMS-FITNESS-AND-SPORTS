@@ -667,8 +667,9 @@ export default function AdminDashboard({
     try {
       const res = await api.post("/api/auth/change-password", {
         newPassword: passwordForm.newPassword,
+        currentPassword: passwordForm.currentPassword || "",
       });
-      if (res.data?.status === "success") {
+      if (res.data?.status === "success" || res.data?.success) {
         showToast("✓ Password updated successfully in MongoDB Atlas!");
         setPasswordForm({
           currentPassword: "",
@@ -1228,6 +1229,11 @@ export default function AdminDashboard({
               u.role === "customer"
             );
             if (!isCust) return false;
+            const dummyCustomerNames = ["rahul mehta", "ananya sharma", "vikram singh", "kavita rao"];
+            const uName = (u.name || "").toLowerCase().trim();
+            const uId = String(u.id || u._id || "");
+            if (dummyCustomerNames.includes(uName) || uId.startsWith("user-gym-")) return false;
+
             const assignedSvc = (u.assignedService || u.department || u.domain || "").toLowerCase();
             const planStr = (u.membershipPlan || u.plan || "").toLowerCase();
             const isSportsSpecific = assignedSvc === "sports" ||
@@ -1291,6 +1297,10 @@ export default function AdminDashboard({
             };
           });
         setCustomersList(liveCustomers);
+        try {
+          localStorage.setItem("pams_gym_users", JSON.stringify(liveCustomers));
+          localStorage.setItem("pams_live_customers", JSON.stringify(liveCustomers));
+        } catch (e) {}
 
         // Update selectedCustomer if it was already selected
         if (selectedCustomer) {
@@ -1306,10 +1316,14 @@ export default function AdminDashboard({
         const liveTrainers = allUsers
           .filter((u) => {
             const r = (u.role || "").toUpperCase().trim();
+            const dummyTrainerNames = ["rohit sharma", "sneha verma", "arjun kapoor", "marcus vance"];
+            const uName = (u.name || "").toLowerCase().trim();
+            const uId = String(u.id || u._id || "");
+            if (dummyTrainerNames.includes(uName) || uId.startsWith("staff-gym-")) return false;
+
             const isTrainer = (
               (r === "TRAINER" || r === "COACH" || u.role === "trainer") &&
-              u.email !== "trainer@titangym.com" &&
-              !u.name?.toLowerCase().includes("marcus vance")
+              u.email !== "trainer@titangym.com"
             );
             if (!isTrainer) return false;
             const assignedSvc = (u.assignedService || u.department || u.domain || "").toLowerCase();
@@ -1359,6 +1373,7 @@ export default function AdminDashboard({
         setTrainersList(liveTrainers);
         try {
           localStorage.setItem("pams_live_trainers", JSON.stringify(liveTrainers));
+          localStorage.setItem("pams_gym_staff", JSON.stringify(liveTrainers));
           localStorage.setItem("titan_reception_trainers", JSON.stringify(liveTrainers));
           window.dispatchEvent(new CustomEvent("pams_trainers_updated", { detail: liveTrainers }));
         } catch (e) {}
@@ -1983,12 +1998,19 @@ export default function AdminDashboard({
     });
   }, [bookingsList, bookingFilterTab, bookingStatusFilter, bookingSearchQuery]);
 
+  const lastSyncTimeRef = useRef(0);
   useEffect(() => {
     fetchUsers();
     fetchPayments();
     fetchEnquiries();
 
     const handleSync = (e) => {
+      const now = Date.now();
+      if (now - lastSyncTimeRef.current < 3000) {
+        return; // Throttle to prevent feedback loops
+      }
+      lastSyncTimeRef.current = now;
+
       fetchUsers();
       fetchPayments();
       fetchEnquiries();
@@ -2014,16 +2036,14 @@ export default function AdminDashboard({
     window.addEventListener("titan_enquiry_sync", handleSync);
     window.addEventListener("titan_payment_sync", handleSync);
     window.addEventListener("titan_customer_sync", handleSync);
-    window.addEventListener("storage", handleSync);
     return () => {
       window.removeEventListener("titan_attendance_sync", handleSync);
       window.removeEventListener("titan_duty_status_changed", handleSync);
       window.removeEventListener("titan_enquiry_sync", handleSync);
       window.removeEventListener("titan_payment_sync", handleSync);
       window.removeEventListener("titan_customer_sync", handleSync);
-      window.removeEventListener("storage", handleSync);
     };
-  }, [activeTab]);
+  }, []);
 
   // Live synchronization of assigned active athletes for selected coach
   useEffect(() => {
