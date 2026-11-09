@@ -48,6 +48,8 @@ import {
   UploadCloud,
   MapPin,
   ChevronDown,
+  ArrowUp,
+  EyeOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import api from "@/lib/api";
@@ -121,6 +123,74 @@ export const getSportEmoji = (sportName = "") => {
   return "🏟️";
 };
 
+export const INITIAL_STAFF = [
+  {
+    id: 1,
+    name: "Rohit Sharma",
+    role: "Trainer",
+    email: "rohit.sharma@pams.com",
+    phone: "+91 98765 43210",
+    experience: "5 Years",
+    status: "Active",
+    specialization: "Cricket Head Coach",
+    assignedSports: ["Cricket"],
+    availabilityDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    avatar: rahulAvatar,
+  },
+  {
+    id: 2,
+    name: "Priya Nair",
+    role: "Receptionist",
+    email: "priya.nair@pams.com",
+    phone: "+91 98765 43211",
+    experience: "3 Years",
+    status: "Active",
+    shiftTiming: "Morning (06:00 AM – 02:00 PM)",
+    deskTerminal: "Front Desk Arena 1",
+    dutyDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    avatar: ananyaAvatar,
+  },
+  {
+    id: 3,
+    name: "Amit Verma",
+    role: "Trainer",
+    email: "amit.verma@pams.com",
+    phone: "+91 98765 43212",
+    experience: "4 Years",
+    status: "Active",
+    specialization: "Badminton Coach",
+    assignedSports: ["Badminton"],
+    availabilityDays: ["Mon", "Wed", "Fri", "Sat", "Sun"],
+    avatar: coachShuttle,
+  },
+  {
+    id: 4,
+    name: "Neha Kapoor",
+    role: "Receptionist",
+    email: "neha.kapoor@pams.com",
+    phone: "+91 98765 43213",
+    experience: "2 Years",
+    status: "Active",
+    shiftTiming: "Evening (02:00 PM – 10:00 PM)",
+    deskTerminal: "Help Desk Central",
+    dutyDays: ["Mon", "Tue", "Thu", "Fri", "Sat"],
+    avatar: coachWoman,
+  },
+  {
+    id: 5,
+    name: "Siddharth Das",
+    role: "Trainer",
+    email: "siddharth.das@pams.com",
+    phone: "+91 98765 43214",
+    experience: "6 Years",
+    status: "Inactive",
+    specialization: "Tennis & Fitness Trainer",
+    assignedSports: ["Tennis"],
+    availabilityDays: ["Tue", "Thu", "Sat"],
+    avatar: coachBasketball,
+  },
+];
+
 export default function SportsAdminDashboard({
   user,
   onLogout,
@@ -130,11 +200,14 @@ export default function SportsAdminDashboard({
   onOpenFitnessPage,
 }) {
   const currentUser = user;
-  // Navigation Tabs: 'dashboard' | 'sports' | 'add-sport' | 'categories' | 'facilities' | 'add-court' | 'availability' | 'pricing' | 'bookings' | 'members' | 'trainers' | 'reports' | 'settings'
+  // Navigation Tabs: 'dashboard' | 'sports' | 'add-sport' | 'categories' | 'facilities' | 'add-court' | 'availability' | 'pricing' | 'bookings' | 'members' | 'staff' | 'add-staff' | 'reports' | 'settings'
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const savedTab = sessionStorage.getItem("pams_sports_active_tab");
-      if (savedTab) return savedTab;
+      if (savedTab) {
+        if (savedTab === "trainers") return "staff";
+        return savedTab;
+      }
     } catch (e) {}
     return "dashboard";
   });
@@ -201,6 +274,48 @@ export default function SportsAdminDashboard({
   });
   const [athletesList, setAthletesList] = useState([]);
   const [coachesList, setCoachesList] = useState([]);
+
+  // Staff Management Store (Persistent to LocalStorage)
+  const [staffList, setStaffList] = useState(() => {
+    try {
+      const saved = localStorage.getItem("pams_admin_sports_staff");
+      if (saved !== null) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return INITIAL_STAFF;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("pams_admin_sports_staff", JSON.stringify(staffList));
+    } catch (e) {}
+  }, [staffList]);
+
+  const [staffSubTab, setStaffSubTab] = useState("all"); // "all" | "trainers" | "receptionists"
+  const [staffSearchQuery, setStaffSearchQuery] = useState("");
+  const [staffStatusFilter, setStaffStatusFilter] = useState("All");
+  const [showStaffPassword, setShowStaffPassword] = useState(false);
+  const [showMoreSports, setShowMoreSports] = useState(false);
+  const staffPhotoInputRef = useRef(null);
+
+  const [newStaffForm, setNewStaffForm] = useState({
+    role: "Trainer",
+    avatar: "",
+    name: "",
+    email: "",
+    phone: "",
+    password: "",
+    specialization: "Cricket Head Coach",
+    experience: "5 Years",
+    assignedSports: ["Cricket", "Football"],
+    availabilityDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    shiftTiming: "Morning (06:00 AM – 02:00 PM)",
+    deskTerminal: "Front Desk Arena 1",
+    dutyDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    status: "Active",
+  });
   const [courtDeskList, setCourtDeskList] = useState([]);
   const [bookingsList, setBookingsList] = useState([]);
   const [attendanceList, setAttendanceList] = useState([]);
@@ -571,22 +686,57 @@ export default function SportsAdminDashboard({
         return isSportActivity;
       });
 
-      // Filter athletes
-      const sportsAthletes = allUsers.filter((u) => {
-        const role = String(u.role || "").toUpperCase();
-        const isCust = role === "CUSTOMER" || role === "USER" || role === "ATHLETE" || role === "MEMBER";
-        if (!isCust) return false;
-        const assignedSvc = (u.assignedService || u.department || u.domain || "").toLowerCase();
-        const planStr = (u.membershipPlan || u.plan || "").toLowerCase();
-        return (
-          assignedSvc === "sports" ||
-          planStr.includes("sports") ||
-          planStr.includes("turf") ||
-          planStr.includes("court") ||
-          planStr.includes("badminton") ||
-          planStr.includes("cricket")
+      // Filter ONLY members who have booked sports activities or purchased sports passes (as requested: only those who booked the sports should be displayed)
+      const sportsBookedAthletes = [];
+      const seenUserKeys = new Set();
+
+      sportsOnlyBookings.forEach((b) => {
+        const bEmail = (b.customerEmail || "").trim().toLowerCase();
+        const bName = (b.customerName || "").trim();
+        const key = bEmail || bName.toLowerCase();
+        if (!key || seenUserKeys.has(key)) return;
+        seenUserKeys.add(key);
+
+        // Find matched user in allUsers if available for phone or profile info
+        const matchedUser = allUsers.find(
+          (u) =>
+            (bEmail && (u.email || "").toLowerCase() === bEmail) ||
+            (bName && (u.name || "").toLowerCase() === bName.toLowerCase())
         );
+
+        sportsBookedAthletes.push({
+          _id: matchedUser?._id || `spt_bkg_${b.bookingId || Date.now()}`,
+          name: matchedUser?.name || bName,
+          email: matchedUser?.email || b.customerEmail || "--",
+          phone: matchedUser?.phone || b.customerPhone || "--",
+          status: matchedUser?.status || "Active",
+          primarySport: b.activity || b.serviceName || "Sports",
+          membershipPlan: "Sports Booking",
+        });
       });
+
+      // Also support sports passes / members if enrolled locally
+      try {
+        const localMembers = JSON.parse(localStorage.getItem("pams_sports_members") || "[]");
+        if (Array.isArray(localMembers)) {
+          localMembers.forEach((lm) => {
+            const lmEmail = (lm.email || "").trim().toLowerCase();
+            const lmKey = lmEmail || (lm.name || "").trim().toLowerCase();
+            if (lmKey && !seenUserKeys.has(lmKey)) {
+              seenUserKeys.add(lmKey);
+              sportsBookedAthletes.push({
+                _id: lm.id || `local_spt_${Date.now()}`,
+                name: lm.name,
+                email: lm.email || "--",
+                phone: lm.phone || "--",
+                status: lm.status || "Active",
+                primarySport: lm.primarySport || "Sports",
+                membershipPlan: lm.plan || lm.membershipType || "Sports Pass",
+              });
+            }
+          });
+        }
+      } catch (e) {}
 
       // Filter coaches
       const sportsCoaches = allUsers.filter((u) => {
@@ -598,7 +748,7 @@ export default function SportsAdminDashboard({
         return assignedSvc === "sports" || specStr.includes("badminton") || specStr.includes("cricket") || specStr.includes("tennis") || specStr.includes("swimming");
       });
 
-      setAthletesList(sportsAthletes);
+      setAthletesList(sportsBookedAthletes);
       setCoachesList(sportsCoaches);
       setBookingsList(sportsOnlyBookings);
       setAttendanceList(Array.isArray(attRes.data?.data) ? attRes.data.data : []);
@@ -970,6 +1120,128 @@ export default function SportsAdminDashboard({
     showToast(`Court "${courtToDelete.name}" removed.`);
   };
 
+  // Photo upload for Add Staff
+  const handleStaffPhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, { maxWidth: 400, maxHeight: 400, quality: 0.8 });
+      const reader = new FileReader();
+      reader.onload = () => {
+        setNewStaffForm((prev) => ({ ...prev, avatar: reader.result }));
+      };
+      reader.readAsDataURL(compressed);
+    } catch (err) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setNewStaffForm((prev) => ({ ...prev, avatar: reader.result }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Handlers for Staff Management
+  const handleCreateStaffSubmit = (e) => {
+    e.preventDefault();
+    if (!newStaffForm.name.trim()) {
+      showToast("Please enter staff member's name", "error");
+      return;
+    }
+    if (!newStaffForm.email.trim()) {
+      showToast("Please enter staff member's email", "error");
+      return;
+    }
+    if (!newStaffForm.phone.trim()) {
+      showToast("Please enter staff member's phone number", "error");
+      return;
+    }
+
+    const createdStaff = {
+      id: Date.now(),
+      name: newStaffForm.name.trim(),
+      role: newStaffForm.role,
+      email: newStaffForm.email.trim(),
+      phone: newStaffForm.phone.startsWith("+91") ? newStaffForm.phone : `+91 ${newStaffForm.phone.trim()}`,
+      experience: newStaffForm.experience || (newStaffForm.role === "Trainer" ? "5 Years" : "2 Years"),
+      status: newStaffForm.status || "Active",
+      specialization: newStaffForm.role === "Trainer" ? (newStaffForm.specialization || "Head Coach") : (newStaffForm.deskTerminal || "Front Desk"),
+      assignedSports: newStaffForm.role === "Trainer" ? (newStaffForm.assignedSports?.length ? newStaffForm.assignedSports : ["Cricket"]) : [],
+      availabilityDays: newStaffForm.role === "Trainer" ? (newStaffForm.availabilityDays?.length ? newStaffForm.availabilityDays : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) : [],
+      shiftTiming: newStaffForm.role === "Receptionist" ? newStaffForm.shiftTiming : "",
+      deskTerminal: newStaffForm.role === "Receptionist" ? newStaffForm.deskTerminal : "",
+      dutyDays: newStaffForm.role === "Receptionist" ? (newStaffForm.dutyDays?.length ? newStaffForm.dutyDays : ["Mon", "Tue", "Wed", "Thu", "Fri"]) : [],
+      avatar: newStaffForm.avatar || (newStaffForm.role === "Trainer" ? coachShuttle : ananyaAvatar),
+      isCustom: true,
+    };
+
+    setStaffList((prev) => [createdStaff, ...prev.filter((s) => s.id !== createdStaff.id)]);
+    setActiveTab("staff");
+    showToast(`✓ ${createdStaff.role} "${createdStaff.name}" registered successfully!`);
+
+    // Reset form
+    setNewStaffForm({
+      role: "Trainer",
+      avatar: "",
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+      specialization: "Cricket Head Coach",
+      experience: "5 Years",
+      assignedSports: ["Cricket", "Football"],
+      availabilityDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      shiftTiming: "Morning (06:00 AM – 02:00 PM)",
+      deskTerminal: "Front Desk Arena 1",
+      dutyDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      status: "Active",
+    });
+  };
+
+  const handleDeleteStaff = (id) => {
+    const target = staffList.find((s) => s.id === id);
+    setStaffList((prev) => prev.filter((s) => s.id !== id));
+    showToast(`Staff member "${target?.name || ''}" removed.`, "info");
+  };
+
+  const handleEditStaff = (staff) => {
+    setNewStaffForm({
+      role: staff.role || "Trainer",
+      avatar: staff.avatar || "",
+      name: staff.name || "",
+      email: staff.email || "",
+      phone: (staff.phone || "").replace("+91", "").trim(),
+      password: "••••••••",
+      specialization: staff.specialization || "Cricket Head Coach",
+      experience: staff.experience || "5 Years",
+      assignedSports: staff.assignedSports || ["Cricket"],
+      availabilityDays: staff.availabilityDays || ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      shiftTiming: staff.shiftTiming || "Morning (06:00 AM – 02:00 PM)",
+      deskTerminal: staff.deskTerminal || "Front Desk Arena 1",
+      dutyDays: staff.dutyDays || ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      status: staff.status || "Active",
+    });
+    setActiveTab("add-staff");
+  };
+
+  // Filtered staff list for search, subtab, and status filters
+  const filteredStaffList = useMemo(() => {
+    return staffList.filter((s) => {
+      if (staffSubTab === "trainers" && s.role?.toLowerCase() !== "trainer") return false;
+      if (staffSubTab === "receptionists" && s.role?.toLowerCase() !== "receptionist") return false;
+      if (staffStatusFilter !== "All" && s.status !== staffStatusFilter) return false;
+      if (staffSearchQuery.trim()) {
+        const q = staffSearchQuery.toLowerCase();
+        const nameMatch = (s.name || "").toLowerCase().includes(q);
+        const emailMatch = (s.email || "").toLowerCase().includes(q);
+        const phoneMatch = (s.phone || "").toLowerCase().includes(q);
+        const roleMatch = (s.role || "").toLowerCase().includes(q);
+        const specMatch = (s.specialization || "").toLowerCase().includes(q);
+        return nameMatch || emailMatch || phoneMatch || roleMatch || specMatch;
+      }
+      return true;
+    });
+  }, [staffList, staffSubTab, staffStatusFilter, staffSearchQuery]);
+
   // Handlers for Add Coach
   const handleCreateCoachSubmit = async (e) => {
     e.preventDefault();
@@ -1213,13 +1485,14 @@ export default function SportsAdminDashboard({
 
             <button
               type="button"
-              className={`sports-sidebar-btn ${activeTab === "trainers" ? "active" : ""}`}
-              onClick={() => setActiveTab("trainers")}
+              className={`sports-sidebar-btn ${activeTab === "staff" || activeTab === "add-staff" || activeTab === "trainers" ? "active" : ""}`}
+              onClick={() => setActiveTab("staff")}
             >
               <div className="sports-sidebar-btn-left">
-                <span className="sports-sidebar-icon"><i className="fa-solid fa-user-ninja"></i></span>
-                <span>Trainers</span>
+                <span className="sports-sidebar-icon"><i className="fa-solid fa-users"></i></span>
+                <span>Staff</span>
               </div>
+              <span className="sports-sidebar-count-badge">{staffList.length}</span>
             </button>
 
             <button
@@ -3146,34 +3419,26 @@ export default function SportsAdminDashboard({
               ================================================================= */}
           {activeTab === "bookings" && (
             <>
+              {/* Header: Clean alignment, Manual Booking removed */}
               <div className="sports-view-header">
                 <div>
                   <h1 className="sports-view-title">Sports Bookings</h1>
                   <p className="sports-view-subtitle">Track and manage all sports bookings.</p>
                 </div>
-                <div style={{ display: "flex", gap: 10 }}>
-                  <button
-                    type="button"
-                    className="sports-btn-secondary"
-                    onClick={() => setIsAddBookingModalOpen(true)}
-                  >
-                    <Plus size={14} /> + Manual Booking
-                  </button>
-                  <button
-                    type="button"
-                    className="sports-btn-primary"
-                    onClick={handleExportBookingsCSV}
-                  >
-                    <Download size={14} /> Export CSV
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="sports-bookings-export-btn-ref3"
+                  onClick={handleExportBookingsCSV}
+                >
+                  <Download size={14} /> Export CSV
+                </button>
               </div>
 
-              {/* Filter Toolbar */}
-              <div className="sports-card" style={{ padding: "12px 18px", display: "flex", gap: 12, alignItems: "center" }}>
+              {/* Filter Toolbar: Perfectly aligned, clean date picker */}
+              <div className="sports-bookings-toolbar-ref3">
                 <select
-                  className="sports-form-input"
-                  style={{ width: 180 }}
+                  className="sports-bookings-select-ref3"
+                  style={{ minWidth: 170 }}
                   value={bookingFilterSport}
                   onChange={(e) => setBookingFilterSport(e.target.value)}
                 >
@@ -3182,11 +3447,15 @@ export default function SportsAdminDashboard({
                   <option value="badminton">Badminton</option>
                   <option value="football">Football</option>
                   <option value="tennis">Tennis</option>
+                  <option value="basketball">Basketball</option>
+                  <option value="table tennis">Table Tennis</option>
+                  <option value="swimming">Swimming</option>
+                  <option value="pickleball">Pickleball</option>
                 </select>
 
                 <select
-                  className="sports-form-input"
-                  style={{ width: 160 }}
+                  className="sports-bookings-select-ref3"
+                  style={{ minWidth: 150 }}
                   value={bookingFilterStatus}
                   onChange={(e) => setBookingFilterStatus(e.target.value)}
                 >
@@ -3195,51 +3464,77 @@ export default function SportsAdminDashboard({
                   <option value="pending">Pending</option>
                 </select>
 
-                <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, fontSize: "0.82rem", color: "#64748B" }}>
-                  <Calendar size={15} />
+                <div className="sports-bookings-date-ref3">
+                  <Calendar size={15} color="#10B981" />
                   <span>Nov 1 – Nov 30, 2026</span>
                 </div>
               </div>
 
-              <div className="sports-table-container">
-                <table className="sports-table">
-                  <thead>
-                    <tr>
-                      <th>Booking ID</th>
-                      <th>Member</th>
-                      <th>Sport</th>
-                      <th>Date & Time</th>
-                      <th>Status</th>
-                      <th>Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(bookingsList.length > 0 ? bookingsList : [
-                      { bookingId: "#SB001", customerName: "Rahul Sharma", activity: "Cricket", date: "Nov 5, 10:00 AM", status: "confirmed", amount: 1400 },
-                      { bookingId: "#SB002", customerName: "Sneha Patel", activity: "Badminton", date: "Nov 5, 11:00 AM", status: "confirmed", amount: 800 },
-                      { bookingId: "#SB003", customerName: "Amit Verma", activity: "Football", date: "Nov 5, 06:00 PM", status: "pending", amount: 1200 },
-                    ]).map((b, idx) => (
-                      <tr key={idx}>
-                        <td style={{ fontWeight: 700, color: "#10B981" }}>{b.bookingId || `#SB00${idx + 1}`}</td>
-                        <td style={{ fontWeight: 600 }}>{b.customerName || "Member"}</td>
-                        <td>{b.activity || "Sports"}</td>
-                        <td>{b.date} {b.timeSlot}</td>
-                        <td>
-                          <span className={`sports-badge ${b.status === "confirmed" ? "confirmed" : "pending"}`}>
-                            {b.status === "confirmed" ? "Confirmed" : "Pending"}
-                          </span>
-                        </td>
-                        <td style={{ fontWeight: 700, color: "#059669" }}>₹{b.amount}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {/* Bookings Table with filter matching */}
+              {(() => {
+                const rawList = bookingsList.length > 0 ? bookingsList : [
+                  { bookingId: "#SB001", customerName: "Rahul Sharma", activity: "Cricket", date: "Nov 5, 10:00 AM", status: "confirmed", amount: 1400 },
+                  { bookingId: "#SB002", customerName: "Sneha Patel", activity: "Badminton", date: "Nov 5, 11:00 AM", status: "confirmed", amount: 800 },
+                  { bookingId: "#SB003", customerName: "Amit Verma", activity: "Football", date: "Nov 5, 06:00 PM", status: "pending", amount: 1200 },
+                ];
+                const filteredList = rawList.filter((b) => {
+                  if (bookingFilterSport !== "all") {
+                    const act = `${b.activity || ""} ${b.serviceName || ""}`.toLowerCase();
+                    if (!act.includes(bookingFilterSport.toLowerCase())) return false;
+                  }
+                  if (bookingFilterStatus !== "all") {
+                    const st = (b.status || "").toLowerCase();
+                    if (st !== bookingFilterStatus.toLowerCase()) return false;
+                  }
+                  return true;
+                });
+
+                return (
+                  <div className="sports-table-container">
+                    <table className="sports-table">
+                      <thead>
+                        <tr>
+                          <th>Booking ID</th>
+                          <th>Member</th>
+                          <th>Sport</th>
+                          <th>Date & Time</th>
+                          <th>Status</th>
+                          <th>Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredList.length === 0 ? (
+                          <tr>
+                            <td colSpan={6} style={{ textAlign: "center", padding: "36px 20px", color: "#94A3B8" }}>
+                              No bookings match the selected filters.
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredList.map((b, idx) => (
+                            <tr key={idx}>
+                              <td style={{ fontWeight: 700, color: "#10B981" }}>{b.bookingId || `#SB00${idx + 1}`}</td>
+                              <td style={{ fontWeight: 600 }}>{b.customerName || "Member"}</td>
+                              <td>{b.activity || "Sports"}</td>
+                              <td>{b.date} {b.timeSlot}</td>
+                              <td>
+                                <span className={`sports-badge ${b.status === "confirmed" ? "confirmed" : "pending"}`}>
+                                  {b.status === "confirmed" ? "Confirmed" : "Pending"}
+                                </span>
+                              </td>
+                              <td style={{ fontWeight: 700, color: "#059669" }}>₹{b.amount}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
             </>
           )}
 
           {/* =================================================================
-              SCREEN 10: MEMBERS MANAGEMENT
+              SCREEN 10: MEMBERS MANAGEMENT (NO DUMMY DATA - REAL REGISTERED MEMBERS ONLY)
               ================================================================= */}
           {activeTab === "members" && (
             <>
@@ -3248,13 +3543,6 @@ export default function SportsAdminDashboard({
                   <h1 className="sports-view-title">Members Management</h1>
                   <p className="sports-view-subtitle">Manage all registered members.</p>
                 </div>
-                <button
-                  type="button"
-                  className="sports-btn-primary"
-                  onClick={() => showToast("Add Member modal.")}
-                >
-                  <Plus size={15} /> + Add Member
-                </button>
               </div>
 
               <div className="sports-table-container">
@@ -3265,40 +3553,71 @@ export default function SportsAdminDashboard({
                       <th>Email</th>
                       <th>Phone</th>
                       <th>Status</th>
-                      <th>Actions</th>
+                      <th style={{ textAlign: "right" }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {(athletesList.length > 0 ? athletesList : [
-                      { name: "Rahul Sharma", email: "rahul@email.com", phone: "9876543210", status: "Active" },
-                      { name: "Sneha Patel", email: "sneha@email.com", phone: "9876543211", status: "Active" },
-                      { name: "Amit Verma", email: "amit@email.com", phone: "9876543212", status: "Active" },
-                    ]).map((m, idx) => (
-                      <tr key={idx}>
-                        <td>
-                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#ECFDF5", color: "#10B981", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>
-                              {m.name.charAt(0)}
-                            </div>
-                            <strong>{m.name}</strong>
+                    {athletesList.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} style={{ textAlign: "center", padding: "48px 20px", color: "#94A3B8" }}>
+                          <div style={{ fontSize: "1.4rem", marginBottom: 6 }}>👥</div>
+                          <div style={{ fontWeight: 700, color: "#475569", fontSize: "0.95rem" }}>No registered members yet</div>
+                          <div style={{ fontSize: "0.8rem", color: "#94A3B8", marginTop: 4 }}>
+                            Members who register or book passes on PAMS will automatically appear here.
                           </div>
                         </td>
-                        <td>{m.email}</td>
-                        <td>{m.phone}</td>
-                        <td><span className="sports-badge active">{m.status || "Active"}</span></td>
-                        <td>
-                          <button
-                            type="button"
-                            className="sports-action-btn edit"
-                            onClick={() => setSelectedAthlete(m)}
-                          >
-                            <Eye size={13} />
-                          </button>
-                          <button type="button" className="sports-action-btn edit"><Edit size={13} /></button>
-                          <button type="button" className="sports-action-btn delete"><Trash2 size={13} /></button>
-                        </td>
                       </tr>
-                    ))}
+                    ) : (
+                      athletesList.map((m, idx) => (
+                        <tr key={m.id || m._id || idx}>
+                          <td>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                              <div style={{ width: 34, height: 34, borderRadius: "50%", background: "#ECFDF5", color: "#10B981", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "0.85rem" }}>
+                                {(m.name || "M").charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <strong style={{ color: "#0F172A", display: "block" }}>{m.name || "Registered Member"}</strong>
+                                {m.primarySport && <span style={{ fontSize: "0.72rem", color: "#64748B" }}>{m.primarySport}</span>}
+                              </div>
+                            </div>
+                          </td>
+                          <td>{m.email || "--"}</td>
+                          <td>{m.phone || "--"}</td>
+                          <td><span className="sports-badge active">{m.status || "Active"}</span></td>
+                          <td style={{ textAlign: "right" }}>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
+                              <button
+                                type="button"
+                                className="sports-action-btn edit"
+                                title="View Member"
+                                onClick={() => setSelectedAthlete(m)}
+                              >
+                                <Eye size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="sports-action-btn edit"
+                                title="Edit Member"
+                                onClick={() => showToast(`Edit member: ${m.name}`)}
+                              >
+                                <Edit size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="sports-action-btn delete"
+                                title="Delete Member"
+                                onClick={() => {
+                                  setAthletesList((prev) => prev.filter((x) => (x._id || x.id) !== (m._id || m.id)));
+                                  showToast(`Member "${m.name}" removed.`);
+                                }}
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -3306,61 +3625,627 @@ export default function SportsAdminDashboard({
           )}
 
           {/* =================================================================
-              SCREEN 11: TRAINERS MANAGEMENT
+              SCREEN 11: STAFF MANAGEMENT (IMAGE 3 SPECIFICATION)
               ================================================================= */}
-          {activeTab === "trainers" && (
+          {(activeTab === "staff" || activeTab === "trainers") && (
             <>
+              {/* Header */}
               <div className="sports-view-header">
                 <div>
-                  <h1 className="sports-view-title">Trainers Management</h1>
-                  <p className="sports-view-subtitle">Manage trainers at PAMS.</p>
+                  <h1 className="sports-view-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <Users size={24} color="#10B981" />
+                    Staff Management
+                  </h1>
+                  <p className="sports-view-subtitle">Manage your trainers and receptionists.</p>
                 </div>
                 <button
                   type="button"
                   className="sports-btn-primary"
-                  onClick={() => setIsAddCoachModalOpen(true)}
+                  onClick={() => {
+                    setNewStaffForm({
+                      role: "Trainer",
+                      avatar: "",
+                      name: "",
+                      email: "",
+                      phone: "",
+                      password: "",
+                      specialization: "Cricket Head Coach",
+                      experience: "5 Years",
+                      assignedSports: ["Cricket", "Football"],
+                      availabilityDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+                      shiftTiming: "Morning (06:00 AM – 02:00 PM)",
+                      deskTerminal: "Front Desk Arena 1",
+                      dutyDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+                      status: "Active",
+                    });
+                    setActiveTab("add-staff");
+                  }}
                 >
-                  <Plus size={15} /> + Add Trainer
+                  <Plus size={15} /> + Add Staff
                 </button>
               </div>
 
-              <div className="sports-table-container">
-                <table className="sports-table">
-                  <thead>
-                    <tr>
-                      <th>Name</th>
-                      <th>Sport</th>
-                      <th>Experience</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(coachesList.length > 0 ? coachesList : [
-                      { name: "Rohit Kumar", sport: "Cricket", experience: "5 yrs", status: "Active" },
-                      { name: "Vikram Singh", sport: "Badminton", experience: "6 yrs", status: "Active" },
-                      { name: "Neha Sharma", sport: "Tennis", experience: "4 yrs", status: "Active" },
-                    ]).map((tr, idx) => (
-                      <tr key={idx}>
-                        <td>
-                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#EFF6FF", color: "#2563EB", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>
-                              {tr.name.charAt(0)}
-                            </div>
-                            <strong>{tr.name}</strong>
-                          </div>
-                        </td>
-                        <td>{tr.sport || tr.specialization || "Multi-Sport"}</td>
-                        <td>{tr.experience || "5 yrs"}</td>
-                        <td><span className="sports-badge active">{tr.status || "Active"}</span></td>
-                        <td>
-                          <button type="button" className="sports-action-btn edit"><Edit size={13} /></button>
-                          <button type="button" className="sports-action-btn delete"><Trash2 size={13} /></button>
-                        </td>
+              {/* 2 Metric Cards */}
+              <div className="sports-staff-metrics-row">
+                {/* Total Trainers */}
+                <div className="sports-staff-metric-card">
+                  <div className="sports-staff-metric-left">
+                    <div className="sports-staff-metric-icon-wrap" style={{ background: "#ECFDF5", color: "#10B981" }}>
+                      <Dumbbell size={24} />
+                    </div>
+                    <div>
+                      <h3 className="sports-staff-metric-num">
+                        {12 + staffList.filter((s) => s.role === "Trainer" && s.isCustom).length}
+                      </h3>
+                      <p className="sports-staff-metric-label">Total Trainers</p>
+                    </div>
+                  </div>
+                  <div className="sports-staff-metric-trend">
+                    <span className="sports-staff-trend-pill">↑ +2</span>
+                    <span className="sports-staff-trend-text">vs last month</span>
+                  </div>
+                </div>
+
+                {/* Total Receptionists */}
+                <div className="sports-staff-metric-card">
+                  <div className="sports-staff-metric-left">
+                    <div className="sports-staff-metric-icon-wrap" style={{ background: "#EFF6FF", color: "#2563EB" }}>
+                      <User size={24} />
+                    </div>
+                    <div>
+                      <h3 className="sports-staff-metric-num">
+                        {8 + staffList.filter((s) => s.role === "Receptionist" && s.isCustom).length}
+                      </h3>
+                      <p className="sports-staff-metric-label">Total Receptionists</p>
+                    </div>
+                  </div>
+                  <div className="sports-staff-metric-trend">
+                    <span className="sports-staff-trend-pill">↑ +1</span>
+                    <span className="sports-staff-trend-text">vs last month</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Subtabs Bar */}
+              <div className="sports-staff-tabs-bar">
+                <button
+                  type="button"
+                  className={`sports-staff-tab-btn ${staffSubTab === "all" ? "active" : ""}`}
+                  onClick={() => setStaffSubTab("all")}
+                >
+                  <span>👥</span> All Staff
+                </button>
+                <button
+                  type="button"
+                  className={`sports-staff-tab-btn ${staffSubTab === "trainers" ? "active" : ""}`}
+                  onClick={() => setStaffSubTab("trainers")}
+                >
+                  <span>🏋️</span> Trainers
+                </button>
+                <button
+                  type="button"
+                  className={`sports-staff-tab-btn ${staffSubTab === "receptionists" ? "active" : ""}`}
+                  onClick={() => setStaffSubTab("receptionists")}
+                >
+                  <span>👤</span> Receptionists
+                </button>
+              </div>
+
+              {/* Staff Table Card */}
+              <div className="sports-staff-card-wrap">
+                {/* Search & Status Filter */}
+                <div className="sports-staff-card-header">
+                  <div className="sports-staff-search-input-wrap">
+                    <Search size={15} color="#94A3B8" />
+                    <input
+                      type="text"
+                      className="sports-staff-search-input"
+                      placeholder="Search staff..."
+                      value={staffSearchQuery}
+                      onChange={(e) => setStaffSearchQuery(e.target.value)}
+                    />
+                  </div>
+                  <select
+                    className="sports-form-input"
+                    style={{ width: 130, padding: "7px 12px", fontSize: "0.82rem", borderRadius: 8 }}
+                    value={staffStatusFilter}
+                    onChange={(e) => setStaffStatusFilter(e.target.value)}
+                  >
+                    <option value="All">All Status</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+
+                {/* Table */}
+                <div className="sports-table-container" style={{ margin: 0, border: "none", borderRadius: 0 }}>
+                  <table className="sports-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: 50 }}>#</th>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Experience</th>
+                        <th>Status</th>
+                        <th style={{ textAlign: "right" }}>Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {filteredStaffList.length === 0 ? (
+                        <tr>
+                          <td colSpan={8} style={{ textAlign: "center", padding: "36px 20px", color: "#94A3B8" }}>
+                            No staff members match the selected criteria.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredStaffList.map((staff, idx) => (
+                          <tr key={staff.id || idx}>
+                            <td style={{ color: "#94A3B8", fontWeight: 700 }}>{idx + 1}</td>
+                            <td>
+                              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                                {staff.avatar ? (
+                                  <img
+                                    src={staff.avatar}
+                                    alt={staff.name}
+                                    style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover", border: "1.5px solid #E2E8F0" }}
+                                  />
+                                ) : (
+                                  <div
+                                    style={{
+                                      width: 36,
+                                      height: 36,
+                                      borderRadius: "50%",
+                                      background: staff.role === "Trainer" ? "#ECFDF5" : "#EFF6FF",
+                                      color: staff.role === "Trainer" ? "#10B981" : "#2563EB",
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                      fontWeight: 800,
+                                      fontSize: "0.85rem",
+                                    }}
+                                  >
+                                    {staff.name.charAt(0)}
+                                  </div>
+                                )}
+                                <div style={{ display: "flex", flexDirection: "column" }}>
+                                  <strong style={{ color: "#0F172A", fontSize: "0.88rem" }}>{staff.name}</strong>
+                                  {staff.specialization && (
+                                    <span style={{ fontSize: "0.72rem", color: "#64748B" }}>
+                                      {staff.specialization}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              {staff.role === "Trainer" ? (
+                                <span style={{ background: "#ECFDF5", color: "#059669", padding: "4px 10px", borderRadius: 12, fontSize: "0.76rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  🏋️ Trainer
+                                </span>
+                              ) : (
+                                <span style={{ background: "#EFF6FF", color: "#2563EB", padding: "4px 10px", borderRadius: 12, fontSize: "0.76rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  👤 Receptionist
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ color: "#475569", fontSize: "0.84rem" }}>{staff.email}</td>
+                            <td style={{ color: "#475569", fontSize: "0.84rem" }}>{staff.phone}</td>
+                            <td style={{ color: "#475569", fontSize: "0.84rem", fontWeight: 600 }}>{staff.experience}</td>
+                            <td>
+                              <span className={staff.status === "Active" ? "sports-badge active" : "sports-badge inactive"}>
+                                {staff.status}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: "right" }}>
+                              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
+                                <button
+                                  type="button"
+                                  className="sports-action-btn edit"
+                                  title="Edit Staff"
+                                  onClick={() => handleEditStaff(staff)}
+                                >
+                                  <Edit size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="sports-action-btn edit"
+                                  title="View Staff"
+                                  onClick={() => showToast(`Viewing details for ${staff.name}`)}
+                                >
+                                  <Eye size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="sports-action-btn delete"
+                                  title="Delete Staff"
+                                  onClick={() => handleDeleteStaff(staff.id)}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Table Footer with Pagination */}
+                <div className="sports-staff-table-footer">
+                  <div>
+                    Showing 1 to {filteredStaffList.length} of {staffList.length} results
+                  </div>
+                  <div className="sports-staff-pagination">
+                    <button type="button" className="sports-staff-page-btn">‹</button>
+                    <button type="button" className="sports-staff-page-btn active">1</button>
+                    <button type="button" className="sports-staff-page-btn">2</button>
+                    <button type="button" className="sports-staff-page-btn">3</button>
+                    <button type="button" className="sports-staff-page-btn">›</button>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* =================================================================
+              ADD NEW STAFF (FULL SECTION VIEW - NOT A POPUP MODAL)
+              ================================================================= */}
+          {activeTab === "add-staff" && (
+            <>
+              {/* Header with Back button - Compact layout */}
+              <div className="sports-view-header" style={{ marginBottom: 4 }}>
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("staff")}
+                    style={{ background: "none", border: "none", color: "#64748B", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 2 }}
+                  >
+                    <ArrowLeft size={14} /> Back to Staff
+                  </button>
+                  <h1 className="sports-view-title" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "1.2rem" }}>
+                    <div style={{ width: 28, height: 28, borderRadius: 8, background: "#ECFDF5", color: "#10B981", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <UserPlus size={15} />
+                    </div>
+                    Add Staff
+                  </h1>
+                  <p className="sports-view-subtitle" style={{ fontSize: "0.76rem" }}>Register a new staff member to your team.</p>
+                </div>
+              </div>
+
+              {/* Form Card (Compact to fit in section without clipping) */}
+              <div className="sports-add-staff-section-card">
+                {/* Role Switcher */}
+                <div className="sports-role-toggle-tabs" style={{ marginTop: 0 }}>
+                  <button
+                    type="button"
+                    className={`sports-role-toggle-btn ${newStaffForm.role === "Trainer" ? "active" : ""}`}
+                    onClick={() => setNewStaffForm({ ...newStaffForm, role: "Trainer" })}
+                  >
+                    <span>🏋️</span> Trainer
+                  </button>
+                  <button
+                    type="button"
+                    className={`sports-role-toggle-btn ${newStaffForm.role === "Receptionist" ? "active" : ""}`}
+                    onClick={() => setNewStaffForm({ ...newStaffForm, role: "Receptionist" })}
+                  >
+                    <span>👤</span> Receptionist
+                  </button>
+                </div>
+
+                <form onSubmit={handleCreateStaffSubmit}>
+                  {/* Photo Upload + Full Name + Email Address */}
+                  <div style={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: 14, marginBottom: 10 }}>
+                    <div
+                      className="sports-photo-dropzone-box"
+                      onClick={() => staffPhotoInputRef.current?.click()}
+                      title="Click to upload staff photo"
+                    >
+                      <div className="sports-photo-avatar-circle">
+                        {newStaffForm.avatar ? (
+                          <img src={newStaffForm.avatar} alt="Avatar preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                        ) : (
+                          <User size={22} color="#94A3B8" />
+                        )}
+                        <div className="sports-photo-upload-badge">
+                          <ArrowUp size={10} strokeWidth={3} />
+                        </div>
+                      </div>
+                      <span style={{ fontSize: "0.72rem", color: "#0F172A", fontWeight: 700 }}>Upload Photo</span>
+                      <span style={{ fontSize: "0.62rem", color: "#94A3B8" }}>PNG, JPG up to 5MB</span>
+                      <input
+                        type="file"
+                        ref={staffPhotoInputRef}
+                        accept="image/*"
+                        style={{ display: "none" }}
+                        onChange={handleStaffPhotoUpload}
+                      />
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }}>
+                      <div>
+                        <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
+                          Full Name <span style={{ color: "#EF4444" }}>*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          className="sports-form-input"
+                          style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
+                          placeholder="e.g. Rohit Sharma"
+                          value={newStaffForm.name}
+                          onChange={(e) => setNewStaffForm({ ...newStaffForm, name: e.target.value })}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
+                          Email Address <span style={{ color: "#EF4444" }}>*</span>
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          className="sports-form-input"
+                          style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
+                          placeholder="e.g. rohit.sharma@pams.com"
+                          value={newStaffForm.email}
+                          onChange={(e) => setNewStaffForm({ ...newStaffForm, email: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mobile Number & Password */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 10 }}>
+                    <div>
+                      <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
+                        Mobile Number <span style={{ color: "#EF4444" }}>*</span>
+                      </label>
+                      <div style={{ display: "flex", alignItems: "center", border: "1px solid #CBD5E1", borderRadius: 8, overflow: "hidden", background: "#FFFFFF", height: 36 }}>
+                        <div style={{ background: "#F8FAFC", borderRight: "1px solid #CBD5E1", padding: "6px 10px", fontSize: "0.8rem", fontWeight: 700, color: "#475569", display: "flex", alignItems: "center", gap: 3 }}>
+                          +91 <ChevronDown size={11} />
+                        </div>
+                        <input
+                          type="tel"
+                          required
+                          placeholder="98765 43210"
+                          style={{ border: "none", outline: "none", padding: "6px 10px", width: "100%", fontSize: "0.82rem" }}
+                          value={newStaffForm.phone}
+                          onChange={(e) => setNewStaffForm({ ...newStaffForm, phone: e.target.value })}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
+                        Password <span style={{ color: "#EF4444" }}>*</span>
+                      </label>
+                      <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                        <input
+                          type={showStaffPassword ? "text" : "password"}
+                          required
+                          placeholder="••••••••"
+                          className="sports-form-input"
+                          style={{ width: "100%", height: 36, paddingRight: 34, paddingLeft: 10, fontSize: "0.82rem" }}
+                          value={newStaffForm.password}
+                          onChange={(e) => setNewStaffForm({ ...newStaffForm, password: e.target.value })}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowStaffPassword(!showStaffPassword)}
+                          style={{ position: "absolute", right: 10, background: "none", border: "none", color: "#94A3B8", cursor: "pointer", display: "flex", alignItems: "center" }}
+                        >
+                          {showStaffPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Role-Specific Fields: Trainer */}
+                  {newStaffForm.role === "Trainer" && (
+                    <>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 10 }}>
+                        <div>
+                          <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
+                            Specialization <span style={{ color: "#EF4444" }}>*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. Cricket Head Coach"
+                            className="sports-form-input"
+                            style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
+                            value={newStaffForm.specialization}
+                            onChange={(e) => setNewStaffForm({ ...newStaffForm, specialization: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
+                            Experience <span style={{ color: "#EF4444" }}>*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. 5 Years"
+                            className="sports-form-input"
+                            style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
+                            value={newStaffForm.experience}
+                            onChange={(e) => setNewStaffForm({ ...newStaffForm, experience: e.target.value })}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Assigned Sports */}
+                      <div style={{ marginBottom: 10 }}>
+                        <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                          Assigned Sports <span style={{ color: "#EF4444" }}>*</span>
+                        </label>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                          {["Cricket", "Football", "Badminton", "Tennis", ...(showMoreSports ? ["Basketball", "Table Tennis", "Swimming", "Pickleball"] : [])].map((sp) => {
+                            const isSelected = newStaffForm.assignedSports?.includes(sp);
+                            return (
+                              <button
+                                type="button"
+                                key={sp}
+                                className={`sports-day-chip ${isSelected ? "active" : ""}`}
+                                style={{ padding: "4px 10px", fontSize: "0.74rem" }}
+                                onClick={() => {
+                                  const current = newStaffForm.assignedSports || [];
+                                  const updated = isSelected ? current.filter((x) => x !== sp) : [...current, sp];
+                                  setNewStaffForm({ ...newStaffForm, assignedSports: updated });
+                                }}
+                              >
+                                {isSelected && <Check size={11} strokeWidth={3} />}
+                                {sp}
+                              </button>
+                            );
+                          })}
+                          <button
+                            type="button"
+                            onClick={() => setShowMoreSports(!showMoreSports)}
+                            style={{ background: "none", border: "none", color: "#10B981", fontSize: "0.74rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 2, padding: "2px 6px" }}
+                          >
+                            {showMoreSports ? "Show less ▴" : "+ 2 more ▾"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Availability */}
+                      <div style={{ marginBottom: 10 }}>
+                        <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                          Availability
+                        </label>
+                        <div className="sports-day-chips-grid" style={{ gap: 6 }}>
+                          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => {
+                            const isAvailable = newStaffForm.availabilityDays?.includes(day);
+                            return (
+                              <button
+                                type="button"
+                                key={day}
+                                className={`sports-day-chip ${isAvailable ? "active" : ""}`}
+                                style={{ padding: "4px 10px", fontSize: "0.74rem" }}
+                                onClick={() => {
+                                  const current = newStaffForm.availabilityDays || [];
+                                  const updated = isAvailable ? current.filter((d) => d !== day) : [...current, day];
+                                  setNewStaffForm({ ...newStaffForm, availabilityDays: updated });
+                                }}
+                              >
+                                {isAvailable && <Check size={11} strokeWidth={3} />}
+                                {day}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Role-Specific Fields: Receptionist */}
+                  {newStaffForm.role === "Receptionist" && (
+                    <>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 10 }}>
+                        <div>
+                          <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
+                            Shift Timing <span style={{ color: "#EF4444" }}>*</span>
+                          </label>
+                          <select
+                            className="sports-form-input"
+                            style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
+                            value={newStaffForm.shiftTiming}
+                            onChange={(e) => setNewStaffForm({ ...newStaffForm, shiftTiming: e.target.value })}
+                          >
+                            <option value="Morning (06:00 AM – 02:00 PM)">Morning (06:00 AM – 02:00 PM)</option>
+                            <option value="Evening (02:00 PM – 10:00 PM)">Evening (02:00 PM – 10:00 PM)</option>
+                            <option value="General (09:00 AM – 06:00 PM)">General (09:00 AM – 06:00 PM)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
+                            Desk / Terminal Assigned <span style={{ color: "#EF4444" }}>*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. Front Desk Arena 1"
+                            className="sports-form-input"
+                            style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
+                            value={newStaffForm.deskTerminal}
+                            onChange={(e) => setNewStaffForm({ ...newStaffForm, deskTerminal: e.target.value })}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Duty Days */}
+                      <div style={{ marginBottom: 10 }}>
+                        <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                          Duty Days
+                        </label>
+                        <div className="sports-day-chips-grid" style={{ gap: 6 }}>
+                          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => {
+                            const isDuty = newStaffForm.dutyDays?.includes(day);
+                            return (
+                              <button
+                                type="button"
+                                key={day}
+                                className={`sports-day-chip ${isDuty ? "active" : ""}`}
+                                style={{ padding: "4px 10px", fontSize: "0.74rem" }}
+                                onClick={() => {
+                                  const current = newStaffForm.dutyDays || [];
+                                  const updated = isDuty ? current.filter((d) => d !== day) : [...current, day];
+                                  setNewStaffForm({ ...newStaffForm, dutyDays: updated });
+                                }}
+                              >
+                                {isDuty && <Check size={11} strokeWidth={3} />}
+                                {day}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Account Status */}
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 14px", background: "#F8FAFC", borderRadius: 10, border: "1px solid #E2E8F0", marginBottom: 12 }}>
+                    <div>
+                      <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#1E293B" }}>Account Status</div>
+                      <div style={{ fontSize: "0.7rem", color: "#64748B" }}>Allow this staff member to log in and manage duties</div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <span style={{ fontSize: "0.8rem", fontWeight: 700, color: newStaffForm.status === "Active" ? "#10B981" : "#94A3B8" }}>
+                        {newStaffForm.status}
+                      </span>
+                      <label className="sports-ios-toggle">
+                        <input
+                          type="checkbox"
+                          checked={newStaffForm.status === "Active"}
+                          onChange={(e) => setNewStaffForm({ ...newStaffForm, status: e.target.checked ? "Active" : "Inactive" })}
+                        />
+                        <span className="sports-ios-slider"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Form Footer Buttons */}
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 4 }}>
+                    <button
+                      type="button"
+                      className="sports-btn-secondary"
+                      style={{ padding: "8px 18px", fontSize: "0.82rem" }}
+                      onClick={() => setActiveTab("staff")}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="sports-btn-primary"
+                      style={{ padding: "8px 22px", fontSize: "0.82rem" }}
+                    >
+                      + Add Staff
+                    </button>
+                  </div>
+                </form>
               </div>
             </>
           )}
@@ -3569,76 +4454,7 @@ export default function SportsAdminDashboard({
         </main>
       </div>
 
-      {/* =================================================================
-          MODALS: ADD COACH, ADD BOOKING, ATHLETE DETAILS
-          ================================================================= */}
-      {isAddCoachModalOpen && (
-        <div className="sports-modal-backdrop">
-          <div className="sports-modal-card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800 }}>Add Certified Trainer</h3>
-              <button
-                type="button"
-                onClick={() => setIsAddCoachModalOpen(false)}
-                style={{ background: "none", border: "none", fontSize: "1.2rem", cursor: "pointer", color: "#94A3B8" }}
-              >
-                ✕
-              </button>
-            </div>
-            <form onSubmit={handleCreateCoachSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div>
-                <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Coach Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  className="sports-form-input"
-                  placeholder="e.g. Coach Ramesh Kumar"
-                  value={newCoachForm.name}
-                  onChange={(e) => setNewCoachForm({ ...newCoachForm, name: e.target.value })}
-                />
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Sport Discipline</label>
-                  <select
-                    className="sports-form-input"
-                    value={newCoachForm.sport}
-                    onChange={(e) => setNewCoachForm({ ...newCoachForm, sport: e.target.value })}
-                  >
-                    <option value="Cricket">Cricket</option>
-                    <option value="Badminton">Badminton</option>
-                    <option value="Football">Football</option>
-                    <option value="Tennis">Tennis</option>
-                    <option value="Swimming">Swimming</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Experience</label>
-                  <input
-                    type="text"
-                    className="sports-form-input"
-                    placeholder="e.g. 6 yrs"
-                    value={newCoachForm.experience}
-                    onChange={(e) => setNewCoachForm({ ...newCoachForm, experience: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
-                <button
-                  type="button"
-                  className="sports-btn-secondary"
-                  onClick={() => setIsAddCoachModalOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="sports-btn-primary">
-                  Add Trainer
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+
 
       {selectedAthlete && (
         <AthleteDetailPage
