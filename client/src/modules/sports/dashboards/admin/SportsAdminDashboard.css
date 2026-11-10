@@ -1895,3 +1895,90 @@
   transform: translateX(20px) !important;
 }
 
+
+/* ==========================================================================
+   COURT AVAILABILITY 50/50 SPLIT VIEW (IMAGE 2 SPECIFICATION)
+   ========================================================================== */
+.sports-avail-split-card-ref2 {
+  background: #FFFFFF !important;
+  border: 1px solid var(--sports-border-subtle) !important;
+  border-radius: 16px !important;
+  padding: 24px !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1.15fr !important;
+  gap: 28px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+}
+
+@media (max-width: 900px) {
+  .sports-avail-split-card-ref2 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.sports-avail-calendar-col {
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 14px !important;
+  padding: 20px !important;
+  background: #FFFFFF !important;
+}
+
+.sports-avail-slots-col {
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 14px !important;
+  padding: 20px !important;
+  background: #FFFFFF !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.sports-avail-slot-item-ref2 {
+  background: #F0FDF4 !important;
+  border: 1px solid #D1FAE5 !important;
+  border-radius: 10px !important;
+  padding: 12px 18px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  margin-bottom: 8px !important;
+}
+
+.sports-avail-slot-item-ref2:last-child {
+  margin-bottom: 0 !important;
+}
+
+.sports-avail-slot-item-ref2:hover {
+  border-color: #10B981 !important;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.12) !important;
+}
+
+.sports-calendar-day-circle {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  border: none !important;
+  background: transparent !important;
+  color: #334155 !important;
+  font-size: 0.88rem !important;
+  font-weight: 600 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  margin: 0 auto !important;
+}
+
+.sports-calendar-day-circle:hover {
+  background: #F1F5F9 !important;
+  color: #0F172A !important;
+}
+
+.sports-calendar-day-circle.selected {
+  background: #10B981 !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35) !important;
+}

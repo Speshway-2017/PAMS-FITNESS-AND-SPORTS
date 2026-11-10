@@ -1702,3 +1702,26 @@
   margin-top: 24px;
   padding: 20px;
 }
+
+/* ============================================================
+   RESPONSIVE COURT CARDS STYLING (MATCHING IMAGE 3)
+   ============================================================ */
+.sport-court-ref-card:hover {
+  border-color: #10B981 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+@media (max-width: 900px) {
+  .sport-court-ref-card {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    padding: 16px !important;
+  }
+  .sport-court-ref-card > div:last-child {
+    border-left: none !important;
+    border-top: 1px solid #E2E8F0 !important;
+    padding-left: 0 !important;
+    padding-top: 16px !important;
+  }
+}

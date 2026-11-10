@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import PamsSportsBento from '../components/PamsSportsBento';
 import PamsSportsInteractiveHero from '../components/PamsSportsInteractiveHero';
+import PamsCustomerSportsSection from '../components/PamsCustomerSportsSection';
 import sportsDealBannerImg from '../assets/pams_sports_deal_banner.jpg';
 import {
   fetchSportsArenas,
@@ -24,7 +25,17 @@ const PamsSportsPage = ({
       const saved = localStorage.getItem('pams_sports_arenas_data');
       if (saved !== null) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) {
+          return parsed.filter(
+            (a) =>
+              a.id !== 'cricket' &&
+              a.id !== 'badminton' &&
+              a.id !== 'sp-cricket' &&
+              a.id !== 'sp-badminton' &&
+              a._id !== 'srv-cricket-01' &&
+              a._id !== 'srv-badminton-01'
+          );
+        }
       }
     } catch (e) {}
     return [];
@@ -379,161 +390,14 @@ const PamsSportsPage = ({
 
       {/* ============================================================
           INTERACTIVE PRO SPORTS ARENAS & LIVE SLOT BOOKING
-          (CONTROLLED LIVE FROM SPORTS ADMIN DASHBOARD)
+          (ONLY ADMIN-ADDED SPORTS DISPLAYED • CLICK TO BOOK COURT)
           ============================================================ */}
-      <section className="sports-arenas-hub-section" id="sports-arenas-grid">
-        <div className="sports-page-container">
-          <div className="sports-section-title-wrap">
-            <span className="sports-sub-pill">LIVE COURT INVENTORY</span>
-            <h2 className="sports-section-title">
-              EXPLORE PRO <span className="sports-highlight-emerald">SPORTS ARENAS</span>
-            </h2>
-            <p className="sports-section-description">
-              Select your favorite sport, choose a live time slot, and book your court or training session instantly.
-            </p>
-          </div>
-
-          {/* Dynamic Filter Pills - Controlled from Sports Admin */}
-          <div className="sports-filter-scroll-row">
-            {availableSportTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                className={`sports-category-pill ${selectedSportFilter === tab.id ? 'active' : ''}`}
-                onClick={() => setSelectedSportFilter(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Arenas Grid */}
-          {filteredArenas.length === 0 ? (
-            <div className="no-arenas-found-box">
-              <span className="no-arenas-icon">🏸</span>
-              <h3 className="no-arenas-title">No venues found matching your search</h3>
-              <p className="no-arenas-desc">Try searching for another sport or reset filters to view all arenas.</p>
-              <button
-                type="button"
-                className="btn-reset-filters"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedSportFilter('all');
-                }}
-              >
-                Reset All Filters
-              </button>
-            </div>
-          ) : (
-            <div className="sports-arenas-cards-matrix">
-              {filteredArenas.map((arena) => {
-                const arenaKey = arena.id || arena._id;
-                const arenaImage = resolveArenaImage(arena);
-                const arenaSlots = Array.isArray(arena.slots) && arena.slots.length > 0
-                  ? arena.slots
-                  : ['06:00 AM', '07:00 AM', '05:00 PM', '06:00 PM', '07:00 PM'];
-                const activeSlot = selectedCourtSlot[arenaKey] || arenaSlots[0];
-                const isMaintenance = arena.status === 'Maintenance';
-                const isClosed = arena.status === 'Closed';
-
-                return (
-                  <div
-                    key={arenaKey}
-                    className="sports-arena-detail-card"
-                    onClick={() => handleBookArena(arena)}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`View details and book slots for ${arena.name}`}
-                    style={{ cursor: isMaintenance || isClosed ? 'default' : 'pointer' }}
-                  >
-                    <div className="arena-card-image-wrap">
-                      <img src={arenaImage} alt={arena.name} className="arena-card-img" loading="lazy" />
-                      <span className="arena-cert-badge">{arena.badge || `${arena.sport || 'Pro'} Certified`}</span>
-                      <span className="arena-price-badge">₹{arena.pricePerHour}/hr</span>
-                      {isMaintenance && (
-                        <span
-                          style={{
-                            position: 'absolute',
-                            bottom: 10,
-                            left: 10,
-                            background: '#FEF3C7',
-                            color: '#92400E',
-                            fontWeight: 800,
-                            fontSize: '0.72rem',
-                            padding: '3px 8px',
-                            borderRadius: 4,
-                            border: '1px solid #FCD34D',
-                          }}
-                        >
-                          🟡 Under Maintenance
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="arena-card-body">
-                      <h3 className="arena-name-text">{arena.name}</h3>
-                      <p className="arena-court-spec-line">
-                        {arena.description || arena.surface || 'High-performance sports court with professional lighting and equipment.'}
-                      </p>
-
-                      {/* Clean Slot Picker - Driven from Sports Admin */}
-                      <div className="arena-slot-picker-wrap">
-                        <span className="slot-picker-label">Select Slot:</span>
-                        <div className="arena-slots-row">
-                          {arenaSlots.map((slot) => (
-                            <button
-                              key={slot}
-                              type="button"
-                              className={`arena-slot-btn ${activeSlot === slot ? 'active' : ''}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleSlotSelect(arenaKey, slot);
-                              }}
-                              disabled={isMaintenance || isClosed}
-                            >
-                              {slot}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Action Button */}
-                      <button
-                        type="button"
-                        className="btn-arena-book-now"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleBookArena(arena);
-                        }}
-                        disabled={isMaintenance || isClosed}
-                        style={{
-                          opacity: isMaintenance || isClosed ? 0.75 : 1,
-                          cursor: isMaintenance || isClosed ? 'not-allowed' : 'pointer',
-                          background: isMaintenance ? '#D97706' : isClosed ? '#DC2626' : undefined,
-                        }}
-                      >
-                        <span>
-                          {isMaintenance
-                            ? 'Temporarily Under Maintenance'
-                            : isClosed
-                            ? 'Closed for Season'
-                            : `Book Slot (${activeSlot})`}
-                        </span>
-                        {!isMaintenance && !isClosed && (
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                            <polyline points="12 5 19 12 12 19"></polyline>
-                          </svg>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
+      <PamsCustomerSportsSection
+        onSelectArena={onSelectArena}
+        onBookCourtSlot={onBookCourtSlot}
+        currentUser={currentUser}
+        onOpenLogin={onOpenLogin}
+      />
 
       {/* ============================================================
           SPORTS PASS PRICING & MEMBERSHIP TIERS
