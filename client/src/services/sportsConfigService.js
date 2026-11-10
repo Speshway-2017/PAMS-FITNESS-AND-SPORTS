@@ -17,80 +17,159 @@ export const ARENA_IMAGE_PRESETS = [
   { id: 'table_tennis', label: '🏓 Championship Table Tennis', src: tableTennisImg },
 ];
 
-export const DEFAULT_SPORTS_ARENAS = [
-  {
-    id: 'shuttle',
-    _id: 'srv-shuttle-01',
-    name: 'Shuttle Badminton Arena',
-    sport: 'Badminton',
-    category: 'Shuttle Arena',
-    description: 'BWF-certified wooden synthetic courts with anti-glare pro lighting.',
-    imageKey: 'badminton',
-    badge: 'BWF Certified',
-    pricePerHour: 500,
-    peakPricePerHour: 750,
-    surface: 'BWF Certified Synthetic Floor',
-    courts: 6,
-    capacity: 24,
-    timings: '05:00 AM – 11:00 PM',
-    status: 'Active',
-    slots: ['06:00 AM', '07:00 AM', '05:00 PM', '06:00 PM', '07:00 PM', '08:00 PM'],
-  },
-  {
-    id: 'swimming',
-    _id: 'srv-swimming-02',
-    name: 'Olympic Heated Pool',
-    sport: 'Swimming',
-    category: 'Heated Aquatics',
-    description: '50m 8-lane heated pool with 27°C constant temp & ozone filtration.',
-    imageKey: 'swimming',
-    badge: 'FINA 50m Pool',
-    pricePerHour: 400,
-    peakPricePerHour: 600,
-    surface: 'Olympic Ceramic Anti-Slip 8-Lane Pool',
-    courts: 1,
-    capacity: 30,
-    timings: '05:30 AM – 10:30 PM',
-    status: 'Active',
-    slots: ['06:00 AM', '07:00 AM', '08:00 AM', '05:00 PM', '06:00 PM', '07:00 PM'],
-  },
-  {
-    id: 'basketball',
-    _id: 'srv-basketball-03',
-    name: 'FIBA Basketball Arena',
-    sport: 'Basketball',
-    category: 'Hardwood Court',
-    description: 'Spring-loaded hardwood maple court with breakaway pro rims.',
-    imageKey: 'basketball',
-    badge: 'FIBA Regulation',
-    pricePerHour: 800,
-    peakPricePerHour: 1100,
-    surface: 'Hardwood Maple Cushioned Court',
-    courts: 2,
-    capacity: 20,
-    timings: '06:00 AM – 10:00 PM',
-    status: 'Active',
-    slots: ['06:00 AM', '07:00 AM', '05:00 PM', '06:30 PM', '08:00 PM'],
-  },
-  {
-    id: 'pickleball',
-    _id: 'srv-pickleball-04',
-    name: 'Indoor Pickleball Arena',
-    sport: 'Pickleball',
-    category: 'Pickleball Court',
-    description: 'Official tournament cushioned courts with gear rental included.',
-    imageKey: 'pickleball',
-    badge: 'Tournament Spec',
-    pricePerHour: 600,
-    peakPricePerHour: 850,
-    surface: 'Acrylic Non-Slip Tournament Cushion',
-    courts: 4,
-    capacity: 16,
-    timings: '06:00 AM – 11:00 PM',
-    status: 'Active',
-    slots: ['07:00 AM', '08:00 AM', '05:00 PM', '06:30 PM', '08:00 PM'],
-  },
-];
+export const DEFAULT_ADMIN_SPORTS_CATALOG = [];
+
+export const fetchAdminSportsCatalog = () => {
+  const result = [];
+  const seenNames = new Set();
+
+  const addItems = (items) => {
+    if (!Array.isArray(items)) return;
+    items.forEach((item) => {
+      if (!item) return;
+      const name = (item.name || item.sport || '').trim();
+      if (!name) return;
+      // Filter out ONLY the legacy hardcoded dummy fixtures with hardcoded 12/6 facilities
+      const sId = String(item.id || item._id || '');
+      const isLegacyDummyFixture =
+        (sId === 'sp-cricket' && item.courts === 12 && String(item.tagline || '').includes('12 Facilities')) ||
+        (sId === 'sp-badminton' && item.courts === 6 && String(item.tagline || '').includes('6 Facilities')) ||
+        (sId === 'srv-cricket-01' && item.courts === 12) ||
+        (sId === 'srv-badminton-01' && item.courts === 6);
+
+      if (isLegacyDummyFixture) return;
+
+      const key = name.toLowerCase();
+      if (!seenNames.has(key)) {
+        seenNames.add(key);
+        result.push({
+          ...item,
+          id: item.id || item._id || `sp-${Date.now()}`,
+          name: name,
+          sport: item.sport || name,
+          status: item.status || 'Active',
+          pricePerHour: Number(item.pricePerHour) || 500,
+        });
+      }
+    });
+  };
+
+  try {
+    addItems(JSON.parse(localStorage.getItem('pams_admin_sports_catalog') || '[]'));
+  } catch (e) {}
+
+  try {
+    addItems(JSON.parse(localStorage.getItem('pams_sports_arenas_data') || '[]'));
+  } catch (e) {}
+
+  try {
+    addItems(JSON.parse(localStorage.getItem('pams_sports_services') || '[]'));
+  } catch (e) {}
+
+  return result;
+};
+
+export const fetchCourtsForSport = (sportName = '') => {
+  const sLower = (sportName || '').toLowerCase().trim();
+  try {
+    const saved = localStorage.getItem('pams_admin_sports_courts');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        // Only return courts created by admin, filter out all dummy and auto-generated courts
+        const realCourts = parsed.filter(
+          (c) =>
+            c &&
+            c.id &&
+            !c.id.startsWith('court-badminton-') &&
+            !c.id.startsWith('court-cricket-') &&
+            !c.id.startsWith('court_badminton_') &&
+            !c.id.startsWith('court_cricket_') &&
+            !c.id.startsWith('court_football_') &&
+            !c.id.startsWith('court_tennis_') &&
+            !c.id.startsWith('court_basketball_') &&
+            !c.id.startsWith('court_table_tennis_')
+        );
+        return realCourts.filter((c) => {
+          const cSport = (c.sport || c.facility || '').toLowerCase();
+          return cSport.includes(sLower) || sLower.includes(cSport);
+        });
+      }
+    }
+  } catch (e) {}
+
+  return [];
+};
+
+export const DEFAULT_SPORTS_ARENAS = [];
+
+// Clean legacy dummy sports and courts from localStorage immediately on load
+if (typeof window !== 'undefined') {
+  try {
+    const catRaw = localStorage.getItem('pams_admin_sports_catalog');
+    if (catRaw) {
+      const parsed = JSON.parse(catRaw);
+      if (Array.isArray(parsed)) {
+        const cleaned = parsed.filter((s) => {
+          if (!s) return false;
+          const sId = String(s.id || s._id || '');
+          return !(
+            (sId === 'sp-cricket' && s.courts === 12 && String(s.tagline || '').includes('12 Facilities')) ||
+            (sId === 'sp-badminton' && s.courts === 6 && String(s.tagline || '').includes('6 Facilities')) ||
+            (sId === 'srv-cricket-01' && s.courts === 12) ||
+            (sId === 'srv-badminton-01' && s.courts === 6)
+          );
+        });
+        if (cleaned.length !== parsed.length) {
+          localStorage.setItem('pams_admin_sports_catalog', JSON.stringify(cleaned));
+        }
+      }
+    }
+
+    const courtsRaw = localStorage.getItem('pams_admin_sports_courts');
+    if (courtsRaw) {
+      const parsed = JSON.parse(courtsRaw);
+      if (Array.isArray(parsed)) {
+        const cleaned = parsed.filter(
+          (c) =>
+            c &&
+            c.id &&
+            !c.id.startsWith('court-badminton-') &&
+            !c.id.startsWith('court-cricket-') &&
+            !c.id.startsWith('court_badminton_') &&
+            !c.id.startsWith('court_cricket_') &&
+            !c.id.startsWith('court_football_') &&
+            !c.id.startsWith('court_tennis_') &&
+            !c.id.startsWith('court_basketball_') &&
+            !c.id.startsWith('court_table_tennis_')
+        );
+        if (cleaned.length !== parsed.length) {
+          localStorage.setItem('pams_admin_sports_courts', JSON.stringify(cleaned));
+        }
+      }
+    }
+
+    const arenasRaw = localStorage.getItem('pams_sports_arenas_data');
+    if (arenasRaw) {
+      const parsed = JSON.parse(arenasRaw);
+      if (Array.isArray(parsed)) {
+        const cleaned = parsed.filter((a) => {
+          if (!a) return false;
+          const aId = String(a.id || a._id || '');
+          return !(
+            (aId === 'sp-cricket' && a.courts === 12) ||
+            (aId === 'sp-badminton' && a.courts === 6) ||
+            (aId === 'srv-cricket-01' && a.courts === 12) ||
+            (aId === 'srv-badminton-01' && a.courts === 6)
+          );
+        });
+        if (cleaned.length !== parsed.length) {
+          localStorage.setItem('pams_sports_arenas_data', JSON.stringify(cleaned));
+        }
+      }
+    }
+  } catch (e) {}
+}
 
 export const DEFAULT_SPORTS_PASS_PLANS = [
   {
@@ -149,11 +228,72 @@ export const DEFAULT_SPORTS_PASS_PLANS = [
   },
 ];
 
+/**
+ * Safely writes to localStorage, handling QuotaExceededError by stripping oversized
+ * base64 data URLs from cached entries or clearing bloated temporary keys.
+ */
+export const safeStorageSet = (key, value) => {
+  try {
+    const str = typeof value === 'string' ? value : JSON.stringify(value);
+    localStorage.setItem(key, str);
+  } catch (err) {
+    try {
+      // 1. If quota exceeded, sanitize heavy base64 images from cached arrays
+      if (Array.isArray(value)) {
+        const lightweight = value.map((item) => {
+          if (item && item.image && item.image.startsWith('data:') && item.image.length > 20000) {
+            return { ...item, image: '' };
+          }
+          return item;
+        });
+        localStorage.setItem(key, JSON.stringify(lightweight));
+        return;
+      }
+    } catch (innerErr) {}
+
+    // 2. Clear bloated or temporary keys if still failing
+    try {
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('pams_slots_') || k.startsWith('pams_temp_') || k.includes('log'))) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+    } catch (finalErr) {
+      console.warn(`[Storage Quota Protected] Silently skipped caching "${key}" to avoid storage exception`);
+    }
+  }
+};
+
 const STORAGE_KEYS = {
   ARENAS: 'pams_sports_arenas_data',
   PASSES: 'pams_sports_passes_data',
   SETTINGS: 'pams_sports_settings',
 };
+
+// Auto-sanitize existing bloated keys in localStorage to immediately restore browser quota
+try {
+  [STORAGE_KEYS.ARENAS, 'pams_admin_sports_catalog', 'pams_sports_services'].forEach((k) => {
+    const raw = localStorage.getItem(k);
+    if (raw && raw.length > 500000) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const sanitized = parsed.map((item) => {
+            if (item && item.image && item.image.startsWith('data:') && item.image.length > 20000) {
+              return { ...item, image: '' };
+            }
+            return item;
+          });
+          localStorage.setItem(k, JSON.stringify(sanitized));
+        }
+      } catch (e) {}
+    }
+  });
+} catch (e) {}
 
 /**
  * Resolves the display image for an arena based on its custom image URL, imageKey, or sport.
@@ -230,7 +370,7 @@ export const fetchSportsArenas = async () => {
         };
       });
 
-      localStorage.setItem(STORAGE_KEYS.ARENAS, JSON.stringify(serverArenas));
+      safeStorageSet(STORAGE_KEYS.ARENAS, serverArenas);
       return serverArenas;
     }
   } catch (err) {
@@ -317,7 +457,7 @@ export const saveSportsArena = async (arenaData) => {
     currentList.push(finalObj);
   }
 
-  localStorage.setItem(STORAGE_KEYS.ARENAS, JSON.stringify(currentList));
+  safeStorageSet(STORAGE_KEYS.ARENAS, currentList);
   window.dispatchEvent(new CustomEvent('pams:sports_data_updated', { detail: { type: 'arena', action: 'save' } }));
 
   return finalObj;
@@ -344,7 +484,7 @@ export const deleteSportsArena = async (arenaId) => {
   }
 
   const updatedList = currentList.filter((a) => a._id !== arenaId && a.id !== arenaId);
-  localStorage.setItem(STORAGE_KEYS.ARENAS, JSON.stringify(updatedList));
+  safeStorageSet(STORAGE_KEYS.ARENAS, updatedList);
   window.dispatchEvent(new CustomEvent('pams:sports_data_updated', { detail: { type: 'arena', action: 'delete' } }));
 
   return true;

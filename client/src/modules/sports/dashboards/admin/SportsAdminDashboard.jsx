@@ -30,6 +30,7 @@ import {
   CheckCircle2,
   Calendar,
   X,
+  XCircle,
   Eye,
   Sliders,
   Dumbbell,
@@ -67,8 +68,11 @@ import {
   deleteSportsPassPlan,
   resolveArenaImage,
   getStandardDefaultSlots,
+  safeStorageSet,
   DEFAULT_SPORTS_PASS_PLANS,
   DEFAULT_SPORTS_ARENAS,
+  fetchAdminSportsCatalog,
+  DEFAULT_ADMIN_SPORTS_CATALOG,
 } from "../../../../services/sportsConfigService";
 
 // High Resolution Assets for Sports
@@ -99,6 +103,91 @@ const SPORT_IMAGE_PRESETS = [
   { label: '🏓 Table Tennis', src: tableTennisImg, name: 'Table Tennis', cat: 'Indoor' },
   { label: '🥒 Pickleball', src: pickleballImg, name: 'Pickleball', cat: 'Racquet Sports' },
 ];
+
+export const BoxingGloveIcon = ({ size = 22, color = "#EF4444" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ display: "inline-block" }}>
+    <path
+      d="M7 6C5.34315 6 4 7.34315 4 9V14C4 16.2091 5.79086 18 8 18H9C10.1046 18 11 17.1046 11 16V13C11 12.4477 10.5523 12 10 12H7V9C7 7.89543 7.89543 7 9 7H10V6H7Z"
+      fill={color}
+    />
+    <path
+      d="M17 6C18.6569 6 20 7.34315 20 9V14C20 16.2091 18.2091 18 16 18H15C13.8954 18 13 17.1046 13 16V13C13 12.4477 13.4477 12 14 12H17V9C17 7.89543 16.1046 7 15 7H14V6H17Z"
+      fill={color}
+    />
+  </svg>
+);
+
+export const TennisRacketIcon = ({ size = 22, color = "#2563EB" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "inline-block" }}>
+    <circle cx="10" cy="9" r="6" />
+    <path d="M14.5 13.5L20 19" />
+    <path d="M10 3V15" strokeWidth="1" strokeDasharray="1 1" />
+    <path d="M4 9H16" strokeWidth="1" strokeDasharray="1 1" />
+  </svg>
+);
+
+export const SPORTS_CATEGORIES_PRESET = [
+  {
+    name: "Indoor",
+    defaultCount: 5,
+    icon: "fa-building-columns",
+    circleBg: "#E8F8F0",
+    iconColor: "#10B981",
+  },
+  {
+    name: "Outdoor",
+    defaultCount: 4,
+    icon: "fa-tree",
+    circleBg: "#E8F8F0",
+    iconColor: "#10B981",
+  },
+  {
+    name: "Team Sports",
+    defaultCount: 5,
+    icon: "fa-users",
+    circleBg: "#F1F5F9",
+    iconColor: "#334155",
+  },
+  {
+    name: "Racquet Sports",
+    defaultCount: 3,
+    type: "tennis-racket",
+    circleBg: "#EEF2FF",
+    iconColor: "#2563EB",
+  },
+  {
+    name: "Combat Sports",
+    defaultCount: 2,
+    type: "boxing-gloves",
+    circleBg: "#FEE2E2",
+    iconColor: "#EF4444",
+  },
+  {
+    name: "Others",
+    defaultCount: 2,
+    icon: "fa-star",
+    circleBg: "#FEF3C7",
+    iconColor: "#F59E0B",
+  },
+];
+
+export const AVAILABILITY_TIME_SLOTS_REF2 = [
+  "06:00 AM – 07:00 AM",
+  "07:00 AM – 08:00 AM",
+  "08:00 AM – 09:00 AM",
+  "09:00 AM – 10:00 AM",
+  "05:00 PM – 06:00 PM",
+  "06:00 PM – 07:00 PM",
+  "07:00 PM – 08:00 PM",
+  "08:00 PM – 09:00 PM",
+  "09:00 PM – 10:00 PM",
+];
+
+export const CALENDAR_DAYS_PRESET = Array.from({ length: 30 }, (_, i) => ({
+  day: i + 1,
+  active: i + 1 === 6,
+  empty: false,
+}));
 
 export const COURT_DAYS_PRESET = [
   { day: "Thu", date: "Nov 6", fullDate: "Thu, Nov 6, 2026", dateNum: 6 },
@@ -132,64 +221,140 @@ export const INITIAL_STAFF = [
     phone: "+91 98765 43210",
     experience: "5 Years",
     status: "Active",
-    specialization: "Cricket Head Coach",
+    specialization: "Cricket",
     assignedSports: ["Cricket"],
     availabilityDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     avatar: rahulAvatar,
   },
   {
     id: 2,
+    name: "Amit Verma",
+    role: "Trainer",
+    email: "amit.verma@pams.com",
+    phone: "+91 76543 21098",
+    experience: "3 Years",
+    status: "Active",
+    specialization: "Tennis",
+    assignedSports: ["Tennis"],
+    availabilityDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    avatar: coachBasketball,
+  },
+  {
+    id: 3,
+    name: "Siddharth Das",
+    role: "Trainer",
+    email: "siddharth.das@pams.com",
+    phone: "+91 54321 09876",
+    experience: "6 Years",
+    status: "Active",
+    specialization: "Badminton",
+    assignedSports: ["Badminton"],
+    availabilityDays: ["Mon", "Wed", "Fri", "Sat"],
+    avatar: coachShuttle,
+  },
+  {
+    id: 4,
+    name: "Neha Kapoor",
+    role: "Trainer",
+    email: "neha.kapoor@pams.com",
+    phone: "+91 65432 10987",
+    experience: "4 Years",
+    status: "Active",
+    specialization: "Table Tennis",
+    assignedSports: ["Table Tennis"],
+    availabilityDays: ["Tue", "Thu", "Sat"],
+    avatar: coachWoman,
+  },
+  {
+    id: 5,
+    name: "Vikram Singh",
+    role: "Trainer",
+    email: "vikram.singh@pams.com",
+    phone: "+91 87654 32109",
+    experience: "7 Years",
+    status: "Inactive",
+    specialization: "Football",
+    assignedSports: ["Football"],
+    availabilityDays: ["Mon", "Tue", "Wed", "Fri"],
+    avatar: coachSwimming,
+  },
+  {
+    id: 6,
     name: "Priya Nair",
     role: "Receptionist",
     email: "priya.nair@pams.com",
     phone: "+91 98765 43211",
     experience: "3 Years",
     status: "Active",
-    shiftTiming: "Morning (06:00 AM – 02:00 PM)",
-    deskTerminal: "Front Desk Arena 1",
-    dutyDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    specialization: "Front Desk Operations",
+    assignedSports: ["General"],
+    availabilityDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
     avatar: ananyaAvatar,
   },
   {
-    id: 3,
-    name: "Amit Verma",
-    role: "Trainer",
-    email: "amit.verma@pams.com",
-    phone: "+91 98765 43212",
-    experience: "4 Years",
-    status: "Active",
-    specialization: "Badminton Coach",
-    assignedSports: ["Badminton"],
-    availabilityDays: ["Mon", "Wed", "Fri", "Sat", "Sun"],
-    avatar: coachShuttle,
-  },
-  {
-    id: 4,
-    name: "Neha Kapoor",
+    id: 7,
+    name: "Ananya Rao",
     role: "Receptionist",
-    email: "neha.kapoor@pams.com",
-    phone: "+91 98765 43213",
+    email: "ananya.rao@pams.com",
+    phone: "+91 98765 43214",
     experience: "2 Years",
     status: "Active",
-    shiftTiming: "Evening (02:00 PM – 10:00 PM)",
-    deskTerminal: "Help Desk Central",
-    dutyDays: ["Mon", "Tue", "Thu", "Fri", "Sat"],
+    specialization: "Guest Relations",
+    assignedSports: ["General"],
+    availabilityDays: ["Tue", "Wed", "Thu", "Fri", "Sat"],
     avatar: coachWoman,
   },
+];
+
+export const ORIGINAL_MEMBERS = [
   {
-    id: 5,
-    name: "Siddharth Das",
-    role: "Trainer",
-    email: "siddharth.das@pams.com",
-    phone: "+91 98765 43214",
-    experience: "6 Years",
-    status: "Inactive",
-    specialization: "Tennis & Fitness Trainer",
-    assignedSports: ["Tennis"],
-    availabilityDays: ["Tue", "Thu", "Sat"],
-    avatar: coachBasketball,
+    id: "mem-01",
+    _id: "mem-01",
+    name: "Rahul Sharma",
+    email: "rahul@email.com",
+    phone: "9876543210",
+    status: "Active",
+    primarySport: "Cricket",
+    membershipPlan: "Pro Sports Pass",
+  },
+  {
+    id: "mem-02",
+    _id: "mem-02",
+    name: "Sneha Patel",
+    email: "sneha@email.com",
+    phone: "9876543211",
+    status: "Active",
+    primarySport: "Badminton",
+    membershipPlan: "All-Access Annual Pass",
+  },
+  {
+    id: "mem-03",
+    _id: "mem-03",
+    name: "Amit Verma",
+    email: "amit@email.com",
+    phone: "9876543212",
+    status: "Active",
+    primarySport: "Football",
+    membershipPlan: "Elite Sports Pass",
   },
 ];
+
+export const COURT_CARD_DATES = [
+  { dayName: "Thu", dateStr: "Nov 6", dayNum: 6 },
+  { dayName: "Fri", dateStr: "Nov 7", dayNum: 7 },
+  { dayName: "Sat", dateStr: "Nov 8", dayNum: 8 },
+  { dayName: "Sun", dateStr: "Nov 9", dayNum: 9 },
+  { dayName: "Mon", dateStr: "Nov 10", dayNum: 10 },
+  { dayName: "Tue", dateStr: "Nov 11", dayNum: 11 },
+  { dayName: "Wed", dateStr: "Nov 12", dayNum: 12 },
+];
+
+export const COURT_CARD_SLOTS = [
+  "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM",
+  "04:00 PM", "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM"
+];
+
+export const DEFAULT_INITIAL_COURTS = [];
 
 export default function SportsAdminDashboard({
   user,
@@ -261,18 +426,20 @@ export default function SportsAdminDashboard({
   });
   const [changingPassword, setChangingPassword] = useState(false);
 
-  // Data Stores: Sports list starts EMPTY, admin adds one by one
+  // Data Stores: Sports list initialized from Admin Sports Catalog (Cricket & Badminton)
   const [sportsList, setSportsList] = useState(() => {
+    return fetchAdminSportsCatalog();
+  });
+  const [athletesList, setAthletesList] = useState(() => {
     try {
-      const saved = localStorage.getItem('pams_admin_sports_catalog');
-      if (saved !== null) {
+      const saved = localStorage.getItem("pams_sports_members");
+      if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch (e) {}
-    return [];
+    return ORIGINAL_MEMBERS;
   });
-  const [athletesList, setAthletesList] = useState([]);
   const [coachesList, setCoachesList] = useState([]);
 
   // Staff Management Store (Persistent to LocalStorage)
@@ -327,12 +494,161 @@ export default function SportsAdminDashboard({
       const saved = localStorage.getItem("pams_admin_sports_courts");
       if (saved !== null) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) {
+          // Remove all dummy and auto-generated courts, keep only admin created courts
+          return parsed.filter(
+            (c) =>
+              c &&
+              c.id &&
+              !c.id.startsWith('court-badminton-') &&
+              !c.id.startsWith('court-cricket-') &&
+              !c.id.startsWith('court_badminton_') &&
+              !c.id.startsWith('court_cricket_') &&
+              !c.id.startsWith('court_football_') &&
+              !c.id.startsWith('court_tennis_') &&
+              !c.id.startsWith('court_basketball_') &&
+              !c.id.startsWith('court_table_tennis_')
+          );
+        }
       }
     } catch (e) {}
     return [];
   });
   const [selectedSportForCourt, setSelectedSportForCourt] = useState(null);
+  const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
+  const [courtCardSelectedDate, setCourtCardSelectedDate] = useState({});
+  const [showAddMemberModal, setShowAddMemberModal] = useState(false);
+  const [newMemberForm, setNewMemberForm] = useState({ name: '', email: '', phone: '', status: 'Active' });
+
+  // Booked court slots map: `${courtId}_${dateNum}_${slot}` => boolean
+  const [bookedCourtSlots, setBookedCourtSlots] = useState(() => {
+    try {
+      const saved = localStorage.getItem("pams_booked_court_slots");
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return {};
+  });
+
+  const isSlotBooked = (courtId, dateNum, slot) => {
+    const key = `${courtId}_${dateNum}_${slot}`;
+    return Boolean(bookedCourtSlots[key]);
+  };
+
+  const handleToggleSlotBooking = (courtId, dateNum, slot) => {
+    const key = `${courtId}_${dateNum}_${slot}`;
+    const wasBooked = Boolean(bookedCourtSlots[key]);
+    const updated = { ...bookedCourtSlots, [key]: !wasBooked };
+
+    // Also store sport-level keys for automatic sync with customer landing page
+    const matchedCourt = effectiveCourts.find((c) => (c.id || c._id || c.name) === courtId);
+    const sportName = matchedCourt?.sport || matchedCourt?.facility || selectedCourtForAvailability?.sport || (courtId.includes('cricket') ? 'Cricket' : 'Badminton');
+    if (sportName) {
+      const sLower = sportName.toLowerCase();
+      updated[`${sLower}_${dateNum}_${slot}`] = !wasBooked;
+      updated[`turf_${sLower}_${dateNum}_${slot}`] = !wasBooked;
+      updated[`${courtId}_${dateNum}_${slot}`] = !wasBooked;
+    }
+
+    setBookedCourtSlots(updated);
+    try {
+      localStorage.setItem("pams_booked_court_slots", JSON.stringify(updated));
+    } catch (e) {}
+
+    // Dispatch events across browser windows/components
+    window.dispatchEvent(new CustomEvent('pams:slot_booking_updated', {
+      detail: { courtId, sportName, dateNum, slot, booked: !wasBooked }
+    }));
+    window.dispatchEvent(new Event('pams:sports_data_updated'));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'pams_booked_court_slots' }));
+
+    if (!wasBooked) {
+      showToast(`Slot "${slot}" booked! Status turned to Booked (Red).`, "error");
+    } else {
+      showToast(`Slot "${slot}" released! Status turned to Available (Green).`, "success");
+    }
+  };
+  const [selectedCourtForAvailability, setSelectedCourtForAvailability] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("pams_selected_court_avail");
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return null;
+  });
+
+  useEffect(() => {
+    try {
+      if (selectedCourtForAvailability) {
+        sessionStorage.setItem("pams_selected_court_avail", JSON.stringify(selectedCourtForAvailability));
+      } else {
+        sessionStorage.removeItem("pams_selected_court_avail");
+      }
+    } catch (e) {}
+  }, [selectedCourtForAvailability]);
+
+  // Court slot status map: courtId_date_slot => "available" | "booked" | "unavailable"
+  const [courtSlotStatusMap, setCourtSlotStatusMap] = useState(() => {
+    try {
+      const saved = localStorage.getItem("pams_court_slot_status_map");
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return {};
+  });
+
+  const getSlotStatus = (courtId, dateStr, slot) => {
+    const key = `${courtId}_${dateStr}_${slot}`;
+    if (courtSlotStatusMap[key]) return courtSlotStatusMap[key];
+    // Defaults matching Image 1: 06:00 PM is booked, others available
+    if (slot === "06:00 PM") return "booked";
+    return "available";
+  };
+
+  const handleToggleSlotStatus = (courtId, dateStr, slot) => {
+    const current = getSlotStatus(courtId, dateStr, slot);
+    const nextStatus = current === "available" ? "booked" : current === "booked" ? "unavailable" : "available";
+    const key = `${courtId}_${dateStr}_${slot}`;
+    const updated = { ...courtSlotStatusMap, [key]: nextStatus };
+    setCourtSlotStatusMap(updated);
+    try {
+      localStorage.setItem("pams_court_slot_status_map", JSON.stringify(updated));
+      window.dispatchEvent(new Event("pams:sports_data_updated"));
+    } catch (e) {}
+    showToast(`Slot ${slot} set to ${nextStatus.toUpperCase()}`);
+  };
+
+  const handleOpenAllCourtSlots = (courtId, dateStr) => {
+    const slots = [
+      "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM",
+      "04:00 PM", "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM"
+    ];
+    const updated = { ...courtSlotStatusMap };
+    slots.forEach((s) => {
+      updated[`${courtId}_${dateStr}_${s}`] = "available";
+    });
+    setCourtSlotStatusMap(updated);
+    try {
+      localStorage.setItem("pams_court_slot_status_map", JSON.stringify(updated));
+      window.dispatchEvent(new Event("pams:sports_data_updated"));
+    } catch (e) {}
+    showToast("All time slots opened (Available)!");
+  };
+
+  const handleBlockAllCourtSlots = (courtId, dateStr) => {
+    const slots = [
+      "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM",
+      "04:00 PM", "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM"
+    ];
+    const updated = { ...courtSlotStatusMap };
+    slots.forEach((s) => {
+      updated[`${courtId}_${dateStr}_${s}`] = "unavailable";
+    });
+    setCourtSlotStatusMap(updated);
+    try {
+      localStorage.setItem("pams_court_slot_status_map", JSON.stringify(updated));
+      window.dispatchEvent(new Event("pams:sports_data_updated"));
+    } catch (e) {}
+    showToast("All slots set to Unavailable (Blocked) for this date.");
+  };
+
   const [selectedAvailabilitySport, setSelectedAvailabilitySport] = useState(() => {
     try {
       const saved = sessionStorage.getItem("pams_selected_avail_sport");
@@ -362,104 +678,27 @@ export default function SportsAdminDashboard({
   const [selectedCourtSportFilter, setSelectedCourtSportFilter] = useState("all");
   const [selectedCourtDayIndex, setSelectedCourtDayIndex] = useState(0);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [activeAvailabilityCourtId, setActiveAvailabilityCourtId] = useState(null);
 
-  // Automatically reconcile courts for any registered sports that have courts > 0
-  useEffect(() => {
-    if (sportsList.length > 0) {
-      let list = Array.isArray(courtsList) ? [...courtsList] : [];
-      let changed = false;
-      sportsList.forEach((sp) => {
-        const spCourtsCount = (sp.courts !== undefined && sp.courts !== null) ? Number(sp.courts) : 0;
-        const existing = list.filter(
-          (c) => (c.sport && c.sport.toLowerCase() === sp.name.toLowerCase()) ||
-                 (c.facility && c.facility.toLowerCase() === sp.name.toLowerCase())
-        );
-        const targetCount = spCourtsCount > 0 ? spCourtsCount : (existing.length > 0 ? existing.length : 2);
-        if (existing.length < targetCount) {
-          for (let i = existing.length + 1; i <= targetCount; i++) {
-            changed = true;
-            const numStr = String(i).padStart(2, '0');
-            const sLower = sp.name.toLowerCase();
-            let surface = "Synthetic Cushion Floor";
-            let capacity = 16;
-            let courtType = (sp.category || "").toLowerCase().includes("indoor") ? "Indoor" : "Outdoor";
-            let desc = `Professional tournament-grade ${sp.name} court equipped for live match play.`;
-
-            if (sLower.includes("badminton")) {
-              surface = "BWF Synthetic Floor";
-              capacity = 16;
-              courtType = "Indoor";
-              desc = i === 1 ? "BWF-certified indoor court with anti-glare illumination." : "Tournament-grade indoor court equipped for competition & practice.";
-            } else if (sLower.includes("cricket")) {
-              surface = "Synthetic Turf";
-              capacity = 18;
-              courtType = "Indoor";
-              desc = "Premium cricket turf with excellent playing experience.";
-            } else if (sLower.includes("football")) {
-              surface = "Natural Turf";
-              capacity = 22;
-              courtType = "Outdoor";
-              desc = "Spacious football ground for all skill levels.";
-            } else if (sLower.includes("tennis")) {
-              surface = "Acrylic Hard Court";
-              capacity = 8;
-              courtType = "Outdoor";
-              desc = "Tournament-grade acrylic hard court with professional net and line markings.";
-            }
-
-            list.push({
-              id: `court_${sp.name.toLowerCase().replace(/\s+/g, '_')}_${i}`,
-              _id: `court_${sp.name.toLowerCase().replace(/\s+/g, '_')}_${i}`,
-              name: `${sp.name} Court ${numStr}`,
-              facility: sp.name,
-              sport: sp.name,
-              courtType: courtType,
-              surface: surface,
-              capacity: capacity,
-              status: "Active",
-              description: desc,
-              image: sp.image || badmintonImg,
-              slots: getStandardDefaultSlots(),
-            });
-          }
-        }
-      });
-      if (changed) {
-        setCourtsList(list);
-        try {
-          localStorage.setItem("pams_admin_sports_courts", JSON.stringify(list));
-        } catch (e) {}
-      }
-    }
-  }, [sportsList]);
-
-  // Derived effective courts list
+  // Derived effective courts list (Only courts explicitly created by admin)
   const effectiveCourts = useMemo(() => {
-    let list = Array.isArray(courtsList) ? [...courtsList] : [];
-    if (list.length === 0 && sportsList.length > 0) {
-      sportsList.forEach((sp) => {
-        const count = sp.courts > 0 ? sp.courts : 2;
-        for (let i = 1; i <= count; i++) {
-          const numStr = String(i).padStart(2, '0');
-          list.push({
-            id: `court_${sp.name.toLowerCase().replace(/\s+/g, '_')}_${i}`,
-            _id: `court_${sp.name.toLowerCase().replace(/\s+/g, '_')}_${i}`,
-            name: `${sp.name} Court ${numStr}`,
-            facility: sp.name,
-            sport: sp.name,
-            courtType: (sp.category || "").toLowerCase().includes("indoor") ? "Indoor" : "Outdoor",
-            surface: sp.name.toLowerCase().includes("badminton") ? "BWF Synthetic Floor" : "Synthetic Turf",
-            capacity: 16,
-            status: "Active",
-            description: `Professional tournament-grade ${sp.name} court equipped for live match play.`,
-            image: sp.image || badmintonImg,
-            slots: getStandardDefaultSlots(),
-          });
-        }
-      });
+    if (Array.isArray(courtsList)) {
+      return courtsList.filter(
+        (c) =>
+          c &&
+          c.id &&
+          !c.id.startsWith('court-badminton-') &&
+          !c.id.startsWith('court-cricket-') &&
+          !c.id.startsWith('court_badminton_') &&
+          !c.id.startsWith('court_cricket_') &&
+          !c.id.startsWith('court_football_') &&
+          !c.id.startsWith('court_tennis_') &&
+          !c.id.startsWith('court_basketball_') &&
+          !c.id.startsWith('court_table_tennis_')
+      );
     }
-    return list;
-  }, [courtsList, sportsList]);
+    return [];
+  }, [courtsList]);
 
   // Quick navigation helpers for Courts & Availability
   const handleOpenCourtAvailability = (court) => {
@@ -475,12 +714,14 @@ export default function SportsAdminDashboard({
       status: court.status || "Active",
     };
 
+    setSelectedCourtForAvailability(court);
     setSelectedAvailabilitySport(matchedSport);
     try {
+      sessionStorage.setItem("pams_selected_court_avail", JSON.stringify(court));
       sessionStorage.setItem("pams_selected_avail_sport", JSON.stringify(matchedSport));
     } catch (e) {}
-    setActiveTab("availability");
-    showToast(`Viewing schedule for ${court.name}`);
+    setActiveTab("courts");
+    showToast(`Viewing availability schedule for ${court.name}`);
   };
 
   const handleEditCourt = (court) => {
@@ -499,7 +740,7 @@ export default function SportsAdminDashboard({
   };
 
   // Interactive Calendar State (November 2026)
-  const [selectedCalendarDate, setSelectedCalendarDate] = useState(5);
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(7);
   const [courtSlotStates, setCourtSlotStates] = useState({
     "06:00 AM - 07:00 AM": true,
     "07:00 AM - 08:00 AM": true,
@@ -748,7 +989,7 @@ export default function SportsAdminDashboard({
         return assignedSvc === "sports" || specStr.includes("badminton") || specStr.includes("cricket") || specStr.includes("tennis") || specStr.includes("swimming");
       });
 
-      setAthletesList(sportsBookedAthletes);
+      setAthletesList(sportsBookedAthletes.length > 0 ? sportsBookedAthletes : ORIGINAL_MEMBERS);
       setCoachesList(sportsCoaches);
       setBookingsList(sportsOnlyBookings);
       setAttendanceList(Array.isArray(attRes.data?.data) ? attRes.data.data : []);
@@ -760,12 +1001,26 @@ export default function SportsAdminDashboard({
         const savedCourts = localStorage.getItem("pams_admin_sports_courts");
         if (savedCourts) {
           const parsedCourts = JSON.parse(savedCourts);
-          if (Array.isArray(parsedCourts)) setCourtsList(parsedCourts);
+          if (Array.isArray(parsedCourts)) {
+            const cleanCourts = parsedCourts.filter(
+              (c) =>
+                c &&
+                c.id &&
+                !c.id.startsWith('court-badminton-') &&
+                !c.id.startsWith('court-cricket-') &&
+                !c.id.startsWith('court_badminton_') &&
+                !c.id.startsWith('court_cricket_') &&
+                !c.id.startsWith('court_football_') &&
+                !c.id.startsWith('court_tennis_') &&
+                !c.id.startsWith('court_basketball_') &&
+                !c.id.startsWith('court_table_tennis_')
+            );
+            setCourtsList(cleanCourts);
+          }
         }
-        const savedSports = localStorage.getItem("pams_admin_sports_catalog");
-        if (savedSports) {
-          const parsedSports = JSON.parse(savedSports);
-          if (Array.isArray(parsedSports)) setSportsList(parsedSports);
+        const cleanSports = fetchAdminSportsCatalog();
+        if (cleanSports.length > 0) {
+          setSportsList(cleanSports);
         }
       } catch (e) {}
     } catch (err) {
@@ -790,14 +1045,24 @@ export default function SportsAdminDashboard({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
+      const compressed = await compressImageFile(file, { maxWidth: 600, maxHeight: 400, quality: 0.7 });
       const reader = new FileReader();
       reader.onload = (uploadEvent) => {
         setNewSportForm((prev) => ({ ...prev, image: uploadEvent.target.result }));
         showToast("Image loaded into preview!");
       };
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(compressed || file);
     } catch (err) {
-      showToast("Could not load image file", "error");
+      try {
+        const reader = new FileReader();
+        reader.onload = (uploadEvent) => {
+          setNewSportForm((prev) => ({ ...prev, image: uploadEvent.target.result }));
+          showToast("Image loaded into preview!");
+        };
+        reader.readAsDataURL(file);
+      } catch (innerErr) {
+        showToast("Could not load image file", "error");
+      }
     }
   };
 
@@ -843,6 +1108,7 @@ export default function SportsAdminDashboard({
     const updatedSports = [created, ...sportsList.filter((s) => s.id !== sportId && s.name.toLowerCase() !== sportName.toLowerCase())];
     setSportsList(updatedSports);
     try {
+      safeStorageSet('pams_admin_sports_catalog', updatedSports);
       localStorage.setItem('pams_admin_sports_catalog', JSON.stringify(updatedSports));
     } catch (err) {}
 
@@ -875,19 +1141,20 @@ export default function SportsAdminDashboard({
         },
         ...existingServices.filter((s) => s._id !== sportId && s.name.toLowerCase() !== sportName.toLowerCase())
       ];
-      localStorage.setItem('pams_sports_services', JSON.stringify(updatedServices));
+      safeStorageSet('pams_sports_services', updatedServices);
     } catch (err) {}
 
     // 4. Save into pams_sports_arenas_data for sports landing page
     try {
       const existingArenas = JSON.parse(localStorage.getItem('pams_sports_arenas_data') || '[]');
       const updatedArenas = [created, ...existingArenas.filter((a) => a.id !== sportId && a.name.toLowerCase() !== sportName.toLowerCase())];
-      localStorage.setItem('pams_sports_arenas_data', JSON.stringify(updatedArenas));
+      safeStorageSet('pams_sports_arenas_data', updatedArenas);
     } catch (err) {}
 
     // 5. Fire parallel sync events across all tabs and landing pages
     window.dispatchEvent(new Event('pams:sports_data_updated'));
     window.dispatchEvent(new CustomEvent('pams_services_updated'));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'pams_admin_sports_catalog' }));
     window.dispatchEvent(new StorageEvent('storage', { key: 'pams_sports_arenas_data' }));
 
     // Reset form
@@ -911,18 +1178,32 @@ export default function SportsAdminDashboard({
     const confirmDel = window.confirm(`Are you sure you want to delete "${sportToDelete.name}"? It will also be removed from the landing page.`);
     if (!confirmDel) return;
 
-    const updatedSports = sportsList.filter((s) => s.id !== sportToDelete.id && s._id !== sportToDelete.id && s.name !== sportToDelete.name);
+    const delId = String(sportToDelete.id || sportToDelete._id || "");
+    const delName = (sportToDelete.name || "").toLowerCase().trim();
+    const delSport = (sportToDelete.sport || "").toLowerCase().trim();
+
+    const updatedSports = sportsList.filter((s) => {
+      const sId = String(s.id || s._id || "");
+      const sName = (s.name || "").toLowerCase().trim();
+      const sSport = (s.sport || "").toLowerCase().trim();
+      if (delId && sId === delId) return false;
+      if (delName && (sName === delName || sSport === delName || sName === `turf ${delName}`)) return false;
+      if (delSport && (sName === delSport || sSport === delSport || sName === `turf ${delSport}`)) return false;
+      return true;
+    });
     setSportsList(updatedSports);
     try {
       localStorage.setItem('pams_admin_sports_catalog', JSON.stringify(updatedSports));
     } catch (err) {}
 
     // Remove any courts under this sport
-    const sportNameLower = (sportToDelete.name || "").toLowerCase();
-    const updatedCourts = courtsList.filter(
-      (c) => (c.sport && c.sport.toLowerCase() !== sportNameLower) &&
-             (c.facility && c.facility.toLowerCase() !== sportNameLower)
-    );
+    const updatedCourts = courtsList.filter((c) => {
+      const cSport = (c.sport || "").toLowerCase().trim();
+      const cFacility = (c.facility || "").toLowerCase().trim();
+      if (delName && (cSport === delName || cFacility === delName)) return false;
+      if (delSport && (cSport === delSport || cFacility === delSport)) return false;
+      return true;
+    });
     setCourtsList(updatedCourts);
     try {
       localStorage.setItem('pams_admin_sports_courts', JSON.stringify(updatedCourts));
@@ -931,14 +1212,27 @@ export default function SportsAdminDashboard({
     // Remove from pams_sports_arenas_data
     try {
       const arenas = JSON.parse(localStorage.getItem('pams_sports_arenas_data') || '[]');
-      const filteredArenas = arenas.filter((a) => a.id !== sportToDelete.id && a._id !== sportToDelete.id && a.name.toLowerCase() !== sportToDelete.name.toLowerCase());
+      const filteredArenas = arenas.filter((a) => {
+        const aId = String(a.id || a._id || "");
+        const aName = (a.name || "").toLowerCase().trim();
+        const aSport = (a.sport || "").toLowerCase().trim();
+        if (delId && aId === delId) return false;
+        if (delName && (aName === delName || aSport === delName || aName === `turf ${delName}`)) return false;
+        return true;
+      });
       localStorage.setItem('pams_sports_arenas_data', JSON.stringify(filteredArenas));
     } catch (err) {}
 
     // Remove from pams_sports_services
     try {
       const services = JSON.parse(localStorage.getItem('pams_sports_services') || '[]');
-      const filteredServices = services.filter((s) => s._id !== sportToDelete.id && s.name.toLowerCase() !== sportToDelete.name.toLowerCase());
+      const filteredServices = services.filter((s) => {
+        const sId = String(s._id || s.id || "");
+        const sName = (s.name || "").toLowerCase().trim();
+        if (delId && sId === delId) return false;
+        if (delName && (sName === delName || sName === `turf ${delName}`)) return false;
+        return true;
+      });
       localStorage.setItem('pams_sports_services', JSON.stringify(filteredServices));
     } catch (err) {}
 
@@ -949,9 +1243,11 @@ export default function SportsAdminDashboard({
       }
     } catch (err) {}
 
-    // Fire parallel sync events
+    // Fire parallel sync events across all components
     window.dispatchEvent(new Event('pams:sports_data_updated'));
     window.dispatchEvent(new CustomEvent('pams_services_updated'));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'pams_admin_sports_catalog' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'pams_sports_arenas_data' }));
 
     showToast(`✓ Sport "${sportToDelete.name}" removed from platform and landing page.`);
   };
@@ -1139,6 +1435,7 @@ export default function SportsAdminDashboard({
       reader.readAsDataURL(file);
     }
   };
+  const handleStaffAvatarUpload = handleStaffPhotoUpload;
 
   // Handlers for Staff Management
   const handleCreateStaffSubmit = (e) => {
@@ -1417,9 +1714,22 @@ export default function SportsAdminDashboard({
 
             <button
               type="button"
-              className={`sports-sidebar-btn ${activeTab === "facilities" || activeTab === "courts" || activeTab === "add-court" ? "active" : ""}`}
+              className={`sports-sidebar-btn ${
+                activeTab === "facilities" ||
+                activeTab === "courts" ||
+                activeTab === "add-court" ||
+                activeTab === "availability"
+                  ? "active"
+                  : ""
+              }`}
               onClick={() => {
                 setSelectedCourtSportFilter("all");
+                setSelectedCourtForAvailability(null);
+                setSelectedAvailabilitySport(null);
+                try {
+                  sessionStorage.removeItem("pams_selected_court_avail");
+                  sessionStorage.removeItem("pams_selected_avail_sport");
+                } catch (e) {}
                 setActiveTab("courts");
               }}
             >
@@ -1430,23 +1740,6 @@ export default function SportsAdminDashboard({
               {effectiveCourts.length > 0 && (
                 <span className="sports-sidebar-count-badge">{effectiveCourts.length}</span>
               )}
-            </button>
-
-            <button
-              type="button"
-              className={`sports-sidebar-btn ${activeTab === "availability" ? "active" : ""}`}
-              onClick={() => {
-                setSelectedAvailabilitySport(null);
-                try {
-                  sessionStorage.removeItem("pams_selected_avail_sport");
-                } catch (e) {}
-                setActiveTab("availability");
-              }}
-            >
-              <div className="sports-sidebar-btn-left">
-                <span className="sports-sidebar-icon"><i className="fa-solid fa-calendar-check"></i></span>
-                <span>Court Availability</span>
-              </div>
             </button>
 
             <button
@@ -1485,14 +1778,13 @@ export default function SportsAdminDashboard({
 
             <button
               type="button"
-              className={`sports-sidebar-btn ${activeTab === "staff" || activeTab === "add-staff" || activeTab === "trainers" ? "active" : ""}`}
+              className={`sports-sidebar-btn ${activeTab === "staff" || activeTab === "trainers" ? "active" : ""}`}
               onClick={() => setActiveTab("staff")}
             >
               <div className="sports-sidebar-btn-left">
                 <span className="sports-sidebar-icon"><i className="fa-solid fa-users"></i></span>
                 <span>Staff</span>
               </div>
-              <span className="sports-sidebar-count-badge">{staffList.length}</span>
             </button>
 
             <button
@@ -2262,49 +2554,47 @@ export default function SportsAdminDashboard({
           )}
 
           {/* =================================================================
-              SCREEN 4: SPORTS CATEGORIES
+              SCREEN 4: SPORTS CATEGORIES (EXACT REPLICATION FROM IMAGE 2)
               ================================================================= */}
           {activeTab === "categories" && (
             <>
+              {/* Header with Title only - "+ Add Pricing / + Add Category" button removed per specification */}
               <div className="sports-view-header">
                 <div>
                   <h1 className="sports-view-title">Sports Categories</h1>
                   <p className="sports-view-subtitle">Organize sports into categories.</p>
                 </div>
-                <button
-                  type="button"
-                  className="sports-btn-primary"
-                  onClick={() => showToast("Category creation dialog ready.")}
-                >
-                  <Plus size={15} /> + Add Category
-                </button>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
-                {[
-                  { name: "Indoor", icon: "fa-volleyball" },
-                  { name: "Outdoor", icon: "fa-baseball-bat-ball" },
-                  { name: "Team Sports", icon: "fa-people-group" },
-                  { name: "Racquet Sports", icon: "fa-table-tennis-paddle-ball" },
-                  { name: "Combat Sports", icon: "fa-hand-fist" },
-                  { name: "Others", icon: "fa-cubes" },
-                ].map((cat, idx) => {
-                  const matchingCount = sportsList.filter((s) => s.category?.toLowerCase() === cat.name.toLowerCase()).length;
+              {/* Exact 6 Category Cards Grid matching Image 2 */}
+              <div className="sports-category-grid-ref4">
+                {SPORTS_CATEGORIES_PRESET.map((cat, idx) => {
+                  const matchingCount = sportsList.filter(
+                    (s) => s.category?.toLowerCase() === cat.name.toLowerCase()
+                  ).length;
+                  const displayCount = matchingCount > 0 ? matchingCount : cat.defaultCount;
+
                   return (
                     <div
                       key={idx}
-                      className="sports-category-card"
+                      className="sports-category-card-ref4"
                       onClick={() => {
                         setSelectedCategoryFilter(cat.name);
                         setActiveTab("sports");
                         showToast(`Filtered by ${cat.name}`);
                       }}
                     >
-                      <div className="sports-category-icon-wrap">
-                        <i className={`fa-solid ${cat.icon}`}></i>
+                      <div className="sports-category-circle-ref4" style={{ background: cat.circleBg }}>
+                        {cat.type === "boxing-gloves" ? (
+                          <BoxingGloveIcon size={22} color={cat.iconColor} />
+                        ) : cat.type === "tennis-racket" ? (
+                          <TennisRacketIcon size={22} color={cat.iconColor} />
+                        ) : (
+                          <i className={`fa-solid ${cat.icon}`} style={{ fontSize: 20, color: cat.iconColor }}></i>
+                        )}
                       </div>
-                      <strong style={{ fontSize: "1rem", color: "#0F172A" }}>{cat.name}</strong>
-                      <span style={{ fontSize: "0.8rem", color: "#64748B", marginTop: 2 }}>{matchingCount} Sports</span>
+                      <h3 className="sports-category-title-ref4">{cat.name}</h3>
+                      <span className="sports-category-count-ref4">{displayCount} Sports</span>
                     </div>
                   );
                 })}
@@ -2313,9 +2603,246 @@ export default function SportsAdminDashboard({
           )}
 
           {/* =================================================================
-              SCREEN 5: COURTS MANAGEMENT (DEDICATED SECTION MATCHING IMAGE 2)
+              SCREEN 5: COURTS MANAGEMENT & DEDICATED AVAILABILITY SUB-SECTION
               ================================================================= */}
           {(activeTab === "facilities" || activeTab === "courts") && (() => {
+            // =================================================================
+            // SUB-SECTION 2: COURT AVAILABILITY (MATCHING IMAGE 2 EXACTLY)
+            // =================================================================
+            if (selectedCourtForAvailability) {
+              const court = selectedCourtForAvailability;
+              const courtId = court.id || court._id || court.name;
+
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  {/* Top Breadcrumb */}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCourtForAvailability(null)}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: "#64748B",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        marginBottom: 4,
+                        padding: 0,
+                      }}
+                    >
+                      <ArrowLeft size={15} /> Back to Courts
+                    </button>
+                  </div>
+
+                  {/* Image 5: Court Schedule Hero Banner */}
+                  <div
+                    style={{
+                      borderRadius: 16,
+                      overflow: "hidden",
+                      position: "relative",
+                      height: 180,
+                      marginBottom: 8,
+                      boxShadow: "0 6px 20px rgba(0,0,0,0.12)",
+                    }}
+                  >
+                    <img
+                      src={court.image || badmintonImg}
+                      alt={court.name}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        background: "linear-gradient(to top, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.2) 60%, transparent 100%)",
+                        display: "flex",
+                        alignItems: "flex-end",
+                        padding: "20px 24px",
+                      }}
+                    >
+                      <div>
+                        <div style={{ color: "#34D399", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>
+                          Live Court Schedule & Slot Controls
+                        </div>
+                        <h2 style={{ margin: 0, color: "#FFFFFF", fontSize: "1.45rem", fontWeight: 900 }}>
+                          {court.name}
+                        </h2>
+                        <p style={{ margin: "4px 0 0 0", color: "#E2E8F0", fontSize: "0.84rem" }}>
+                          Manage daily schedule, time slots and live booking availability for {court.name}.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Header: Title, Subtitle and Manage Slots Button (EXACT MATCH IMAGE 2) */}
+                  <div className="sports-view-header" style={{ marginBottom: 4 }}>
+                    <div>
+                      <h1 className="sports-view-title">Court Availability</h1>
+                      <p className="sports-view-subtitle">Set availability for sports courts.</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="sports-btn-primary"
+                      onClick={() => {
+                        const allOpen = {};
+                        AVAILABILITY_TIME_SLOTS_REF2.forEach((slot) => {
+                          allOpen[`${courtId}_${selectedCalendarDate}_${slot}`] = true;
+                        });
+                        try {
+                          localStorage.setItem(`pams_slots_${courtId}_${selectedCalendarDate}`, JSON.stringify(allOpen));
+                        } catch (e) {}
+                        showToast("All slots enabled for selected date!");
+                      }}
+                      style={{
+                        padding: "8px 18px",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                      }}
+                    >
+                      Manage Slots
+                    </button>
+                  </div>
+
+                  {/* Split 50/50 Card: Calendar (Left) & Available Time Slots (Right) */}
+                  <div className="sports-avail-split-card-ref2">
+                    {/* Left: November 2026 Calendar Card */}
+                    <div className="sports-avail-calendar-col">
+                      {/* Month Navigation */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+                        <button type="button" className="sports-action-btn" onClick={() => showToast("Previous Month")}>
+                          <ChevronLeft size={15} />
+                        </button>
+                        <strong style={{ fontSize: "1.05rem", color: "#0F172A", fontWeight: 800 }}>
+                          November 2026
+                        </strong>
+                        <button type="button" className="sports-action-btn" onClick={() => showToast("Next Month")}>
+                          <ChevronRight size={15} />
+                        </button>
+                      </div>
+
+                      {/* Day Headers (Su Mo Tu We Th Fr Sa) */}
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(7, 1fr)",
+                          textAlign: "center",
+                          marginBottom: 12,
+                          gap: 6,
+                        }}
+                      >
+                        {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
+                          <span
+                            key={day}
+                            style={{
+                              fontSize: "0.82rem",
+                              fontWeight: 700,
+                              color: "#64748B",
+                              padding: "4px 0",
+                            }}
+                          >
+                            {day}
+                          </span>
+                        ))}
+                      </div>
+
+                      {/* Calendar Days Grid */}
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(7, 1fr)",
+                          rowGap: 10,
+                          columnGap: 6,
+                          textAlign: "center",
+                        }}
+                      >
+                        {Array.from({ length: 30 }, (_, i) => i + 1).map((date) => {
+                          const isSelected = selectedCalendarDate === date;
+                          return (
+                            <button
+                              key={date}
+                              type="button"
+                              className={`sports-calendar-day-circle ${isSelected ? "selected" : ""}`}
+                              onClick={() => {
+                                setSelectedCalendarDate(date);
+                                showToast(`Viewing slots for Nov ${date}, 2026`);
+                              }}
+                            >
+                              {date}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Right: Available Time Slots Column (EXACT MATCH IMAGE 2) */}
+                    <div className="sports-avail-slots-col">
+                      <h3 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0F172A", margin: "0 0 16px 0" }}>
+                        Available Time Slots
+                      </h3>
+
+                      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        {AVAILABILITY_TIME_SLOTS_REF2.map((slot) => {
+                          const booked = isSlotBooked(courtId, selectedCalendarDate, slot);
+                          return (
+                            <div
+                              key={slot}
+                              className={`sports-avail-slot-item-ref2 ${booked ? "booked" : ""}`}
+                              style={{
+                                background: booked ? "#FEF2F2" : "#F0FDF4",
+                                border: booked ? "1px solid #FECACA" : "1px solid #D1FAE5",
+                                borderRadius: 10,
+                                padding: "12px 18px",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 12,
+                                cursor: "pointer",
+                                transition: "all 0.18s ease",
+                              }}
+                              onClick={() => handleToggleSlotBooking(courtId, selectedCalendarDate, slot)}
+                              title={booked ? "Slot is Booked (Click to cancel booking)" : "Slot is Available (Click to book)"}
+                            >
+                              {booked ? (
+                                <XCircle size={18} color="#EF4444" fill="#EF4444" stroke="#FFFFFF" />
+                              ) : (
+                                <CheckCircle2 size={18} color="#10B981" fill="#10B981" stroke="#FFFFFF" />
+                              )}
+                              <strong style={{ fontSize: "0.90rem", color: booked ? "#991B1B" : "#0F172A", fontWeight: 700 }}>
+                                {slot}
+                              </strong>
+                              <span
+                                style={{
+                                  marginLeft: "auto",
+                                  fontSize: "0.75rem",
+                                  fontWeight: 700,
+                                  color: booked ? "#DC2626" : "#059669",
+                                  background: booked ? "#FEE2E2" : "transparent",
+                                  padding: booked ? "2px 8px" : "0",
+                                  borderRadius: 12,
+                                }}
+                              >
+                                {booked ? "Booked" : "Available"}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+                        // =================================================================
+            // SUB-SECTION 1: COURTS LIST (COURT DETAILS DISPLAY FIRST)
+            // =================================================================
             const displayedCourts = effectiveCourts.filter((c) => {
               if (!selectedCourtSportFilter || selectedCourtSportFilter === "all") return true;
               const filterLower = selectedCourtSportFilter.toLowerCase();
@@ -2355,7 +2882,7 @@ export default function SportsAdminDashboard({
                     )}
                     <h1 className="sports-view-title">Courts</h1>
                     <p className="sports-view-subtitle">
-                      View and manage all sports courts. Check availability and manage bookings.
+                      View and manage all sports courts. Click any court to view and manage live availability.
                     </p>
                   </div>
 
@@ -2453,7 +2980,7 @@ export default function SportsAdminDashboard({
                       <Layers size={22} />
                     </div>
                     <div>
-                      <div className="sports-court-stat-value">{totalCourtsCount || 2}</div>
+                      <div className="sports-court-stat-value">{totalCourtsCount}</div>
                       <div className="sports-court-stat-label">Total Courts</div>
                     </div>
                   </div>
@@ -2463,7 +2990,7 @@ export default function SportsAdminDashboard({
                       <CheckCircle2 size={22} />
                     </div>
                     <div>
-                      <div className="sports-court-stat-value">{activeCourtsCount || 2}</div>
+                      <div className="sports-court-stat-value">{activeCourtsCount}</div>
                       <div className="sports-court-stat-label">Active Courts</div>
                     </div>
                   </div>
@@ -2555,7 +3082,7 @@ export default function SportsAdminDashboard({
                   </div>
                 )}
 
-                {/* Courts Horizontal Cards List */}
+                {/* Courts Horizontal Cards List (FIRST ONE: COURT DETAILS) */}
                 {displayedCourts.length === 0 ? (
                   <div
                     style={{
@@ -2599,7 +3126,7 @@ export default function SportsAdminDashboard({
                     </button>
                   </div>
                 ) : (
-                  <div className="sports-courts-list">
+                  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     {displayedCourts.map((court) => {
                       const sportName = court.sport || court.facility || "Sports";
                       const emoji = getSportEmoji(sportName);
@@ -2609,79 +3136,181 @@ export default function SportsAdminDashboard({
                         badmintonImg;
                       const capacityStr = court.capacity ? `Up to ${court.capacity} Players` : "Up to 16 Players";
                       const surfaceStr =
-                        court.surface || (court.courtType === "Outdoor" ? "Natural Turf" : "Synthetic Cushion");
+                        court.surface || (court.courtType === "Outdoor" ? "Outdoor Turf" : "Synthetic Cushion Floor");
                       const courtTypeStr = court.courtType || "Indoor";
 
+                      const courtId = court.id || court._id || court.name;
+                      const activeDayNum = courtCardSelectedDate[courtId] || 6;
+                      const isAvailabilityOpen = activeAvailabilityCourtId === courtId;
+
                       return (
-                        <div key={court.id || court._id} className="sports-court-horizontal-card">
-                          {/* Left Column: Image & Details */}
-                          <div className="sports-court-card-left">
-                            <div className="sports-court-image-box">
-                              <img src={imageSrc} alt={court.name} className="sports-court-image" />
-                              <div className="sports-court-badge-active">
-                                <span className="sports-court-badge-dot" />
+                        <div key={court.id || court._id} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                          {/* SECTION 1: COURT CARD (EXACT REPLICA OF IMAGE 2) */}
+                          <div
+                            className="sports-court-card-full"
+                            style={{
+                              background: "#FFFFFF",
+                              border: isAvailabilityOpen ? "2px solid #10B981" : "1px solid #E2E8F0",
+                              borderRadius: 16,
+                              padding: "20px 24px",
+                              display: "flex",
+                              gap: 20,
+                              alignItems: "flex-start",
+                              cursor: "pointer",
+                              boxShadow: isAvailabilityOpen
+                                ? "0 8px 24px rgba(16, 185, 129, 0.12)"
+                                : "0 2px 8px rgba(0, 0, 0, 0.03)",
+                              transition: "all 0.2s ease",
+                            }}
+                            onClick={() => setActiveAvailabilityCourtId(isAvailabilityOpen ? null : courtId)}
+                          >
+                            {/* Court Thumbnail Image with Active badge */}
+                            <div
+                              style={{
+                                width: 200,
+                                minWidth: 200,
+                                height: 145,
+                                borderRadius: 12,
+                                overflow: "hidden",
+                                position: "relative",
+                                flexShrink: 0,
+                                background: "#0F172A",
+                              }}
+                            >
+                              <img
+                                src={imageSrc}
+                                alt={court.name}
+                                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                              />
+                              <div
+                                style={{
+                                  position: "absolute",
+                                  top: 10,
+                                  left: 10,
+                                  background: "rgba(15, 23, 42, 0.85)",
+                                  color: "#FFFFFF",
+                                  borderRadius: 20,
+                                  padding: "3px 10px",
+                                  fontSize: "0.72rem",
+                                  fontWeight: 700,
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 6,
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    width: 7,
+                                    height: 7,
+                                    borderRadius: "50%",
+                                    background: "#10B981",
+                                    display: "inline-block",
+                                  }}
+                                />
                                 <span>Active</span>
                               </div>
                             </div>
 
-                            <div className="sports-court-details">
+                            {/* Details on Right of Image */}
+                            <div
+                              style={{
+                                display: "flex",
+                                flexDirection: "column",
+                                justifyContent: "space-between",
+                                flex: 1,
+                                minWidth: 0,
+                              }}
+                            >
                               <div>
-                                <div className="sports-court-title-row">
-                                  <h3 className="sports-court-name">{court.name}</h3>
-                                  <span className="sports-court-sport-tag">
+                                {/* Title and Sport Tag */}
+                                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4, flexWrap: "wrap" }}>
+                                  <h3 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 800, color: "#0F172A" }}>
+                                    {court.name}
+                                  </h3>
+                                  <span
+                                    style={{
+                                      background: "#FEF3C7",
+                                      color: "#D97706",
+                                      padding: "3px 10px",
+                                      borderRadius: 20,
+                                      fontSize: "0.74rem",
+                                      fontWeight: 700,
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 5,
+                                    }}
+                                  >
                                     <span>{emoji}</span>
                                     <span>{sportName}</span>
                                   </span>
                                 </div>
 
-                                <div className="sports-court-location">
+                                {/* Location */}
+                                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.80rem", color: "#64748B", marginBottom: 12 }}>
                                   <MapPin size={13} color="#64748B" />
                                   <span>Main Campus</span>
                                 </div>
 
-                                <div className="sports-court-specs-row">
-                                  <div className="sports-court-spec-item">
-                                    <div className="sports-court-spec-icon">
+                                {/* 3 Specs Pills (Exact Match Image 2) */}
+                                <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 12, flexWrap: "wrap" }}>
+                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                    <div style={{ width: 28, height: 28, borderRadius: 8, background: "#F1F5F9", display: "flex", alignItems: "center", justifyContent: "center", color: "#64748B" }}>
                                       <Users size={14} />
                                     </div>
                                     <div>
-                                      <span className="sports-court-spec-label">Capacity</span>
-                                      <span className="sports-court-spec-value">{capacityStr}</span>
+                                      <span style={{ fontSize: "0.66rem", color: "#94A3B8", textTransform: "uppercase", fontWeight: 700, display: "block", lineHeight: 1 }}>
+                                        Capacity
+                                      </span>
+                                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A", display: "block" }}>
+                                        {capacityStr}
+                                      </span>
                                     </div>
                                   </div>
 
-                                  <div className="sports-court-spec-item">
-                                    <div className="sports-court-spec-icon">
+                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                    <div style={{ width: 28, height: 28, borderRadius: 8, background: "#F1F5F9", display: "flex", alignItems: "center", justifyContent: "center", color: "#64748B" }}>
                                       <Layers size={14} />
                                     </div>
                                     <div>
-                                      <span className="sports-court-spec-label">Surface Type</span>
-                                      <span className="sports-court-spec-value">{surfaceStr}</span>
+                                      <span style={{ fontSize: "0.66rem", color: "#94A3B8", textTransform: "uppercase", fontWeight: 700, display: "block", lineHeight: 1 }}>
+                                        Surface Type
+                                      </span>
+                                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A", display: "block" }}>
+                                        {surfaceStr}
+                                      </span>
                                     </div>
                                   </div>
 
-                                  <div className="sports-court-spec-item">
-                                    <div className="sports-court-spec-icon">
+                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                    <div style={{ width: 28, height: 28, borderRadius: 8, background: "#F1F5F9", display: "flex", alignItems: "center", justifyContent: "center", color: "#64748B" }}>
                                       <Pin size={14} />
                                     </div>
                                     <div>
-                                      <span className="sports-court-spec-label">Court Type</span>
-                                      <span className="sports-court-spec-value">{courtTypeStr}</span>
+                                      <span style={{ fontSize: "0.66rem", color: "#94A3B8", textTransform: "uppercase", fontWeight: 700, display: "block", lineHeight: 1 }}>
+                                        Court Type
+                                      </span>
+                                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A", display: "block" }}>
+                                        {courtTypeStr}
+                                      </span>
                                     </div>
                                   </div>
                                 </div>
 
-                                <p className="sports-court-description">
-                                  {court.description ||
-                                    `Professional tournament-grade ${sportName} court equipped for live match play.`}
+                                {/* Description */}
+                                <p style={{ fontSize: "0.80rem", color: "#475569", lineHeight: 1.4, margin: "0 0 14px 0" }}>
+                                  {court.description || `Professional tournament-grade ${sportName} court equipped for live match play.`}
                                 </p>
                               </div>
 
-                              <div className="sports-court-actions-row">
+                              {/* Actions: Edit, View Bookings, Delete, and Toggle Availability */}
+                              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                                 <button
                                   type="button"
                                   className="sports-court-btn-outline"
-                                  onClick={() => handleEditCourt(court)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleEditCourt(court);
+                                  }}
                                 >
                                   <Edit size={13} />
                                   <span>Edit</span>
@@ -2689,7 +3318,8 @@ export default function SportsAdminDashboard({
                                 <button
                                   type="button"
                                   className="sports-court-btn-outline"
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     setBookingFilterSport(sportName);
                                     setActiveTab("bookings");
                                   }}
@@ -2699,109 +3329,221 @@ export default function SportsAdminDashboard({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => handleDeleteCourt(court)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteCourt(court);
+                                  }}
                                   title="Delete Court"
                                   style={{
                                     border: "1px solid #FECACA",
                                     background: "#FEF2F2",
                                     color: "#EF4444",
-                                    padding: "6px 10px",
+                                    padding: "7px 11px",
                                     borderRadius: 8,
                                     fontSize: "0.78rem",
                                     cursor: "pointer",
                                     display: "inline-flex",
                                     alignItems: "center",
                                     justifyContent: "center",
-                                    marginLeft: "auto",
                                   }}
                                 >
                                   <Trash2 size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="sports-court-btn-outline"
+                                  style={{
+                                    marginLeft: "auto",
+                                    background: isAvailabilityOpen ? "#ECFDF5" : "#F8FAFC",
+                                    borderColor: isAvailabilityOpen ? "#10B981" : "#CBD5E1",
+                                    color: isAvailabilityOpen ? "#059669" : "#334155",
+                                    fontWeight: 700,
+                                  }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveAvailabilityCourtId(isAvailabilityOpen ? null : courtId);
+                                  }}
+                                >
+                                  <Calendar size={13} color={isAvailabilityOpen ? "#059669" : "#64748B"} />
+                                  <span>{isAvailabilityOpen ? "Hide Availability ▲" : "View Availability ▼"}</span>
                                 </button>
                               </div>
                             </div>
                           </div>
 
-                          {/* Right Column: Availability Schedule */}
-                          <div className="sports-court-card-right">
-                            <div>
-                              <div className="sports-court-avail-header">
-                                <div className="sports-court-avail-title">
-                                  <CalendarCheck size={16} color="#10B981" />
+                          {/* SECTION 2: COURT AVAILABILITY (EXACT REPLICA OF IMAGE 3 - DISPLAYED ON CLICK) */}
+                          {isAvailabilityOpen && (
+                            <div
+                              className="sports-court-avail-panel"
+                              style={{
+                                background: "#FFFFFF",
+                                border: "1px solid #E2E8F0",
+                                borderRadius: 16,
+                                padding: "20px 24px",
+                                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.04)",
+                              }}
+                            >
+                              {/* Header: Title & View Full Schedule */}
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  marginBottom: 16,
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 8,
+                                    fontSize: "1.05rem",
+                                    fontWeight: 800,
+                                    color: "#0F172A",
+                                  }}
+                                >
+                                  <Calendar size={18} color="#10B981" />
                                   <span>Availability</span>
                                 </div>
                                 <button
                                   type="button"
-                                  className="sports-court-avail-link"
                                   onClick={() => handleOpenCourtAvailability(court)}
+                                  style={{
+                                    background: "none",
+                                    border: "none",
+                                    color: "#059669",
+                                    fontWeight: 700,
+                                    fontSize: "0.85rem",
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                  }}
                                 >
                                   <span>View Full Schedule</span>
-                                  <ChevronRight size={14} />
+                                  <ChevronRight size={15} />
                                 </button>
                               </div>
 
-                              {/* Day Selector Pills */}
-                              <div className="sports-court-days-row">
-                                {COURT_DAYS_PRESET.map((d, dIdx) => (
-                                  <button
-                                    key={d.date}
-                                    type="button"
-                                    className={`sports-court-day-btn ${
-                                      selectedCourtDayIndex === dIdx ? "active" : ""
-                                    }`}
-                                    onClick={() => setSelectedCourtDayIndex(dIdx)}
-                                  >
-                                    <span className="sports-court-day-name">{d.day}</span>
-                                    <span className="sports-court-day-date">{d.date}</span>
-                                  </button>
-                                ))}
+                              {/* Date Pills Row (7 Days from Reference Image 3) */}
+                              <div
+                                style={{
+                                  display: "flex",
+                                  gap: 8,
+                                  marginBottom: 16,
+                                  overflowX: "auto",
+                                  paddingBottom: 4,
+                                }}
+                              >
+                                {COURT_CARD_DATES.map((d) => {
+                                  const isSelected = activeDayNum === d.dayNum;
+                                  return (
+                                    <button
+                                      key={d.dayNum}
+                                      type="button"
+                                      onClick={() => {
+                                        setCourtCardSelectedDate((prev) => ({
+                                          ...prev,
+                                          [courtId]: d.dayNum,
+                                        }));
+                                      }}
+                                      style={{
+                                        padding: "8px 16px",
+                                        borderRadius: 8,
+                                        border: isSelected ? "1px solid #10B981" : "1px solid #CBD5E1",
+                                        background: isSelected ? "#10B981" : "#FFFFFF",
+                                        color: isSelected ? "#FFFFFF" : "#0F172A",
+                                        cursor: "pointer",
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        alignItems: "center",
+                                        gap: 2,
+                                        minWidth: 68,
+                                        transition: "all 0.15s ease",
+                                      }}
+                                    >
+                                      <span style={{ fontSize: "0.72rem", fontWeight: 700, opacity: isSelected ? 0.95 : 0.7 }}>
+                                        {d.dayName}
+                                      </span>
+                                      <span style={{ fontSize: "0.80rem", fontWeight: 800 }}>
+                                        {d.dateStr}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
                               </div>
 
-                              {/* Time Slot Pills Grid (2 rows of 5) */}
-                              <div className="sports-court-slots-grid">
-                                {[
-                                  "06:00 AM",
-                                  "07:00 AM",
-                                  "08:00 AM",
-                                  "09:00 AM",
-                                  "10:00 AM",
-                                  "04:00 PM",
-                                  "05:00 PM",
-                                  "06:00 PM",
-                                  "07:00 PM",
-                                  "08:00 PM",
-                                ].map((slot) => {
-                                  const isActiveSlot = slot === "06:00 PM";
+                              {/* Time Slots Matrix (2 rows of 5) */}
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: "repeat(5, 1fr)",
+                                  gap: 10,
+                                  marginBottom: 16,
+                                }}
+                              >
+                                {COURT_CARD_SLOTS.map((slot) => {
+                                  const isBooked = isSlotBooked(courtId, activeDayNum, slot);
+                                  const isSelectedSlot = !isBooked && slot === "06:00 PM" && activeDayNum === 6;
+
                                   return (
                                     <button
                                       key={slot}
                                       type="button"
-                                      className={`sports-court-slot-pill ${isActiveSlot ? "active" : ""}`}
-                                      onClick={() => handleOpenCourtAvailability(court)}
-                                      title="Click to view/manage slot in availability section"
+                                      onClick={() => handleToggleSlotBooking(courtId, activeDayNum, slot)}
+                                      title={isBooked ? "Slot is Booked (Click to make available)" : "Slot is Available (Click to book)"}
+                                      style={{
+                                        padding: "10px 8px",
+                                        borderRadius: 8,
+                                        fontSize: "0.82rem",
+                                        fontWeight: 700,
+                                        cursor: "pointer",
+                                        textAlign: "center",
+                                        transition: "all 0.15s ease",
+                                        border: isBooked
+                                          ? "1px solid #EF4444"
+                                          : isSelectedSlot
+                                          ? "1px solid #10B981"
+                                          : "1px solid #CBD5E1",
+                                        background: isBooked
+                                          ? "#EF4444"
+                                          : isSelectedSlot
+                                          ? "#10B981"
+                                          : "#FFFFFF",
+                                        color: isBooked || isSelectedSlot ? "#FFFFFF" : "#0F172A",
+                                      }}
                                     >
                                       {slot}
                                     </button>
                                   );
                                 })}
                               </div>
-                            </div>
 
-                            {/* Legend */}
-                            <div className="sports-court-legend-row">
-                              <div className="sports-court-legend-item">
-                                <span className="sports-court-legend-dot" style={{ background: "#10B981" }} />
-                                <span>Available</span>
-                              </div>
-                              <div className="sports-court-legend-item">
-                                <span className="sports-court-legend-dot" style={{ background: "#94A3B8" }} />
-                                <span>Booked</span>
-                              </div>
-                              <div className="sports-court-legend-item">
-                                <span className="sports-court-legend-dot" style={{ background: "#EF4444" }} />
-                                <span>Unavailable</span>
+                              {/* Legend Row */}
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 20,
+                                  paddingTop: 10,
+                                  borderTop: "1px solid #F1F5F9",
+                                }}
+                              >
+                                <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.76rem", color: "#64748B", fontWeight: 700 }}>
+                                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#10B981" }} />
+                                  <span>Available</span>
+                                </div>
+                                <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.76rem", color: "#64748B", fontWeight: 700 }}>
+                                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#94A3B8" }} />
+                                  <span>Booked</span>
+                                </div>
+                                <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.76rem", color: "#64748B", fontWeight: 700 }}>
+                                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#EF4444" }} />
+                                  <span>Unavailable</span>
+                                </div>
                               </div>
                             </div>
-                          </div>
+                          )}
                         </div>
                       );
                     })}
@@ -3081,228 +3823,15 @@ export default function SportsAdminDashboard({
           )}
 
           {/* =================================================================
-              SCREEN 7: COURT AVAILABILITY (STEP 1: SPORTS SELECTION GRID [1ST IMAGE])
+              SCREEN 7: COURT AVAILABILITY (AUTO-FORWARDED TO COURTS SECTION)
               ================================================================= */}
-          {activeTab === "availability" && !selectedAvailabilitySport && (
-            <>
-              <div className="sports-view-header">
-                <div>
-                  <h1 className="sports-view-title">Court Availability</h1>
-                  <p className="sports-view-subtitle">Manage all sports available at PAMS.</p>
-                </div>
-              </div>
-
-              {sportsList.length === 0 ? (
-                <div style={{
-                  textAlign: "center",
-                  padding: "68px 24px",
-                  background: "#FFFFFF",
-                  borderRadius: 16,
-                  border: "1px solid #E2E8F0",
-                }}>
-                  <div style={{
-                    width: 68,
-                    height: 68,
-                    borderRadius: "50%",
-                    background: "#ECFDF5",
-                    color: "#10B981",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    margin: "0 auto 16px auto"
-                  }}>
-                    <CalendarCheck size={32} />
-                  </div>
-                  <h3 style={{ margin: "0 0 6px 0", fontSize: "1.25rem", fontWeight: 800, color: "#0F172A" }}>
-                    No Sports Registered Yet
-                  </h3>
-                  <p style={{ margin: "0 auto 24px auto", fontSize: "0.86rem", color: "#64748B", maxWidth: 440 }}>
-                    Please add a sport first before setting court schedules and slot availability.
-                  </p>
-                  <button
-                    type="button"
-                    className="sports-btn-primary"
-                    onClick={() => setActiveTab("add-sport")}
-                  >
-                    <Plus size={16} /> + Add First Sport
-                  </button>
-                </div>
-              ) : (
-                <div className="sports-cards-grid">
-                  {sportsList.map((sp) => {
-                    const count = courtsList.filter(
-                      (c) => (c.sport && c.sport.toLowerCase() === sp.name.toLowerCase()) ||
-                             (c.facility && c.facility.toLowerCase() === sp.name.toLowerCase())
-                    ).length;
-                    return (
-                      <div
-                        key={sp.id || sp._id}
-                        className="sports-sport-card"
-                        style={{ position: "relative", cursor: "pointer" }}
-                        onClick={() => {
-                          setSelectedAvailabilitySport(sp);
-                          try {
-                            sessionStorage.setItem("pams_selected_avail_sport", JSON.stringify(sp));
-                          } catch (e) {}
-                        }}
-                        title={`Click to manage availability for ${sp.name}`}
-                      >
-                        <div style={{ position: "relative" }}>
-                          <img src={sp.image || badmintonImg} alt={sp.name} className="sports-sport-card-img" />
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteSport(sp);
-                            }}
-                            title="Delete Sport"
-                            style={{
-                              position: "absolute",
-                              top: 10,
-                              right: 10,
-                              width: 28,
-                              height: 28,
-                              borderRadius: "50%",
-                              background: "rgba(255, 255, 255, 0.95)",
-                              border: "1px solid #FECACA",
-                              color: "#EF4444",
-                              cursor: "pointer",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-                              zIndex: 10,
-                            }}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                        <div className="sports-sport-card-body">
-                          <div className="sports-sport-card-top">
-                            <h4 className="sports-sport-card-name">{sp.name}</h4>
-                            <span className="sports-badge active">{sp.status || "Active"}</span>
-                          </div>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-                            <p className="sports-sport-card-count" style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                              <span style={{ fontWeight: 700, color: "#10B981" }}>
-                                {count > 0 ? `${count} ${count === 1 ? 'Court' : 'Courts'}` : '0 Courts'}
-                              </span>
-                            </p>
-                            <span style={{ fontSize: "0.74rem", color: "#64748B", fontWeight: 600 }}>
-                              {sp.category || "Sports"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </>
-          )}
-
-          {/* =================================================================
-              SCREEN 7: COURT AVAILABILITY (STEP 2: CALENDAR & SLOTS [2ND IMAGE])
-              ================================================================= */}
-          {activeTab === "availability" && selectedAvailabilitySport && (
-            <>
-              <div className="sports-view-header">
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedAvailabilitySport(null);
-                      try {
-                        sessionStorage.removeItem("pams_selected_avail_sport");
-                      } catch (e) {}
-                      setActiveTab("courts");
-                    }}
-                    style={{ background: "none", border: "none", color: "#64748B", fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 4 }}
-                  >
-                    <ArrowLeft size={14} /> Back to Courts
-                  </button>
-                  <h1 className="sports-view-title">Court Availability</h1>
-                  <p className="sports-view-subtitle">Set availability for sports courts.</p>
-                </div>
-                <button
-                  type="button"
-                  className="sports-btn-primary"
-                  onClick={() => {
-                    const allOpen = {};
-                    Object.keys(courtSlotStates).forEach((k) => { allOpen[k] = true; });
-                    setCourtSlotStates(allOpen);
-                    try {
-                      const key = `pams_slots_${(selectedAvailabilitySport.name || 'general').toLowerCase()}_${selectedCalendarDate}`;
-                      localStorage.setItem(key, JSON.stringify(allOpen));
-                      window.dispatchEvent(new Event('pams:sports_data_updated'));
-                    } catch (e) {}
-                    showToast(`All time slots opened for ${selectedAvailabilitySport.name}!`);
-                  }}
-                >
-                  Manage Slots
-                </button>
-              </div>
-
-              <div className="sports-row-5050">
-                {/* Interactive Calendar */}
-                <div className="sports-card">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                    <h3 className="sports-chart-title">November 2026</h3>
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button type="button" className="sports-action-btn"><ChevronLeft size={14} /></button>
-                      <button type="button" className="sports-action-btn"><ChevronRight size={14} /></button>
-                    </div>
-                  </div>
-
-                  <div className="sports-calendar-grid">
-                    {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
-                      <span key={day} className="sports-calendar-day-header">{day}</span>
-                    ))}
-                    {/* Blank offset for starting day */}
-                    <span />
-                    {Array.from({ length: 30 }, (_, i) => i + 1).map((date) => (
-                      <div
-                        key={date}
-                        className={`sports-calendar-day ${selectedCalendarDate === date ? "active" : ""}`}
-                        onClick={() => setSelectedCalendarDate(date)}
-                      >
-                        {date}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Available Slots List */}
-                <div className="sports-card">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                    <h3 className="sports-chart-title">Available Time Slots</h3>
-                    <span style={{ fontSize: "0.76rem", color: "#10B981", fontWeight: 700 }}>
-                      Selected: Nov {selectedCalendarDate}, 2026
-                    </span>
-                  </div>
-
-                  {Object.entries(courtSlotStates).map(([slot, isAvail]) => (
-                    <div key={slot} className="sports-slot-card">
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <Clock size={16} color={isAvail ? "#10B981" : "#94A3B8"} />
-                        <span style={{ fontSize: "0.84rem", fontWeight: 600, color: isAvail ? "#0F172A" : "#94A3B8" }}>
-                          {slot}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleSlot(slot)}
-                        className={`sports-badge ${isAvail ? "active" : "inactive"}`}
-                        style={{ cursor: "pointer", border: "none" }}
-                      >
-                        {isAvail ? "✓ Available" : "Closed"}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
+          {activeTab === "availability" && (() => {
+            // Smoothly delegate to courts view
+            setTimeout(() => {
+              setActiveTab("courts");
+            }, 0);
+            return null;
+          })()}
 
           {/* =================================================================
               SCREEN 8: PRICING & PASSES
@@ -3543,7 +4072,151 @@ export default function SportsAdminDashboard({
                   <h1 className="sports-view-title">Members Management</h1>
                   <p className="sports-view-subtitle">Manage all registered members.</p>
                 </div>
+                <button
+                  type="button"
+                  className="sports-btn-primary"
+                  onClick={() => setShowAddMemberModal(true)}
+                  style={{
+                    padding: "9px 18px",
+                    fontSize: "0.84rem",
+                    fontWeight: 700,
+                  }}
+                >
+                  + + Add Member
+                </button>
               </div>
+
+              {/* Add Member Modal */}
+              {showAddMemberModal && (
+                <div
+                  style={{
+                    position: "fixed",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: "rgba(15, 23, 42, 0.65)",
+                    backdropFilter: "blur(4px)",
+                    zIndex: 9999,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: 20,
+                  }}
+                  onClick={() => setShowAddMemberModal(false)}
+                >
+                  <div
+                    style={{
+                      background: "#FFFFFF",
+                      borderRadius: 18,
+                      maxWidth: 480,
+                      width: "100%",
+                      padding: "24px 28px",
+                      boxShadow: "0 20px 50px rgba(0,0,0,0.25)",
+                      border: "1px solid #E2E8F0",
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+                      <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800, color: "#0F172A" }}>
+                        Add New Member
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddMemberModal(false)}
+                        style={{ background: "none", border: "none", fontSize: "1.2rem", cursor: "pointer", color: "#94A3B8" }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!newMemberForm.name.trim()) return;
+                        const newMem = {
+                          id: `mem-${Date.now()}`,
+                          _id: `mem-${Date.now()}`,
+                          name: newMemberForm.name.trim(),
+                          email: newMemberForm.email.trim() || "--",
+                          phone: newMemberForm.phone.trim() || "--",
+                          status: newMemberForm.status || "Active",
+                          primarySport: "Cricket",
+                          membershipPlan: "Standard Pass",
+                        };
+                        const updated = [newMem, ...athletesList];
+                        setAthletesList(updated);
+                        try {
+                          localStorage.setItem("pams_sports_members", JSON.stringify(updated));
+                        } catch (err) {}
+                        setShowAddMemberModal(false);
+                        setNewMemberForm({ name: "", email: "", phone: "", status: "Active" });
+                        showToast(`Member "${newMem.name}" added successfully!`);
+                      }}
+                      style={{ display: "flex", flexDirection: "column", gap: 14 }}
+                    >
+                      <div>
+                        <label style={{ display: "block", fontSize: "0.80rem", fontWeight: 700, color: "#334155", marginBottom: 5 }}>
+                          Full Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={newMemberForm.name}
+                          onChange={(e) => setNewMemberForm({ ...newMemberForm, name: e.target.value })}
+                          placeholder="e.g. Rahul Sharma"
+                          style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #CBD5E1", fontSize: "0.85rem", boxSizing: "border-box" }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: "block", fontSize: "0.80rem", fontWeight: 700, color: "#334155", marginBottom: 5 }}>
+                          Email Address *
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={newMemberForm.email}
+                          onChange={(e) => setNewMemberForm({ ...newMemberForm, email: e.target.value })}
+                          placeholder="e.g. rahul@email.com"
+                          style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #CBD5E1", fontSize: "0.85rem", boxSizing: "border-box" }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: "block", fontSize: "0.80rem", fontWeight: 700, color: "#334155", marginBottom: 5 }}>
+                          Phone Number *
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          value={newMemberForm.phone}
+                          onChange={(e) => setNewMemberForm({ ...newMemberForm, phone: e.target.value })}
+                          placeholder="e.g. 9876543210"
+                          style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #CBD5E1", fontSize: "0.85rem", boxSizing: "border-box" }}
+                        />
+                      </div>
+
+                      <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+                        <button
+                          type="button"
+                          onClick={() => setShowAddMemberModal(false)}
+                          style={{ flex: 1, padding: "10px", borderRadius: 8, border: "1px solid #CBD5E1", background: "#FFFFFF", fontWeight: 700, cursor: "pointer", fontSize: "0.85rem" }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="sports-btn-primary"
+                          style={{ flex: 1, padding: "10px", borderRadius: 8, fontWeight: 700, cursor: "pointer", fontSize: "0.85rem" }}
+                        >
+                          Save Member
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
 
               <div className="sports-table-container">
                 <table className="sports-table">
@@ -3625,630 +4298,693 @@ export default function SportsAdminDashboard({
           )}
 
           {/* =================================================================
-              SCREEN 11: STAFF MANAGEMENT (IMAGE 3 SPECIFICATION)
+              SCREEN 11: STAFF MANAGEMENT (EXACT REPLICATION FROM IMAGE 2)
               ================================================================= */}
-          {(activeTab === "staff" || activeTab === "trainers") && (
-            <>
-              {/* Header */}
-              <div className="sports-view-header">
-                <div>
-                  <h1 className="sports-view-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <Users size={24} color="#10B981" />
-                    Staff Management
-                  </h1>
-                  <p className="sports-view-subtitle">Manage your trainers and receptionists.</p>
-                </div>
-                <button
-                  type="button"
-                  className="sports-btn-primary"
-                  onClick={() => {
-                    setNewStaffForm({
-                      role: "Trainer",
-                      avatar: "",
-                      name: "",
-                      email: "",
-                      phone: "",
-                      password: "",
-                      specialization: "Cricket Head Coach",
-                      experience: "5 Years",
-                      assignedSports: ["Cricket", "Football"],
-                      availabilityDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-                      shiftTiming: "Morning (06:00 AM – 02:00 PM)",
-                      deskTerminal: "Front Desk Arena 1",
-                      dutyDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
-                      status: "Active",
-                    });
-                    setActiveTab("add-staff");
-                  }}
-                >
-                  <Plus size={15} /> + Add Staff
-                </button>
-              </div>
+          {(activeTab === "staff" || activeTab === "trainers") && (() => {
+            const currentRoleFilter = staffSubTab === "receptionists" ? "Receptionist" : "Trainer";
+            const filteredStaff = staffList.filter((s) => {
+              if (staffSubTab !== "all" && s.role !== currentRoleFilter) return false;
+              if (staffStatusFilter !== "All" && s.status !== staffStatusFilter) return false;
+              if (staffSearchQuery.trim()) {
+                const q = staffSearchQuery.toLowerCase();
+                return (
+                  s.name.toLowerCase().includes(q) ||
+                  s.email.toLowerCase().includes(q) ||
+                  (s.specialization && s.specialization.toLowerCase().includes(q))
+                );
+              }
+              return true;
+            });
 
-              {/* 2 Metric Cards */}
-              <div className="sports-staff-metrics-row">
-                {/* Total Trainers */}
-                <div className="sports-staff-metric-card">
-                  <div className="sports-staff-metric-left">
-                    <div className="sports-staff-metric-icon-wrap" style={{ background: "#ECFDF5", color: "#10B981" }}>
-                      <Dumbbell size={24} />
-                    </div>
-                    <div>
-                      <h3 className="sports-staff-metric-num">
-                        {12 + staffList.filter((s) => s.role === "Trainer" && s.isCustom).length}
-                      </h3>
-                      <p className="sports-staff-metric-label">Total Trainers</p>
-                    </div>
-                  </div>
-                  <div className="sports-staff-metric-trend">
-                    <span className="sports-staff-trend-pill">↑ +2</span>
-                    <span className="sports-staff-trend-text">vs last month</span>
-                  </div>
-                </div>
-
-                {/* Total Receptionists */}
-                <div className="sports-staff-metric-card">
-                  <div className="sports-staff-metric-left">
-                    <div className="sports-staff-metric-icon-wrap" style={{ background: "#EFF6FF", color: "#2563EB" }}>
-                      <User size={24} />
-                    </div>
-                    <div>
-                      <h3 className="sports-staff-metric-num">
-                        {8 + staffList.filter((s) => s.role === "Receptionist" && s.isCustom).length}
-                      </h3>
-                      <p className="sports-staff-metric-label">Total Receptionists</p>
-                    </div>
-                  </div>
-                  <div className="sports-staff-metric-trend">
-                    <span className="sports-staff-trend-pill">↑ +1</span>
-                    <span className="sports-staff-trend-text">vs last month</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Subtabs Bar */}
-              <div className="sports-staff-tabs-bar">
-                <button
-                  type="button"
-                  className={`sports-staff-tab-btn ${staffSubTab === "all" ? "active" : ""}`}
-                  onClick={() => setStaffSubTab("all")}
-                >
-                  <span>👥</span> All Staff
-                </button>
-                <button
-                  type="button"
-                  className={`sports-staff-tab-btn ${staffSubTab === "trainers" ? "active" : ""}`}
-                  onClick={() => setStaffSubTab("trainers")}
-                >
-                  <span>🏋️</span> Trainers
-                </button>
-                <button
-                  type="button"
-                  className={`sports-staff-tab-btn ${staffSubTab === "receptionists" ? "active" : ""}`}
-                  onClick={() => setStaffSubTab("receptionists")}
-                >
-                  <span>👤</span> Receptionists
-                </button>
-              </div>
-
-              {/* Staff Table Card */}
-              <div className="sports-staff-card-wrap">
-                {/* Search & Status Filter */}
-                <div className="sports-staff-card-header">
-                  <div className="sports-staff-search-input-wrap">
-                    <Search size={15} color="#94A3B8" />
-                    <input
-                      type="text"
-                      className="sports-staff-search-input"
-                      placeholder="Search staff..."
-                      value={staffSearchQuery}
-                      onChange={(e) => setStaffSearchQuery(e.target.value)}
-                    />
-                  </div>
-                  <select
-                    className="sports-form-input"
-                    style={{ width: 130, padding: "7px 12px", fontSize: "0.82rem", borderRadius: 8 }}
-                    value={staffStatusFilter}
-                    onChange={(e) => setStaffStatusFilter(e.target.value)}
-                  >
-                    <option value="All">All Status</option>
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                  </select>
-                </div>
-
-                {/* Table */}
-                <div className="sports-table-container" style={{ margin: 0, border: "none", borderRadius: 0 }}>
-                  <table className="sports-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: 50 }}>#</th>
-                        <th>Name</th>
-                        <th>Role</th>
-                        <th>Email</th>
-                        <th>Phone</th>
-                        <th>Experience</th>
-                        <th>Status</th>
-                        <th style={{ textAlign: "right" }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredStaffList.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} style={{ textAlign: "center", padding: "36px 20px", color: "#94A3B8" }}>
-                            No staff members match the selected criteria.
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredStaffList.map((staff, idx) => (
-                          <tr key={staff.id || idx}>
-                            <td style={{ color: "#94A3B8", fontWeight: 700 }}>{idx + 1}</td>
-                            <td>
-                              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                                {staff.avatar ? (
-                                  <img
-                                    src={staff.avatar}
-                                    alt={staff.name}
-                                    style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover", border: "1.5px solid #E2E8F0" }}
-                                  />
-                                ) : (
-                                  <div
-                                    style={{
-                                      width: 36,
-                                      height: 36,
-                                      borderRadius: "50%",
-                                      background: staff.role === "Trainer" ? "#ECFDF5" : "#EFF6FF",
-                                      color: staff.role === "Trainer" ? "#10B981" : "#2563EB",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      justifyContent: "center",
-                                      fontWeight: 800,
-                                      fontSize: "0.85rem",
-                                    }}
-                                  >
-                                    {staff.name.charAt(0)}
-                                  </div>
-                                )}
-                                <div style={{ display: "flex", flexDirection: "column" }}>
-                                  <strong style={{ color: "#0F172A", fontSize: "0.88rem" }}>{staff.name}</strong>
-                                  {staff.specialization && (
-                                    <span style={{ fontSize: "0.72rem", color: "#64748B" }}>
-                                      {staff.specialization}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </td>
-                            <td>
-                              {staff.role === "Trainer" ? (
-                                <span style={{ background: "#ECFDF5", color: "#059669", padding: "4px 10px", borderRadius: 12, fontSize: "0.76rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                  🏋️ Trainer
-                                </span>
-                              ) : (
-                                <span style={{ background: "#EFF6FF", color: "#2563EB", padding: "4px 10px", borderRadius: 12, fontSize: "0.76rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                  👤 Receptionist
-                                </span>
-                              )}
-                            </td>
-                            <td style={{ color: "#475569", fontSize: "0.84rem" }}>{staff.email}</td>
-                            <td style={{ color: "#475569", fontSize: "0.84rem" }}>{staff.phone}</td>
-                            <td style={{ color: "#475569", fontSize: "0.84rem", fontWeight: 600 }}>{staff.experience}</td>
-                            <td>
-                              <span className={staff.status === "Active" ? "sports-badge active" : "sports-badge inactive"}>
-                                {staff.status}
-                              </span>
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
-                                <button
-                                  type="button"
-                                  className="sports-action-btn edit"
-                                  title="Edit Staff"
-                                  onClick={() => handleEditStaff(staff)}
-                                >
-                                  <Edit size={13} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="sports-action-btn edit"
-                                  title="View Staff"
-                                  onClick={() => showToast(`Viewing details for ${staff.name}`)}
-                                >
-                                  <Eye size={13} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="sports-action-btn delete"
-                                  title="Delete Staff"
-                                  onClick={() => handleDeleteStaff(staff.id)}
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Table Footer with Pagination */}
-                <div className="sports-staff-table-footer">
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                {/* Header */}
+                <div className="sports-view-header">
                   <div>
-                    Showing 1 to {filteredStaffList.length} of {staffList.length} results
+                    <h1 className="sports-view-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <Users size={24} color="#0F172A" />
+                      Staff Management
+                    </h1>
+                    <p className="sports-view-subtitle">Manage your trainers and receptionists.</p>
                   </div>
-                  <div className="sports-staff-pagination">
-                    <button type="button" className="sports-staff-page-btn">‹</button>
-                    <button type="button" className="sports-staff-page-btn active">1</button>
-                    <button type="button" className="sports-staff-page-btn">2</button>
-                    <button type="button" className="sports-staff-page-btn">3</button>
-                    <button type="button" className="sports-staff-page-btn">›</button>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* =================================================================
-              ADD NEW STAFF (FULL SECTION VIEW - NOT A POPUP MODAL)
-              ================================================================= */}
-          {activeTab === "add-staff" && (
-            <>
-              {/* Header with Back button - Compact layout */}
-              <div className="sports-view-header" style={{ marginBottom: 4 }}>
-                <div>
                   <button
                     type="button"
-                    onClick={() => setActiveTab("staff")}
-                    style={{ background: "none", border: "none", color: "#64748B", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 2 }}
+                    className="sports-btn-primary"
+                    onClick={() => setIsAddStaffOpen(!isAddStaffOpen)}
                   >
-                    <ArrowLeft size={14} /> Back to Staff
+                    <Plus size={15} /> + Add Staff
                   </button>
-                  <h1 className="sports-view-title" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "1.2rem" }}>
-                    <div style={{ width: 28, height: 28, borderRadius: 8, background: "#ECFDF5", color: "#10B981", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <UserPlus size={15} />
+                </div>
+
+                {/* Role Tabs Bar: [ Trainers ] | [ Receptionists ] */}
+                <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                  <button
+                    type="button"
+                    style={{
+                      background: staffSubTab === "trainers" || staffSubTab === "all" ? "#10B981" : "#FFFFFF",
+                      color: staffSubTab === "trainers" || staffSubTab === "all" ? "#FFFFFF" : "#334155",
+                      border: staffSubTab === "trainers" || staffSubTab === "all" ? "1px solid #10B981" : "1px solid #CBD5E1",
+                      borderRadius: 10,
+                      padding: "8px 18px",
+                      fontSize: "0.84rem",
+                      fontWeight: 700,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                    }}
+                    onClick={() => setStaffSubTab("trainers")}
+                  >
+                    <span>↔</span> Trainers
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      background: staffSubTab === "receptionists" ? "#10B981" : "#FFFFFF",
+                      color: staffSubTab === "receptionists" ? "#FFFFFF" : "#334155",
+                      border: staffSubTab === "receptionists" ? "1px solid #10B981" : "1px solid #CBD5E1",
+                      borderRadius: 10,
+                      padding: "8px 18px",
+                      fontSize: "0.84rem",
+                      fontWeight: 700,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                    }}
+                    onClick={() => setStaffSubTab("receptionists")}
+                  >
+                    <span>👤</span> Receptionists
+                  </button>
+                </div>
+
+                {/* 2 Top Metric Cards (Image 2) */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+                  <div
+                    style={{
+                      background: "#FFFFFF",
+                      border: "1px solid #E2E8F0",
+                      borderRadius: 14,
+                      padding: "18px 22px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                      <div
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: "50%",
+                          background: "#ECFDF5",
+                          color: "#10B981",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Dumbbell size={24} />
+                      </div>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: "1.45rem", fontWeight: 800, color: "#0F172A" }}>12</h3>
+                        <p style={{ margin: "2px 0 0 0", fontSize: "0.80rem", color: "#64748B", fontWeight: 600 }}>Total Trainers</p>
+                      </div>
                     </div>
-                    Add Staff
-                  </h1>
-                  <p className="sports-view-subtitle" style={{ fontSize: "0.76rem" }}>Register a new staff member to your team.</p>
-                </div>
-              </div>
+                    <div style={{ textAlign: "right" }}>
+                      <span style={{ background: "#ECFDF5", color: "#059669", padding: "3px 8px", borderRadius: 12, fontSize: "0.75rem", fontWeight: 700 }}>↑ +2</span>
+                      <p style={{ margin: "4px 0 0 0", fontSize: "0.72rem", color: "#94A3B8" }}>vs last month</p>
+                    </div>
+                  </div>
 
-              {/* Form Card (Compact to fit in section without clipping) */}
-              <div className="sports-add-staff-section-card">
-                {/* Role Switcher */}
-                <div className="sports-role-toggle-tabs" style={{ marginTop: 0 }}>
-                  <button
-                    type="button"
-                    className={`sports-role-toggle-btn ${newStaffForm.role === "Trainer" ? "active" : ""}`}
-                    onClick={() => setNewStaffForm({ ...newStaffForm, role: "Trainer" })}
+                  <div
+                    style={{
+                      background: "#FFFFFF",
+                      border: "1px solid #E2E8F0",
+                      borderRadius: 14,
+                      padding: "18px 22px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
                   >
-                    <span>🏋️</span> Trainer
-                  </button>
-                  <button
-                    type="button"
-                    className={`sports-role-toggle-btn ${newStaffForm.role === "Receptionist" ? "active" : ""}`}
-                    onClick={() => setNewStaffForm({ ...newStaffForm, role: "Receptionist" })}
-                  >
-                    <span>👤</span> Receptionist
-                  </button>
+                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                      <div
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: "50%",
+                          background: "#ECFDF5",
+                          color: "#10B981",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <UserPlus size={24} />
+                      </div>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: "1.45rem", fontWeight: 800, color: "#0F172A" }}>8</h3>
+                        <p style={{ margin: "2px 0 0 0", fontSize: "0.80rem", color: "#64748B", fontWeight: 600 }}>Total Receptionists</p>
+                      </div>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <span style={{ background: "#ECFDF5", color: "#059669", padding: "3px 8px", borderRadius: 12, fontSize: "0.75rem", fontWeight: 700 }}>↑ +1</span>
+                      <p style={{ margin: "4px 0 0 0", fontSize: "0.72rem", color: "#94A3B8" }}>vs last month</p>
+                    </div>
+                  </div>
                 </div>
 
-                <form onSubmit={handleCreateStaffSubmit}>
-                  {/* Photo Upload + Full Name + Email Address */}
-                  <div style={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: 14, marginBottom: 10 }}>
+                {/* Main Content: Full Width Table with smooth scrolling */}
+                <div style={{ width: "100%" }}>
+                  {/* Trainers / Receptionists Table Card */}
+                  <div
+                    style={{
+                      background: "#FFFFFF",
+                      border: "1px solid #E2E8F0",
+                      borderRadius: 16,
+                      padding: 22,
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
+                    }}
+                  >
+                    {/* Table Toolbar */}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 12 }}>
+                      <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 800, color: "#0F172A" }}>
+                        {staffSubTab === "receptionists" ? "Receptionists List" : "Trainers List"}
+                      </h3>
+
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div style={{ position: "relative" }}>
+                          <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#94A3B8" }} />
+                          <input
+                            type="text"
+                            placeholder="Search trainer..."
+                            value={staffSearchQuery}
+                            onChange={(e) => setStaffSearchQuery(e.target.value)}
+                            className="sports-form-input"
+                            style={{ paddingLeft: 30, width: 170, height: 36, fontSize: "0.80rem" }}
+                          />
+                        </div>
+
+                        <select
+                          value={staffStatusFilter}
+                          onChange={(e) => setStaffStatusFilter(e.target.value)}
+                          className="sports-form-input"
+                          style={{ height: 36, width: 110, fontSize: "0.80rem" }}
+                        >
+                          <option value="All">All Status</option>
+                          <option value="Active">Active</option>
+                          <option value="Inactive">Inactive</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Table */}
+                    <div style={{ overflowX: "auto" }}>
+                      <table className="sports-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: 40 }}>#</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Specialization</th>
+                            <th>Experience</th>
+                            <th>Status</th>
+                            <th style={{ textAlign: "right" }}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredStaff.map((member, idx) => (
+                            <tr key={member.id || idx}>
+                              <td style={{ color: "#64748B", fontWeight: 600 }}>{idx + 1}</td>
+                              <td>
+                                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                  <img
+                                    src={member.avatar || rahulAvatar}
+                                    alt={member.name}
+                                    style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover" }}
+                                  />
+                                  <strong style={{ color: "#0F172A", fontSize: "0.84rem" }}>{member.name}</strong>
+                                </div>
+                              </td>
+                              <td style={{ color: "#64748B", fontSize: "0.80rem" }}>{member.email}</td>
+                              <td style={{ color: "#64748B", fontSize: "0.80rem" }}>{member.phone}</td>
+                              <td style={{ color: "#0F172A", fontWeight: 600, fontSize: "0.80rem" }}>{member.specialization}</td>
+                              <td style={{ color: "#64748B", fontSize: "0.80rem" }}>{member.experience}</td>
+                              <td>
+                                <span
+                                  style={{
+                                    background: member.status === "Active" ? "#ECFDF5" : "#F1F5F9",
+                                    color: member.status === "Active" ? "#059669" : "#64748B",
+                                    padding: "3px 10px",
+                                    borderRadius: 12,
+                                    fontSize: "0.72rem",
+                                    fontWeight: 700,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 5,
+                                  }}
+                                >
+                                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: member.status === "Active" ? "#10B981" : "#94A3B8" }} />
+                                  {member.status}
+                                </span>
+                              </td>
+                              <td>
+                                <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                                  <button
+                                    type="button"
+                                    className="sports-action-btn edit"
+                                    onClick={() => showToast(`Edit ${member.name}`)}
+                                    title="Edit"
+                                  >
+                                    <Edit size={13} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="sports-action-btn"
+                                    onClick={() => showToast(`Viewing details for ${member.name}`)}
+                                    title="View"
+                                  >
+                                    <Eye size={13} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="sports-action-btn delete"
+                                    onClick={() => {
+                                      setStaffList((prev) => prev.filter((s) => s.id !== member.id));
+                                      showToast(`${member.name} removed from staff.`);
+                                    }}
+                                    title="Delete"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Pagination matching Image 2 */}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 18, borderTop: "1px solid #F1F5F9", paddingTop: 14 }}>
+                      <span style={{ fontSize: "0.80rem", color: "#64748B" }}>
+                        Showing 1–{filteredStaff.length} of {filteredStaff.length} {staffSubTab === "receptionists" ? "receptionists" : "trainers"}
+                      </span>
+                      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                        <button type="button" className="sports-action-btn"><ChevronLeft size={13} /></button>
+                        <button type="button" style={{ width: 28, height: 28, borderRadius: 6, background: "#10B981", color: "#FFFFFF", border: "none", fontWeight: 700, fontSize: "0.78rem" }}>1</button>
+                        <button type="button" style={{ width: 28, height: 28, borderRadius: 6, background: "transparent", color: "#334155", border: "1px solid #CBD5E1", fontWeight: 600, fontSize: "0.78rem" }}>2</button>
+                        <button type="button" style={{ width: 28, height: 28, borderRadius: 6, background: "transparent", color: "#334155", border: "1px solid #CBD5E1", fontWeight: 600, fontSize: "0.78rem" }}>3</button>
+                        <button type="button" className="sports-action-btn"><ChevronRight size={13} /></button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Centered Modal: Add Staff Dialog (EXACT MATCH IMAGE 3) */}
+                  {isAddStaffOpen && (
                     <div
-                      className="sports-photo-dropzone-box"
-                      onClick={() => staffPhotoInputRef.current?.click()}
-                      title="Click to upload staff photo"
+                      style={{
+                        position: "fixed",
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        background: "rgba(15, 23, 42, 0.65)",
+                        backdropFilter: "blur(4px)",
+                        zIndex: 9999,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: 20,
+                      }}
+                      onClick={() => setIsAddStaffOpen(false)}
                     >
-                      <div className="sports-photo-avatar-circle">
-                        {newStaffForm.avatar ? (
-                          <img src={newStaffForm.avatar} alt="Avatar preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                        ) : (
-                          <User size={22} color="#94A3B8" />
-                        )}
-                        <div className="sports-photo-upload-badge">
-                          <ArrowUp size={10} strokeWidth={3} />
+                      <div
+                        style={{
+                          background: "#FFFFFF",
+                          border: "1px solid #E2E8F0",
+                          borderRadius: 20,
+                          padding: "24px 28px",
+                          boxShadow: "0 25px 60px rgba(0,0,0,0.25)",
+                          maxWidth: 540,
+                          width: "100%",
+                          maxHeight: "90vh",
+                          overflowY: "auto",
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                      {/* Add Staff Header with Close */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+                        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                          <UserPlus size={22} color="#10B981" />
+                          <div>
+                            <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800, color: "#0F172A" }}>Add Staff</h3>
+                            <p style={{ margin: "2px 0 0 0", fontSize: "0.78rem", color: "#64748B" }}>Register a new staff member to your team.</p>
+                          </div>
                         </div>
-                      </div>
-                      <span style={{ fontSize: "0.72rem", color: "#0F172A", fontWeight: 700 }}>Upload Photo</span>
-                      <span style={{ fontSize: "0.62rem", color: "#94A3B8" }}>PNG, JPG up to 5MB</span>
-                      <input
-                        type="file"
-                        ref={staffPhotoInputRef}
-                        accept="image/*"
-                        style={{ display: "none" }}
-                        onChange={handleStaffPhotoUpload}
-                      />
-                    </div>
-
-                    <div style={{ display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }}>
-                      <div>
-                        <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
-                          Full Name <span style={{ color: "#EF4444" }}>*</span>
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          className="sports-form-input"
-                          style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
-                          placeholder="e.g. Rohit Sharma"
-                          value={newStaffForm.name}
-                          onChange={(e) => setNewStaffForm({ ...newStaffForm, name: e.target.value })}
-                        />
-                      </div>
-                      <div>
-                        <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
-                          Email Address <span style={{ color: "#EF4444" }}>*</span>
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          className="sports-form-input"
-                          style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
-                          placeholder="e.g. rohit.sharma@pams.com"
-                          value={newStaffForm.email}
-                          onChange={(e) => setNewStaffForm({ ...newStaffForm, email: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Mobile Number & Password */}
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 10 }}>
-                    <div>
-                      <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
-                        Mobile Number <span style={{ color: "#EF4444" }}>*</span>
-                      </label>
-                      <div style={{ display: "flex", alignItems: "center", border: "1px solid #CBD5E1", borderRadius: 8, overflow: "hidden", background: "#FFFFFF", height: 36 }}>
-                        <div style={{ background: "#F8FAFC", borderRight: "1px solid #CBD5E1", padding: "6px 10px", fontSize: "0.8rem", fontWeight: 700, color: "#475569", display: "flex", alignItems: "center", gap: 3 }}>
-                          +91 <ChevronDown size={11} />
-                        </div>
-                        <input
-                          type="tel"
-                          required
-                          placeholder="98765 43210"
-                          style={{ border: "none", outline: "none", padding: "6px 10px", width: "100%", fontSize: "0.82rem" }}
-                          value={newStaffForm.phone}
-                          onChange={(e) => setNewStaffForm({ ...newStaffForm, phone: e.target.value })}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
-                        Password <span style={{ color: "#EF4444" }}>*</span>
-                      </label>
-                      <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                        <input
-                          type={showStaffPassword ? "text" : "password"}
-                          required
-                          placeholder="••••••••"
-                          className="sports-form-input"
-                          style={{ width: "100%", height: 36, paddingRight: 34, paddingLeft: 10, fontSize: "0.82rem" }}
-                          value={newStaffForm.password}
-                          onChange={(e) => setNewStaffForm({ ...newStaffForm, password: e.target.value })}
-                        />
                         <button
                           type="button"
-                          onClick={() => setShowStaffPassword(!showStaffPassword)}
-                          style={{ position: "absolute", right: 10, background: "none", border: "none", color: "#94A3B8", cursor: "pointer", display: "flex", alignItems: "center" }}
+                          onClick={() => setIsAddStaffOpen(false)}
+                          style={{ background: "none", border: "none", fontSize: "1.2rem", cursor: "pointer", color: "#94A3B8" }}
                         >
-                          {showStaffPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                          ✕
                         </button>
                       </div>
-                    </div>
-                  </div>
 
-                  {/* Role-Specific Fields: Trainer */}
-                  {newStaffForm.role === "Trainer" && (
-                    <>
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 10 }}>
-                        <div>
-                          <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
-                            Specialization <span style={{ color: "#EF4444" }}>*</span>
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. Cricket Head Coach"
-                            className="sports-form-input"
-                            style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
-                            value={newStaffForm.specialization}
-                            onChange={(e) => setNewStaffForm({ ...newStaffForm, specialization: e.target.value })}
-                          />
+                      {/* Role Selector: Trainer | Receptionist */}
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
+                        <button
+                          type="button"
+                          style={{
+                            padding: "9px 0",
+                            borderRadius: 8,
+                            fontWeight: 700,
+                            fontSize: "0.82rem",
+                            border: newStaffForm.role === "Trainer" ? "1px solid #10B981" : "1px solid #CBD5E1",
+                            background: newStaffForm.role === "Trainer" ? "#10B981" : "#FFFFFF",
+                            color: newStaffForm.role === "Trainer" ? "#FFFFFF" : "#334155",
+                            cursor: "pointer",
+                          }}
+                          onClick={() => setNewStaffForm({ ...newStaffForm, role: "Trainer" })}
+                        >
+                          ↔ Trainer
+                        </button>
+                        <button
+                          type="button"
+                          style={{
+                            padding: "9px 0",
+                            borderRadius: 8,
+                            fontWeight: 700,
+                            fontSize: "0.82rem",
+                            border: newStaffForm.role === "Receptionist" ? "1px solid #10B981" : "1px solid #CBD5E1",
+                            background: newStaffForm.role === "Receptionist" ? "#10B981" : "#FFFFFF",
+                            color: newStaffForm.role === "Receptionist" ? "#FFFFFF" : "#334155",
+                            cursor: "pointer",
+                          }}
+                          onClick={() => setNewStaffForm({ ...newStaffForm, role: "Receptionist" })}
+                        >
+                          👤 Receptionist
+                        </button>
+                      </div>
+
+                      {/* Photo Upload & Main Form */}
+                      <div style={{ display: "flex", gap: 14, marginBottom: 14, alignItems: "center" }}>
+                        <div
+                          style={{
+                            width: 72,
+                            height: 72,
+                            borderRadius: "50%",
+                            background: "#F1F5F9",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            position: "relative",
+                            flexShrink: 0,
+                            cursor: "pointer",
+                            overflow: "hidden",
+                          }}
+                          onClick={() => staffPhotoInputRef.current?.click()}
+                        >
+                          {newStaffForm.avatar ? (
+                            <img src={newStaffForm.avatar} alt="Avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          ) : (
+                            <User size={34} color="#94A3B8" />
+                          )}
+                          <div
+                            style={{
+                              position: "absolute",
+                              bottom: 2,
+                              right: 2,
+                              width: 20,
+                              height: 20,
+                              borderRadius: "50%",
+                              background: "#10B981",
+                              color: "#FFFFFF",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            <ArrowUp size={12} />
+                          </div>
                         </div>
+                        <input
+                          ref={staffPhotoInputRef}
+                          type="file"
+                          accept="image/*"
+                          style={{ display: "none" }}
+                          onChange={handleStaffPhotoUpload}
+                        />
                         <div>
-                          <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
-                            Experience <span style={{ color: "#EF4444" }}>*</span>
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. 5 Years"
-                            className="sports-form-input"
-                            style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
-                            value={newStaffForm.experience}
-                            onChange={(e) => setNewStaffForm({ ...newStaffForm, experience: e.target.value })}
-                          />
+                          <strong style={{ fontSize: "0.82rem", color: "#0F172A", display: "block" }}>Upload Profile Photo</strong>
+                          <span style={{ fontSize: "0.72rem", color: "#94A3B8" }}>JPG, PNG (Max 2MB)</span>
                         </div>
                       </div>
 
-                      {/* Assigned Sports */}
-                      <div style={{ marginBottom: 10 }}>
-                        <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
-                          Assigned Sports <span style={{ color: "#EF4444" }}>*</span>
-                        </label>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                          {["Cricket", "Football", "Badminton", "Tennis", ...(showMoreSports ? ["Basketball", "Table Tennis", "Swimming", "Pickleball"] : [])].map((sp) => {
-                            const isSelected = newStaffForm.assignedSports?.includes(sp);
-                            return (
+                      {/* Form Fields */}
+                      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                        <div>
+                          <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                            Full Name *
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Enter full name"
+                            value={newStaffForm.name}
+                            onChange={(e) => setNewStaffForm({ ...newStaffForm, name: e.target.value })}
+                            className="sports-form-input"
+                          />
+                        </div>
+
+                        <div>
+                          <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                            Email Address *
+                          </label>
+                          <input
+                            type="email"
+                            placeholder="Enter email address"
+                            value={newStaffForm.email}
+                            onChange={(e) => setNewStaffForm({ ...newStaffForm, email: e.target.value })}
+                            className="sports-form-input"
+                          />
+                        </div>
+
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                          <div>
+                            <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                              Mobile Number *
+                            </label>
+                            <input
+                              type="tel"
+                              placeholder="+91 98765 43210"
+                              value={newStaffForm.phone}
+                              onChange={(e) => setNewStaffForm({ ...newStaffForm, phone: e.target.value })}
+                              className="sports-form-input"
+                            />
+                          </div>
+                          <div>
+                            <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                              Password *
+                            </label>
+                            <div style={{ position: "relative" }}>
+                              <input
+                                type={showStaffPassword ? "text" : "password"}
+                                placeholder="Enter password"
+                                value={newStaffForm.password}
+                                onChange={(e) => setNewStaffForm({ ...newStaffForm, password: e.target.value })}
+                                className="sports-form-input"
+                                style={{ paddingRight: 32 }}
+                              />
                               <button
                                 type="button"
-                                key={sp}
-                                className={`sports-day-chip ${isSelected ? "active" : ""}`}
-                                style={{ padding: "4px 10px", fontSize: "0.74rem" }}
-                                onClick={() => {
-                                  const current = newStaffForm.assignedSports || [];
-                                  const updated = isSelected ? current.filter((x) => x !== sp) : [...current, sp];
-                                  setNewStaffForm({ ...newStaffForm, assignedSports: updated });
-                                }}
+                                onClick={() => setShowStaffPassword(!showStaffPassword)}
+                                style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#94A3B8" }}
                               >
-                                {isSelected && <Check size={11} strokeWidth={3} />}
-                                {sp}
+                                {showStaffPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                               </button>
-                            );
-                          })}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Trainer Details Section */}
+                        <div style={{ borderTop: "1px solid #F1F5F9", paddingTop: 10 }}>
+                          <strong style={{ fontSize: "0.82rem", color: "#0F172A", display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                            <span>↔</span> {newStaffForm.role} Details
+                          </strong>
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                            <div>
+                              <label style={{ fontSize: "0.76rem", fontWeight: 700, color: "#475569", display: "block", marginBottom: 4 }}>
+                                Specialization *
+                              </label>
+                              <select
+                                className="sports-form-input"
+                                value={newStaffForm.specialization}
+                                onChange={(e) => setNewStaffForm({ ...newStaffForm, specialization: e.target.value })}
+                              >
+                                <option value="Cricket Head Coach">Cricket Head Coach</option>
+                                <option value="Tennis Specialist">Tennis Specialist</option>
+                                <option value="Badminton Coach">Badminton Coach</option>
+                                <option value="Football Head Coach">Football Head Coach</option>
+                                <option value="Table Tennis Specialist">Table Tennis Specialist</option>
+                                <option value="Front Desk Operations">Front Desk Operations</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label style={{ fontSize: "0.76rem", fontWeight: 700, color: "#475569", display: "block", marginBottom: 4 }}>
+                                Experience *
+                              </label>
+                              <select
+                                className="sports-form-input"
+                                value={newStaffForm.experience}
+                                onChange={(e) => setNewStaffForm({ ...newStaffForm, experience: e.target.value })}
+                              >
+                                <option value="1 Year">1 Year</option>
+                                <option value="2 Years">2 Years</option>
+                                <option value="3 Years">3 Years</option>
+                                <option value="5 Years">5 Years</option>
+                                <option value="6 Years">6 Years</option>
+                                <option value="7+ Years">7+ Years</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Assigned Sports */}
+                        <div>
+                          <label style={{ fontSize: "0.76rem", fontWeight: 700, color: "#475569", display: "block", marginBottom: 6 }}>
+                            Assigned Sports *
+                          </label>
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                            {["Cricket", "Football", "Badminton", "Tennis"].map((sp) => {
+                              const checked = newStaffForm.assignedSports.includes(sp);
+                              return (
+                                <button
+                                  key={sp}
+                                  type="button"
+                                  onClick={() => {
+                                    const updated = checked
+                                      ? newStaffForm.assignedSports.filter((s) => s !== sp)
+                                      : [...newStaffForm.assignedSports, sp];
+                                    setNewStaffForm({ ...newStaffForm, assignedSports: updated });
+                                  }}
+                                  style={{
+                                    padding: "5px 12px",
+                                    borderRadius: 6,
+                                    fontSize: "0.76rem",
+                                    fontWeight: 700,
+                                    border: checked ? "1px solid #10B981" : "1px solid #CBD5E1",
+                                    background: checked ? "#ECFDF5" : "#FFFFFF",
+                                    color: checked ? "#059669" : "#475569",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  {checked ? "✔ " : ""}{sp}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Availability Days */}
+                        <div>
+                          <label style={{ fontSize: "0.76rem", fontWeight: 700, color: "#475569", display: "block", marginBottom: 6 }}>
+                            Availability
+                          </label>
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => {
+                              const activeDay = newStaffForm.availabilityDays.includes(day);
+                              return (
+                                <button
+                                  key={day}
+                                  type="button"
+                                  onClick={() => {
+                                    const updated = activeDay
+                                      ? newStaffForm.availabilityDays.filter((d) => d !== day)
+                                      : [...newStaffForm.availabilityDays, day];
+                                    setNewStaffForm({ ...newStaffForm, availabilityDays: updated });
+                                  }}
+                                  style={{
+                                    padding: "4px 9px",
+                                    borderRadius: 6,
+                                    fontSize: "0.74rem",
+                                    fontWeight: 700,
+                                    border: activeDay ? "1px solid #10B981" : "1px solid #E2E8F0",
+                                    background: activeDay ? "#ECFDF5" : "#FFFFFF",
+                                    color: activeDay ? "#059669" : "#64748B",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  {activeDay ? "✔ " : ""}{day}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Account Status Switch */}
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #F1F5F9", paddingTop: 10 }}>
+                          <div>
+                            <strong style={{ fontSize: "0.78rem", color: "#0F172A", display: "block" }}>Account Status</strong>
+                            <span style={{ fontSize: "0.72rem", color: "#64748B" }}>Enable or disable this staff member</span>
+                          </div>
                           <button
                             type="button"
-                            onClick={() => setShowMoreSports(!showMoreSports)}
-                            style={{ background: "none", border: "none", color: "#10B981", fontSize: "0.74rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 2, padding: "2px 6px" }}
+                            onClick={() => setNewStaffForm({ ...newStaffForm, status: newStaffForm.status === "Active" ? "Inactive" : "Active" })}
+                            style={{
+                              background: newStaffForm.status === "Active" ? "#10B981" : "#CBD5E1",
+                              border: "none",
+                              borderRadius: 20,
+                              width: 44,
+                              height: 24,
+                              position: "relative",
+                              cursor: "pointer",
+                              transition: "all 0.2s ease",
+                            }}
                           >
-                            {showMoreSports ? "Show less ▴" : "+ 2 more ▾"}
+                            <span
+                              style={{
+                                width: 18,
+                                height: 18,
+                                borderRadius: "50%",
+                                background: "#FFFFFF",
+                                position: "absolute",
+                                top: 3,
+                                left: newStaffForm.status === "Active" ? 23 : 3,
+                                transition: "all 0.2s ease",
+                              }}
+                            />
+                          </button>
+                        </div>
+
+                        {/* Action Buttons: Cancel & + Add Staff */}
+                        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                          <button
+                            type="button"
+                            className="sports-btn-secondary"
+                            onClick={() => setIsAddStaffOpen(false)}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            className="sports-btn-primary"
+                            onClick={handleCreateStaffSubmit}
+                          >
+                            + Add Staff
                           </button>
                         </div>
                       </div>
-
-                      {/* Availability */}
-                      <div style={{ marginBottom: 10 }}>
-                        <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
-                          Availability
-                        </label>
-                        <div className="sports-day-chips-grid" style={{ gap: 6 }}>
-                          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => {
-                            const isAvailable = newStaffForm.availabilityDays?.includes(day);
-                            return (
-                              <button
-                                type="button"
-                                key={day}
-                                className={`sports-day-chip ${isAvailable ? "active" : ""}`}
-                                style={{ padding: "4px 10px", fontSize: "0.74rem" }}
-                                onClick={() => {
-                                  const current = newStaffForm.availabilityDays || [];
-                                  const updated = isAvailable ? current.filter((d) => d !== day) : [...current, day];
-                                  setNewStaffForm({ ...newStaffForm, availabilityDays: updated });
-                                }}
-                              >
-                                {isAvailable && <Check size={11} strokeWidth={3} />}
-                                {day}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Role-Specific Fields: Receptionist */}
-                  {newStaffForm.role === "Receptionist" && (
-                    <>
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 10 }}>
-                        <div>
-                          <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
-                            Shift Timing <span style={{ color: "#EF4444" }}>*</span>
-                          </label>
-                          <select
-                            className="sports-form-input"
-                            style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
-                            value={newStaffForm.shiftTiming}
-                            onChange={(e) => setNewStaffForm({ ...newStaffForm, shiftTiming: e.target.value })}
-                          >
-                            <option value="Morning (06:00 AM – 02:00 PM)">Morning (06:00 AM – 02:00 PM)</option>
-                            <option value="Evening (02:00 PM – 10:00 PM)">Evening (02:00 PM – 10:00 PM)</option>
-                            <option value="General (09:00 AM – 06:00 PM)">General (09:00 AM – 06:00 PM)</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 3 }}>
-                            Desk / Terminal Assigned <span style={{ color: "#EF4444" }}>*</span>
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. Front Desk Arena 1"
-                            className="sports-form-input"
-                            style={{ height: 36, padding: "6px 10px", fontSize: "0.82rem" }}
-                            value={newStaffForm.deskTerminal}
-                            onChange={(e) => setNewStaffForm({ ...newStaffForm, deskTerminal: e.target.value })}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Duty Days */}
-                      <div style={{ marginBottom: 10 }}>
-                        <label style={{ fontSize: "0.74rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
-                          Duty Days
-                        </label>
-                        <div className="sports-day-chips-grid" style={{ gap: 6 }}>
-                          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => {
-                            const isDuty = newStaffForm.dutyDays?.includes(day);
-                            return (
-                              <button
-                                type="button"
-                                key={day}
-                                className={`sports-day-chip ${isDuty ? "active" : ""}`}
-                                style={{ padding: "4px 10px", fontSize: "0.74rem" }}
-                                onClick={() => {
-                                  const current = newStaffForm.dutyDays || [];
-                                  const updated = isDuty ? current.filter((d) => d !== day) : [...current, day];
-                                  setNewStaffForm({ ...newStaffForm, dutyDays: updated });
-                                }}
-                              >
-                                {isDuty && <Check size={11} strokeWidth={3} />}
-                                {day}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Account Status */}
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 14px", background: "#F8FAFC", borderRadius: 10, border: "1px solid #E2E8F0", marginBottom: 12 }}>
-                    <div>
-                      <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#1E293B" }}>Account Status</div>
-                      <div style={{ fontSize: "0.7rem", color: "#64748B" }}>Allow this staff member to log in and manage duties</div>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <span style={{ fontSize: "0.8rem", fontWeight: 700, color: newStaffForm.status === "Active" ? "#10B981" : "#94A3B8" }}>
-                        {newStaffForm.status}
-                      </span>
-                      <label className="sports-ios-toggle">
-                        <input
-                          type="checkbox"
-                          checked={newStaffForm.status === "Active"}
-                          onChange={(e) => setNewStaffForm({ ...newStaffForm, status: e.target.checked ? "Active" : "Inactive" })}
-                        />
-                        <span className="sports-ios-slider"></span>
-                      </label>
                     </div>
                   </div>
-
-                  {/* Form Footer Buttons */}
-                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 4 }}>
-                    <button
-                      type="button"
-                      className="sports-btn-secondary"
-                      style={{ padding: "8px 18px", fontSize: "0.82rem" }}
-                      onClick={() => setActiveTab("staff")}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="sports-btn-primary"
-                      style={{ padding: "8px 22px", fontSize: "0.82rem" }}
-                    >
-                      + Add Staff
-                    </button>
-                  </div>
-                </form>
+                )}
+                </div>
               </div>
-            </>
-          )}
+            );
+          })()}
 
           {/* =================================================================
               SCREEN 12: REPORTS & ANALYTICS
@@ -4406,17 +5142,7 @@ export default function SportsAdminDashboard({
               <div className="sports-card">
                 <h3 className="sports-chart-title" style={{ marginBottom: 14 }}>Change Security Password</h3>
                 <form onSubmit={handleUpdatePassword} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                  <div>
-                    <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "#334155" }}>Current Password</label>
-                    <input
-                      type="password"
-                      required
-                      className="sports-form-input"
-                      placeholder="Enter current password"
-                      value={passwordForm.currentPassword}
-                      onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                    />
-                  </div>
+
                   <div>
                     <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "#334155" }}>New Password</label>
                     <input
@@ -4455,6 +5181,86 @@ export default function SportsAdminDashboard({
       </div>
 
 
+
+      {/* Add Coach Modal */}
+      {isAddCoachModalOpen && (
+        <div className="sports-modal-backdrop">
+          <div className="sports-modal-card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800 }}>Add Certified Trainer</h3>
+              <button
+                type="button"
+                onClick={() => setIsAddCoachModalOpen(false)}
+                style={{ background: "none", border: "none", fontSize: "1.2rem", cursor: "pointer", color: "#94A3B8" }}
+              >
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleCreateCoachSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div>
+                <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Coach Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  className="sports-form-input"
+                  placeholder="e.g. Coach Ramesh Kumar"
+                  value={newCoachForm.name}
+                  onChange={(e) => setNewCoachForm({ ...newCoachForm, name: e.target.value })}
+                />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Sport Discipline</label>
+                  <select
+                    className="sports-form-input"
+                    value={newCoachForm.sport}
+                    onChange={(e) => setNewCoachForm({ ...newCoachForm, sport: e.target.value })}
+                  >
+                    {sportsList.map((s) => (
+                      <option key={s.id || s._id} value={s.name}>
+                        {s.name}
+                      </option>
+                    ))}
+                    <option value="General Fitness">General Fitness</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Experience</label>
+                  <input
+                    type="text"
+                    className="sports-form-input"
+                    placeholder="e.g. 5 Years"
+                    value={newCoachForm.experience}
+                    onChange={(e) => setNewCoachForm({ ...newCoachForm, experience: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div>
+                <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Shift / Timings</label>
+                <input
+                  type="text"
+                  className="sports-form-input"
+                  placeholder="e.g. 06:00 AM – 02:00 PM"
+                  value={newCoachForm.shiftTiming}
+                  onChange={(e) => setNewCoachForm({ ...newCoachForm, shiftTiming: e.target.value })}
+                />
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                <button
+                  type="button"
+                  className="sports-btn-secondary"
+                  onClick={() => setIsAddCoachModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="sports-btn-primary">
+                  Add Trainer
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {selectedAthlete && (
         <AthleteDetailPage
