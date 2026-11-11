@@ -4,7 +4,9 @@ import {
   resolveArenaImage,
   DEFAULT_SPORTS_ARENAS,
   fetchCourtsForSport,
+  updateCourtAvailabilityAPI,
 } from '../services/sportsConfigService';
+import { useCourts } from '../hooks/useSportsRealtime';
 import api from '../lib/api';
 import {
   ArrowLeft,
@@ -50,14 +52,17 @@ const PRESET_DATES = [
 ];
 
 const REFERENCE_TIME_SLOTS = [
+  '05:00 AM',
   '06:00 AM',
   '07:00 AM',
   '08:00 AM',
   '09:00 AM',
+  '10:00 AM',
   '04:00 PM',
   '05:00 PM',
   '06:00 PM',
   '07:00 PM',
+  '08:00 PM',
 ];
 
 // 7 Days for individual court preview cards matching reference Image 3
@@ -71,8 +76,9 @@ const COURT_CARD_DATES = [
   { dayNum: 12, dayName: 'Wed', dateStr: 'Nov 12' },
 ];
 
-// 10 Standard slots for court availability grid matching reference Image 3
+// 11 Standard slots for court availability grid matching reference Image 3
 const COURT_CARD_SLOTS = [
+  '05:00 AM',
   '06:00 AM',
   '07:00 AM',
   '08:00 AM',
@@ -105,13 +111,7 @@ const SportDetailPage = ({
   const isBadminton = sportName.toLowerCase().includes('badminton');
   const isCricket = sportName.toLowerCase().includes('cricket');
 
-  // Fetch all available courts for this sport (ONLY courts created by admin)
-  const availableCourts = useMemo(() => {
-    return fetchCourtsForSport(sportName);
-  }, [sportName]);
-
-  // Exact specifications reflecting actual admin data
-  const courtsCount = availableCourts.length;
+  // Exact specifications reflecting actual admin/arena data
   const surfaceType = isBadminton
     ? 'BWF Synthetic Cushion Floor'
     : (activeArena?.surface || (isCricket ? 'BWF Certified Synthetic Floor' : 'Synthetic Turf Pitch'));
@@ -119,8 +119,39 @@ const SportDetailPage = ({
   const capacity = isBadminton ? 16 : (activeArena?.capacity || (isCricket ? 18 : 22));
   const baseRate = isBadminton ? 500 : (Number(activeArena?.pricePerHour) || (isCricket ? 1400 : 500));
 
+  // Live courts query from MongoDB via TanStack Query and Socket.IO
+  const { data: serverCourts, isLoading: courtsLoading } = useCourts(sportName);
+
+  // Fetch all available courts for this sport (ONLY courts explicitly created by admin)
+  const availableCourts = useMemo(() => {
+    if (Array.isArray(serverCourts)) {
+      return serverCourts;
+    }
+    const local = fetchCourtsForSport(sportName);
+    if (Array.isArray(local)) {
+      return local;
+    }
+    return [];
+  }, [serverCourts, sportName]);
+
+  const courtsCount = availableCourts.length;
+
   // Selected court state (User must select a court first before the booking console opens)
   const [selectedCourt, setSelectedCourt] = useState(null);
+
+  // Auto-reset selected court if court was deleted by admin or no courts available
+  useEffect(() => {
+    if (selectedCourt && availableCourts.length > 0) {
+      const stillExists = availableCourts.some(
+        (c) => (c.id || c._id || c.name) === (selectedCourt.id || selectedCourt._id || selectedCourt.name)
+      );
+      if (!stillExists) {
+        setSelectedCourt(null);
+      }
+    } else if (availableCourts.length === 0 && selectedCourt) {
+      setSelectedCourt(null);
+    }
+  }, [availableCourts, selectedCourt]);
 
   // Per-court preview selected date
   const [courtCardSelectedDate, setCourtCardSelectedDate] = useState({});
@@ -190,17 +221,31 @@ const SportDetailPage = ({
     if (!slot) return false;
     const sLower = sportName.toLowerCase().trim();
     const dateNum = dayNumParam !== null && dayNumParam !== undefined ? dayNumParam : selectedDate.dayNum;
+    const dateStr = selectedDate?.fullDate || `day_${dateNum}`;
     const targetCourt = courtParam || selectedCourt;
     const courtId = targetCourt?.id || targetCourt?._id || '';
     const arenaId = activeArena?.id || activeArena?._id || '';
 
+    // 1. Check MongoDB court slotAvailability map if present
+    if (targetCourt?.slotAvailability && typeof targetCourt.slotAvailability === 'object') {
+      const avail = targetCourt.slotAvailability;
+      const keyFull = `${dateStr}_${slot}`;
+      const keyDay = `day_${dateNum}_${slot}`;
+      const keyNum = `${dateNum}_${slot}`;
+      if (avail[keyFull] === 'booked' || avail[keyFull] === 'unavailable' || avail[keyFull] === true) return true;
+      if (avail[keyDay] === 'booked' || avail[keyDay] === 'unavailable' || avail[keyDay] === true) return true;
+      if (avail[keyNum] === 'booked' || avail[keyNum] === 'unavailable' || avail[keyNum] === true) return true;
+      if (avail[slot] === 'booked' || avail[slot] === 'unavailable') return true;
+    }
+
     if (courtId && bookedCourtSlots[`${courtId}_${dateNum}_${slot}`]) return true;
+    if (courtId && bookedCourtSlots[`${courtId}_${dateStr}_${slot}`]) return true;
     if (arenaId && bookedCourtSlots[`${arenaId}_${dateNum}_${slot}`]) return true;
     if (bookedCourtSlots[`${sLower}_${dateNum}_${slot}`]) return true;
     if (bookedCourtSlots[`turf_${sLower}_${dateNum}_${slot}`]) return true;
 
     for (const [k, val] of Object.entries(bookedCourtSlots)) {
-      if (val && k.includes(slot) && k.includes(`_${dateNum}_`)) {
+      if (val && k.includes(slot) && (k.includes(`_${dateNum}_`) || k.includes(`_${dateStr}_`))) {
         const kLower = k.toLowerCase();
         if (
           (courtId && kLower.includes(courtId.toLowerCase())) ||
@@ -275,28 +320,52 @@ const SportDetailPage = ({
     const dateNum = selectedDate.dayNum;
     const sLower = sportName.toLowerCase();
     const courtId = selectedCourt?.id || selectedCourt?._id || activeArena?.id || `sp-${sLower}`;
+    const targetCourtId = selectedCourt?._id || selectedCourt?.id || courtId;
     const courtName = selectedCourt?.name || arenaTitle;
+    const cleanSlot = selectedSlot.trim();
 
-    // Mark slot as booked in localStorage and state
+    // Mark slot as booked in localStorage and state under all canonical keys
     const updatedBooked = {
       ...bookedCourtSlots,
-      [`${courtId}_${dateNum}_${selectedSlot}`]: true,
-      [`${sLower}_${dateNum}_${selectedSlot}`]: true,
-      [`turf_${sLower}_${dateNum}_${selectedSlot}`]: true,
+      [`${courtId}_${dateNum}_${cleanSlot}`]: true,
+      [`${targetCourtId}_${dateNum}_${cleanSlot}`]: true,
+      [`${courtName}_${dateNum}_${cleanSlot}`]: true,
+      [`${courtId}_Nov ${dateNum}_${cleanSlot}`]: true,
+      [`${targetCourtId}_Nov ${dateNum}_${cleanSlot}`]: true,
+      [`${courtName}_Nov ${dateNum}_${cleanSlot}`]: true,
+      [`${courtName}_${selectedDate.fullDate}_${cleanSlot}`]: true,
+      [`${targetCourtId}_${selectedDate.fullDate}_${cleanSlot}`]: true,
+      [`${sLower}_${dateNum}_${cleanSlot}`]: true,
+      [`turf_${sLower}_${dateNum}_${cleanSlot}`]: true,
     };
     setBookedCourtSlots(updatedBooked);
     try {
       localStorage.setItem('pams_booked_court_slots', JSON.stringify(updatedBooked));
     } catch (err) {}
 
+    // Persist court availability to MongoDB via backend API
+    if (targetCourtId) {
+      try {
+        await updateCourtAvailabilityAPI(targetCourtId, {
+          dateStr: selectedDate.fullDate || `Nov ${dateNum}`,
+          slot: cleanSlot,
+          status: 'booked',
+        });
+      } catch (e) {
+        console.warn('Court availability backend sync warning:', e);
+      }
+    }
+
     // Dispatch real-time synchronization events to sports admin dashboard
     window.dispatchEvent(
       new CustomEvent('pams:slot_booking_updated', {
         detail: {
-          courtId,
+          courtId: targetCourtId,
+          courtName,
           sportName,
           dateNum,
-          slot: selectedSlot,
+          dateStr: selectedDate.fullDate,
+          slot: cleanSlot,
           booked: true,
         },
       })

@@ -9,6 +9,7 @@ import {
   resolveArenaImage,
   DEFAULT_SPORTS_ARENAS,
   DEFAULT_SPORTS_PASS_PLANS,
+  fetchAdminSportsCatalog,
 } from '../services/sportsConfigService';
 
 const PamsSportsPage = ({
@@ -19,27 +20,8 @@ const PamsSportsPage = ({
   onSelectArena,
   currentUser,
 }) => {
-  // Live Arenas state initialized from cached storage (reflects admin-configured sports in real-time)
-  const [arenas, setArenas] = useState(() => {
-    try {
-      const saved = localStorage.getItem('pams_sports_arenas_data');
-      if (saved !== null) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return parsed.filter(
-            (a) =>
-              a.id !== 'cricket' &&
-              a.id !== 'badminton' &&
-              a.id !== 'sp-cricket' &&
-              a.id !== 'sp-badminton' &&
-              a._id !== 'srv-cricket-01' &&
-              a._id !== 'srv-badminton-01'
-          );
-        }
-      }
-    } catch (e) {}
-    return [];
-  });
+  // Live Arenas state initialized strictly from Admin Sports Catalog
+  const [arenas, setArenas] = useState(() => fetchAdminSportsCatalog());
 
   // Live Sports Pass Plans initialized from cached storage or defaults
   const [passPlans, setPassPlans] = useState(() => {

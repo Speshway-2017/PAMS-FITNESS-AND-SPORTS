@@ -24,9 +24,8 @@ import PackDetailPage, { ALL_PACKS } from './pages/PackDetailPage';
 import PamsProPage from './pages/PamsProPage';
 import PamsTransformPage from './pages/PamsTransformPage';
 import PamsSportsPage from './pages/PamsSportsPage';
-import PamsCustomerSportsSection from './components/PamsCustomerSportsSection';
 import SportDetailPage from './pages/SportDetailPage';
-import { DEFAULT_SPORTS_ARENAS, fetchSportsArenas } from './services/sportsConfigService';
+import { DEFAULT_SPORTS_ARENAS, fetchSportsArenas, fetchAdminSportsCatalog, isDummySport } from './services/sportsConfigService';
 import TransformBookingPage from './pages/TransformBookingPage';
 import BookingPage from './pages/BookingPage';
 import AuthPage from './pages/AuthPage';
@@ -198,42 +197,16 @@ function App() {
       return DEFAULT_SPORTS_ARENAS[0];
     }
   });
-  const [allSportsArenas, setAllSportsArenas] = useState(() => {
-    try {
-      const saved = localStorage.getItem('pams_sports_arenas_data');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return parsed.filter(
-            (a) =>
-              a.id !== 'cricket' &&
-              a.id !== 'badminton' &&
-              a.id !== 'sp-cricket' &&
-              a.id !== 'sp-badminton' &&
-              a._id !== 'srv-cricket-01' &&
-              a._id !== 'srv-badminton-01'
-          );
-        }
-      }
-    } catch (e) {}
-    return [];
-  });
+  const [allSportsArenas, setAllSportsArenas] = useState(() => fetchAdminSportsCatalog());
 
   // Sync latest arenas for sport detail and selection
   useEffect(() => {
     const loadArenas = async () => {
       const live = await fetchSportsArenas();
-      if (live && Array.isArray(live)) {
-        const cleaned = live.filter(
-          (a) =>
-            a.id !== 'cricket' &&
-            a.id !== 'badminton' &&
-            a.id !== 'sp-cricket' &&
-            a.id !== 'sp-badminton' &&
-            a._id !== 'srv-cricket-01' &&
-            a._id !== 'srv-badminton-01'
-        );
-        setAllSportsArenas(cleaned);
+      if (live && Array.isArray(live) && live.length > 0) {
+        setAllSportsArenas(live.filter((a) => !isDummySport(a)));
+      } else {
+        setAllSportsArenas(fetchAdminSportsCatalog());
       }
     };
     loadArenas();
@@ -1289,16 +1262,6 @@ function App() {
             onNavigateGyms={handleOpenProPage}
             onOpenClassDetail={handleOpenClassDetail}
           />
-
-          {/* 3b-2. Sports Section: Only Sports Added by Admin are Displayed */}
-          <div id="sports">
-            <PamsCustomerSportsSection
-              onSelectArena={handleOpenArenaDetail}
-              onBookCourtSlot={(courtData) => handleOpenArenaDetail(courtData)}
-              currentUser={currentUser}
-              onOpenLogin={(bookingData) => handleOpenAuth('login', bookingData)}
-            />
-          </div>
 
           {/* 3c. Third Section: Trainer-led group classes (Exact Reference Carousel) */}
           <div id="group-classes">
