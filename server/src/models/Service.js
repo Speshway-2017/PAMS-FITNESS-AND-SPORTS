@@ -21,7 +21,7 @@ const serviceSchema = new mongoose.Schema(
     },
     courts: {
       type: Number,
-      default: 1,
+      default: 0,
     },
     pricePerHour: {
       type: Number,

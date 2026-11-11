@@ -792,6 +792,18 @@ const createBooking = async (req, res) => {
       notes: notes || (passType ? `${passType.toUpperCase()} PASS: ${effectiveActivity}` : ''),
     });
 
+    // Real-time synchronization for court bookings and admin dashboard
+    try {
+      const { emitSocketEvent } = require('../socket');
+      emitSocketEvent('bookingCreated', { booking: newBooking });
+      emitSocketEvent('courtAvailabilityUpdated', {
+        courtName: effectiveCourt,
+        dateStr: effectiveDate,
+        slot: effectiveSlot,
+        status: 'booked',
+      });
+    } catch (sockErr) {}
+
     return res.status(201).json({
       success: true,
       data: newBooking,

@@ -18,7 +18,7 @@ const sportsServiceSchema = new mongoose.Schema(
     },
     courts: {
       type: Number,
-      default: 2,
+      default: 0,
     },
     pricePerHour: {
       type: Number,

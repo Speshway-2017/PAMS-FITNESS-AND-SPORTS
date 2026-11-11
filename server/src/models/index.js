@@ -13,6 +13,7 @@ const Enquiry = require('./Enquiry');
 const Feedback = require('./Feedback');
 const Ticket = require('./Ticket');
 const CMS = require('./CMS');
+const Court = require('./Court');
 
 module.exports = {
   User,
@@ -24,6 +25,7 @@ module.exports = {
   Service,
   FitnessService,
   SportsService,
+  Court,
   Attendance,
   Payment,
   Enquiry,

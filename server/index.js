@@ -1,6 +1,7 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 require('dotenv').config();
+const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -9,6 +10,7 @@ const { connectCloudinary } = require('./src/config/cloudinary');
 const { notFound, errorHandler } = require('./src/middlewares/errorHandler');
 const { generalApiLimiter } = require('./src/middlewares/rateLimiter');
 const apiRoutes = require('./src/routes');
+const { initSocket } = require('./src/socket');
 
 const { gymRoutes } = require('./src/modules/fitness/gym');
 const feedbackRoutes = require('./src/modules/feedbacks/feedbackRoutes');
@@ -102,9 +104,13 @@ app.get('/', (req, res) => {
 app.use(notFound);
 app.use(errorHandler);
 
+// Create HTTP Server & Initialize Socket.IO
+const server = http.createServer(app);
+const io = initSocket(server, allowedOrigins);
+
 // Start Server
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+server.listen(PORT, () => {
+  console.log(`Server and Socket.IO running on port ${PORT}`);
 });
 
-module.exports = app;
+module.exports = server;

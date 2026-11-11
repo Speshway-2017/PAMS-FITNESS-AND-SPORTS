@@ -18,11 +18,16 @@ import {
   Star,
   Check,
 } from 'lucide-react';
+import api from '../lib/api';
 import {
   fetchAdminSportsCatalog,
   resolveArenaImage,
   getStandardDefaultSlots,
+  sanitizeSportsStorage,
+  isDummySport,
+  updateCourtAvailabilityAPI,
 } from '../services/sportsConfigService';
+import { useSports, useCourts } from '../hooks/useSportsRealtime';
 import badmintonImg from '../assets/badminton_smash_exact.jpg';
 import cricketImg from '../assets/cricket_action.jpg';
 import footballImg from '../assets/football_action.jpg';
@@ -68,8 +73,38 @@ const PamsCustomerSportsSection = ({
   currentUser,
   onOpenLogin,
 }) => {
-  // Live Sports Catalog: ONLY sports added by admin
-  const [sportsList, setSportsList] = useState(() => fetchAdminSportsCatalog());
+  // Live Sports Catalog & Courts from MongoDB via TanStack Query and Socket.IO
+  const {
+    data: serverSports,
+    isLoading: sportsLoading,
+    isError: sportsError,
+    refetch: refetchSports,
+  } = useSports();
+  const { data: allCourts = [] } = useCourts('all');
+
+  // Compute sports list from MongoDB data, excluding dummy data
+  const sportsList = useMemo(() => {
+    if (Array.isArray(serverSports)) {
+      const filtered = serverSports.filter((s) => !isDummySport(s));
+      return filtered.map((s) => ({
+        id: s._id || s.id,
+        _id: s._id || s.id,
+        name: s.name || s.sport,
+        sport: s.sport || s.name,
+        category: s.category || 'Indoor Courts',
+        image: s.image,
+        pricePerHour: Number(s.pricePerHour) || 500,
+        status: s.status || 'Active',
+        facilities: typeof s.courts !== 'undefined' ? Number(s.courts) : 0,
+        courts: typeof s.courts !== 'undefined' ? Number(s.courts) : 0,
+        timings: s.timings || '05:30 AM – 11:00 PM',
+        capacity: Number(s.capacity) || 16,
+        description: s.description || s.desc || '',
+        slots: Array.isArray(s.slots) && s.slots.length > 0 ? s.slots : getStandardDefaultSlots(),
+      }));
+    }
+    return fetchAdminSportsCatalog();
+  }, [serverSports]);
 
   // Selected Sport for Court Booking Console (View 2)
   const [selectedSportForCourt, setSelectedSportForCourt] = useState(null);
@@ -102,62 +137,18 @@ const PamsCustomerSportsSection = ({
     return {};
   });
 
-  // Real-time synchronization with Sports Admin Dashboard
+  // Real-time synchronization event listener
   useEffect(() => {
-    const handleSync = async () => {
-      const updatedCatalog = fetchAdminSportsCatalog();
-      if (updatedCatalog.length > 0) {
-        setSportsList(updatedCatalog);
-      } else {
-        // Check API if local cache is empty
-        try {
-          const res = await api.get('/api/services?category=sports');
-          if (res.data?.data && Array.isArray(res.data.data)) {
-            const serverSports = res.data.data.filter(
-              (s) => s && s._id !== 'srv-cricket-01' && s._id !== 'srv-badminton-01'
-            );
-            if (serverSports.length > 0) {
-              const mapped = serverSports.map((s) => ({
-                id: s._id || s.id,
-                _id: s._id || s.id,
-                name: s.name || s.sport,
-                sport: s.sport || s.name,
-                category: s.category || 'Indoor Courts',
-                image: s.image,
-                pricePerHour: Number(s.pricePerHour) || 500,
-                status: s.status || 'Active',
-                facilities: Number(s.courts) || 0,
-                courts: Number(s.courts) || 0,
-                timings: s.timings || '05:30 AM – 11:00 PM',
-              }));
-              setSportsList(mapped);
-              try {
-                localStorage.setItem('pams_admin_sports_catalog', JSON.stringify(mapped));
-              } catch (e) {}
-            } else {
-              setSportsList([]);
-            }
-          }
-        } catch (err) {
-          setSportsList(updatedCatalog);
-        }
-      }
-
+    const handleSync = () => {
       try {
         const savedSlots = localStorage.getItem('pams_booked_court_slots');
         if (savedSlots) setBookedCourtSlots(JSON.parse(savedSlots));
       } catch (e) {}
     };
 
-    handleSync();
-
-    window.addEventListener('pams:sports_data_updated', handleSync);
-    window.addEventListener('pams_services_updated', handleSync);
     window.addEventListener('pams:slot_booking_updated', handleSync);
     window.addEventListener('storage', handleSync);
     return () => {
-      window.removeEventListener('pams:sports_data_updated', handleSync);
-      window.removeEventListener('pams_services_updated', handleSync);
       window.removeEventListener('pams:slot_booking_updated', handleSync);
       window.removeEventListener('storage', handleSync);
     };
@@ -228,7 +219,7 @@ const PamsCustomerSportsSection = ({
   const endTime = calculateEndTime(selectedSlot, selectedDuration.hours);
 
   // Handle booking confirmation
-  const handleConfirmBooking = (e) => {
+  const handleConfirmBooking = async (e) => {
     if (e) e.preventDefault();
 
     if (isSlotBooked(selectedSlot)) {
@@ -238,22 +229,41 @@ const PamsCustomerSportsSection = ({
 
     const bookingId = `PAMS-SPT-${Math.floor(100000 + Math.random() * 900000)}`;
     const dateNum = selectedDate.dayNum;
-    const key = `${selectedSportForCourt.name.toLowerCase()}_${dateNum}_${selectedSlot}`;
+    const courtId = selectedSportForCourt.id || selectedSportForCourt._id;
+    const sportName = selectedSportForCourt.name || 'Sports';
+    const cleanSlot = selectedSlot.trim();
+    const key = `${sportName.toLowerCase()}_${dateNum}_${cleanSlot}`;
 
     // Mark slot as booked in local storage so both admin & landing pages sync
     const updated = {
       ...bookedCourtSlots,
       [key]: true,
-      [`${selectedSportForCourt.id}_${dateNum}_${selectedSlot}`]: true,
-      [`turf_${selectedSportForCourt.name.toLowerCase()}_${dateNum}_${selectedSlot}`]: true,
+      [`${courtId}_${dateNum}_${cleanSlot}`]: true,
+      [`${courtId}_Nov ${dateNum}_${cleanSlot}`]: true,
+      [`${sportName}_${dateNum}_${cleanSlot}`]: true,
+      [`${sportName}_Nov ${dateNum}_${cleanSlot}`]: true,
+      [`turf_${sportName.toLowerCase()}_${dateNum}_${cleanSlot}`]: true,
     };
     setBookedCourtSlots(updated);
     try {
       localStorage.setItem('pams_booked_court_slots', JSON.stringify(updated));
     } catch (err) {}
 
+    // Persist court availability to MongoDB
+    if (courtId) {
+      try {
+        await updateCourtAvailabilityAPI(courtId, {
+          dateStr: selectedDate.fullText || `Nov ${dateNum}`,
+          slot: cleanSlot,
+          status: 'booked',
+        });
+      } catch (err) {
+        console.warn('Backend court availability update notice:', err);
+      }
+    }
+
     window.dispatchEvent(new CustomEvent('pams:slot_booking_updated', {
-      detail: { courtId: selectedSportForCourt.id, dateNum, slot: selectedSlot, booked: true }
+      detail: { courtId, courtName: sportName, sportName, dateNum, dateStr: selectedDate.fullText, slot: cleanSlot, booked: true }
     }));
     window.dispatchEvent(new Event('pams:sports_data_updated'));
 
@@ -313,7 +323,26 @@ const PamsCustomerSportsSection = ({
               </p>
             </div>
 
-            {sportsList.length === 0 ? (
+            {sportsLoading && sportsList.length === 0 ? (
+              <div className="no-arenas-found-box" style={{ padding: '60px 20px', border: '1px dashed rgba(16, 185, 129, 0.3)' }}>
+                <div style={{ width: 36, height: 36, border: '3px solid rgba(16, 185, 129, 0.2)', borderTop: '3px solid #10b981', borderRadius: '50%', margin: '0 auto 16px', animation: 'spin 0.8s linear infinite' }} />
+                <h3 className="no-arenas-title" style={{ fontSize: 16 }}>Connecting to Real-Time Sports Database...</h3>
+                <p className="no-arenas-desc">Fetching live sports arenas and courts.</p>
+              </div>
+            ) : sportsError && sportsList.length === 0 ? (
+              <div className="no-arenas-found-box" style={{ borderColor: 'rgba(239, 68, 68, 0.3)' }}>
+                <span className="no-arenas-icon">⚠️</span>
+                <h3 className="no-arenas-title">Unable to Load Sports Arenas</h3>
+                <p className="no-arenas-desc">Could not synchronize sports data from backend.</p>
+                <button
+                  type="button"
+                  onClick={() => refetchSports()}
+                  style={{ marginTop: 12, padding: '8px 18px', background: '#10b981', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : sportsList.length === 0 ? (
               <div className="no-arenas-found-box">
                 <span className="no-arenas-icon">🏸</span>
                 <h3 className="no-arenas-title">No Sports Published Yet</h3>
@@ -328,34 +357,33 @@ const PamsCustomerSportsSection = ({
                   const isBadminton = (sp.name || sp.sport || '').toLowerCase().includes('badminton');
                   const isCricket = (sp.name || sp.sport || '').toLowerCase().includes('cricket');
                   const facilitiesCount = (() => {
+                    if (Array.isArray(allCourts)) {
+                      const match = allCourts.filter(
+                        (c) =>
+                          c &&
+                          c.name &&
+                          ((c.sport && c.sport.toLowerCase() === sp.name.toLowerCase()) ||
+                           (c.facility && c.facility.toLowerCase() === sp.name.toLowerCase()))
+                      );
+                      return match.length;
+                    }
                     try {
                       const savedCourts = localStorage.getItem('pams_admin_sports_courts');
                       if (savedCourts) {
                         const parsed = JSON.parse(savedCourts);
                         if (Array.isArray(parsed)) {
-                          const realCourts = parsed.filter(
+                          const match = parsed.filter(
                             (c) =>
                               c &&
-                              c.id &&
-                              !c.id.startsWith('court-badminton-') &&
-                              !c.id.startsWith('court-cricket-') &&
-                              !c.id.startsWith('court_badminton_') &&
-                              !c.id.startsWith('court_cricket_') &&
-                              !c.id.startsWith('court_football_') &&
-                              !c.id.startsWith('court_tennis_') &&
-                              !c.id.startsWith('court_basketball_') &&
-                              !c.id.startsWith('court_table_tennis_')
-                          );
-                          const match = realCourts.filter(
-                            (c) =>
-                              (c.sport && c.sport.toLowerCase() === sp.name.toLowerCase()) ||
-                              (c.facility && c.facility.toLowerCase() === sp.name.toLowerCase())
+                              c.name &&
+                              ((c.sport && c.sport.toLowerCase() === sp.name.toLowerCase()) ||
+                               (c.facility && c.facility.toLowerCase() === sp.name.toLowerCase()))
                           );
                           return match.length;
                         }
                       }
                     } catch (e) {}
-                    return 0;
+                    return Number(sp.courts) || Number(sp.facilities) || 0;
                   })();
 
                   return (
@@ -411,7 +439,7 @@ const PamsCustomerSportsSection = ({
                             {facilitiesCount} {facilitiesCount === 1 ? 'Facility' : 'Facilities'}
                           </p>
                           <span className="sports-showcase-book-hint">
-                            Book Court →
+                            {facilitiesCount > 0 ? 'Book Court →' : 'View Arena →'}
                           </span>
                         </div>
                       </div>
@@ -470,7 +498,7 @@ const PamsCustomerSportsSection = ({
                 <div className="sports-banner-specs-strip">
                   <div className="sports-banner-spec-item">
                     <Trophy size={14} color="#CBD5E1" />
-                    <span>{selectedSportForCourt.courts || 1} Dedicated Courts</span>
+                    <span>{Number(selectedSportForCourt.courts) || 0} Dedicated Courts</span>
                   </div>
                   <div className="sports-banner-spec-item">
                     <Sparkles size={14} color="#CBD5E1" />

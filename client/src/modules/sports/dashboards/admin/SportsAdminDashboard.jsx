@@ -73,7 +73,14 @@ import {
   DEFAULT_SPORTS_ARENAS,
   fetchAdminSportsCatalog,
   DEFAULT_ADMIN_SPORTS_CATALOG,
+  sanitizeSportsStorage,
+  isDummySport,
+  saveCourtToAPI,
+  deleteCourtFromAPI,
+  updateCourtAvailabilityAPI,
+  fetchCourtsFromAPI,
 } from "../../../../services/sportsConfigService";
+import { getSocket } from "../../../../services/socket";
 
 // High Resolution Assets for Sports
 import cricketImg from "@/assets/cricket_action.jpg";
@@ -172,6 +179,7 @@ export const SPORTS_CATEGORIES_PRESET = [
 ];
 
 export const AVAILABILITY_TIME_SLOTS_REF2 = [
+  "05:00 AM – 06:00 AM",
   "06:00 AM – 07:00 AM",
   "07:00 AM – 08:00 AM",
   "08:00 AM – 09:00 AM",
@@ -350,7 +358,7 @@ export const COURT_CARD_DATES = [
 ];
 
 export const COURT_CARD_SLOTS = [
-  "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM",
+  "05:00 AM", "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM",
   "04:00 PM", "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM"
 ];
 
@@ -495,20 +503,14 @@ export default function SportsAdminDashboard({
       if (saved !== null) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          // Remove all dummy and auto-generated courts, keep only admin created courts
-          return parsed.filter(
-            (c) =>
-              c &&
-              c.id &&
-              !c.id.startsWith('court-badminton-') &&
-              !c.id.startsWith('court-cricket-') &&
-              !c.id.startsWith('court_badminton_') &&
-              !c.id.startsWith('court_cricket_') &&
-              !c.id.startsWith('court_football_') &&
-              !c.id.startsWith('court_tennis_') &&
-              !c.id.startsWith('court_basketball_') &&
-              !c.id.startsWith('court_table_tennis_')
-          );
+          return parsed.filter((c) => {
+            if (!c || !c.name) return false;
+            const cLower = String(c.name).toLowerCase();
+            const cSport = String(c.sport || c.facility || '').toLowerCase();
+            if (cLower === 'turf cricket') return false;
+            if (cSport.includes('cricket') || cLower.includes('cricket')) return false;
+            return true;
+          });
         }
       }
     } catch (e) {}
@@ -529,42 +531,195 @@ export default function SportsAdminDashboard({
     return {};
   });
 
-  const isSlotBooked = (courtId, dateNum, slot) => {
-    const key = `${courtId}_${dateNum}_${slot}`;
-    return Boolean(bookedCourtSlots[key]);
+  const isSlotBooked = (courtId, dateNum, slot, courtObj = null) => {
+    const cleanSlot = String(slot || '').trim();
+    const dNum = parseInt(String(dateNum).match(/\d+/)?.[0] || '0', 10);
+    const court = courtObj || effectiveCourts.find((c) => (c.id || c._id || c.name) === courtId);
+    const cName = (court?.name || '').toLowerCase();
+    const cSport = (court?.sport || court?.facility || '').toLowerCase();
+    const cId = String(court?.id || court?._id || courtId || '');
+
+    // 1. Check live confirmed customer bookings from MongoDB / local storage
+    if (Array.isArray(bookingsList)) {
+      const match = bookingsList.some((b) => {
+        if (!b) return false;
+        const bStatus = (b.status || '').toLowerCase();
+        if (bStatus === 'cancelled' || bStatus === 'rejected') return false;
+
+        // Check Court Match
+        const bCourt = (b.facilityCourt || b.serviceName || b.courtName || b.arenaName || b.court || '').toLowerCase();
+        const bSport = (b.activity || b.sport || b.category || '').toLowerCase();
+        const isCourtMatch =
+          (cName && (bCourt.includes(cName) || cName.includes(bCourt))) ||
+          (cSport && (bSport.includes(cSport) || bCourt.includes(cSport))) ||
+          (b.arenaId && (b.arenaId === cId || b.arenaId === court?._id || b.arenaId === court?.id));
+
+        if (!isCourtMatch) return false;
+
+        // Check Date Match
+        const bDateStr = String(b.date || b.bookingDate || b.dateIso || '');
+        const bDay = parseInt(bDateStr.match(/\b0?(\d{1,2})\b/)?.[1] || '0', 10);
+        const isDateMatch =
+          (dNum > 0 && bDay === dNum) ||
+          bDateStr.toLowerCase().includes(`nov ${dNum}`) ||
+          bDateStr.toLowerCase().includes(`${dNum} nov`);
+
+        if (!isDateMatch) return false;
+
+        // Check Slot Match (e.g., "05:00 AM", "05:00 AM – 06:00 AM", "05:00 PM")
+        const bSlot = String(b.timeSlot || b.selectedSlot || '').trim();
+        return (
+          bSlot === cleanSlot ||
+          bSlot.startsWith(cleanSlot) ||
+          bSlot.includes(cleanSlot) ||
+          cleanSlot.startsWith(bSlot)
+        );
+      });
+
+      if (match) return true;
+    }
+
+    // 2. Check courtSlotStatusMap (real-time availability from MongoDB)
+    const checkKeys = [
+      `${cId}_${dNum}_${cleanSlot}`,
+      `${cId}_Nov ${dNum}_${cleanSlot}`,
+      `${cName}_${dNum}_${cleanSlot}`,
+      `${cName}_Nov ${dNum}_${cleanSlot}`,
+      `${cSport}_${dNum}_${cleanSlot}`,
+      `${cSport}_Nov ${dNum}_${cleanSlot}`,
+      `${courtId}_${dateNum}_${cleanSlot}`,
+    ];
+    if (court?._id) {
+      checkKeys.push(`${court._id}_${dNum}_${cleanSlot}`);
+      checkKeys.push(`${court._id}_Nov ${dNum}_${cleanSlot}`);
+    }
+
+    for (const k of checkKeys) {
+      if (courtSlotStatusMap[k] === 'booked') return true;
+      if (courtSlotStatusMap[k] === 'available') return false;
+      if (courtSlotStatusMap[k] === 'unavailable') return true;
+    }
+
+    // 3. Check court's own slotAvailability Map if loaded from DB
+    if (court?.slotAvailability) {
+      const avail = court.slotAvailability instanceof Map
+        ? Object.fromEntries(court.slotAvailability)
+        : (typeof court.slotAvailability === 'object' ? court.slotAvailability : {});
+      for (const k of checkKeys) {
+        if (avail[k] === 'booked') return true;
+        if (avail[k] === 'available') return false;
+      }
+    }
+
+    // 4. Check bookedCourtSlots (persisted in localStorage)
+    for (const k of checkKeys) {
+      if (bookedCourtSlots[k]) return true;
+    }
+    for (const [k, v] of Object.entries(bookedCourtSlots)) {
+      if (v && k.includes(cleanSlot)) {
+        const kDay = parseInt(k.match(/\b0?(\d{1,2})\b/)?.[1] || '0', 10);
+        if (kDay === dNum || k.toLowerCase().includes(`nov ${dNum}`) || k.includes(`_${dNum}_`)) {
+          const kLower = k.toLowerCase();
+          if (
+            (cName && kLower.includes(cName)) ||
+            (cSport && kLower.includes(cSport)) ||
+            (cId && kLower.includes(cId.toLowerCase())) ||
+            (court?._id && kLower.includes(String(court._id).toLowerCase()))
+          ) {
+            return true;
+          }
+        }
+      }
+    }
+
+    // 5. Check local user sports bookings in localStorage
+    try {
+      const localUserB = JSON.parse(localStorage.getItem("pams_user_sports_bookings") || "[]");
+      if (Array.isArray(localUserB)) {
+        const hasLocalBooking = localUserB.some((lb) => {
+          if (!lb) return false;
+          const lbCourt = (lb.arenaName || lb.facilityCourt || lb.serviceName || lb.courtName || lb.sport || '').toLowerCase();
+          const isCourt = (cName && (lbCourt.includes(cName) || cName.includes(lbCourt))) || (cSport && (lbCourt.includes(cSport) || cSport.includes(lbCourt)));
+          if (!isCourt) return false;
+          const lbDate = String(lb.date || lb.bookingDate || '');
+          const lbDay = parseInt(lbDate.match(/\b0?(\d{1,2})\b/)?.[1] || '0', 10);
+          if (lbDay !== dNum && !lbDate.toLowerCase().includes(`nov ${dNum}`)) return false;
+          const lbSlot = String(lb.selectedSlot || lb.timeSlot || '').trim();
+          return lbSlot === cleanSlot || lbSlot.startsWith(cleanSlot) || lbSlot.includes(cleanSlot) || cleanSlot.startsWith(lbSlot);
+        });
+        if (hasLocalBooking) return true;
+      }
+    } catch (e) {}
+
+    return false;
   };
 
-  const handleToggleSlotBooking = (courtId, dateNum, slot) => {
-    const key = `${courtId}_${dateNum}_${slot}`;
-    const wasBooked = Boolean(bookedCourtSlots[key]);
-    const updated = { ...bookedCourtSlots, [key]: !wasBooked };
-
-    // Also store sport-level keys for automatic sync with customer landing page
+  const handleToggleSlotBooking = async (courtId, dateNum, slot) => {
     const matchedCourt = effectiveCourts.find((c) => (c.id || c._id || c.name) === courtId);
-    const sportName = matchedCourt?.sport || matchedCourt?.facility || selectedCourtForAvailability?.sport || (courtId.includes('cricket') ? 'Cricket' : 'Badminton');
+    const wasBooked = isSlotBooked(courtId, dateNum, slot, matchedCourt);
+    const nextBooked = !wasBooked;
+    const cleanSlot = String(slot).trim();
+    const dNum = parseInt(String(dateNum).match(/\d+/)?.[0] || '0', 10);
+    const cName = matchedCourt?.name || courtId;
+    const sportName = matchedCourt?.sport || matchedCourt?.facility || selectedCourtForAvailability?.sport || (String(courtId).includes('cricket') ? 'Cricket' : 'Badminton');
+
+    const updated = {
+      ...bookedCourtSlots,
+      [`${courtId}_${dNum}_${cleanSlot}`]: nextBooked,
+      [`${courtId}_Nov ${dNum}_${cleanSlot}`]: nextBooked,
+      [`${cName}_${dNum}_${cleanSlot}`]: nextBooked,
+      [`${cName}_Nov ${dNum}_${cleanSlot}`]: nextBooked,
+      [`${courtId}_${dateNum}_${cleanSlot}`]: nextBooked,
+    };
+
     if (sportName) {
       const sLower = sportName.toLowerCase();
-      updated[`${sLower}_${dateNum}_${slot}`] = !wasBooked;
-      updated[`turf_${sLower}_${dateNum}_${slot}`] = !wasBooked;
-      updated[`${courtId}_${dateNum}_${slot}`] = !wasBooked;
+      updated[`${sLower}_${dNum}_${cleanSlot}`] = nextBooked;
+      updated[`turf_${sLower}_${dNum}_${cleanSlot}`] = nextBooked;
+    }
+
+    if (matchedCourt?._id) {
+      updated[`${matchedCourt._id}_${dNum}_${cleanSlot}`] = nextBooked;
+      updated[`${matchedCourt._id}_Nov ${dNum}_${cleanSlot}`] = nextBooked;
     }
 
     setBookedCourtSlots(updated);
     try {
-      localStorage.setItem("pams_booked_court_slots", JSON.stringify(updated));
+      safeStorageSet("pams_booked_court_slots", updated);
     } catch (e) {}
+
+    // Update courtSlotStatusMap
+    const updatedStatusMap = {
+      ...courtSlotStatusMap,
+      [`${courtId}_${dNum}_${cleanSlot}`]: nextBooked ? 'booked' : 'available',
+      [`${cName}_${dNum}_${cleanSlot}`]: nextBooked ? 'booked' : 'available',
+    };
+    setCourtSlotStatusMap(updatedStatusMap);
+    try {
+      safeStorageSet("pams_court_slot_status_map", updatedStatusMap);
+    } catch (e) {}
+
+    // Persist to MongoDB via backend API
+    try {
+      await updateCourtAvailabilityAPI(matchedCourt?._id || courtId, {
+        dateStr: `Nov ${dNum}`,
+        slot: cleanSlot,
+        status: nextBooked ? 'booked' : 'available',
+      });
+    } catch (e) {
+      console.warn("MongoDB slot sync notice:", e);
+    }
 
     // Dispatch events across browser windows/components
     window.dispatchEvent(new CustomEvent('pams:slot_booking_updated', {
-      detail: { courtId, sportName, dateNum, slot, booked: !wasBooked }
+      detail: { courtId, sportName, dateNum: dNum, slot: cleanSlot, booked: nextBooked }
     }));
     window.dispatchEvent(new Event('pams:sports_data_updated'));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'pams_booked_court_slots' }));
 
-    if (!wasBooked) {
-      showToast(`Slot "${slot}" booked! Status turned to Booked (Red).`, "error");
+    if (nextBooked) {
+      showToast(`Slot "${slot}" booked! Status turned to Booked.`, "error");
     } else {
-      showToast(`Slot "${slot}" released! Status turned to Available (Green).`, "success");
+      showToast(`Slot "${slot}" released! Status turned to Available.`, "success");
     }
   };
   const [selectedCourtForAvailability, setSelectedCourtForAvailability] = useState(() => {
@@ -602,50 +757,82 @@ export default function SportsAdminDashboard({
     return "available";
   };
 
-  const handleToggleSlotStatus = (courtId, dateStr, slot) => {
+  const handleToggleSlotStatus = async (courtId, dateStr, slot) => {
     const current = getSlotStatus(courtId, dateStr, slot);
     const nextStatus = current === "available" ? "booked" : current === "booked" ? "unavailable" : "available";
     const key = `${courtId}_${dateStr}_${slot}`;
     const updated = { ...courtSlotStatusMap, [key]: nextStatus };
     setCourtSlotStatusMap(updated);
     try {
-      localStorage.setItem("pams_court_slot_status_map", JSON.stringify(updated));
+      safeStorageSet("pams_court_slot_status_map", updated);
       window.dispatchEvent(new Event("pams:sports_data_updated"));
     } catch (e) {}
+
+    // Persist to MongoDB via backend API
+    try {
+      await updateCourtAvailabilityAPI(courtId, {
+        dateStr,
+        slot,
+        status: nextStatus,
+      });
+    } catch (e) {
+      console.warn("MongoDB slot status update notice:", e);
+    }
+
     showToast(`Slot ${slot} set to ${nextStatus.toUpperCase()}`);
   };
 
-  const handleOpenAllCourtSlots = (courtId, dateStr) => {
+  const handleOpenAllCourtSlots = async (courtId, dateStr) => {
     const slots = [
       "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM",
       "04:00 PM", "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM"
     ];
     const updated = { ...courtSlotStatusMap };
+    const fullMap = {};
     slots.forEach((s) => {
       updated[`${courtId}_${dateStr}_${s}`] = "available";
+      fullMap[`${dateStr}_${s}`] = "available";
     });
     setCourtSlotStatusMap(updated);
     try {
-      localStorage.setItem("pams_court_slot_status_map", JSON.stringify(updated));
+      safeStorageSet("pams_court_slot_status_map", updated);
       window.dispatchEvent(new Event("pams:sports_data_updated"));
     } catch (e) {}
+
+    // Persist full map to MongoDB
+    try {
+      await updateCourtAvailabilityAPI(courtId, { fullMap });
+    } catch (e) {
+      console.warn("MongoDB open all slots notice:", e);
+    }
+
     showToast("All time slots opened (Available)!");
   };
 
-  const handleBlockAllCourtSlots = (courtId, dateStr) => {
+  const handleBlockAllCourtSlots = async (courtId, dateStr) => {
     const slots = [
       "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM",
       "04:00 PM", "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM"
     ];
     const updated = { ...courtSlotStatusMap };
+    const fullMap = {};
     slots.forEach((s) => {
       updated[`${courtId}_${dateStr}_${s}`] = "unavailable";
+      fullMap[`${dateStr}_${s}`] = "unavailable";
     });
     setCourtSlotStatusMap(updated);
     try {
-      localStorage.setItem("pams_court_slot_status_map", JSON.stringify(updated));
+      safeStorageSet("pams_court_slot_status_map", updated);
       window.dispatchEvent(new Event("pams:sports_data_updated"));
     } catch (e) {}
+
+    // Persist full map to MongoDB
+    try {
+      await updateCourtAvailabilityAPI(courtId, { fullMap });
+    } catch (e) {
+      console.warn("MongoDB block all slots notice:", e);
+    }
+
     showToast("All slots set to Unavailable (Blocked) for this date.");
   };
 
@@ -683,19 +870,16 @@ export default function SportsAdminDashboard({
   // Derived effective courts list (Only courts explicitly created by admin)
   const effectiveCourts = useMemo(() => {
     if (Array.isArray(courtsList)) {
-      return courtsList.filter(
-        (c) =>
-          c &&
-          c.id &&
-          !c.id.startsWith('court-badminton-') &&
-          !c.id.startsWith('court-cricket-') &&
-          !c.id.startsWith('court_badminton_') &&
-          !c.id.startsWith('court_cricket_') &&
-          !c.id.startsWith('court_football_') &&
-          !c.id.startsWith('court_tennis_') &&
-          !c.id.startsWith('court_basketball_') &&
-          !c.id.startsWith('court_table_tennis_')
-      );
+      return courtsList.filter((c) => {
+        if (!c || (!c.id && !c._id)) return false;
+        const cId = String(c.id || c._id || '');
+        if (cId === 'court_badminton_1' || cId.startsWith('court_badminton_') || cId.startsWith('court-badminton-')) return false;
+        if (cId.startsWith('court-cricket-') || cId.startsWith('court_cricket_') || cId.startsWith('court_football_')) return false;
+        if (cId.startsWith('court_tennis_') || cId.startsWith('court_basketball_') || cId.startsWith('court_table_tennis_')) return false;
+        if (c.facility === 'Main Campus') return false;
+        if (String(c.description || '').toLowerCase().includes('wooden synthetic')) return false;
+        return true;
+      });
     }
     return [];
   }, [courtsList]);
@@ -870,12 +1054,14 @@ export default function SportsAdminDashboard({
   const fetchSportsData = async () => {
     setLoadingData(true);
     try {
-      const [usersRes, bookingsRes, attRes, payRes, arenas] = await Promise.all([
+      const [usersRes, bookingsRes, attRes, payRes, arenas, sportsRes, courtsRes] = await Promise.all([
         api.get("/api/users").catch(() => ({ data: { status: "success", data: [] } })),
         api.get("/api/admin/bookings").catch(() => ({ data: { success: true, data: [] } })),
         api.get("/api/attendance").catch(() => ({ data: { data: [] } })),
         api.get("/api/payments").catch(() => ({ data: { data: [] } })),
         fetchSportsArenas().catch(() => []),
+        api.get("/api/services?category=sports").catch(() => ({ data: { data: [] } })),
+        api.get("/api/courts").catch(() => ({ data: { data: [] } })),
       ]);
 
       let allUsers = [];
@@ -996,33 +1182,79 @@ export default function SportsAdminDashboard({
       setPaymentsList(Array.isArray(payRes.data?.data) ? payRes.data.data : []);
       setServicesList(Array.isArray(arenas) ? arenas : []);
 
-      // Re-hydrate sportsList and courtsList from persistent local storage on refresh
-      try {
-        const savedCourts = localStorage.getItem("pams_admin_sports_courts");
-        if (savedCourts) {
-          const parsedCourts = JSON.parse(savedCourts);
-          if (Array.isArray(parsedCourts)) {
-            const cleanCourts = parsedCourts.filter(
-              (c) =>
-                c &&
-                c.id &&
-                !c.id.startsWith('court-badminton-') &&
-                !c.id.startsWith('court-cricket-') &&
-                !c.id.startsWith('court_badminton_') &&
-                !c.id.startsWith('court_cricket_') &&
-                !c.id.startsWith('court_football_') &&
-                !c.id.startsWith('court_tennis_') &&
-                !c.id.startsWith('court_basketball_') &&
-                !c.id.startsWith('court_table_tennis_')
-            );
-            setCourtsList(cleanCourts);
-          }
+      // 1. Sync Sports Catalog from MongoDB
+      if (sportsRes?.data?.data && Array.isArray(sportsRes.data.data)) {
+        const serverSports = sportsRes.data.data
+          .filter((s) => !isDummySport(s))
+          .map((s) => ({
+            id: s._id || s.id,
+            _id: s._id || s.id,
+            name: s.name || s.sport,
+            sport: s.sport || s.name,
+            category: s.category || "Outdoor",
+            courts: Number(s.courts) || 0,
+            facilities: Number(s.courts) || 0,
+            pricePerHour: Number(s.pricePerHour) || 500,
+            dayPassPrice: Number(s.dayPassPrice) || 400,
+            monthlyPrice: Number(s.monthlyPrice) || 3500,
+            timings: s.timings || "05:30 AM – 11:00 PM",
+            capacity: Number(s.capacity) || 0,
+            status: s.status || "Active",
+            image: s.image,
+            desc: s.description || s.desc || "",
+            description: s.description || s.desc || "",
+            surface: s.surface || "Professional Synthetic / Turf",
+            slots: Array.isArray(s.slots) && s.slots.length > 0 ? s.slots : getStandardDefaultSlots(),
+          }));
+        if (serverSports.length > 0) {
+          setSportsList(serverSports);
+          safeStorageSet('pams_admin_sports_catalog', serverSports);
         }
+      } else {
         const cleanSports = fetchAdminSportsCatalog();
         if (cleanSports.length > 0) {
           setSportsList(cleanSports);
         }
-      } catch (e) {}
+      }
+
+      // 2. Sync Courts & Slot Availability from MongoDB
+      if (courtsRes?.data?.data && Array.isArray(courtsRes.data.data)) {
+        const serverCourts = courtsRes.data.data;
+        if (serverCourts.length > 0) {
+          setCourtsList(serverCourts);
+          safeStorageSet('pams_admin_sports_courts', serverCourts);
+
+          const slotMap = { ...courtSlotStatusMap };
+          serverCourts.forEach((c) => {
+            if (c.slotAvailability && typeof c.slotAvailability === 'object') {
+              Object.entries(c.slotAvailability).forEach(([k, st]) => {
+                slotMap[`${c._id || c.id}_${k}`] = st;
+                slotMap[`${c.name}_${k}`] = st;
+              });
+            }
+          });
+          setCourtSlotStatusMap(slotMap);
+        }
+      } else {
+        try {
+          sanitizeSportsStorage();
+          const savedCourts = localStorage.getItem("pams_admin_sports_courts");
+          if (savedCourts) {
+            const parsedCourts = JSON.parse(savedCourts);
+            if (Array.isArray(parsedCourts)) {
+              const cleanCourts = parsedCourts.filter((c) => {
+                if (!c || !c.name) return false;
+                const cLower = String(c.name).toLowerCase();
+                const cSport = String(c.sport || c.facility || '').toLowerCase();
+                if (cLower === 'turf cricket') return false;
+                if (cSport.includes('cricket') || cLower.includes('cricket')) return false;
+                return true;
+              });
+              setCourtsList(cleanCourts);
+            }
+          }
+        } catch (e) {}
+      }
     } catch (err) {
       console.warn("Sports data sync notice:", err);
     } finally {
@@ -1032,6 +1264,43 @@ export default function SportsAdminDashboard({
 
   useEffect(() => {
     fetchSportsData();
+
+    // Socket.IO real-time synchronization listeners
+    const socket = getSocket();
+    const handleSportsSync = () => {
+      fetchSportsData();
+    };
+    const handleCourtsSync = () => {
+      fetchSportsData();
+    };
+    const handleAvailabilitySync = () => {
+      try {
+        const savedSlots = localStorage.getItem("pams_booked_court_slots");
+        if (savedSlots) setBookedCourtSlots(JSON.parse(savedSlots));
+        const savedMap = localStorage.getItem("pams_court_slot_status_map");
+        if (savedMap) setCourtSlotStatusMap(JSON.parse(savedMap));
+      } catch (e) {}
+      fetchSportsData();
+    };
+
+    socket.on('sportsUpdated', handleSportsSync);
+    socket.on('courtsUpdated', handleCourtsSync);
+    socket.on('courtAvailabilityUpdated', handleAvailabilitySync);
+    socket.on('bookingCreated', handleAvailabilitySync);
+    socket.on('pricingUpdated', handleSportsSync);
+
+    window.addEventListener('pams:slot_booking_updated', handleAvailabilitySync);
+    window.addEventListener('storage', handleAvailabilitySync);
+
+    return () => {
+      socket.off('sportsUpdated', handleSportsSync);
+      socket.off('courtsUpdated', handleCourtsSync);
+      socket.off('courtAvailabilityUpdated', handleAvailabilitySync);
+      socket.off('bookingCreated', handleAvailabilitySync);
+      socket.off('pricingUpdated', handleSportsSync);
+      window.removeEventListener('pams:slot_booking_updated', handleAvailabilitySync);
+      window.removeEventListener('storage', handleAvailabilitySync);
+    };
   }, []);
 
   // Calculated Metrics
@@ -1073,7 +1342,6 @@ export default function SportsAdminDashboard({
       return;
     }
 
-    const sportId = `sp-${Date.now()}`;
     const sportName = newSportForm.name.trim();
     const category = newSportForm.category || "Outdoor";
     const pricePerHour = Number(newSportForm.pricePerHour) || 500;
@@ -1083,9 +1351,7 @@ export default function SportsAdminDashboard({
     const image = newSportForm.image || badmintonImg;
     const description = newSportForm.description || `${sportName} sports facilities active and open for bookings.`;
 
-    const created = {
-      id: sportId,
-      _id: sportId,
+    const sportPayload = {
       name: sportName,
       sport: sportName,
       category: category,
@@ -1104,58 +1370,46 @@ export default function SportsAdminDashboard({
       slots: getStandardDefaultSlots(),
     };
 
-    // 1. Update sportsList state in Sports Admin Dashboard & persistent storage
-    const updatedSports = [created, ...sportsList.filter((s) => s.id !== sportId && s.name.toLowerCase() !== sportName.toLowerCase())];
+    let created = {
+      ...sportPayload,
+      id: `sp-${Date.now()}`,
+      _id: `sp-${Date.now()}`,
+    };
+
+    // 1. Save to MongoDB via backend API (emits sportsUpdated & pricingUpdated via Socket.IO)
+    try {
+      const res = await api.post('/api/services', {
+        ...sportPayload,
+        category: 'sports',
+      });
+      if (res.data?.data) {
+        const serverSport = res.data.data;
+        created = {
+          ...created,
+          ...serverSport,
+          id: serverSport._id || created.id,
+          _id: serverSport._id || created._id,
+        };
+      }
+    } catch (apiErr) {
+      console.warn("Backend sport save notice:", apiErr.message);
+    }
+
+    // 2. Update sportsList state in Sports Admin Dashboard & persistent storage
+    const updatedSports = [created, ...sportsList.filter((s) => s.id !== created.id && s.name.toLowerCase() !== sportName.toLowerCase())];
     setSportsList(updatedSports);
     try {
       safeStorageSet('pams_admin_sports_catalog', updatedSports);
-      localStorage.setItem('pams_admin_sports_catalog', JSON.stringify(updatedSports));
     } catch (err) {}
 
-    // 2. Save into live arenas and services
+    // 3. Save into live arenas and services for offline resilience
     try {
       await saveSportsArena(created);
-    } catch (err) {
-      console.warn("Save arena warning:", err);
-    }
-
-    // 3. Save into pams_sports_services for landing page services section
-    try {
-      const existingServices = JSON.parse(localStorage.getItem('pams_sports_services') || '[]');
-      const updatedServices = [
-        {
-          _id: sportId,
-          id: sportId,
-          name: sportName,
-          category: 'sports',
-          sport: sportName,
-          tagline: `0 Courts • ${timings}`,
-          description: description,
-          timings: timings,
-          capacity: 0,
-          dayPassPrice: dayPassPrice,
-          monthlyPrice: monthlyPrice,
-          pricePerHour: pricePerHour,
-          status: 'active',
-          image: image,
-        },
-        ...existingServices.filter((s) => s._id !== sportId && s.name.toLowerCase() !== sportName.toLowerCase())
-      ];
-      safeStorageSet('pams_sports_services', updatedServices);
     } catch (err) {}
 
-    // 4. Save into pams_sports_arenas_data for sports landing page
-    try {
-      const existingArenas = JSON.parse(localStorage.getItem('pams_sports_arenas_data') || '[]');
-      const updatedArenas = [created, ...existingArenas.filter((a) => a.id !== sportId && a.name.toLowerCase() !== sportName.toLowerCase())];
-      safeStorageSet('pams_sports_arenas_data', updatedArenas);
-    } catch (err) {}
-
-    // 5. Fire parallel sync events across all tabs and landing pages
+    // 4. Fire parallel sync events across all tabs and landing pages
     window.dispatchEvent(new Event('pams:sports_data_updated'));
     window.dispatchEvent(new CustomEvent('pams_services_updated'));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'pams_admin_sports_catalog' }));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'pams_sports_arenas_data' }));
 
     // Reset form
     setNewSportForm({
@@ -1182,6 +1436,18 @@ export default function SportsAdminDashboard({
     const delName = (sportToDelete.name || "").toLowerCase().trim();
     const delSport = (sportToDelete.sport || "").toLowerCase().trim();
 
+    // 1. Delete from MongoDB via backend API (cascades court deletions and emits sportsUpdated & courtsUpdated via Socket.IO)
+    try {
+      if (delId && !delId.startsWith('sp-')) {
+        await api.delete(`/api/services/${delId}`);
+      } else {
+        await api.delete(`/api/services/${delId}`).catch(() => null);
+      }
+    } catch (err) {
+      console.warn("Backend delete sport notice:", err.message);
+    }
+
+    // 2. Update sportsList
     const updatedSports = sportsList.filter((s) => {
       const sId = String(s.id || s._id || "");
       const sName = (s.name || "").toLowerCase().trim();
@@ -1193,10 +1459,10 @@ export default function SportsAdminDashboard({
     });
     setSportsList(updatedSports);
     try {
-      localStorage.setItem('pams_admin_sports_catalog', JSON.stringify(updatedSports));
+      safeStorageSet('pams_admin_sports_catalog', updatedSports);
     } catch (err) {}
 
-    // Remove any courts under this sport
+    // 3. Remove any courts under this sport
     const updatedCourts = courtsList.filter((c) => {
       const cSport = (c.sport || "").toLowerCase().trim();
       const cFacility = (c.facility || "").toLowerCase().trim();
@@ -1206,48 +1472,12 @@ export default function SportsAdminDashboard({
     });
     setCourtsList(updatedCourts);
     try {
-      localStorage.setItem('pams_admin_sports_courts', JSON.stringify(updatedCourts));
+      safeStorageSet('pams_admin_sports_courts', updatedCourts);
     } catch (err) {}
 
-    // Remove from pams_sports_arenas_data
-    try {
-      const arenas = JSON.parse(localStorage.getItem('pams_sports_arenas_data') || '[]');
-      const filteredArenas = arenas.filter((a) => {
-        const aId = String(a.id || a._id || "");
-        const aName = (a.name || "").toLowerCase().trim();
-        const aSport = (a.sport || "").toLowerCase().trim();
-        if (delId && aId === delId) return false;
-        if (delName && (aName === delName || aSport === delName || aName === `turf ${delName}`)) return false;
-        return true;
-      });
-      localStorage.setItem('pams_sports_arenas_data', JSON.stringify(filteredArenas));
-    } catch (err) {}
-
-    // Remove from pams_sports_services
-    try {
-      const services = JSON.parse(localStorage.getItem('pams_sports_services') || '[]');
-      const filteredServices = services.filter((s) => {
-        const sId = String(s._id || s.id || "");
-        const sName = (s.name || "").toLowerCase().trim();
-        if (delId && sId === delId) return false;
-        if (delName && (sName === delName || sName === `turf ${delName}`)) return false;
-        return true;
-      });
-      localStorage.setItem('pams_sports_services', JSON.stringify(filteredServices));
-    } catch (err) {}
-
-    // Delete from backend if possible
-    try {
-      if (sportToDelete._id && !String(sportToDelete._id).startsWith('sp-')) {
-        await api.delete(`/api/services/${sportToDelete._id}`);
-      }
-    } catch (err) {}
-
-    // Fire parallel sync events across all components
+    // 4. Fire parallel sync events across all components
     window.dispatchEvent(new Event('pams:sports_data_updated'));
     window.dispatchEvent(new CustomEvent('pams_services_updated'));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'pams_admin_sports_catalog' }));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'pams_sports_arenas_data' }));
 
     showToast(`✓ Sport "${sportToDelete.name}" removed from platform and landing page.`);
   };
@@ -1286,32 +1516,51 @@ export default function SportsAdminDashboard({
     const matchedSport = sportsList.find((s) => s.name.toLowerCase() === sportName.toLowerCase());
     const courtImage = newCourtForm.image || matchedSport?.image || resolveArenaImage({ sport: sportName, name: newCourtForm.name }) || badmintonImg;
 
-    const createdCourt = {
-      id: courtId,
-      _id: courtId,
+    const courtPayload = {
       name: newCourtForm.name.trim(),
       facility: facilityName,
       sport: sportName,
       courtType: newCourtForm.courtType || "Indoor",
       surface: newCourtForm.courtType === "Indoor" ? "Synthetic Cushion Floor" : "Outdoor Turf",
-      courts: 1,
       capacity: Number(newCourtForm.capacity) || 16,
       pricePerHour: matchedSport?.pricePerHour || 500,
       peakPricePerHour: (matchedSport?.pricePerHour || 500) + 200,
       status: newCourtForm.status || "Active",
       description: newCourtForm.description || `Professional tournament-ready court under ${facilityName}.`,
       image: courtImage,
+      timings: matchedSport?.timings || "05:30 AM – 11:00 PM",
       slots: getStandardDefaultSlots(),
     };
 
-    // 1. Add to courtsList
+    let createdCourt = {
+      ...courtPayload,
+      id: courtId,
+      _id: courtId,
+    };
+
+    // 1. Save to MongoDB via backend API (emits courtsUpdated & sportsUpdated via Socket.IO)
+    try {
+      const serverCourt = await saveCourtToAPI(courtPayload);
+      if (serverCourt) {
+        createdCourt = {
+          ...createdCourt,
+          ...serverCourt,
+          id: serverCourt._id || createdCourt.id,
+          _id: serverCourt._id || createdCourt._id,
+        };
+      }
+    } catch (apiErr) {
+      console.warn("Backend court save notice:", apiErr.message);
+    }
+
+    // 2. Add to courtsList
     const updatedCourts = [createdCourt, ...courtsList];
     setCourtsList(updatedCourts);
     try {
-      localStorage.setItem('pams_admin_sports_courts', JSON.stringify(updatedCourts));
+      safeStorageSet('pams_admin_sports_courts', updatedCourts);
     } catch (err) {}
 
-    // 2. Update parent sport courts count in sportsList & persistent storage
+    // 3. Update parent sport courts count in sportsList & persistent storage
     const newCount = updatedCourts.filter(
       (c) => (c.sport && c.sport.toLowerCase() === sportName.toLowerCase()) ||
              (c.facility && c.facility.toLowerCase() === facilityName.toLowerCase())
@@ -1330,37 +1579,12 @@ export default function SportsAdminDashboard({
     });
     setSportsList(updatedSports);
     try {
-      localStorage.setItem('pams_admin_sports_catalog', JSON.stringify(updatedSports));
+      safeStorageSet('pams_admin_sports_catalog', updatedSports);
     } catch (err) {}
 
-    // 3. Save into live arenas for court bookings and landing page
-    try {
-      await saveSportsArena(createdCourt);
-    } catch (err) {
-      console.warn("Save arena warning:", err);
-    }
-    setServicesList((prev) => [createdCourt, ...prev.filter((a) => a.id !== courtId)]);
-
-    // 4. Update pams_sports_services
-    try {
-      const existingServices = JSON.parse(localStorage.getItem('pams_sports_services') || '[]');
-      const updatedServices = existingServices.map((s) => {
-        if (s.name.toLowerCase() === sportName.toLowerCase()) {
-          return {
-            ...s,
-            tagline: `${newCount} ${newCount === 1 ? 'Court' : 'Courts'} • ${s.timings || '05:30 AM – 11:00 PM'}`,
-            capacity: newCount * (Number(createdCourt.capacity) || 16),
-          };
-        }
-        return s;
-      });
-      localStorage.setItem('pams_sports_services', JSON.stringify(updatedServices));
-    } catch (err) {}
-
-    // 5. Broadcast live events
+    // 4. Fire parallel sync events across all components
     window.dispatchEvent(new Event('pams:sports_data_updated'));
     window.dispatchEvent(new CustomEvent('pams_services_updated'));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'pams_sports_arenas_data' }));
 
     showToast(`✓ Court "${createdCourt.name}" created under ${facilityName}! (Total ${newCount} ${newCount === 1 ? 'Court' : 'Courts'})`);
 
@@ -1377,10 +1601,19 @@ export default function SportsAdminDashboard({
     const confirmDel = window.confirm(`Are you sure you want to delete court "${courtToDelete.name}"?`);
     if (!confirmDel) return;
 
-    const updatedCourts = courtsList.filter((c) => c.id !== courtToDelete.id && c._id !== courtToDelete.id);
+    const courtId = courtToDelete._id || courtToDelete.id;
+
+    // 1. Delete from MongoDB via backend API (emits courtsUpdated & sportsUpdated via Socket.IO)
+    try {
+      await deleteCourtFromAPI(courtId);
+    } catch (err) {
+      console.warn("Backend court delete notice:", err.message);
+    }
+
+    const updatedCourts = courtsList.filter((c) => (c._id || c.id) !== courtId);
     setCourtsList(updatedCourts);
     try {
-      localStorage.setItem('pams_admin_sports_courts', JSON.stringify(updatedCourts));
+      safeStorageSet('pams_admin_sports_courts', updatedCourts);
     } catch (err) {}
 
     const parentSport = (courtToDelete.sport || courtToDelete.facility || "").toLowerCase();
@@ -1402,13 +1635,7 @@ export default function SportsAdminDashboard({
     });
     setSportsList(updatedSports);
     try {
-      localStorage.setItem('pams_admin_sports_catalog', JSON.stringify(updatedSports));
-    } catch (err) {}
-
-    const updatedArenas = servicesList.filter((a) => a.id !== courtToDelete.id && a.name !== courtToDelete.name);
-    setServicesList(updatedArenas);
-    try {
-      localStorage.setItem('pams_sports_arenas_data', JSON.stringify(updatedArenas));
+      safeStorageSet('pams_admin_sports_catalog', updatedSports);
     } catch (err) {}
 
     window.dispatchEvent(new Event('pams:sports_data_updated'));
@@ -2118,7 +2345,7 @@ export default function SportsAdminDashboard({
                               {sp.name}
                             </strong>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-                              <span style={{ fontSize: "0.68rem", color: "#64748B" }}>{sp.facilities || 1} Facilities</span>
+                              <span style={{ fontSize: "0.68rem", color: "#64748B" }}>{Number(sp.facilities) || 0} Facilities</span>
                               <span className="sports-badge active">{sp.status || "Active"}</span>
                             </div>
                           </div>
@@ -2238,12 +2465,13 @@ export default function SportsAdminDashboard({
               ) : (
                 <div className="sports-cards-grid">
                   {sportsList
+                    .filter((s) => !isDummySport(s))
                     .filter((s) => selectedCategoryFilter === "all" || s.category?.toLowerCase() === selectedCategoryFilter.toLowerCase())
                     .map((sp) => {
                       const count = effectiveCourts.filter(
                         (c) => (c.sport && c.sport.toLowerCase() === sp.name.toLowerCase()) ||
                                (c.facility && c.facility.toLowerCase() === sp.name.toLowerCase())
-                      ).length || Number(sp.courts) || 0;
+                      ).length;
                       return (
                         <div
                           key={sp.id || sp._id}
@@ -2319,9 +2547,9 @@ export default function SportsAdminDashboard({
                   <button
                     type="button"
                     onClick={() => setActiveTab("sports")}
-                    style={{ background: "none", border: "none", color: "#64748B", fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 4 }}
+                    style={{ background: "none", border: "none", color: "#10B981", fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 4 }}
                   >
-                    <ArrowLeft size={14} /> Back to Sports
+                    <ArrowLeft size={14} /> Back to All Sports
                   </button>
                   <h1 className="sports-view-title">Add New Sport</h1>
                   <p className="sports-view-subtitle">Register a new sport in the platform (publishes to landing page automatically).</p>
@@ -2561,6 +2789,13 @@ export default function SportsAdminDashboard({
               {/* Header with Title only - "+ Add Pricing / + Add Category" button removed per specification */}
               <div className="sports-view-header">
                 <div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("sports")}
+                    style={{ background: "none", border: "none", color: "#10B981", fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 4 }}
+                  >
+                    <ArrowLeft size={14} /> Back to All Sports
+                  </button>
                   <h1 className="sports-view-title">Sports Categories</h1>
                   <p className="sports-view-subtitle">Organize sports into categories.</p>
                 </div>
@@ -2616,7 +2851,7 @@ export default function SportsAdminDashboard({
               return (
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   {/* Top Breadcrumb */}
-                  <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
                     <button
                       type="button"
                       onClick={() => setSelectedCourtForAvailability(null)}
@@ -2630,11 +2865,33 @@ export default function SportsAdminDashboard({
                         display: "inline-flex",
                         alignItems: "center",
                         gap: 6,
-                        marginBottom: 4,
                         padding: 0,
                       }}
                     >
                       <ArrowLeft size={15} /> Back to Courts
+                    </button>
+                    <span style={{ color: "#CBD5E1" }}>|</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCourtForAvailability(null);
+                        setSelectedCourtSportFilter("all");
+                        setActiveTab("sports");
+                      }}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: "#10B981",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        padding: 0,
+                      }}
+                    >
+                      <ArrowLeft size={15} /> Back to All Sports
                     </button>
                   </div>
 
@@ -2790,7 +3047,7 @@ export default function SportsAdminDashboard({
 
                       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                         {AVAILABILITY_TIME_SLOTS_REF2.map((slot) => {
-                          const booked = isSlotBooked(courtId, selectedCalendarDate, slot);
+                          const booked = isSlotBooked(courtId, selectedCalendarDate, slot, court);
                           return (
                             <div
                               key={slot}
@@ -2860,26 +3117,53 @@ export default function SportsAdminDashboard({
                 {/* Header with Title, Date Dropdown, and + Add Court Button */}
                 <div className="sports-view-header">
                   <div>
-                    {selectedCourtSportFilter !== "all" && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
                       <button
                         type="button"
-                        onClick={() => setSelectedCourtSportFilter("all")}
+                        onClick={() => {
+                          setSelectedCourtSportFilter("all");
+                          setActiveTab("sports");
+                        }}
                         style={{
                           background: "none",
                           border: "none",
-                          color: "#64748B",
-                          fontSize: "0.82rem",
+                          color: "#10B981",
+                          fontSize: "0.84rem",
                           fontWeight: 700,
                           cursor: "pointer",
                           display: "inline-flex",
                           alignItems: "center",
-                          gap: 5,
-                          marginBottom: 4,
+                          gap: 6,
+                          padding: 0,
                         }}
+                        title="Return to All Sports catalog"
                       >
-                        <ArrowLeft size={14} /> View All Courts
+                        <ArrowLeft size={15} /> Back to All Sports
                       </button>
-                    )}
+                      {selectedCourtSportFilter !== "all" && (
+                        <>
+                          <span style={{ color: "#CBD5E1" }}>|</span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCourtSportFilter("all")}
+                            style={{
+                              background: "none",
+                              border: "none",
+                              color: "#64748B",
+                              fontSize: "0.82rem",
+                              fontWeight: 600,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 5,
+                              padding: 0,
+                            }}
+                          >
+                            View All Courts ({effectiveCourts.length})
+                          </button>
+                        </>
+                      )}
+                    </div>
                     <h1 className="sports-view-title">Courts</h1>
                     <p className="sports-view-subtitle">
                       View and manage all sports courts. Click any court to view and manage live availability.
@@ -3483,7 +3767,7 @@ export default function SportsAdminDashboard({
                                 }}
                               >
                                 {COURT_CARD_SLOTS.map((slot) => {
-                                  const isBooked = isSlotBooked(courtId, activeDayNum, slot);
+                                  const isBooked = isSlotBooked(courtId, activeDayNum, slot, court);
                                   const isSelectedSlot = !isBooked && slot === "06:00 PM" && activeDayNum === 6;
 
                                   return (
@@ -3491,7 +3775,7 @@ export default function SportsAdminDashboard({
                                       key={slot}
                                       type="button"
                                       onClick={() => handleToggleSlotBooking(courtId, activeDayNum, slot)}
-                                      title={isBooked ? "Slot is Booked (Click to make available)" : "Slot is Available (Click to book)"}
+                                      title={isBooked ? `Slot ${slot} is Booked (Click to make available)` : `Slot ${slot} is Available (Click to book)`}
                                       style={{
                                         padding: "10px 8px",
                                         borderRadius: 8,
@@ -3501,19 +3785,24 @@ export default function SportsAdminDashboard({
                                         textAlign: "center",
                                         transition: "all 0.15s ease",
                                         border: isBooked
-                                          ? "1px solid #EF4444"
+                                          ? "1px solid #64748B"
                                           : isSelectedSlot
                                           ? "1px solid #10B981"
                                           : "1px solid #CBD5E1",
                                         background: isBooked
-                                          ? "#EF4444"
+                                          ? "#64748B"
                                           : isSelectedSlot
                                           ? "#10B981"
                                           : "#FFFFFF",
                                         color: isBooked || isSelectedSlot ? "#FFFFFF" : "#0F172A",
                                       }}
                                     >
-                                      {slot}
+                                      <div>{slot}</div>
+                                      {isBooked && (
+                                        <span style={{ display: "block", fontSize: "0.65rem", fontWeight: 700, color: "#F1F5F9", marginTop: 2 }}>
+                                          Booked
+                                        </span>
+                                      )}
                                     </button>
                                   );
                                 })}
@@ -3560,13 +3849,23 @@ export default function SportsAdminDashboard({
             <>
               <div className="sports-view-header">
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("courts")}
-                    style={{ background: "none", border: "none", color: "#64748B", fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 4 }}
-                  >
-                    <ArrowLeft size={14} /> Back to Courts
-                  </button>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("courts")}
+                      style={{ background: "none", border: "none", color: "#64748B", fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5 }}
+                    >
+                      <ArrowLeft size={14} /> Back to Courts
+                    </button>
+                    <span style={{ color: "#CBD5E1" }}>|</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("sports")}
+                      style={{ background: "none", border: "none", color: "#10B981", fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5 }}
+                    >
+                      <ArrowLeft size={14} /> Back to All Sports
+                    </button>
+                  </div>
                   <h1 className="sports-view-title">Add New Court</h1>
                   <p className="sports-view-subtitle">Create a court under a sport facility.</p>
                 </div>
