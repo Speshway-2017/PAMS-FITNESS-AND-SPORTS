@@ -771,16 +771,75 @@ const createBooking = async (req, res) => {
     const finalEmail = isStaffUser ? effectiveEmail : (req.user?.email || effectiveEmail);
     const finalPhone = isStaffUser ? effectivePhone : (req.user?.phone || effectivePhone);
 
+    let startMinutes = 360;
+    let endMinutes = 420;
+    let startTime = '06:00 AM';
+    let endTime = '07:00 AM';
+    try {
+      const match = effectiveSlot.match(/(\d+):?(\d*)\s*(AM|PM)?/i);
+      if (match) {
+        let h = parseInt(match[1], 10);
+        const m = match[2] ? parseInt(match[2], 10) : 0;
+        const ampm = match[3] ? match[3].toUpperCase() : 'AM';
+        if (ampm === 'PM' && h < 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        startMinutes = h * 60 + m;
+        endMinutes = startMinutes + 60;
+        startTime = `${String((h % 12) || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+        const endH = Math.floor(endMinutes / 60) % 24;
+        endTime = `${String((endH % 12) || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${endH >= 12 ? 'PM' : 'AM'}`;
+      }
+    } catch (e) {}
+
+    let resolvedCourtId = req.body.courtId || null;
+    let courtDoc = null;
+    if (determinedCategory === 'sports') {
+      const Court = require('../models/Court');
+      if (resolvedCourtId && mongoose.isValidObjectId(resolvedCourtId)) {
+        courtDoc = await Court.findById(resolvedCourtId);
+      }
+      if (!courtDoc && effectiveCourt) {
+        courtDoc = await Court.findOne({
+          $or: [
+            { name: { $regex: new RegExp(`^${effectiveCourt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } },
+            { name: { $regex: new RegExp(effectiveCourt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') } },
+          ],
+        });
+      }
+      if (courtDoc) {
+        resolvedCourtId = courtDoc._id;
+        if (!courtDoc.slotAvailability) courtDoc.slotAvailability = new Map();
+        const dNum = parseInt(String(effectiveDate).match(/\b0?(\d{1,2})\b/)?.[1] || '0', 10);
+        courtDoc.slotAvailability.set(`${effectiveDate}_${startTime}`, 'booked');
+        courtDoc.slotAvailability.set(`${courtDoc._id}_${effectiveDate}_${startTime}`, 'booked');
+        courtDoc.slotAvailability.set(`${courtDoc.name}_${effectiveDate}_${startTime}`, 'booked');
+        if (dNum) {
+          courtDoc.slotAvailability.set(`Nov ${dNum}_${startTime}`, 'booked');
+          courtDoc.slotAvailability.set(`${dNum}_${startTime}`, 'booked');
+          courtDoc.slotAvailability.set(`${courtDoc._id}_${dNum}_${startTime}`, 'booked');
+          courtDoc.slotAvailability.set(`${courtDoc.name}_${dNum}_${startTime}`, 'booked');
+        }
+        await courtDoc.save();
+      }
+    }
+
     const newBooking = await Booking.create({
       bookingId,
       user: req.user?._id || req.user?.id,
       customerName: finalName,
       customerEmail: finalEmail,
       customerPhone: finalPhone,
+      sport: determinedCategory === 'sports' ? effectiveActivity : '',
+      courtId: resolvedCourtId || undefined,
+      courtName: determinedCategory === 'sports' ? (courtDoc?.name || effectiveCourt) : '',
       activity: effectiveActivity,
       facilityCourt: effectiveCourt,
       date: effectiveDate,
       timeSlot: effectiveSlot,
+      startTime,
+      endTime,
+      startMinutes,
+      endMinutes,
       amount: Number(amount) || 0,
       paymentStatus: 'paid',
       paymentMethod: paymentMethod || 'UPI (Instant)',

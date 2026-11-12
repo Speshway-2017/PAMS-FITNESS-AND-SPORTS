@@ -102,10 +102,39 @@ const requireSuperAdmin = (req, res, next) => {
   next();
 };
 
+// Optional auth guard - populates req.user if valid token provided, but doesn't block guests
+const optionalAuth = async (req, res, next) => {
+  let token;
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+    token = req.headers.authorization.split(' ')[1];
+  }
+
+  if (!token || token === 'null' || token === 'undefined') {
+    req.user = null;
+    return next();
+  }
+
+  try {
+    const jwtSecret = process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure';
+    const decoded = jwt.verify(token, jwtSecret);
+    const userId = decoded.id || decoded._id;
+    if (userId) {
+      const user = await User.findById(userId).select('-password');
+      if (user && user.status !== 'suspended') {
+        req.user = user;
+      }
+    }
+  } catch (e) {
+    req.user = null;
+  }
+  return next();
+};
+
 module.exports = {
   protect,
   authorize,
   requireSuperAdmin,
+  optionalAuth,
   // Cross-compatibility aliases
   authenticateToken: protect,
   authorizeRoles: authorize,

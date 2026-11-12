@@ -6,6 +6,7 @@ import {
   Settings,
   Menu,
   X,
+  XCircle,
   ShieldCheck,
   CheckCircle2,
   Clock,
@@ -179,6 +180,7 @@ export default function CustomerDashboard({
 
   // Expanded Order Details state
   const [selectedBookingDetails, setSelectedBookingDetails] = useState(null);
+  const [customerBookingFilter, setCustomerBookingFilter] = useState("all"); // 'all' | 'upcoming' | 'completed' | 'cancelled'
   const [receiptModalData, setReceiptModalData] = useState(null);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [editProfileModalOpen, setEditProfileModalOpen] = useState(false);
@@ -222,6 +224,23 @@ export default function CustomerDashboard({
       setPinCopied(true);
       showToast("✓ Pass PIN copied to clipboard!");
       setTimeout(() => setPinCopied(false), 2000);
+    }
+  };
+
+  // Handler for customer to cancel an eligible sports booking
+  const handleCancelCustomerBooking = async (bookingId) => {
+    if (!bookingId) return;
+    if (!window.confirm(`Are you sure you want to cancel booking ${bookingId}? The court slot will be released.`)) {
+      return;
+    }
+    try {
+      await api.patch(`/api/bookings/${bookingId}/cancel`);
+      showToast(`✓ Booking ${bookingId} cancelled and court slot released.`);
+      fetchSportsData();
+      window.dispatchEvent(new Event('pams:slot_booking_updated'));
+    } catch (err) {
+      console.error('Error cancelling booking:', err);
+      showToast(err.response?.data?.message || 'Failed to cancel booking', 'error');
     }
   };
 
@@ -929,7 +948,44 @@ export default function CustomerDashboard({
       }
     } catch (e) {}
 
-    // 2. From backend /api/admin/bookings
+    // 2. From backend dedicated /api/bookings/my-bookings endpoint
+    try {
+      const myBkgRes = await api.get("/api/bookings/my-bookings").catch(() => null);
+      if (myBkgRes?.data?.data && Array.isArray(myBkgRes.data.data)) {
+        myBkgRes.data.data.forEach((b) => {
+          const key = b.bookingId || b._id || b.id;
+          if (key && !seenIds.has(key)) {
+            seenIds.add(key);
+            const activityTitle = b.sport || b.activity || b.title || "Sports Arena Slot";
+            const courtFacility = b.courtName || b.facilityCourt || "Main Arena Court";
+            combinedBookings.push({
+              id: key,
+              bookingId: key,
+              title: activityTitle,
+              arenaName: courtFacility,
+              sport: b.sport || b.activity || "Sports",
+              date: b.date || "Active Reservation",
+              slot: b.timeSlot || b.startTime || "06:00 AM",
+              timeSlot: b.timeSlot || b.startTime || "06:00 AM",
+              court: courtFacility,
+              passType: b.passType || "day",
+              duration: b.duration || "1 hr",
+              amount: b.amount || 500,
+              paid: `₹ ${Number(b.amount || 500).toLocaleString("en-IN")}`,
+              status: b.status || "Confirmed",
+              paymentMode: b.paymentMethod || "Online / Razorpay",
+              image: b.image || resolveArenaImage(b),
+              surface: b.surface || "Pro Surface",
+              badge: "Verified Booking",
+              facilities: "Court Reservation, Anti-Glare LED Floodlights, Locker & Shower, RFID Turnstile Pass",
+              createdAt: b.createdAt || new Date().toISOString(),
+            });
+          }
+        });
+      }
+    } catch (e) {}
+
+    // 2b. Fallback to /api/admin/bookings
     try {
       const res = await api.get("/api/admin/bookings");
       if (res.data?.data && Array.isArray(res.data.data)) {
@@ -1258,6 +1314,24 @@ export default function CustomerDashboard({
     }
     return list;
   }, [isSportsMode, hasActiveFitnessMembership, hasActiveSportsMembership, isUserPlanSports, userPlanName, user, sportsBookings, trainerBookings]);
+
+  // Filtered orders list based on customer booking status tab ('all' | 'upcoming' | 'completed' | 'cancelled')
+  const displayOrdersList = useMemo(() => {
+    if (!isSportsMode || customerBookingFilter === "all") return ordersList;
+    return ordersList.filter((b) => {
+      const st = String(b.status || "").toLowerCase();
+      if (customerBookingFilter === "upcoming") {
+        return st === "confirmed" || st === "active" || st === "pending";
+      }
+      if (customerBookingFilter === "completed") {
+        return st === "completed";
+      }
+      if (customerBookingFilter === "cancelled") {
+        return st === "cancelled" || st === "expired";
+      }
+      return true;
+    });
+  }, [ordersList, isSportsMode, customerBookingFilter]);
 
   // Mode-isolated Payments Ledger
   const displayPayments = useMemo(() => {
@@ -1696,18 +1770,47 @@ export default function CustomerDashboard({
           {/* ========================================================= */}
           {activeTab === "orders" && (
             <div className="space-y-6 max-w-4xl">
-              {ordersList.length === 0 ? (
+              {/* Category Filter Tabs for Sports Bookings: All | Upcoming | Completed | Cancelled */}
+              {isSportsMode && ordersList.length > 0 && (
+                <div className="flex items-center gap-2 pb-1 overflow-x-auto">
+                  {[
+                    { id: 'all', label: 'All Bookings' },
+                    { id: 'upcoming', label: 'Upcoming' },
+                    { id: 'completed', label: 'Completed' },
+                    { id: 'cancelled', label: 'Cancelled' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setCustomerBookingFilter(tab.id)}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        customerBookingFilter === tab.id
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {displayOrdersList.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-4xl space-y-4 shadow-xs">
                   <div className={`w-16 h-16 rounded-2xl ${isSportsMode ? "bg-emerald-50 border-emerald-100 text-emerald-600" : "bg-slate-50 border-slate-200 text-slate-400"} flex items-center justify-center mx-auto`}>
                     {isSportsMode ? <Trophy size={28} /> : <ShoppingCart size={28} />}
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-slate-900">
-                      {isSportsMode ? "No Sports Bookings Found" : "No Orders Found"}
+                      {isSportsMode
+                        ? customerBookingFilter !== 'all'
+                          ? `No ${customerBookingFilter.charAt(0).toUpperCase() + customerBookingFilter.slice(1)} Sports Bookings`
+                          : "No Sports Bookings Found"
+                        : "No Orders Found"}
                     </h3>
                     <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
                       {isSportsMode
-                        ? "You have not reserved any sports court slots or matches yet. Book your favorite cricket turf, badminton courts, or Olympic pool sessions now!"
+                        ? "You have not reserved any sports court slots or matches in this category yet. Book your favorite cricket turf, badminton courts, or Olympic pool sessions now!"
                         : "You have not placed any orders or purchased membership passes yet. Your invoices and active pass orders will appear here once booked."}
                     </p>
                   </div>
@@ -1735,7 +1838,7 @@ export default function CustomerDashboard({
                   )}
                 </div>
               ) : (
-                ordersList.map((b) => (
+                displayOrdersList.map((b) => (
                   <div key={b.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-shadow hover:shadow-md">
                     {/* 1. TOP HEADER ROW */}
                     <div className="p-6 flex items-start justify-between gap-4">
@@ -1836,6 +1939,17 @@ export default function CustomerDashboard({
                           >
                             <span>Book Another Slot ›</span>
                           </button>
+                          {isSportsMode && (b.status || "").toLowerCase() !== "cancelled" && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelCustomerBooking(b.bookingId || b.id)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors cursor-pointer"
+                              title="Cancel this booking and release court slot"
+                            >
+                              <XCircle size={13} />
+                              <span>Cancel</span>
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>

@@ -7,6 +7,11 @@ const courtSchema = new mongoose.Schema(
       required: [true, 'Please provide a court name'],
       trim: true,
     },
+    sportId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'SportsService',
+      required: false,
+    },
     facility: {
       type: String,
       default: 'Badminton',
@@ -65,6 +70,7 @@ const courtSchema = new mongoose.Schema(
     slots: {
       type: [String],
       default: [
+        '05:00 AM',
         '06:00 AM',
         '07:00 AM',
         '08:00 AM',
@@ -94,4 +100,3 @@ const courtSchema = new mongoose.Schema(
 courtSchema.index({ sport: 1, status: 1 });
 
 module.exports = mongoose.model('Court', courtSchema);
-

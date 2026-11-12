@@ -1704,7 +1704,7 @@
 }
 
 /* ============================================================
-   RESPONSIVE COURT CARDS STYLING (MATCHING IMAGE 3)
+   RESPONSIVE COURT CARDS STYLING
    ============================================================ */
 .sport-court-ref-card:hover {
   border-color: #10B981 !important;
@@ -1712,16 +1712,25 @@
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .sport-court-ref-card {
-    grid-template-columns: 1fr !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
     gap: 16px !important;
     padding: 16px !important;
+  }
+  .sport-court-ref-card > div:first-child {
+    flex-direction: column !important;
+    align-items: flex-start !important;
   }
   .sport-court-ref-card > div:last-child {
     border-left: none !important;
     border-top: 1px solid #E2E8F0 !important;
     padding-left: 0 !important;
-    padding-top: 16px !important;
+    padding-top: 14px !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100% !important;
   }
 }
