@@ -5,6 +5,7 @@ const authRoutes = require('./authRoutes');
 const adminRoutes = require('./adminRoutes');
 const serviceRoutes = require('./serviceRoutes');
 const courtRoutes = require('./courtRoutes');
+const bookingRoutes = require('./bookingRoutes');
 
 // Gym & Sports Feature Modules
 const { gymRoutes } = require('../modules/fitness/gym');
@@ -30,6 +31,7 @@ router.use('/auth', authRoutes);
 router.use('/admin', adminRoutes);
 router.use('/services', serviceRoutes);
 router.use('/courts', courtRoutes);
+router.use('/bookings', bookingRoutes);
 
 // Mounted Gym & Platform Feature Sub-routers
 router.use('/cms', cmsRoutes);

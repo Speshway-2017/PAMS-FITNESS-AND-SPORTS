@@ -28,6 +28,8 @@ import {
   Zap,
   Layers,
   Sparkles,
+  Mail,
+  AlertCircle,
 } from 'lucide-react';
 import cricketImg from '../assets/cricket_action.jpg';
 import badmintonImg from '../assets/badminton_smash_exact.jpg';
@@ -91,6 +93,37 @@ const COURT_CARD_SLOTS = [
   '08:00 PM',
 ];
 
+// Normalizes any time representation to standard 12-hour start time "hh:mm AM/PM"
+export const normalizeSlotTime = (slotStr) => {
+  if (!slotStr) return "";
+  const s = String(slotStr).trim();
+  const match = s.match(/(\d{1,2}):(\d{2})\s*(AM|PM|am|pm)?/i);
+  if (!match) return s.toLowerCase().trim();
+  let hour = parseInt(match[1], 10);
+  const minute = match[2];
+  let meridiem = (match[3] || '').toUpperCase();
+  if (!meridiem) {
+    if (hour >= 12) meridiem = 'PM';
+    else if (hour < 5) meridiem = 'PM';
+    else meridiem = 'AM';
+  }
+  const hourStr = String(hour).padStart(2, '0');
+  return `${hourStr}:${minute} ${meridiem}`;
+};
+
+export const areSlotsMatching = (slotA, slotB) => {
+  if (!slotA || !slotB) return false;
+  const strA = String(slotA).trim();
+  const strB = String(slotB).trim();
+  if (strA === strB) return true;
+  const normA = normalizeSlotTime(strA);
+  const normB = normalizeSlotTime(strB);
+  if (normA && normB && normA === normB) return true;
+  if (normA && strB.includes(normA)) return true;
+  if (normB && strA.includes(normB)) return true;
+  return false;
+};
+
 const SportDetailPage = ({
   arenaData,
   allArenas = [],
@@ -139,23 +172,6 @@ const SportDetailPage = ({
   // Selected court state (User must select a court first before the booking console opens)
   const [selectedCourt, setSelectedCourt] = useState(null);
 
-  // Auto-reset selected court if court was deleted by admin or no courts available
-  useEffect(() => {
-    if (selectedCourt && availableCourts.length > 0) {
-      const stillExists = availableCourts.some(
-        (c) => (c.id || c._id || c.name) === (selectedCourt.id || selectedCourt._id || selectedCourt.name)
-      );
-      if (!stillExists) {
-        setSelectedCourt(null);
-      }
-    } else if (availableCourts.length === 0 && selectedCourt) {
-      setSelectedCourt(null);
-    }
-  }, [availableCourts, selectedCourt]);
-
-  // Per-court preview selected date
-  const [courtCardSelectedDate, setCourtCardSelectedDate] = useState({});
-
   // Pass type state: 'day' | 'monthly'
   const [passType, setPassType] = useState('day');
 
@@ -171,20 +187,91 @@ const SportDetailPage = ({
   // Contact inputs
   const [userName, setUserName] = useState(() => authenticatedUser?.name || '');
   const [userPhone, setUserPhone] = useState(() => authenticatedUser?.phone || '');
+  const [userEmail, setUserEmail] = useState(() => authenticatedUser?.email || '');
 
   // Booking states
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingConflictError, setBookingConflictError] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [confirmedBookingData, setConfirmedBookingData] = useState(null);
+
+  // Clean legacy sport-wide keys to prevent slot bleeding across different courts
+  const cleanLegacySportKeys = (map) => {
+    if (!map || typeof map !== 'object') return {};
+    const sanitized = {};
+    const sportNames = ['badminton', 'cricket', 'football', 'tennis', 'basketball', 'volleyball'];
+    for (const [k, v] of Object.entries(map)) {
+      const kLower = k.toLowerCase();
+      const isSportOnlyKey = sportNames.some(
+        (sp) => kLower.startsWith(`${sp}_`) || kLower.startsWith(`turf_${sp}_`)
+      ) && !kLower.includes('court') && !kLower.match(/[0-9a-f]{24}/);
+      if (!isSportOnlyKey) {
+        sanitized[k] = v;
+      }
+    }
+    return sanitized;
+  };
 
   // Live booked slots from admin dashboard & past bookings
   const [bookedCourtSlots, setBookedCourtSlots] = useState(() => {
     try {
       const saved = localStorage.getItem('pams_booked_court_slots');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const cleaned = cleanLegacySportKeys(parsed);
+        if (Object.keys(cleaned).length !== Object.keys(parsed).length) {
+          localStorage.setItem('pams_booked_court_slots', JSON.stringify(cleaned));
+        }
+        return cleaned;
+      }
     } catch (e) {}
     return {};
   });
+
+  // Live availability query from MongoDB for the selected court & date
+  const [liveServerAvailability, setLiveServerAvailability] = useState({});
+
+  useEffect(() => {
+    let isMounted = true;
+    setLiveServerAvailability({});
+    const fetchAvail = async () => {
+      const targetCourtId = selectedCourt?._id || selectedCourt?.id;
+      if (!targetCourtId) {
+        setLiveServerAvailability({});
+        return;
+      }
+      try {
+        const dateStr = selectedDate?.fullDate || `Nov ${selectedDate?.dayNum}`;
+        const res = await api.get(`/api/bookings/availability?courtId=${targetCourtId}&date=${encodeURIComponent(dateStr)}`);
+        if (isMounted && res.data?.data?.slots) {
+          const map = {};
+          res.data.data.slots.forEach((s) => {
+            if (s.status === 'booked' || s.status === 'pending_reservation') {
+              map[s.slot] = s.status;
+            }
+          });
+          setLiveServerAvailability(map);
+        }
+      } catch (e) {}
+    };
+
+    fetchAvail();
+    const handleRefresh = () => fetchAvail();
+    window.addEventListener('pams:realtime_availability_updated', handleRefresh);
+    window.addEventListener('pams:realtime_booking_confirmed', handleRefresh);
+    window.addEventListener('pams:realtime_booking_created', handleRefresh);
+    window.addEventListener('pams:realtime_booking_cancelled', handleRefresh);
+    window.addEventListener('pams:slot_booking_updated', handleRefresh);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('pams:realtime_availability_updated', handleRefresh);
+      window.removeEventListener('pams:realtime_booking_confirmed', handleRefresh);
+      window.removeEventListener('pams:realtime_booking_created', handleRefresh);
+      window.removeEventListener('pams:realtime_booking_cancelled', handleRefresh);
+      window.removeEventListener('pams:slot_booking_updated', handleRefresh);
+    };
+  }, [selectedCourt, selectedDate]);
 
   // Real-time synchronization with Sports Admin Dashboard
   useEffect(() => {
@@ -216,46 +303,83 @@ const SportDetailPage = ({
   const monthlyTotal = Number(activeArena?.monthlyPrice) || (isCricket ? 4500 : 3500);
   const finalAmount = passType === 'day' ? dayPassTotal : monthlyTotal;
 
-  // Check if slot was booked by admin or another customer
+  // Check if slot was booked by admin or another customer (STRICT COURT-LEVEL ISOLATION)
   const isSlotBooked = (slot, courtParam = null, dayNumParam = null) => {
     if (!slot) return false;
-    const sLower = sportName.toLowerCase().trim();
+    const cleanSlot = String(slot).trim();
     const dateNum = dayNumParam !== null && dayNumParam !== undefined ? dayNumParam : selectedDate.dayNum;
-    const dateStr = selectedDate?.fullDate || `day_${dateNum}`;
+    const dateStr = selectedDate?.fullDate || `Nov ${dateNum}`;
     const targetCourt = courtParam || selectedCourt;
-    const courtId = targetCourt?.id || targetCourt?._id || '';
-    const arenaId = activeArena?.id || activeArena?._id || '';
+    if (!targetCourt) return false;
 
-    // 1. Check MongoDB court slotAvailability map if present
-    if (targetCourt?.slotAvailability && typeof targetCourt.slotAvailability === 'object') {
-      const avail = targetCourt.slotAvailability;
-      const keyFull = `${dateStr}_${slot}`;
-      const keyDay = `day_${dateNum}_${slot}`;
-      const keyNum = `${dateNum}_${slot}`;
-      if (avail[keyFull] === 'booked' || avail[keyFull] === 'unavailable' || avail[keyFull] === true) return true;
-      if (avail[keyDay] === 'booked' || avail[keyDay] === 'unavailable' || avail[keyDay] === true) return true;
-      if (avail[keyNum] === 'booked' || avail[keyNum] === 'unavailable' || avail[keyNum] === true) return true;
-      if (avail[slot] === 'booked' || avail[slot] === 'unavailable') return true;
-    }
+    const targetCourtId = String(targetCourt._id || targetCourt.id || '');
+    const courtName = String(targetCourt.name || '').trim();
+    const courtNameLower = courtName.toLowerCase();
 
-    if (courtId && bookedCourtSlots[`${courtId}_${dateNum}_${slot}`]) return true;
-    if (courtId && bookedCourtSlots[`${courtId}_${dateStr}_${slot}`]) return true;
-    if (arenaId && bookedCourtSlots[`${arenaId}_${dateNum}_${slot}`]) return true;
-    if (bookedCourtSlots[`${sLower}_${dateNum}_${slot}`]) return true;
-    if (bookedCourtSlots[`turf_${sLower}_${dateNum}_${slot}`]) return true;
+    // 0. Check live MongoDB availability state for the selected court
+    const isSelectedCourt = selectedCourt && (
+      (targetCourt._id && String(selectedCourt._id) === String(targetCourt._id)) ||
+      (targetCourt.id && String(selectedCourt.id) === String(targetCourt.id)) ||
+      (courtName && selectedCourt.name && selectedCourt.name.toLowerCase() === courtNameLower)
+    );
 
-    for (const [k, val] of Object.entries(bookedCourtSlots)) {
-      if (val && k.includes(slot) && (k.includes(`_${dateNum}_`) || k.includes(`_${dateStr}_`))) {
-        const kLower = k.toLowerCase();
-        if (
-          (courtId && kLower.includes(courtId.toLowerCase())) ||
-          kLower.includes(sLower) ||
-          (arenaId && kLower.includes(arenaId.toLowerCase()))
-        ) {
+    if (isSelectedCourt && liveServerAvailability) {
+      for (const [sKey, sVal] of Object.entries(liveServerAvailability)) {
+        if ((sVal === 'booked' || sVal === 'pending_reservation') && areSlotsMatching(sKey, cleanSlot)) {
           return true;
         }
       }
     }
+
+    // 1. Check MongoDB court slotAvailability map if present on this court
+    if (targetCourt?.slotAvailability) {
+      const avail = targetCourt.slotAvailability instanceof Map
+        ? Object.fromEntries(targetCourt.slotAvailability)
+        : (typeof targetCourt.slotAvailability === 'object' ? targetCourt.slotAvailability : {});
+
+      for (const [k, v] of Object.entries(avail)) {
+        if (v === 'booked' || v === 'unavailable' || v === true) {
+          const kDay = parseInt(k.match(/\b0?(\d{1,2})\b/)?.[1] || '0', 10);
+          if ((kDay === dateNum || k.toLowerCase().includes(`nov ${dateNum}`) || k.includes(`_${dateNum}_`)) && areSlotsMatching(k, cleanSlot)) {
+            return true;
+          }
+        }
+      }
+    }
+
+    // 2. Check local bookedCourtSlots (strictly for THIS court ID or exact court name)
+    const specificKeys = [
+      `${targetCourtId}_${dateNum}_${cleanSlot}`,
+      `${targetCourtId}_Nov ${dateNum}_${cleanSlot}`,
+      `${targetCourtId}_${dateStr}_${cleanSlot}`,
+      `${courtName}_${dateNum}_${cleanSlot}`,
+      `${courtName}_Nov ${dateNum}_${cleanSlot}`,
+      `${courtName}_${dateStr}_${cleanSlot}`,
+    ];
+
+    for (const k of specificKeys) {
+      if (bookedCourtSlots[k]) return true;
+    }
+
+    // 3. Scan bookedCourtSlots for exact court identifier match only (NEVER match sport name alone)
+    for (const [k, val] of Object.entries(bookedCourtSlots)) {
+      if (val) {
+        const kDay = parseInt(k.match(/\b0?(\d{1,2})\b/)?.[1] || '0', 10);
+        if (kDay === dateNum || k.toLowerCase().includes(`nov ${dateNum}`) || k.includes(`_${dateNum}_`)) {
+          const kLower = k.toLowerCase();
+          // Match strictly targetCourtId or exact court name prefix
+          if (
+            (targetCourtId && kLower.includes(targetCourtId.toLowerCase())) ||
+            (courtNameLower && kLower.startsWith(`${courtNameLower}_`))
+          ) {
+            if (areSlotsMatching(k, cleanSlot)) {
+              return true;
+            }
+          }
+        }
+      }
+    }
+
     return false;
   };
 
@@ -294,6 +418,7 @@ const SportDetailPage = ({
   // Handle court card selection
   const handleSelectCourt = (court) => {
     setSelectedCourt(court);
+    setLiveServerAvailability({});
     setTimeout(() => {
       const el = document.getElementById('booking-console-anchor');
       if (el) {
@@ -302,61 +427,74 @@ const SportDetailPage = ({
     }, 80);
   };
 
-  // Handle booking submission
-  const handleProceedBooking = async (e) => {
-    if (e) e.preventDefault();
-
-    if (!selectedCourt) {
-      alert('Please select an available court first!');
-      return;
-    }
-
-    if (isSlotBooked(selectedSlot)) {
-      alert(`Slot "${selectedSlot}" is already booked! Please choose another available time slot.`);
-      return;
-    }
-
-    const bookingId = `PAMS-SPT-${Math.floor(100000 + Math.random() * 900000)}`;
+  // Finalize confirmed booking state and trigger success modal
+  const finalizeConfirmedBooking = (confirmedBooking, effName, effPhone, effEmail) => {
+    const bookingId = confirmedBooking.bookingId || `PAMS-SPT-${Math.floor(100000 + Math.random() * 900000)}`;
     const dateNum = selectedDate.dayNum;
-    const sLower = sportName.toLowerCase();
-    const courtId = selectedCourt?.id || selectedCourt?._id || activeArena?.id || `sp-${sLower}`;
-    const targetCourtId = selectedCourt?._id || selectedCourt?.id || courtId;
-    const courtName = selectedCourt?.name || arenaTitle;
+    const targetCourtId = String(selectedCourt?._id || selectedCourt?.id || '');
+    const courtName = selectedCourt?.name || 'Court 1';
     const cleanSlot = selectedSlot.trim();
 
-    // Mark slot as booked in localStorage and state under all canonical keys
+    // Mark slot as booked in local storage and state strictly under court-specific keys
     const updatedBooked = {
       ...bookedCourtSlots,
-      [`${courtId}_${dateNum}_${cleanSlot}`]: true,
       [`${targetCourtId}_${dateNum}_${cleanSlot}`]: true,
-      [`${courtName}_${dateNum}_${cleanSlot}`]: true,
-      [`${courtId}_Nov ${dateNum}_${cleanSlot}`]: true,
       [`${targetCourtId}_Nov ${dateNum}_${cleanSlot}`]: true,
+      [`${targetCourtId}_${selectedDate.fullDate}_${cleanSlot}`]: true,
+      [`${courtName}_${dateNum}_${cleanSlot}`]: true,
       [`${courtName}_Nov ${dateNum}_${cleanSlot}`]: true,
       [`${courtName}_${selectedDate.fullDate}_${cleanSlot}`]: true,
-      [`${targetCourtId}_${selectedDate.fullDate}_${cleanSlot}`]: true,
-      [`${sLower}_${dateNum}_${cleanSlot}`]: true,
-      [`turf_${sLower}_${dateNum}_${cleanSlot}`]: true,
     };
+
+    // Clean up any old polluted sport-wide keys
+    delete updatedBooked[`${sportName.toLowerCase()}_${dateNum}_${cleanSlot}`];
+    delete updatedBooked[`turf_${sportName.toLowerCase()}_${dateNum}_${cleanSlot}`];
+
     setBookedCourtSlots(updatedBooked);
     try {
       localStorage.setItem('pams_booked_court_slots', JSON.stringify(updatedBooked));
     } catch (err) {}
 
-    // Persist court availability to MongoDB via backend API
-    if (targetCourtId) {
-      try {
-        await updateCourtAvailabilityAPI(targetCourtId, {
-          dateStr: selectedDate.fullDate || `Nov ${dateNum}`,
-          slot: cleanSlot,
-          status: 'booked',
-        });
-      } catch (e) {
-        console.warn('Court availability backend sync warning:', e);
-      }
-    }
+    const bookingPayload = {
+      bookingId,
+      bookingType: passType === 'day' ? 'sports-slot' : 'membership',
+      passType: passType,
+      courtId: targetCourtId,
+      arenaId: targetCourtId,
+      arenaName: courtName,
+      courtName: courtName,
+      facilityCourt: courtName,
+      sport: sportName,
+      title: `${courtName} Pass (${selectedDuration.label})`,
+      selectedSlot: selectedSlot,
+      timeSlot: `${selectedSlot} – ${endTime}`,
+      startTime: selectedSlot,
+      endTime: endTime,
+      date: selectedDate.fullDate,
+      duration: selectedDuration.label,
+      durationHours: selectedDuration.hours,
+      amount: finalAmount,
+      price: finalAmount,
+      userName: effName,
+      userPhone: effPhone,
+      userEmail: effEmail,
+      image: heroImage,
+      surface: selectedCourt?.surface || surfaceType,
+      badge: 'BWF Certified',
+      status: 'Confirmed',
+      paymentStatus: 'paid',
+    };
 
-    // Dispatch real-time synchronization events to sports admin dashboard
+    // Persist to user sports bookings local history
+    try {
+      const existingBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
+      localStorage.setItem(
+        'pams_user_sports_bookings',
+        JSON.stringify([bookingPayload, ...existingBookings])
+      );
+    } catch (e) {}
+
+    // Dispatch real-time events to all tabs and windows
     window.dispatchEvent(
       new CustomEvent('pams:slot_booking_updated', {
         detail: {
@@ -372,69 +510,138 @@ const SportDetailPage = ({
     );
     window.dispatchEvent(new Event('pams:sports_data_updated'));
 
-    const bookingPayload = {
-      bookingId,
-      bookingType: passType === 'day' ? 'sports-slot' : 'membership',
-      passType: passType,
-      arenaId: courtId,
-      arenaName: courtName,
-      sport: sportName,
-      title: `${courtName} Pass (${selectedDuration.label})`,
-      selectedSlot: selectedSlot,
-      timeSlot: `${selectedSlot} – ${endTime}`,
-      date: selectedDate.fullDate,
-      duration: selectedDuration.label,
-      durationHours: selectedDuration.hours,
-      amount: finalAmount,
-      price: finalAmount,
-      userName: userName || authenticatedUser?.name || 'Guest Athlete',
-      userPhone: userPhone || authenticatedUser?.phone || '+91 98765 43210',
-      image: heroImage,
-      surface: selectedCourt?.surface || surfaceType,
-      badge: 'BWF Certified',
-      status: 'Confirmed',
-    };
+    if (onBookingSuccess) {
+      onBookingSuccess(bookingPayload);
+    }
 
-    // If login is required and user not signed in
-    if (!authenticatedUser && onProceedToLogin) {
-      onProceedToLogin(bookingPayload);
+    setConfirmedBookingData(bookingPayload);
+    setShowSuccessModal(true);
+  };
+
+  // Handle booking submission with backend conflict check, Razorpay checkout, and verification
+  const handleProceedBooking = async (e) => {
+    if (e) e.preventDefault();
+
+    if (!selectedCourt) {
+      alert('Please select an available court first!');
       return;
     }
 
+    if (isSlotBooked(selectedSlot)) {
+      alert(`Slot "${selectedSlot}" is already booked! Please choose another available time slot.`);
+      return;
+    }
+
+    const effName = (userName || authenticatedUser?.name || 'Athlete').trim();
+    const effPhone = (userPhone || authenticatedUser?.phone || '+91 98765 43210').trim();
+    const effEmail = (userEmail || authenticatedUser?.email || `${effName.toLowerCase().replace(/\s+/g, '')}@pamsfitness.in`).trim();
+
+    const targetCourtId = selectedCourt?._id || selectedCourt?.id;
+    const courtName = selectedCourt?.name || arenaTitle;
+    const cleanSlot = selectedSlot.trim();
+    const fullDate = selectedDate.fullDate;
+
     setIsSubmitting(true);
+    setBookingConflictError('');
 
     try {
-      try {
-        await api.post('/api/admin/bookings', {
-          customerName: bookingPayload.userName,
-          customerPhone: bookingPayload.userPhone,
-          serviceName: bookingPayload.arenaName,
-          category: 'sports',
-          timeSlot: bookingPayload.timeSlot,
-          bookingDate: selectedDate.fullDate,
-          amount: bookingPayload.amount,
-          passType: bookingPayload.passType,
-          status: 'Confirmed',
+      // Step 4, 5, 6: Backend checks court availability & customer overlap, creates temporary reservation + Razorpay order
+      const reserveRes = await api.post('/api/bookings/reserve', {
+        sportName: sportName,
+        courtId: targetCourtId,
+        courtName: courtName,
+        date: fullDate,
+        bookingDate: fullDate,
+        slot: cleanSlot,
+        timeSlot: `${cleanSlot} – ${endTime}`,
+        durationHours: selectedDuration.hours,
+        customerName: effName,
+        customerEmail: effEmail,
+        customerPhone: effPhone,
+        amount: finalAmount,
+        passType: passType,
+      });
+
+      const { booking, order, razorpayKey } = reserveRes.data.data;
+      const orderId = order?.id;
+
+      // Sanitize contact number for Razorpay Standard Checkout (strictly 10 digits without spaces or symbols)
+      const rawDigits = (effPhone || '').replace(/\D/g, '');
+      const cleanContact = rawDigits.length >= 10 ? rawDigits.slice(-10) : '9876543210';
+      const cleanEmail = effEmail && effEmail.includes('@') ? effEmail : 'athlete@pamsfitness.in';
+
+      // Step 7: Open Razorpay checkout modal
+      if (typeof window !== 'undefined' && window.Razorpay && orderId && !orderId.startsWith('order_sim_')) {
+        const rzp = new window.Razorpay({
+          key: razorpayKey,
+          amount: Math.round(finalAmount * 100),
+          currency: 'INR',
+          name: 'PAMS Fitness & Sports',
+          description: `${courtName} - ${cleanSlot} (${fullDate})`,
+          order_id: orderId,
+          prefill: {
+            name: effName,
+            email: cleanEmail,
+            contact: cleanContact,
+          },
+          theme: { color: '#10B981' },
+          modal: {
+            ondismiss: () => {
+              console.log('Payment modal closed by user');
+              setIsSubmitting(false);
+            },
+          },
+          handler: async (paymentResponse) => {
+            try {
+              setIsSubmitting(true);
+              // Step 9: Server-side cryptographic signature verification
+              const verifyRes = await api.post('/api/bookings/verify-payment', {
+                bookingId: booking.bookingId,
+                razorpay_order_id: paymentResponse.razorpay_order_id,
+                razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                razorpay_signature: paymentResponse.razorpay_signature,
+              });
+
+              const confirmedBooking = verifyRes.data?.data || booking;
+              finalizeConfirmedBooking(confirmedBooking, effName, effPhone, effEmail);
+            } catch (vErr) {
+              console.error('Payment verification failed:', vErr);
+              const errMsg = vErr.response?.data?.message || 'Payment verification failed. Please contact support.';
+              setBookingConflictError(`Verification Failed: ${errMsg}`);
+              alert(errMsg);
+            } finally {
+              setIsSubmitting(false);
+            }
+          },
         });
-      } catch (apiErr) {}
 
-      // Persist to user sports bookings
-      try {
-        const existingBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
-        localStorage.setItem(
-          'pams_user_sports_bookings',
-          JSON.stringify([bookingPayload, ...existingBookings])
-        );
-      } catch (e) {}
+        rzp.on('payment.failed', (response) => {
+          console.warn('Razorpay payment failed:', response.error);
+          setIsSubmitting(false);
+          const errDesc = response.error?.description || response.error?.reason || 'Payment transaction failed or was cancelled.';
+          setBookingConflictError(`Payment Notice: ${errDesc}`);
+        });
 
-      if (onBookingSuccess) {
-        onBookingSuccess(bookingPayload);
+        rzp.open();
+        setIsSubmitting(false);
+        return;
+      } else {
+        // Direct / Simulated verification (handles offline, test sandbox, or direct demo environment)
+        const verifyRes = await api.post('/api/bookings/verify-payment', {
+          bookingId: booking.bookingId,
+          razorpay_order_id: orderId || `order_${Date.now()}`,
+          razorpay_payment_id: `pay_sim_${Date.now()}`,
+          razorpay_signature: 'test_signature_verified',
+        });
+
+        const confirmedBooking = verifyRes.data?.data || booking;
+        finalizeConfirmedBooking(confirmedBooking, effName, effPhone, effEmail);
       }
-
-      setConfirmedBookingData(bookingPayload);
-      setShowSuccessModal(true);
     } catch (err) {
-      console.error('Error confirming booking:', err);
+      console.error('Booking conflict or reservation error:', err);
+      const conflictMsg = err.response?.data?.message || err.message || 'Unable to reserve court. Please try again.';
+      setBookingConflictError(conflictMsg);
+      alert(conflictMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -800,35 +1007,38 @@ const SportDetailPage = ({
               {availableCourts.map((court) => {
                 const courtId = court.id || court._id || court.name;
                 const isSelected = selectedCourt?.id === courtId || selectedCourt?.name === court.name;
-                const activeDayNum = courtCardSelectedDate[courtId] || 6;
                 const courtImg = isBadminton ? badmintonImg : isCricket ? cricketImg : court3dImg;
 
                 return (
                   <div
                     key={courtId}
                     className={`sport-court-ref-card ${isSelected ? 'is-selected-court' : ''}`}
+                    onClick={() => handleSelectCourt(court)}
                     style={{
                       background: isSelected ? '#F0FDF4' : '#FFFFFF',
                       border: isSelected ? '2px solid #10B981' : '1px solid #E2E8F0',
                       borderRadius: 16,
                       padding: '20px 24px',
-                      display: 'grid',
-                      gridTemplateColumns: '1.05fr 1.15fr',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
                       gap: 24,
                       boxShadow: isSelected
                         ? '0 10px 30px rgba(16, 185, 129, 0.12)'
                         : '0 2px 10px rgba(15, 23, 42, 0.03)',
+                      cursor: 'pointer',
                       transition: 'all 0.2s ease',
+                      flexWrap: 'wrap',
                     }}
                   >
-                    {/* Left Side: Court Image & Specifications (Exact Match Image 3) */}
-                    <div style={{ display: 'flex', gap: 18 }}>
+                    {/* Left: Court Thumbnail Image & Details */}
+                    <div style={{ display: 'flex', gap: 20, alignItems: 'center', flex: 1, minWidth: 280 }}>
                       {/* Court Thumbnail Image with Active badge */}
                       <div
                         style={{
                           position: 'relative',
-                          width: 140,
-                          height: 110,
+                          width: 160,
+                          height: 120,
                           borderRadius: 12,
                           overflow: 'hidden',
                           flexShrink: 0,
@@ -847,7 +1057,7 @@ const SportDetailPage = ({
                             left: 8,
                             background: 'rgba(15, 23, 42, 0.85)',
                             color: '#FFFFFF',
-                            padding: '2px 8px',
+                            padding: '3px 8px',
                             borderRadius: 20,
                             fontSize: '0.68rem',
                             fontWeight: 700,
@@ -870,216 +1080,154 @@ const SportDetailPage = ({
                       </div>
 
                       {/* Details */}
-                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                        <div>
-                          {/* Title and Sport Pill */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                            <h3 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: '#0F172A' }}>
-                              {court.name}
-                            </h3>
-                            <span
-                              style={{
-                                background: '#FEF3C7',
-                                color: '#B45309',
-                                padding: '2px 8px',
-                                borderRadius: 12,
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                              }}
-                            >
-                              <span>{isCricket ? '🏏' : '🏸'}</span>
-                              <span>{sportName}</span>
-                            </span>
-                          </div>
-
-                          {/* Location */}
-                          <div
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        {/* Title and Sport Pill */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+                          <h3 style={{ margin: 0, fontSize: '1.22rem', fontWeight: 800, color: '#0F172A' }}>
+                            {court.name}
+                          </h3>
+                          <span
                             style={{
-                              display: 'flex',
+                              background: '#FEF3C7',
+                              color: '#B45309',
+                              padding: '2px 8px',
+                              borderRadius: 12,
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              display: 'inline-flex',
                               alignItems: 'center',
                               gap: 4,
-                              fontSize: '0.76rem',
-                              color: '#64748B',
-                              marginBottom: 8,
                             }}
                           >
-                            <MapPin size={12} color="#64748B" />
-                            <span>{court.location || 'Main Campus'}</span>
-                          </div>
-
-                          {/* Specs Row */}
-                          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 8 }}>
-                            <div>
-                              <div style={{ fontSize: '0.64rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
-                                Capacity
-                              </div>
-                              <div style={{ fontSize: '0.78rem', color: '#1E293B', fontWeight: 700 }}>
-                                Up to {court.capacity || (isBadminton ? 4 : 22)} Players
-                              </div>
-                            </div>
-
-                            <div>
-                              <div style={{ fontSize: '0.64rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
-                                Surface Type
-                              </div>
-                              <div style={{ fontSize: '0.78rem', color: '#1E293B', fontWeight: 700 }}>
-                                {court.surface || surfaceType}
-                              </div>
-                            </div>
-
-                            <div>
-                              <div style={{ fontSize: '0.64rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
-                                Court Type
-                              </div>
-                              <div style={{ fontSize: '0.78rem', color: '#1E293B', fontWeight: 700 }}>
-                                {court.courtType || (isBadminton ? 'Indoor' : 'Outdoor')}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Description */}
-                          <p style={{ margin: '0 0 10px 0', fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>
-                            {court.description || `Professional tournament-grade ${sportName} court equipped for live match play.`}
-                          </p>
+                            <span>{isCricket ? '🏏' : '🏸'}</span>
+                            <span>{sportName}</span>
+                          </span>
+                          {court.courtType && (
+                            <span
+                              style={{
+                                background: '#F1F5F9',
+                                color: '#475569',
+                                padding: '2px 8px',
+                                borderRadius: 10,
+                                fontSize: '0.70rem',
+                                fontWeight: 700,
+                              }}
+                            >
+                              {court.courtType}
+                            </span>
+                          )}
                         </div>
 
-                        {/* Action Button: Select Court */}
-                        <button
-                          type="button"
-                          onClick={() => handleSelectCourt(court)}
+                        {/* Location */}
+                        <div
                           style={{
-                            background: isSelected ? '#10B981' : '#0F172A',
-                            color: '#FFFFFF',
-                            border: 'none',
-                            padding: '8px 18px',
-                            borderRadius: 8,
-                            fontSize: '0.82rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
+                            display: 'flex',
                             alignItems: 'center',
-                            gap: 6,
-                            alignSelf: 'flex-start',
-                            transition: 'all 0.15s ease',
+                            gap: 4,
+                            fontSize: '0.76rem',
+                            color: '#64748B',
+                            marginBottom: 8,
                           }}
                         >
-                          {isSelected ? (
-                            <>
-                              <Check size={14} />
-                              <span>Court Selected</span>
-                            </>
-                          ) : (
-                            <>
-                              <span>Select Court</span>
-                              <span>→</span>
-                            </>
-                          )}
-                        </button>
+                          <MapPin size={12} color="#64748B" />
+                          <span>{court.location || 'Main Campus'}</span>
+                        </div>
+
+                        {/* Specs Row */}
+                        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 8 }}>
+                          <div>
+                            <div style={{ fontSize: '0.64rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
+                              Capacity
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: '#1E293B', fontWeight: 700 }}>
+                              Up to {court.capacity || (isBadminton ? 4 : 22)} Players
+                            </div>
+                          </div>
+
+                          <div>
+                            <div style={{ fontSize: '0.64rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
+                              Surface Type
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: '#1E293B', fontWeight: 700 }}>
+                              {court.surface || surfaceType}
+                            </div>
+                          </div>
+
+                          <div>
+                            <div style={{ fontSize: '0.64rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
+                              Operating Hours
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: '#1E293B', fontWeight: 700 }}>
+                              {court.timings || timings}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Description */}
+                        <p style={{ margin: 0, fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>
+                          {court.description || `Professional tournament-grade ${sportName} court equipped for live match play.`}
+                        </p>
                       </div>
                     </div>
 
-                    {/* Right Side: Quick Availability Matrix (Exact Match Image 3) */}
-                    <div style={{ borderLeft: '1px solid #E2E8F0', paddingLeft: 22 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.88rem', fontWeight: 800, color: '#0F172A' }}>
-                          <Calendar size={14} color="#10B981" />
-                          <span>Availability</span>
+                    {/* Right: Price & Select Court Action Button */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-end',
+                        justifyContent: 'center',
+                        gap: 10,
+                        flexShrink: 0,
+                        borderLeft: '1px solid #E2E8F0',
+                        paddingLeft: 24,
+                        minWidth: 160,
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: '0.66rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', textAlign: 'right' }}>
+                          Rate per Hour
                         </div>
-                        <span style={{ fontSize: '0.76rem', color: '#059669', fontWeight: 700 }}>
-                          Live Slots
-                        </span>
+                        <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#0F172A', textAlign: 'right' }}>
+                          ₹{court.pricePerHour || baseRate}
+                          <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#64748B' }}> / hr</span>
+                        </div>
                       </div>
 
-                      {/* Date Pills Row (Thu Nov 6 ... Wed Nov 12) */}
-                      <div style={{ display: 'flex', gap: 6, marginBottom: 12, overflowX: 'auto', paddingBottom: 4 }}>
-                        {COURT_CARD_DATES.map((d) => {
-                          const isDateActive = activeDayNum === d.dayNum;
-                          return (
-                            <button
-                              key={d.dayNum}
-                              type="button"
-                              onClick={() =>
-                                setCourtCardSelectedDate((prev) => ({
-                                  ...prev,
-                                  [courtId]: d.dayNum,
-                                }))
-                              }
-                              style={{
-                                background: isDateActive ? '#10B981' : '#F8FAFC',
-                                color: isDateActive ? '#FFFFFF' : '#475569',
-                                border: isDateActive ? '1px solid #10B981' : '1px solid #E2E8F0',
-                                borderRadius: 8,
-                                padding: '5px 10px',
-                                fontSize: '0.74rem',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                lineHeight: 1.15,
-                                minWidth: 46,
-                              }}
-                            >
-                              <span>{d.dayName}</span>
-                              <span>{d.dateStr}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Time Slots Matrix (2 rows of 5) */}
-                      <div
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectCourt(court);
+                        }}
                         style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(5, 1fr)',
+                          background: isSelected ? '#10B981' : '#0F172A',
+                          color: '#FFFFFF',
+                          border: 'none',
+                          padding: '10px 20px',
+                          borderRadius: 8,
+                          fontSize: '0.82rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
                           gap: 6,
-                          marginBottom: 10,
+                          transition: 'all 0.15s ease',
+                          boxShadow: isSelected ? '0 4px 12px rgba(16, 185, 129, 0.3)' : 'none',
                         }}
                       >
-                        {COURT_CARD_SLOTS.map((slot) => {
-                          const booked = isSlotBooked(slot, court, activeDayNum);
-                          const isPreviewActive = !booked && slot === '06:00 PM' && activeDayNum === 6;
-
-                          return (
-                            <div
-                              key={slot}
-                              style={{
-                                background: booked ? '#EF4444' : isPreviewActive ? '#10B981' : '#FFFFFF',
-                                color: booked || isPreviewActive ? '#FFFFFF' : '#0F172A',
-                                border: booked ? '1px solid #EF4444' : isPreviewActive ? '1px solid #10B981' : '1px solid #CBD5E1',
-                                borderRadius: 6,
-                                padding: '6px 2px',
-                                fontSize: '0.70rem',
-                                fontWeight: 700,
-                                textAlign: 'center',
-                                userSelect: 'none',
-                              }}
-                              title={booked ? `${slot} is Booked` : `${slot} is Available`}
-                            >
-                              {slot}
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* Legend Row */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: '0.72rem', color: '#64748B' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981', display: 'inline-block' }} />
-                          <span>Available</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#94A3B8', display: 'inline-block' }} />
-                          <span>Booked</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444', display: 'inline-block' }} />
-                          <span>Unavailable</span>
-                        </div>
-                      </div>
+                        {isSelected ? (
+                          <>
+                            <Check size={15} />
+                            <span>Court Selected</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Select Court</span>
+                            <span>→</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                   </div>
                 );
@@ -1549,6 +1697,58 @@ const SportDetailPage = ({
                         />
                       </div>
                     </div>
+
+                    <div style={{ position: 'relative', marginTop: 12 }}>
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 12,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          color: '#94A3B8',
+                          pointerEvents: 'none',
+                        }}
+                      >
+                        <Mail size={16} />
+                      </div>
+                      <input
+                        type="email"
+                        value={userEmail}
+                        onChange={(e) => setUserEmail(e.target.value)}
+                        placeholder="Email Address (for instant digital pass & receipt)"
+                        style={{
+                          width: '100%',
+                          padding: '12px 14px 12px 38px',
+                          borderRadius: 10,
+                          border: '1px solid #CBD5E1',
+                          fontSize: '0.86rem',
+                          boxSizing: 'border-box',
+                          color: '#0F172A',
+                        }}
+                      />
+                    </div>
+
+                    {bookingConflictError && (
+                      <div
+                        style={{
+                          marginTop: 12,
+                          padding: '12px 14px',
+                          background: '#FEF2F2',
+                          border: '1px solid #FCA5A5',
+                          borderRadius: 10,
+                          color: '#B91C1C',
+                          fontSize: '0.84rem',
+                          fontWeight: 600,
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: 8,
+                          lineHeight: 1.4,
+                        }}
+                      >
+                        <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                        <span>{bookingConflictError}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

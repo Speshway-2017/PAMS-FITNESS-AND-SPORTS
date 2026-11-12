@@ -328,6 +328,17 @@ const updateCourtAvailability = async (req, res) => {
 
     const currentAvailability = court.slotAvailability || new Map();
 
+    // Sanitize any legacy sport-wide keys to prevent cross-court slot pollution
+    if (court.sport) {
+      const sportLower = court.sport.toLowerCase().trim();
+      for (const [key] of currentAvailability.entries()) {
+        const kLow = key.toLowerCase();
+        if ((kLow.startsWith(`${sportLower}_`) || kLow.startsWith(`turf_${sportLower}_`)) && !kLow.includes('court')) {
+          currentAvailability.delete(key);
+        }
+      }
+    }
+
     if (fullMap && typeof fullMap === 'object') {
       // Bulk update
       Object.entries(fullMap).forEach(([k, val]) => {
@@ -338,28 +349,27 @@ const updateCourtAvailability = async (req, res) => {
       const dayMatch = String(dateStr).match(/\b0?(\d{1,2})\b/);
       const dayNum = dayMatch ? dayMatch[1] : '';
 
+      // Set availability strictly keyed by this individual court's ID and unique court name
       currentAvailability.set(`${court._id}_${dateStr}_${cleanSlot}`, status);
       currentAvailability.set(`${court.name}_${dateStr}_${cleanSlot}`, status);
-      if (court.sport) {
-        currentAvailability.set(`${court.sport.toLowerCase()}_${dateStr}_${cleanSlot}`, status);
-      }
+      currentAvailability.set(`${dateStr}_${cleanSlot}`, status);
+
       if (dayNum) {
         currentAvailability.set(`${court._id}_${dayNum}_${cleanSlot}`, status);
         currentAvailability.set(`${court.name}_${dayNum}_${cleanSlot}`, status);
         currentAvailability.set(`${court._id}_Nov ${dayNum}_${cleanSlot}`, status);
         currentAvailability.set(`${court.name}_Nov ${dayNum}_${cleanSlot}`, status);
-        if (court.sport) {
-          currentAvailability.set(`${court.sport.toLowerCase()}_${dayNum}_${cleanSlot}`, status);
-        }
+        currentAvailability.set(`Nov ${dayNum}_${cleanSlot}`, status);
+        currentAvailability.set(`${dayNum}_${cleanSlot}`, status);
       }
     }
 
     court.slotAvailability = currentAvailability;
     await court.save();
 
-    // Emit real-time event to all connected customers & admins
+    // Emit real-time event to all connected customers & admins with specific courtId
     emitSocketEvent('courtAvailabilityUpdated', {
-      courtId: court._id,
+      courtId: String(court._id),
       courtName: court.name,
       sport: court.sport,
       dateStr,

@@ -50,7 +50,7 @@ const DownloadInvoiceIcon = ({ color = '#FF3278' }) => (
 
 const RupeeRibbonIcon = ({ color = '#FF3278' }) => (
   <svg width="22" height="26" viewBox="0 0 24 28" fill="none">
-    <path d="M4 2h16a2 2 0 0 1 2 2v22l-10-5-10 5V4a2 2 0 0 1 2-2z" stroke="#64748B" strokeWidth="1.8" fill="#FFFFFF"/>
+    <path d="M4 2h16a2 2 0 0 1 2 2v22l-10-5-10 5V4a2 2 0 0 1 2-2z" stroke="#64748B" strokeWidth="1.8" fill="#FFFFFF" />
     <text x="12" y="15" textAnchor="middle" fontSize="11" fontWeight="800" fill={color} fontFamily="sans-serif">₹</text>
   </svg>
 );
@@ -246,12 +246,12 @@ export default function DisciplineServiceManager({
   const cleanLegacyDummyBookings = (list) =>
     Array.isArray(list)
       ? list.filter(
-          (b) =>
-            b &&
-            !['#3820149870', '#3820149871', '#3820149872'].includes(b?.id) &&
-            b?.mrp !== '₹ 24130.00' &&
-            b?.program !== '12 Months PAMS Pass PRO'
-        )
+        (b) =>
+          b &&
+          !['#3820149870', '#3820149871', '#3820149872'].includes(b?.id) &&
+          b?.mrp !== '₹ 24130.00' &&
+          b?.program !== '12 Months PAMS Pass PRO'
+      )
       : [];
   const cleanLegacyDummyDayPasses = (list) => Array.isArray(list) ? list.filter(p => !['DP-901', 'DP-902'].includes(p?.id)) : [];
   const cleanLegacyDummyAttendance = (list) => Array.isArray(list) ? list.filter(a => !['att-1', 'att-2', 'att-3'].includes(a?.id)) : [];
@@ -594,7 +594,7 @@ export default function DisciplineServiceManager({
 
     return cleanLegacyDummyUsers(combinedUsers);
   };
-  
+
   // 1. User Management State (Customers / Members Roster - Pure Authentic Data)
   const [usersList, setUsersList] = useState(() => {
     try {
@@ -603,7 +603,7 @@ export default function DisciplineServiceManager({
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return cleanLegacyDummyUsers(parsed);
       }
-    } catch (e) {}
+    } catch (e) { }
     return [];
   });
 
@@ -625,7 +625,7 @@ export default function DisciplineServiceManager({
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return cleanLegacyDummyStaff(parsed);
       }
-    } catch (e) {}
+    } catch (e) { }
     return [];
   });
 
@@ -654,10 +654,10 @@ export default function DisciplineServiceManager({
                 : cleanLegacyDummyUsers(arr);
               localStorage.setItem(key, JSON.stringify(cleaned));
             }
-          } catch (e) {}
+          } catch (e) { }
         }
       });
-    } catch (e) {}
+    } catch (e) { }
   }, []);
 
   useEffect(() => {
@@ -679,13 +679,13 @@ export default function DisciplineServiceManager({
         try {
           const raw = localStorage.getItem(STAFF_KEY) || (!isSports ? (localStorage.getItem('pams_gym_staff') || localStorage.getItem('pams_live_trainers') || localStorage.getItem('titan_reception_trainers')) : null);
           if (raw) storedStaff = cleanLegacyDummyStaff(JSON.parse(raw));
-        } catch (e) {}
+        } catch (e) { }
 
         let storedUsers = [];
         try {
           const raw = localStorage.getItem(USERS_KEY) || (!isSports ? (localStorage.getItem('pams_gym_users') || localStorage.getItem('pams_live_customers') || localStorage.getItem('titan_reception_customers')) : null);
           if (raw) storedUsers = cleanLegacyDummyUsers(JSON.parse(raw));
-        } catch (e) {}
+        } catch (e) { }
 
         let adminList = [];
         let liveBookings = [];
@@ -761,29 +761,29 @@ export default function DisciplineServiceManager({
           const myBookings = (u.bookings && u.bookings.length > 0)
             ? u.bookings
             : liveBookings.filter((b) =>
-                (b.user && String(b.user) === uId) ||
-                (b.userId && String(b.userId) === uId) ||
-                (b.customerEmail && b.customerEmail.toLowerCase().trim() === uEmail) ||
-                (b.email && b.email.toLowerCase().trim() === uEmail)
-              );
+              (b.user && String(b.user) === uId) ||
+              (b.userId && String(b.userId) === uId) ||
+              (b.customerEmail && b.customerEmail.toLowerCase().trim() === uEmail) ||
+              (b.email && b.email.toLowerCase().trim() === uEmail)
+            );
 
           const myPayments = (u.payments && u.payments.length > 0)
             ? u.payments
             : livePayments.filter((p) =>
-                (p.user && String(p.user) === uId) ||
-                (p.userId && String(p.userId) === uId) ||
-                (p.userEmail && p.userEmail.toLowerCase().trim() === uEmail) ||
-                (p.email && p.email.toLowerCase().trim() === uEmail)
-              );
+              (p.user && String(p.user) === uId) ||
+              (p.userId && String(p.userId) === uId) ||
+              (p.userEmail && p.userEmail.toLowerCase().trim() === uEmail) ||
+              (p.email && p.email.toLowerCase().trim() === uEmail)
+            );
 
           const myAttendance = (u.attendance && u.attendance.length > 0)
             ? u.attendance
             : liveAttendance.filter((a) =>
-                (a.user && String(a.user) === uId) ||
-                (a.userId && String(a.userId) === uId) ||
-                (a.customerId && String(a.customerId) === uId) ||
-                (a.email && a.email.toLowerCase().trim() === uEmail)
-              );
+              (a.user && String(a.user) === uId) ||
+              (a.userId && String(a.userId) === uId) ||
+              (a.customerId && String(a.customerId) === uId) ||
+              (a.email && a.email.toLowerCase().trim() === uEmail)
+            );
 
           const totalPaid = u.amountPaid && u.amountPaid > 0
             ? u.amountPaid
@@ -815,7 +815,7 @@ export default function DisciplineServiceManager({
               localStorage.setItem('pams_gym_staff', JSON.stringify(finalStaff));
               localStorage.setItem('pams_live_trainers', JSON.stringify(finalStaff));
             }
-          } catch (e) {}
+          } catch (e) { }
 
           const finalUsers = cleanLegacyDummyUsers(extractAndMapUsers(adminList, storedUsers, currentDiscipline));
           setUsersList(finalUsers);
@@ -825,7 +825,7 @@ export default function DisciplineServiceManager({
               localStorage.setItem('pams_gym_users', JSON.stringify(finalUsers));
               localStorage.setItem('pams_live_customers', JSON.stringify(finalUsers));
             }
-          } catch (e) {}
+          } catch (e) { }
           setBookingsList(liveBookings);
           setAttendanceLog(liveAttendance);
           setPaymentsList(livePayments);
@@ -923,7 +923,7 @@ export default function DisciplineServiceManager({
     try {
       const stored = localStorage.getItem(BOOKINGS_KEY);
       if (stored) return cleanLegacyDummyBookings(JSON.parse(stored));
-    } catch (e) {}
+    } catch (e) { }
     return [];
   });
 
@@ -939,20 +939,20 @@ export default function DisciplineServiceManager({
     try {
       const stored = localStorage.getItem(DAYPASS_KEY);
       if (stored) return cleanLegacyDummyDayPasses(JSON.parse(stored));
-    } catch (e) {}
+    } catch (e) { }
     return [];
   });
 
   // 6. Attendance Ledger State (Empty default, no dummy data)
-    const [attendanceLog, setAttendanceLog] = useState(() => {
+  const [attendanceLog, setAttendanceLog] = useState(() => {
     try {
       const stored = localStorage.getItem(ATTENDANCE_KEY);
       if (stored) return cleanLegacyDummyAttendance(JSON.parse(stored));
-    } catch (e) {}
+    } catch (e) { }
     return [];
   });
   const [checkInName, setCheckInName] = useState('');
-    // 6. Payments State (Live Original Database Transactions)
+  // 6. Payments State (Live Original Database Transactions)
   const [paymentsList, setPaymentsList] = useState([]);
   const [paymentSearch, setPaymentSearch] = useState('');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('ALL');
@@ -1035,7 +1035,7 @@ export default function DisciplineServiceManager({
         localStorage.setItem('pams_gym_users', JSON.stringify(cleaned));
         localStorage.setItem('pams_live_customers', JSON.stringify(cleaned));
       }
-    } catch (e) {}
+    } catch (e) { }
   };
   const saveStaff = (newList) => {
     const cleaned = cleanLegacyDummyStaff(newList);
@@ -1046,7 +1046,7 @@ export default function DisciplineServiceManager({
         localStorage.setItem('pams_gym_staff', JSON.stringify(cleaned));
         localStorage.setItem('pams_live_trainers', JSON.stringify(cleaned));
       }
-    } catch (e) {}
+    } catch (e) { }
   };
   const saveBookings = (newList) => {
     setBookingsList(newList);
@@ -1147,7 +1147,7 @@ export default function DisciplineServiceManager({
         }).catch((err) => {
           console.warn('Background staff user creation error:', err);
         });
-      } catch (err) {}
+      } catch (err) { }
     }
 
     setNewStaffName('');
@@ -1577,9 +1577,9 @@ export default function DisciplineServiceManager({
     // Match genuine duty attendance logs from database
     const genuineDutyLogs = (attendanceLog || []).filter((a) => {
       return (a.email && a.email.toLowerCase().trim() === sEmail) ||
-             (a.userId && String(a.userId) === sId) ||
-             (a.user && String(a.user) === sId) ||
-             (a.name && a.name.toLowerCase().trim() === sName);
+        (a.userId && String(a.userId) === sId) ||
+        (a.user && String(a.user) === sId) ||
+        (a.name && a.name.toLowerCase().trim() === sName);
     });
 
     return {
@@ -3647,19 +3647,19 @@ export default function DisciplineServiceManager({
             <div className="accordion-body">
               {!isSuperAdmin && (
                 <div className="acc-quick-form-bar">
-                <input
-                  type="text"
-                  placeholder="Enter Athlete Name or Scan RFID/QR..."
-                  value={checkInName}
-                  onChange={(e) => setCheckInName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleCheckIn();
-                  }}
-                />
-                <button type="button" className="btn-acc-primary" onClick={() => handleCheckIn()}>
-                  <i className="fa-solid fa-fingerprint anim-icon-pulse" style={{ marginRight: 6 }}></i> Check-In Athlete
-                </button>
-              </div>
+                  <input
+                    type="text"
+                    placeholder="Enter Athlete Name or Scan RFID/QR..."
+                    value={checkInName}
+                    onChange={(e) => setCheckInName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleCheckIn();
+                    }}
+                  />
+                  <button type="button" className="btn-acc-primary" onClick={() => handleCheckIn()}>
+                    <i className="fa-solid fa-fingerprint anim-icon-pulse" style={{ marginRight: 6 }}></i> Check-In Athlete
+                  </button>
+                </div>
               )}
 
               <div className="acc-table-wrapper" style={{ marginTop: 14 }}>

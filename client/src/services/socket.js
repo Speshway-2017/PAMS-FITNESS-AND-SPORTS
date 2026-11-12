@@ -81,6 +81,41 @@ export const getSocket = () => {
       queryClient.invalidateQueries({ queryKey: ['courts'] });
       window.dispatchEvent(new CustomEvent('pams:realtime_pricing_updated', { detail: data }));
     });
+
+    socketInstance.on('bookingCreated', (data) => {
+      console.log('[Socket.IO] Received "bookingCreated":', data);
+      queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['sports-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['courts'] });
+      window.dispatchEvent(new CustomEvent('pams:realtime_booking_created', { detail: data }));
+    });
+
+    socketInstance.on('bookingConfirmed', (data) => {
+      console.log('[Socket.IO] Received "bookingConfirmed":', data);
+      queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['sports-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['courts'] });
+      queryClient.invalidateQueries({ queryKey: ['courtAvailability'] });
+      window.dispatchEvent(new CustomEvent('pams:realtime_booking_confirmed', { detail: data }));
+      window.dispatchEvent(new CustomEvent('pams:slot_booking_updated', { detail: data }));
+    });
+
+    socketInstance.on('bookingCancelled', (data) => {
+      console.log('[Socket.IO] Received "bookingCancelled":', data);
+      queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['sports-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['courts'] });
+      queryClient.invalidateQueries({ queryKey: ['courtAvailability'] });
+      window.dispatchEvent(new CustomEvent('pams:realtime_booking_cancelled', { detail: data }));
+      window.dispatchEvent(new CustomEvent('pams:slot_booking_updated', { detail: data }));
+    });
+
+    socketInstance.on('paymentStatusUpdated', (data) => {
+      console.log('[Socket.IO] Received "paymentStatusUpdated":', data);
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
+      queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      window.dispatchEvent(new CustomEvent('pams:realtime_payment_updated', { detail: data }));
+    });
   }
 
   return socketInstance;

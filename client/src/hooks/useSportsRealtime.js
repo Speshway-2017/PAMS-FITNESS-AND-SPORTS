@@ -201,3 +201,65 @@ export const useUpdateCourtAvailability = () => {
   });
 };
 
+/**
+ * Hook to fetch all sports bookings for Admin Dashboard with TanStack Query and Socket.IO.
+ */
+export const useSportsBookings = (filters = {}) => {
+  const queryClient = useQueryClient();
+
+  useSocketEvent('bookingCreated', () => {
+    queryClient.invalidateQueries({ queryKey: ['sports-bookings'] });
+  });
+
+  useSocketEvent('bookingConfirmed', () => {
+    queryClient.invalidateQueries({ queryKey: ['sports-bookings'] });
+  });
+
+  useSocketEvent('bookingCancelled', () => {
+    queryClient.invalidateQueries({ queryKey: ['sports-bookings'] });
+  });
+
+  return useQuery({
+    queryKey: ['sports-bookings', filters],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (filters.sport && filters.sport !== 'all') params.append('sport', filters.sport);
+      if (filters.court && filters.court !== 'all') params.append('court', filters.court);
+      if (filters.date && filters.date !== 'all') params.append('date', filters.date);
+      if (filters.status && filters.status !== 'all') params.append('bookingStatus', filters.status);
+      if (filters.paymentStatus && filters.paymentStatus !== 'all') params.append('paymentStatus', filters.paymentStatus);
+      if (filters.search) params.append('search', filters.search);
+
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      const res = await api.get(`/api/bookings/admin${qs}`);
+      return res.data?.data || [];
+    },
+    staleTime: 1000 * 30,
+  });
+};
+
+/**
+ * Hook to fetch customer's sports bookings with TanStack Query and Socket.IO.
+ */
+export const useMySportsBookings = () => {
+  const queryClient = useQueryClient();
+
+  useSocketEvent('bookingConfirmed', () => {
+    queryClient.invalidateQueries({ queryKey: ['my-sports-bookings'] });
+  });
+
+  useSocketEvent('bookingCancelled', () => {
+    queryClient.invalidateQueries({ queryKey: ['my-sports-bookings'] });
+  });
+
+  return useQuery({
+    queryKey: ['my-sports-bookings'],
+    queryFn: async () => {
+      const res = await api.get('/api/bookings/my-bookings');
+      return res.data?.data || [];
+    },
+    staleTime: 1000 * 30,
+  });
+};
+
+
