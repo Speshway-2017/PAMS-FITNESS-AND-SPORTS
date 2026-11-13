@@ -189,6 +189,40 @@ export const AVAILABILITY_TIME_SLOTS_REF2 = [
   "09:00 PM – 10:00 PM",
 ];
 
+export const COURT_PREVIEW_SLOTS_IMAGE1 = [
+  "09:00 AM",
+  "10:00 AM",
+  "11:00 AM",
+  "12:00 PM",
+  "01:00 PM",
+  "02:00 PM",
+];
+
+export const getCourtDisplayName = (court) => {
+  if (!court) return "Court 1";
+  const cName = String(court.name || "Court 1").trim();
+  const sName = String(court.sport || court.facility || "").trim();
+  if (!sName) return cName;
+  const prefixRegex = new RegExp(`^${sName}\\s*`, 'i');
+  if (prefixRegex.test(cName)) {
+    const stripped = cName.replace(prefixRegex, '').replace(/^[-–—]\s*/, '').trim();
+    if (stripped) {
+      return `${stripped} – ${sName}`;
+    }
+  }
+  const inlineRegex = new RegExp(`\\s*${sName}\\s*`, 'i');
+  if (inlineRegex.test(cName)) {
+    const stripped = cName.replace(inlineRegex, ' ').replace(/\s+/, ' ').replace(/^[-–—]\s*|[-–—]\s*$/, '').trim();
+    if (stripped) {
+      return `${stripped} – ${sName}`;
+    }
+  }
+  if (!cName.toLowerCase().includes(sName.toLowerCase())) {
+    return `${cName} – ${sName}`;
+  }
+  return cName;
+};
+
 export const CALENDAR_DAYS_PRESET = Array.from({ length: 30 }, (_, i) => ({
   day: i + 1,
   active: i + 1 === 6,
@@ -959,10 +993,11 @@ export default function SportsAdminDashboard({
     }
   }, [activeAvailabilityCourtId, selectedAvailabilityCourtObj]);
 
-  // Derived effective courts list (Only courts explicitly created by admin)
+  // Derived effective courts list (Courts explicitly created by admin or authentic defaults matching reference)
   const effectiveCourts = useMemo(() => {
+    let filtered = [];
     if (Array.isArray(courtsList)) {
-      return courtsList.filter((c) => {
+      filtered = courtsList.filter((c) => {
         if (!c || (!c.id && !c._id)) return false;
         const cId = String(c.id || c._id || '');
         if (cId === 'court_badminton_1' || cId.startsWith('court_badminton_') || cId.startsWith('court-badminton-')) return false;
@@ -973,7 +1008,41 @@ export default function SportsAdminDashboard({
         return true;
       });
     }
-    return [];
+    if (filtered.length > 0) return filtered;
+
+    // Authentic default preview courts matching reference image (Court 1 - Cricket & Court 2 - Badminton)
+    return [
+      {
+        id: "court_preview_cricket_1",
+        _id: "court_preview_cricket_1",
+        name: "Court 1",
+        sport: "Cricket",
+        facility: "Cricket",
+        courtType: "Outdoor",
+        surface: "Outdoor Turf",
+        capacity: 16,
+        pricePerHour: 500,
+        status: "Active",
+        description: "Professional tournament-grade cricket ground with floodlights and turf pitch.",
+        image: cricketImg,
+        slots: COURT_PREVIEW_SLOTS_IMAGE1,
+      },
+      {
+        id: "court_preview_badminton_2",
+        _id: "court_preview_badminton_2",
+        name: "Court 2",
+        sport: "Badminton",
+        facility: "Badminton",
+        courtType: "Indoor",
+        surface: "Synthetic Cushion Floor",
+        capacity: 4,
+        pricePerHour: 500,
+        status: "Active",
+        description: "Professional tournament-grade indoor badminton arena with synthetic cushion flooring.",
+        image: badmintonImg,
+        slots: COURT_PREVIEW_SLOTS_IMAGE1,
+      },
+    ];
   }, [courtsList]);
 
   // Quick navigation helpers for Courts & Availability
@@ -2101,8 +2170,8 @@ export default function SportsAdminDashboard({
               }}
             >
               <div className="sports-sidebar-btn-left">
-                <span className="sports-sidebar-icon"><i className="fa-solid fa-building-circle-check"></i></span>
-                <span>Courts</span>
+                <span className="sports-sidebar-icon"><i className="fa-solid fa-calendar-check"></i></span>
+                <span>Court Availability</span>
               </div>
               {effectiveCourts.length > 0 && (
                 <span className="sports-sidebar-count-badge">{effectiveCourts.length}</span>
@@ -3018,268 +3087,9 @@ export default function SportsAdminDashboard({
           )}
 
           {/* =================================================================
-              SCREEN 5: COURTS MANAGEMENT & DEDICATED AVAILABILITY SUB-SECTION
+              SCREEN 5: COURT AVAILABILITY (MATCHING IMAGE 1 & IMAGE 2 EXACTLY)
               ================================================================= */}
-          {(activeTab === "facilities" || activeTab === "courts") && (() => {
-            // =================================================================
-            // SUB-SECTION 2: COURT AVAILABILITY (MATCHING IMAGE 2 EXACTLY)
-            // =================================================================
-            if (selectedCourtForAvailability) {
-              const court = selectedCourtForAvailability;
-              const courtId = court.id || court._id || court.name;
-
-              return (
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                  {/* Top Breadcrumb */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCourtForAvailability(null)}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        color: "#64748B",
-                        fontSize: "0.82rem",
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        padding: 0,
-                      }}
-                    >
-                      <ArrowLeft size={15} /> Back to Courts
-                    </button>
-                    <span style={{ color: "#CBD5E1" }}>|</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedCourtForAvailability(null);
-                        setSelectedCourtSportFilter("all");
-                        setActiveTab("sports");
-                      }}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        color: "#10B981",
-                        fontSize: "0.82rem",
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        padding: 0,
-                      }}
-                    >
-                      <ArrowLeft size={15} /> Back to All Sports
-                    </button>
-                  </div>
-
-                  {/* Image 5: Court Schedule Hero Banner */}
-                  <div
-                    style={{
-                      borderRadius: 16,
-                      overflow: "hidden",
-                      position: "relative",
-                      height: 180,
-                      marginBottom: 8,
-                      boxShadow: "0 6px 20px rgba(0,0,0,0.12)",
-                    }}
-                  >
-                    <img
-                      src={court.image || badmintonImg}
-                      alt={court.name}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        background: "linear-gradient(to top, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.2) 60%, transparent 100%)",
-                        display: "flex",
-                        alignItems: "flex-end",
-                        padding: "20px 24px",
-                      }}
-                    >
-                      <div>
-                        <div style={{ color: "#34D399", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>
-                          Live Court Schedule & Slot Controls
-                        </div>
-                        <h2 style={{ margin: 0, color: "#FFFFFF", fontSize: "1.45rem", fontWeight: 900 }}>
-                          {court.name}
-                        </h2>
-                        <p style={{ margin: "4px 0 0 0", color: "#E2E8F0", fontSize: "0.84rem" }}>
-                          Manage daily schedule, time slots and live booking availability for {court.name}.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Header: Title, Subtitle and Manage Slots Button (EXACT MATCH IMAGE 2) */}
-                  <div className="sports-view-header" style={{ marginBottom: 4 }}>
-                    <div>
-                      <h1 className="sports-view-title">Court Availability</h1>
-                      <p className="sports-view-subtitle">Set availability for sports courts.</p>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="sports-btn-primary"
-                      onClick={() => {
-                        const allOpen = {};
-                        AVAILABILITY_TIME_SLOTS_REF2.forEach((slot) => {
-                          allOpen[`${courtId}_${selectedCalendarDate}_${slot}`] = true;
-                        });
-                        try {
-                          localStorage.setItem(`pams_slots_${courtId}_${selectedCalendarDate}`, JSON.stringify(allOpen));
-                        } catch (e) {}
-                        showToast("All slots enabled for selected date!");
-                      }}
-                      style={{
-                        padding: "8px 18px",
-                        fontSize: "0.82rem",
-                        fontWeight: 700,
-                      }}
-                    >
-                      Manage Slots
-                    </button>
-                  </div>
-
-                  {/* Split 50/50 Card: Calendar (Left) & Available Time Slots (Right) */}
-                  <div className="sports-avail-split-card-ref2">
-                    {/* Left: November 2026 Calendar Card */}
-                    <div className="sports-avail-calendar-col">
-                      {/* Month Navigation */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-                        <button type="button" className="sports-action-btn" onClick={() => showToast("Previous Month")}>
-                          <ChevronLeft size={15} />
-                        </button>
-                        <strong style={{ fontSize: "1.05rem", color: "#0F172A", fontWeight: 800 }}>
-                          November 2026
-                        </strong>
-                        <button type="button" className="sports-action-btn" onClick={() => showToast("Next Month")}>
-                          <ChevronRight size={15} />
-                        </button>
-                      </div>
-
-                      {/* Day Headers (Su Mo Tu We Th Fr Sa) */}
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(7, 1fr)",
-                          textAlign: "center",
-                          marginBottom: 12,
-                          gap: 6,
-                        }}
-                      >
-                        {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
-                          <span
-                            key={day}
-                            style={{
-                              fontSize: "0.82rem",
-                              fontWeight: 700,
-                              color: "#64748B",
-                              padding: "4px 0",
-                            }}
-                          >
-                            {day}
-                          </span>
-                        ))}
-                      </div>
-
-                      {/* Calendar Days Grid */}
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(7, 1fr)",
-                          rowGap: 10,
-                          columnGap: 6,
-                          textAlign: "center",
-                        }}
-                      >
-                        {Array.from({ length: 30 }, (_, i) => i + 1).map((date) => {
-                          const isSelected = selectedCalendarDate === date;
-                          return (
-                            <button
-                              key={date}
-                              type="button"
-                              className={`sports-calendar-day-circle ${isSelected ? "selected" : ""}`}
-                              onClick={() => {
-                                setSelectedCalendarDate(date);
-                                showToast(`Viewing slots for Nov ${date}, 2026`);
-                              }}
-                            >
-                              {date}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Right: Available Time Slots Column (EXACT MATCH IMAGE 2) */}
-                    <div className="sports-avail-slots-col">
-                      <h3 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0F172A", margin: "0 0 16px 0" }}>
-                        Available Time Slots
-                      </h3>
-
-                      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                        {AVAILABILITY_TIME_SLOTS_REF2.map((slot) => {
-                          const booked = isSlotBooked(courtId, selectedCalendarDate, slot, court);
-                          return (
-                            <div
-                              key={slot}
-                              className={`sports-avail-slot-item-ref2 ${booked ? "booked" : ""}`}
-                              style={{
-                                background: booked ? "#FEF2F2" : "#F0FDF4",
-                                border: booked ? "1px solid #FECACA" : "1px solid #D1FAE5",
-                                borderRadius: 10,
-                                padding: "12px 18px",
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 12,
-                                cursor: "pointer",
-                                transition: "all 0.18s ease",
-                              }}
-                              onClick={() => handleToggleSlotBooking(courtId, selectedCalendarDate, slot)}
-                              title={booked ? "Slot is Booked (Click to cancel booking)" : "Slot is Available (Click to book)"}
-                            >
-                              {booked ? (
-                                <XCircle size={18} color="#EF4444" fill="#EF4444" stroke="#FFFFFF" />
-                              ) : (
-                                <CheckCircle2 size={18} color="#10B981" fill="#10B981" stroke="#FFFFFF" />
-                              )}
-                              <strong style={{ fontSize: "0.90rem", color: booked ? "#991B1B" : "#0F172A", fontWeight: 700 }}>
-                                {slot}
-                              </strong>
-                              <span
-                                style={{
-                                  marginLeft: "auto",
-                                  fontSize: "0.75rem",
-                                  fontWeight: 700,
-                                  color: booked ? "#DC2626" : "#059669",
-                                  background: booked ? "#FEE2E2" : "transparent",
-                                  padding: booked ? "2px 8px" : "0",
-                                  borderRadius: 12,
-                                }}
-                              >
-                                {booked ? "Booked" : "Available"}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            }
-
-                        // =================================================================
-            // SUB-SECTION 1: COURTS LIST (COURT DETAILS DISPLAY FIRST)
-            // =================================================================
+          {(activeTab === "facilities" || activeTab === "courts" || activeTab === "availability") && (() => {
             const displayedCourts = effectiveCourts.filter((c) => {
               if (!selectedCourtSportFilter || selectedCourtSportFilter === "all") return true;
               const filterLower = selectedCourtSportFilter.toLowerCase();
@@ -3289,106 +3099,67 @@ export default function SportsAdminDashboard({
               );
             });
 
-            const activeCourtsCount = displayedCourts.filter((c) => c.status === "Active").length;
-            const totalCourtsCount = displayedCourts.length;
+            const activeSelectedDayNum = COURT_DAYS_PRESET[selectedCourtDayIndex]?.dateNum || 6;
 
             return (
               <>
-                {/* Header with Title, Date Dropdown, and + Add Court Button */}
-                <div className="sports-view-header">
+                {/* Header: Title, Subtitle, and Date Selector ("Today ⌵") matching Image 1 */}
+                <div className="sports-view-header" style={{ marginBottom: 20 }}>
                   <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedCourtSportFilter("all");
-                          setActiveTab("sports");
-                        }}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "#10B981",
-                          fontSize: "0.84rem",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          padding: 0,
-                        }}
-                        title="Return to All Sports catalog"
-                      >
-                        <ArrowLeft size={15} /> Back to All Sports
-                      </button>
-                      {selectedCourtSportFilter !== "all" && (
-                        <>
-                          <span style={{ color: "#CBD5E1" }}>|</span>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedCourtSportFilter("all")}
-                            style={{
-                              background: "none",
-                              border: "none",
-                              color: "#64748B",
-                              fontSize: "0.82rem",
-                              fontWeight: 600,
-                              cursor: "pointer",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 5,
-                              padding: 0,
-                            }}
-                          >
-                            View All Courts ({effectiveCourts.length})
-                          </button>
-                        </>
-                      )}
-                    </div>
-                    <h1 className="sports-view-title">Courts</h1>
-                    <p className="sports-view-subtitle">
-                      View and manage all sports courts. Click any court to view and manage live availability.
+                    <h1 className="sports-view-title" style={{ fontSize: "1.75rem", fontWeight: 900, color: "#0F172A", margin: "0 0 6px 0" }}>
+                      Court Availability
+                    </h1>
+                    <p className="sports-view-subtitle" style={{ fontSize: "0.92rem", color: "#64748B", margin: 0 }}>
+                      Check available slots for each court.
                     </p>
                   </div>
 
                   <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    {/* Date Dropdown */}
+                    {/* Date Selector Dropdown ("Today ⌵") */}
                     <div style={{ position: "relative" }}>
                       <button
                         type="button"
                         onClick={() => setIsDatePickerOpen(!isDatePickerOpen)}
                         style={{
                           background: "#FFFFFF",
-                          border: "1px solid #CBD5E1",
-                          borderRadius: 8,
-                          padding: "8px 14px",
-                          fontSize: "0.82rem",
+                          border: "1.5px solid #CBD5E1",
+                          borderRadius: 9999,
+                          padding: "8px 20px",
+                          fontSize: "0.85rem",
                           fontWeight: 700,
                           color: "#0F172A",
                           display: "inline-flex",
                           alignItems: "center",
                           gap: 8,
                           cursor: "pointer",
-                          boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
+                          boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+                          transition: "all 0.15s ease",
                         }}
                       >
-                        <Calendar size={15} color="#64748B" />
-                        <span>{COURT_DAYS_PRESET[selectedCourtDayIndex]?.fullDate || "Thu, Nov 6, 2026"}</span>
-                        <ChevronDown size={14} color="#64748B" />
+                        <span>
+                          {selectedCourtDayIndex === 0
+                            ? "Today"
+                            : selectedCourtDayIndex === 1
+                            ? "Tomorrow"
+                            : COURT_DAYS_PRESET[selectedCourtDayIndex]?.fullDate || "Today"}
+                        </span>
+                        <ChevronDown size={15} color="#64748B" />
                       </button>
+
                       {isDatePickerOpen && (
                         <div
                           style={{
                             position: "absolute",
                             top: "100%",
                             right: 0,
-                            marginTop: 6,
+                            marginTop: 8,
                             background: "#FFFFFF",
                             border: "1px solid #E2E8F0",
-                            borderRadius: 10,
-                            boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
+                            borderRadius: 14,
+                            boxShadow: "0 10px 30px rgba(0,0,0,0.12)",
                             padding: 6,
                             zIndex: 50,
-                            minWidth: 180,
+                            minWidth: 200,
                           }}
                         >
                           {COURT_DAYS_PRESET.map((d, idx) => (
@@ -3396,25 +3167,35 @@ export default function SportsAdminDashboard({
                               key={d.date}
                               onClick={() => {
                                 setSelectedCourtDayIndex(idx);
+                                setSelectedCalendarDate(d.dateNum);
                                 setIsDatePickerOpen(false);
                               }}
                               style={{
-                                padding: "8px 12px",
-                                fontSize: "0.80rem",
+                                padding: "9px 14px",
+                                fontSize: "0.82rem",
                                 fontWeight: selectedCourtDayIndex === idx ? 800 : 600,
                                 color: selectedCourtDayIndex === idx ? "#059669" : "#334155",
                                 background: selectedCourtDayIndex === idx ? "#ECFDF5" : "transparent",
-                                borderRadius: 6,
+                                borderRadius: 8,
                                 cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
                               }}
                             >
-                              {d.fullDate}
+                              <span>{d.fullDate}</span>
+                              {idx === 0 && (
+                                <span style={{ fontSize: "0.70rem", color: "#059669", fontWeight: 700, background: "#D1FAE5", padding: "1px 6px", borderRadius: 10 }}>
+                                  Today
+                                </span>
+                              )}
                             </div>
                           ))}
                         </div>
                       )}
                     </div>
 
+                    {/* + Add Court button for Admin convenience */}
                     <button
                       type="button"
                       className="sports-btn-primary"
@@ -3431,59 +3212,19 @@ export default function SportsAdminDashboard({
                           setActiveTab("add-court");
                         }
                       }}
+                      style={{
+                        padding: "8px 18px",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                      }}
                     >
                       <Plus size={15} /> + Add Court
                     </button>
                   </div>
                 </div>
 
-                {/* 4 Top KPI Metric Cards */}
-                <div className="sports-courts-stats-grid">
-                  <div className="sports-court-stat-card">
-                    <div className="sports-court-stat-icon">
-                      <Layers size={22} />
-                    </div>
-                    <div>
-                      <div className="sports-court-stat-value">{totalCourtsCount}</div>
-                      <div className="sports-court-stat-label">Total Courts</div>
-                    </div>
-                  </div>
-
-                  <div className="sports-court-stat-card">
-                    <div className="sports-court-stat-icon">
-                      <CheckCircle2 size={22} />
-                    </div>
-                    <div>
-                      <div className="sports-court-stat-value">{activeCourtsCount}</div>
-                      <div className="sports-court-stat-label">Active Courts</div>
-                    </div>
-                  </div>
-
-                  <div className="sports-court-stat-card">
-                    <div className="sports-court-stat-icon">
-                      <CalendarCheck size={22} />
-                    </div>
-                    <div>
-                      <div className="sports-court-stat-value">85%</div>
-                      <div className="sports-court-stat-label">Overall Availability</div>
-                    </div>
-                  </div>
-
-                  <div className="sports-court-stat-card">
-                    <div className="sports-court-stat-icon">
-                      <Users size={22} />
-                    </div>
-                    <div>
-                      <div className="sports-court-stat-value">
-                        {bookingsList.length > 0 ? bookingsList.length : 18}
-                      </div>
-                      <div className="sports-court-stat-label">Total Bookings (This Month)</div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sport Filter Tabs */}
-                {sportsList.length > 0 && (
+                {/* Optional Category Filter Pills if multiple sports exist */}
+                {sportsList.length > 1 && (
                   <div
                     style={{
                       display: "flex",
@@ -3546,572 +3287,558 @@ export default function SportsAdminDashboard({
                   </div>
                 )}
 
-                {/* Courts Horizontal Cards List (FIRST ONE: COURT DETAILS) */}
-                {displayedCourts.length === 0 ? (
-                  <div
-                    style={{
-                      textAlign: "center",
-                      padding: "68px 24px",
-                      background: "#FFFFFF",
-                      borderRadius: 16,
-                      border: "1px solid #E2E8F0",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 64,
-                        height: 64,
-                        borderRadius: "50%",
-                        background: "#ECFDF5",
-                        color: "#10B981",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        margin: "0 auto 16px auto",
-                      }}
-                    >
-                      <Layers size={30} />
-                    </div>
-                    <h3 style={{ margin: "0 0 6px 0", fontSize: "1.2rem", fontWeight: 800, color: "#0F172A" }}>
-                      No Courts Added Yet
-                    </h3>
-                    <p style={{ margin: "0 auto 20px auto", fontSize: "0.85rem", color: "#64748B", maxWidth: 440 }}>
-                      Create sports courts under your registered sports to manage bookings and live slot availability.
-                    </p>
-                    <button
-                      type="button"
-                      className="sports-btn-primary"
-                      onClick={() => {
-                        if (sportsList.length > 0) handleSelectSportToAddCourt(sportsList[0]);
-                        else setActiveTab("add-sport");
-                      }}
-                    >
-                      <Plus size={15} /> + Add First Court
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    {displayedCourts.map((court) => {
-                      const sportName = court.sport || court.facility || "Sports";
-                      const emoji = getSportEmoji(sportName);
-                      const imageSrc =
-                        court.image ||
-                        resolveArenaImage({ sport: sportName, name: court.name }) ||
-                        badmintonImg;
-                      const capacityStr = court.capacity ? `Up to ${court.capacity} Players` : "Up to 16 Players";
-                      const surfaceStr =
-                        court.surface || (court.courtType === "Outdoor" ? "Outdoor Turf" : "Synthetic Cushion Floor");
-                      const courtTypeStr = court.courtType || "Indoor";
+                {/* =================================================================
+                    SECTION 1: TWO-COLUMN COURT CARDS GRID (EXACT MATCH IMAGE 1)
+                    ================================================================= */}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
+                    gap: 24,
+                    marginBottom: 20,
+                  }}
+                >
+                  {displayedCourts.map((court) => {
+                    const sportName = court.sport || court.facility || "Badminton";
+                    const courtId = court.id || court._id || court.name;
+                    const courtTargetId = String(court.id || court._id || court.name || '').trim().toLowerCase();
+                    const courtTargetName = String(court.name || '').trim().toLowerCase();
+                    const activeTargetId = String(activeAvailabilityCourtId || '').trim().toLowerCase();
 
-                      const courtId = court.id || court._id || court.name;
-                      const activeDayNum = courtCardSelectedDate[courtId] || 6;
-                      const courtSlots = Array.isArray(court.slots) && court.slots.length > 0 ? court.slots : COURT_CARD_SLOTS;
-                      const courtTargetId = String(court.id || court._id || court.name || '').trim().toLowerCase();
-                      const courtTargetName = String(court.name || '').trim().toLowerCase();
-                      const activeTargetId = String(activeAvailabilityCourtId || '').trim().toLowerCase();
-                      const isAvailabilityOpen = Boolean(
-                        (activeTargetId && (
-                          activeTargetId === courtTargetId ||
-                          activeTargetId === courtTargetName ||
-                          (court._id && activeTargetId === String(court._id).trim().toLowerCase()) ||
-                          (court.id && activeTargetId === String(court.id).trim().toLowerCase())
-                        )) ||
-                        (selectedAvailabilityCourtObj && (
-                          String(selectedAvailabilityCourtObj.name || '').trim().toLowerCase() === courtTargetName ||
-                          (selectedAvailabilityCourtObj._id && court._id && String(selectedAvailabilityCourtObj._id) === String(court._id)) ||
-                          (selectedAvailabilityCourtObj.id && court.id && String(selectedAvailabilityCourtObj.id) === String(court.id))
-                        ))
-                      );
+                    const isSelectedCourt = Boolean(
+                      (activeTargetId && (
+                        activeTargetId === courtTargetId ||
+                        activeTargetId === courtTargetName ||
+                        (court._id && activeTargetId === String(court._id).trim().toLowerCase()) ||
+                        (court.id && activeTargetId === String(court.id).trim().toLowerCase())
+                      )) ||
+                      (selectedAvailabilityCourtObj && (
+                        String(selectedAvailabilityCourtObj.name || '').trim().toLowerCase() === courtTargetName ||
+                        (selectedAvailabilityCourtObj._id && court._id && String(selectedAvailabilityCourtObj._id) === String(court._id)) ||
+                        (selectedAvailabilityCourtObj.id && court.id && String(selectedAvailabilityCourtObj.id) === String(court.id))
+                      ))
+                    );
 
-                      return (
-                        <div key={court.id || court._id || court.name} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                          {/* SECTION 1: COURT CARD (EXACT REPLICA OF IMAGE 2) */}
-                          <div
-                            className="sports-court-card-full"
+                    const displayName = getCourtDisplayName(court);
+                    const imageSrc =
+                      court.image ||
+                      resolveArenaImage({ sport: sportName, name: court.name }) ||
+                      (String(displayName).toLowerCase().includes("cricket") ? cricketImg : badmintonImg);
+
+                    return (
+                      <div
+                        key={court.id || court._id || court.name}
+                        style={{
+                          background: isSelectedCourt ? "#F0FDF4" : "#FFFFFF",
+                          border: isSelectedCourt ? "2px solid #10B981" : "1.5px solid #E2E8F0",
+                          borderRadius: 20,
+                          padding: "22px 24px 26px 24px",
+                          display: "flex",
+                          flexDirection: "column",
+                          boxShadow: isSelectedCourt
+                            ? "0 10px 28px rgba(16, 185, 129, 0.16)"
+                            : "0 4px 16px rgba(0, 0, 0, 0.04)",
+                          transition: "all 0.2s ease",
+                          position: "relative",
+                        }}
+                        onClick={() => handleToggleCourtAvailabilitySection(court)}
+                      >
+                        {/* Card Header: Court Name - Sport (e.g. Court 1 - Cricket) */}
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+                          <h3
                             style={{
-                              background: isAvailabilityOpen ? "#F0FDF4" : "#FFFFFF",
-                              border: isAvailabilityOpen ? "2px solid #10B981" : "1px solid #E2E8F0",
-                              borderRadius: 16,
-                              padding: "20px 24px",
-                              display: "flex",
-                              gap: 20,
-                              alignItems: "flex-start",
-                              cursor: "pointer",
-                              boxShadow: isAvailabilityOpen
-                                ? "0 8px 24px rgba(16, 185, 129, 0.12)"
-                                : "0 2px 8px rgba(0, 0, 0, 0.03)",
-                              transition: "all 0.2s ease",
+                              margin: 0,
+                              fontSize: "1.18rem",
+                              fontWeight: 800,
+                              color: "#0F172A",
+                              letterSpacing: "-0.2px",
                             }}
-                            onClick={() => handleToggleCourtAvailabilitySection(court)}
                           >
-                            {/* Court Thumbnail Image with Active badge */}
-                            <div
+                            {displayName}
+                          </h3>
+
+                          {/* Admin Edit/Delete icons */}
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }} onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              onClick={() => handleEditCourt(court)}
+                              title="Edit Court"
                               style={{
-                                width: 200,
-                                minWidth: 200,
-                                height: 145,
-                                borderRadius: 12,
-                                overflow: "hidden",
-                                position: "relative",
-                                flexShrink: 0,
-                                background: "#0F172A",
+                                background: "none",
+                                border: "none",
+                                color: "#94A3B8",
+                                cursor: "pointer",
+                                padding: 4,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                borderRadius: 4,
                               }}
+                              onMouseEnter={(e) => (e.currentTarget.style.color = "#10B981")}
+                              onMouseLeave={(e) => (e.currentTarget.style.color = "#94A3B8")}
                             >
-                              <img
-                                src={imageSrc}
-                                alt={court.name}
-                                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                              />
-                              <div
+                              <Edit size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCourt(court)}
+                              title="Delete Court"
+                              style={{
+                                background: "none",
+                                border: "none",
+                                color: "#94A3B8",
+                                cursor: "pointer",
+                                padding: 4,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                borderRadius: 4,
+                              }}
+                              onMouseEnter={(e) => (e.currentTarget.style.color = "#EF4444")}
+                              onMouseLeave={(e) => (e.currentTarget.style.color = "#94A3B8")}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Court Image Container with Top-Right Available Badge */}
+                        <div
+                          style={{
+                            width: "100%",
+                            height: 195,
+                            borderRadius: 14,
+                            overflow: "hidden",
+                            position: "relative",
+                            background: "#0F172A",
+                          }}
+                        >
+                          <img
+                            src={imageSrc}
+                            alt={displayName}
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                              display: "block",
+                            }}
+                          />
+
+                          {/* Floating "Available" pill badge matching Image 1 */}
+                          <div
+                            style={{
+                              position: "absolute",
+                              top: 12,
+                              right: 12,
+                              background: "#FFFFFF",
+                              color: "#10B981",
+                              borderRadius: 9999,
+                              padding: "5px 15px",
+                              fontSize: "0.78rem",
+                              fontWeight: 800,
+                              boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
+                              letterSpacing: "0.2px",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 5,
+                            }}
+                          >
+                            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#10B981" }} />
+                            <span>Available</span>
+                          </div>
+                        </div>
+
+                        {/* 6 Preview Slot Pills in 3x2 Grid (matching Image 1) */}
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(3, 1fr)",
+                            gap: 10,
+                            margin: "18px 0 22px 0",
+                          }}
+                        >
+                          {COURT_PREVIEW_SLOTS_IMAGE1.map((slot) => {
+                            const isBooked = isSlotBooked(courtId, activeSelectedDayNum, slot, court);
+                            return (
+                              <button
+                                key={slot}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleSlotBooking(courtId, activeSelectedDayNum, slot, court);
+                                }}
+                                title={isBooked ? `Slot ${slot} is Booked (Click to make available)` : `Slot ${slot} is Available (Click to book)`}
                                 style={{
-                                  position: "absolute",
-                                  top: 10,
-                                  left: 10,
-                                  background: "rgba(15, 23, 42, 0.85)",
-                                  color: "#FFFFFF",
-                                  borderRadius: 20,
-                                  padding: "3px 10px",
-                                  fontSize: "0.72rem",
+                                  background: isBooked ? "#FEF2F2" : "#F8FAFC",
+                                  color: isBooked ? "#DC2626" : "#0F172A",
+                                  border: isBooked ? "1px solid #FECACA" : "1px solid #E2E8F0",
+                                  borderRadius: 10,
+                                  padding: "10px 4px",
+                                  textAlign: "center",
+                                  fontSize: "0.82rem",
                                   fontWeight: 700,
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 6,
+                                  cursor: "pointer",
+                                  transition: "all 0.15s ease",
                                 }}
                               >
-                                <span
-                                  style={{
-                                    width: 7,
-                                    height: 7,
-                                    borderRadius: "50%",
-                                    background: "#10B981",
-                                    display: "inline-block",
-                                  }}
-                                />
-                                <span>Active</span>
-                              </div>
-                            </div>
+                                {slot}
+                              </button>
+                            );
+                          })}
+                        </div>
 
-                            {/* Details on Right of Image */}
-                            <div
+                        {/* Centered Pill Action: View Details -> */}
+                        <div style={{ display: "flex", justifyContent: "center", marginTop: "auto" }}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleCourtAvailabilitySection(court);
+                            }}
+                            style={{
+                              borderRadius: 9999,
+                              border: isSelectedCourt ? "1.5px solid #10B981" : "1.5px solid #CBD5E1",
+                              background: isSelectedCourt ? "#10B981" : "#FFFFFF",
+                              color: isSelectedCourt ? "#FFFFFF" : "#0F172A",
+                              fontWeight: 700,
+                              fontSize: "0.84rem",
+                              padding: "9px 32px",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 8,
+                              cursor: "pointer",
+                              boxShadow: isSelectedCourt ? "0 4px 12px rgba(16, 185, 129, 0.25)" : "0 1px 2px rgba(0,0,0,0.03)",
+                              transition: "all 0.15s ease",
+                            }}
+                          >
+                            {isSelectedCourt ? (
+                              <>
+                                <Check size={14} />
+                                <span>Court Selected</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>View Details</span>
+                                <span>→</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* =================================================================
+                    SECTION 2: DEDICATED COURT AVAILABILITY CONSOLE (MATCHING IMAGE 2)
+                    APPEARS IN A SEPARATE NEW SECTION (NOT AS A DROPDOWN)
+                    ================================================================= */}
+                {selectedAvailabilityCourtObj && (() => {
+                  const activeCourt = selectedAvailabilityCourtObj;
+                  const courtId = activeCourt.id || activeCourt._id || activeCourt.name;
+                  const displayName = getCourtDisplayName(activeCourt);
+
+                  return (
+                    <div
+                      id="admin-court-availability-section"
+                      style={{
+                        marginTop: 20,
+                        marginBottom: 30,
+                        background: "#FFFFFF",
+                        borderRadius: 20,
+                        border: "1.5px solid #10B981",
+                        boxShadow: "0 10px 30px rgba(16, 185, 129, 0.08)",
+                        overflow: "hidden",
+                        scrollMarginTop: 80,
+                      }}
+                    >
+                      {/* Section Header */}
+                      <div
+                        style={{
+                          padding: "18px 28px",
+                          background: "#F8FAFC",
+                          borderBottom: "1px solid #E2E8F0",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          flexWrap: "wrap",
+                          gap: 16,
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                          <div
+                            style={{
+                              width: 42,
+                              height: 42,
+                              borderRadius: 12,
+                              background: "#ECFDF5",
+                              color: "#10B981",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            <Calendar size={22} />
+                          </div>
+                          <div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 2 }}>
+                              <span
+                                style={{
+                                  fontSize: "0.72rem",
+                                  fontWeight: 800,
+                                  color: "#059669",
+                                  background: "#D1FAE5",
+                                  padding: "2px 10px",
+                                  borderRadius: 20,
+                                  letterSpacing: "0.5px",
+                                  textTransform: "uppercase",
+                                }}
+                              >
+                                Selected Court
+                              </span>
+                              <span style={{ fontSize: "0.80rem", color: "#64748B", fontWeight: 600 }}>
+                                {activeCourt.courtType || "Indoor"} • {activeCourt.surface || "Synthetic Cushion Floor"} • ₹{activeCourt.pricePerHour || 500}/hr
+                              </span>
+                            </div>
+                            <h2 style={{ margin: 0, fontSize: "1.28rem", fontWeight: 900, color: "#0F172A" }}>
+                              {displayName}
+                            </h2>
+                          </div>
+                        </div>
+
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <button
+                            type="button"
+                            className="sports-btn-primary"
+                            onClick={() => {
+                              const allOpen = {};
+                              AVAILABILITY_TIME_SLOTS_REF2.forEach((slot) => {
+                                allOpen[`${courtId}_${selectedCalendarDate}_${slot}`] = true;
+                              });
+                              try {
+                                localStorage.setItem(`pams_slots_${courtId}_${selectedCalendarDate}`, JSON.stringify(allOpen));
+                              } catch (e) {}
+                              showToast(`All slots enabled for Nov ${selectedCalendarDate}, 2026`);
+                            }}
+                            style={{
+                              padding: "8px 18px",
+                              fontSize: "0.82rem",
+                              fontWeight: 700,
+                            }}
+                          >
+                            Manage Slots
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedAvailabilityCourtObj(null);
+                              setActiveAvailabilityCourtId(null);
+                              setSelectedCourtForAvailability(null);
+                              try {
+                                sessionStorage.removeItem("pams_selected_court_avail");
+                              } catch (e) {}
+                            }}
+                            style={{
+                              background: "#FFFFFF",
+                              border: "1px solid #CBD5E1",
+                              color: "#475569",
+                              borderRadius: 9999,
+                              padding: "8px 18px",
+                              fontSize: "0.82rem",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                              transition: "all 0.15s ease",
+                            }}
+                          >
+                            ✕ Close Section
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Split 50/50 Card: Calendar (Left) & Available Time Slots (Right) - EXACT MATCH IMAGE 2 */}
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: 36,
+                          padding: "28px 32px",
+                        }}
+                        className="sports-avail-split-card-ref2"
+                      >
+                        {/* Left: November 2026 Month Calendar */}
+                        <div className="sports-avail-calendar-col">
+                          {/* Month Navigation */}
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                            <button
+                              type="button"
+                              className="sports-action-btn"
+                              onClick={() => showToast("Previous Month")}
                               style={{
+                                width: 36,
+                                height: 36,
+                                borderRadius: 8,
+                                border: "1px solid #E2E8F0",
+                                background: "#FFFFFF",
                                 display: "flex",
-                                flexDirection: "column",
-                                justifyContent: "space-between",
-                                flex: 1,
-                                minWidth: 0,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
                               }}
                             >
-                              <div>
-                                {/* Title and Sport Tag */}
-                                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4, flexWrap: "wrap" }}>
-                                  <h3 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 800, color: "#0F172A" }}>
-                                    {court.name}
-                                  </h3>
-                                  <span
-                                    style={{
-                                      background: "#FEF3C7",
-                                      color: "#D97706",
-                                      padding: "3px 10px",
-                                      borderRadius: 20,
-                                      fontSize: "0.74rem",
-                                      fontWeight: 700,
-                                      display: "inline-flex",
-                                      alignItems: "center",
-                                      gap: 5,
-                                    }}
-                                  >
-                                    <span>{emoji}</span>
-                                    <span>{sportName}</span>
-                                  </span>
-                                </div>
-
-                                {/* Location */}
-                                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.80rem", color: "#64748B", marginBottom: 12 }}>
-                                  <MapPin size={13} color="#64748B" />
-                                  <span>Main Campus</span>
-                                </div>
-
-                                {/* 3 Specs Pills (Exact Match Image 2) */}
-                                <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 12, flexWrap: "wrap" }}>
-                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                    <div style={{ width: 28, height: 28, borderRadius: 8, background: "#F1F5F9", display: "flex", alignItems: "center", justifyContent: "center", color: "#64748B" }}>
-                                      <Users size={14} />
-                                    </div>
-                                    <div>
-                                      <span style={{ fontSize: "0.66rem", color: "#94A3B8", textTransform: "uppercase", fontWeight: 700, display: "block", lineHeight: 1 }}>
-                                        Capacity
-                                      </span>
-                                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A", display: "block" }}>
-                                        {capacityStr}
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                    <div style={{ width: 28, height: 28, borderRadius: 8, background: "#F1F5F9", display: "flex", alignItems: "center", justifyContent: "center", color: "#64748B" }}>
-                                      <Layers size={14} />
-                                    </div>
-                                    <div>
-                                      <span style={{ fontSize: "0.66rem", color: "#94A3B8", textTransform: "uppercase", fontWeight: 700, display: "block", lineHeight: 1 }}>
-                                        Surface Type
-                                      </span>
-                                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A", display: "block" }}>
-                                        {surfaceStr}
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                    <div style={{ width: 28, height: 28, borderRadius: 8, background: "#F1F5F9", display: "flex", alignItems: "center", justifyContent: "center", color: "#64748B" }}>
-                                      <Pin size={14} />
-                                    </div>
-                                    <div>
-                                      <span style={{ fontSize: "0.66rem", color: "#94A3B8", textTransform: "uppercase", fontWeight: 700, display: "block", lineHeight: 1 }}>
-                                        Court Type
-                                      </span>
-                                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A", display: "block" }}>
-                                        {courtTypeStr}
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                {/* Description */}
-                                <p style={{ fontSize: "0.80rem", color: "#475569", lineHeight: 1.4, margin: "0 0 14px 0" }}>
-                                  {court.description || `Professional tournament-grade ${sportName} court equipped for live match play.`}
-                                </p>
-                              </div>
-
-                              {/* Actions: Edit, View Bookings, Delete, and Toggle Availability */}
-                              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                                <button
-                                  type="button"
-                                  className="sports-court-btn-outline"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleEditCourt(court);
-                                  }}
-                                >
-                                  <Edit size={13} />
-                                  <span>Edit</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  className="sports-court-btn-outline"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setBookingFilterSport(sportName);
-                                    setActiveTab("bookings");
-                                  }}
-                                >
-                                  <Calendar size={13} />
-                                  <span>View Bookings</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteCourt(court);
-                                  }}
-                                  title="Delete Court"
-                                  style={{
-                                    border: "1px solid #FECACA",
-                                    background: "#FEF2F2",
-                                    color: "#EF4444",
-                                    padding: "7px 11px",
-                                    borderRadius: 8,
-                                    fontSize: "0.78rem",
-                                    cursor: "pointer",
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                  }}
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                                <button
-                                  type="button"
-                                  style={{
-                                    marginLeft: "auto",
-                                    background: isAvailabilityOpen ? "#10B981" : "#0F172A",
-                                    border: "none",
-                                    color: "#FFFFFF",
-                                    padding: "8px 18px",
-                                    borderRadius: 8,
-                                    fontSize: "0.80rem",
-                                    fontWeight: 700,
-                                    cursor: "pointer",
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: 6,
-                                    boxShadow: isAvailabilityOpen ? "0 4px 12px rgba(16, 185, 129, 0.3)" : "none",
-                                    transition: "all 0.15s ease",
-                                  }}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleToggleCourtAvailabilitySection(court);
-                                  }}
-                                >
-                                  {isAvailabilityOpen ? (
-                                    <>
-                                      <Check size={14} />
-                                      <span>Court Selected</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Calendar size={14} color="#FFFFFF" />
-                                      <span>Manage Availability →</span>
-                                    </>
-                                  )}
-                                </button>
-                              </div>
-                            </div>
+                              <ChevronLeft size={16} color="#64748B" />
+                            </button>
+                            <strong style={{ fontSize: "1.10rem", color: "#0F172A", fontWeight: 800 }}>
+                              November 2026
+                            </strong>
+                            <button
+                              type="button"
+                              className="sports-action-btn"
+                              onClick={() => showToast("Next Month")}
+                              style={{
+                                width: 36,
+                                height: 36,
+                                borderRadius: 8,
+                                border: "1px solid #E2E8F0",
+                                background: "#FFFFFF",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <ChevronRight size={16} color="#64748B" />
+                            </button>
                           </div>
 
-                          {/* SECTION 2: DEDICATED COURT AVAILABILITY CONSOLE (APPEARS ONLY AFTER CLICKING ON THIS COURT) */}
-                          {isAvailabilityOpen && (
-                            <div
-                              id="admin-court-availability-section"
-                              style={{
-                                marginTop: 6,
-                                marginBottom: 14,
-                                background: "#FFFFFF",
-                                borderRadius: 18,
-                                border: "2px solid #10B981",
-                                boxShadow: "0 10px 30px rgba(16, 185, 129, 0.12)",
-                                overflow: "hidden",
-                              }}
-                            >
-                              {/* Top Green Banner */}
-                              <div
+                          {/* Day Headers (Su Mo Tu We Th Fr Sa) */}
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "repeat(7, 1fr)",
+                              textAlign: "center",
+                              marginBottom: 14,
+                              gap: 6,
+                            }}
+                          >
+                            {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
+                              <span
+                                key={day}
                                 style={{
-                                  background: "linear-gradient(135deg, #064E3B 0%, #065F46 100%)",
-                                  color: "#FFFFFF",
-                                  padding: "16px 24px",
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "space-between",
-                                  flexWrap: "wrap",
-                                  gap: 12,
+                                  fontSize: "0.82rem",
+                                  fontWeight: 700,
+                                  color: "#64748B",
+                                  padding: "4px 0",
                                 }}
                               >
-                                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                                  <div
-                                    style={{
-                                      width: 40,
-                                      height: 40,
-                                      borderRadius: "50%",
-                                      background: "rgba(255, 255, 255, 0.2)",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      justifyContent: "center",
-                                    }}
-                                  >
-                                    <Calendar size={22} color="#34D399" />
-                                  </div>
-                                  <div>
-                                    <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#A7F3D0", letterSpacing: "0.5px", textTransform: "uppercase" }}>
-                                      STEP 2 • LIVE COURT AVAILABILITY & TIME SLOT MANAGER
-                                    </div>
-                                    <div style={{ fontSize: "1.25rem", fontWeight: 900 }}>
-                                      {court.name}{" "}
-                                      <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#D1FAE5" }}>
-                                        ({courtTypeStr} • {surfaceStr} • ₹{court.pricePerHour || 500}/hr)
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
+                                {day}
+                              </span>
+                            ))}
+                          </div>
 
-                                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenCourtAvailability(court)}
-                                    style={{
-                                      background: "rgba(255, 255, 255, 0.15)",
-                                      border: "1px solid rgba(255, 255, 255, 0.3)",
-                                      color: "#FFFFFF",
-                                      padding: "8px 16px",
-                                      borderRadius: 8,
-                                      fontSize: "0.82rem",
-                                      fontWeight: 700,
-                                      cursor: "pointer",
-                                      display: "inline-flex",
-                                      alignItems: "center",
-                                      gap: 6,
-                                    }}
-                                  >
-                                    <span>View Full Schedule</span>
-                                    <ChevronRight size={14} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleToggleCourtAvailabilitySection(null);
-                                    }}
-                                    style={{
-                                      background: "rgba(255, 255, 255, 0.15)",
-                                      border: "1px solid rgba(255, 255, 255, 0.3)",
-                                      color: "#FFFFFF",
-                                      padding: "8px 14px",
-                                      borderRadius: 8,
-                                      fontSize: "0.82rem",
-                                      fontWeight: 700,
-                                      cursor: "pointer",
-                                    }}
-                                  >
-                                    ✕ Close
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Main Availability Matrix Content */}
-                              <div style={{ padding: "24px 28px" }}>
-                                {/* Date Selector Row */}
-                                <div style={{ marginBottom: 20 }}>
-                                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-                                    <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.92rem", fontWeight: 800, color: "#0F172A" }}>
-                                      <Calendar size={16} color="#10B981" />
-                                      <span>Availability</span>
-                                    </div>
-                                    <span style={{ fontSize: "0.78rem", color: "#059669", fontWeight: 700 }}>
-                                      Live Slots
-                                    </span>
-                                  </div>
-
-                                  <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6 }}>
-                                    {COURT_CARD_DATES.map((d) => {
-                                      const isSelected = activeDayNum === d.dayNum;
-                                      return (
-                                        <button
-                                          key={d.dayNum}
-                                          type="button"
-                                          onClick={() => {
-                                            setCourtCardSelectedDate((prev) => ({
-                                              ...prev,
-                                              [courtId]: d.dayNum,
-                                            }));
-                                          }}
-                                          style={{
-                                            padding: "8px 18px",
-                                            borderRadius: 8,
-                                            border: isSelected ? "1px solid #10B981" : "1px solid #CBD5E1",
-                                            background: isSelected ? "#10B981" : "#FFFFFF",
-                                            color: isSelected ? "#FFFFFF" : "#0F172A",
-                                            cursor: "pointer",
-                                            display: "flex",
-                                            flexDirection: "column",
-                                            alignItems: "center",
-                                            gap: 2,
-                                            minWidth: 70,
-                                            transition: "all 0.15s ease",
-                                          }}
-                                        >
-                                          <span style={{ fontSize: "0.72rem", fontWeight: 700, opacity: isSelected ? 0.95 : 0.7 }}>
-                                            {d.dayName}
-                                          </span>
-                                          <span style={{ fontSize: "0.82rem", fontWeight: 800 }}>
-                                            {d.dateStr}
-                                          </span>
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-
-                                {/* Time Slots Matrix */}
-                                <div style={{ marginBottom: 20 }}>
-                                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-                                    <span style={{ fontSize: "0.82rem", fontWeight: 800, color: "#0F172A", textTransform: "uppercase" }}>
-                                      Court Slots (Click to Toggle Booked / Available)
-                                    </span>
-                                  </div>
-
-                                  <div
-                                    style={{
-                                      display: "grid",
-                                      gridTemplateColumns: "repeat(5, 1fr)",
-                                      gap: 10,
-                                    }}
-                                  >
-                                    {courtSlots.map((slot) => {
-                                      const isBooked = isSlotBooked(courtId, activeDayNum, slot, court);
-                                      const isSelectedSlot = !isBooked && slot === "06:00 PM" && activeDayNum === 6;
-
-                                      return (
-                                        <button
-                                          key={slot}
-                                          type="button"
-                                          onClick={() => handleToggleSlotBooking(courtId, activeDayNum, slot)}
-                                          title={isBooked ? `Slot ${slot} is Booked (Click to make available)` : `Slot ${slot} is Available (Click to book)`}
-                                          style={{
-                                            padding: "12px 8px",
-                                            borderRadius: 8,
-                                            fontSize: "0.82rem",
-                                            fontWeight: 700,
-                                            cursor: "pointer",
-                                            textAlign: "center",
-                                            transition: "all 0.15s ease",
-                                            border: isBooked
-                                              ? "1px solid #64748B"
-                                              : isSelectedSlot
-                                              ? "1px solid #10B981"
-                                              : "1px solid #CBD5E1",
-                                            background: isBooked
-                                              ? "#64748B"
-                                              : isSelectedSlot
-                                              ? "#10B981"
-                                              : "#FFFFFF",
-                                            color: isBooked || isSelectedSlot ? "#FFFFFF" : "#0F172A",
-                                          }}
-                                        >
-                                          <div>{slot}</div>
-                                          {isBooked && (
-                                            <span style={{ display: "block", fontSize: "0.65rem", fontWeight: 700, color: "#F1F5F9", marginTop: 2 }}>
-                                              Booked
-                                            </span>
-                                          )}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-
-                                {/* Legend Row */}
-                                <div
+                          {/* Calendar Days Grid */}
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "repeat(7, 1fr)",
+                              rowGap: 12,
+                              columnGap: 8,
+                              textAlign: "center",
+                            }}
+                          >
+                            {Array.from({ length: 30 }, (_, i) => i + 1).map((date) => {
+                              const isSelected = selectedCalendarDate === date;
+                              return (
+                                <button
+                                  key={date}
+                                  type="button"
+                                  className={`sports-calendar-day-circle ${isSelected ? "selected" : ""}`}
                                   style={{
+                                    width: 40,
+                                    height: 40,
+                                    borderRadius: "50%",
+                                    border: "none",
+                                    margin: "0 auto",
                                     display: "flex",
                                     alignItems: "center",
-                                    gap: 20,
-                                    paddingTop: 12,
-                                    borderTop: "1px solid #F1F5F9",
+                                    justifyContent: "center",
+                                    fontSize: "0.88rem",
+                                    fontWeight: isSelected ? 800 : 600,
+                                    color: isSelected ? "#FFFFFF" : "#0F172A",
+                                    background: isSelected ? "#10B981" : "transparent",
+                                    boxShadow: isSelected ? "0 4px 14px rgba(16, 185, 129, 0.4)" : "none",
+                                    cursor: "pointer",
+                                    transition: "all 0.15s ease",
+                                  }}
+                                  onClick={() => {
+                                    setSelectedCalendarDate(date);
+                                    showToast(`Viewing slots for Nov ${date}, 2026`);
                                   }}
                                 >
-                                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.76rem", color: "#64748B", fontWeight: 700 }}>
-                                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#10B981" }} />
-                                    <span>Available</span>
-                                  </div>
-                                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.76rem", color: "#64748B", fontWeight: 700 }}>
-                                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#94A3B8" }} />
-                                    <span>Booked</span>
-                                  </div>
-                                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.76rem", color: "#64748B", fontWeight: 700 }}>
-                                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#EF4444" }} />
-                                    <span>Unavailable</span>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          )}
+                                  {date}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                      );
-                    })}
-                  </div>
 
+                        {/* Right: Available Time Slots Column (EXACT MATCH IMAGE 2) */}
+                        <div className="sports-avail-slots-col">
+                          <h3 style={{ fontSize: "1.10rem", fontWeight: 800, color: "#0F172A", margin: "0 0 16px 0" }}>
+                            Available Time Slots
+                          </h3>
 
-                  </>
-                )}
+                          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                            {AVAILABILITY_TIME_SLOTS_REF2.map((slot) => {
+                              const booked = isSlotBooked(courtId, selectedCalendarDate, slot, activeCourt);
+                              return (
+                                <div
+                                  key={slot}
+                                  className={`sports-avail-slot-item-ref2 ${booked ? "booked" : ""}`}
+                                  style={{
+                                    background: booked ? "#FEF2F2" : "#F0FDF4",
+                                    border: booked ? "1px solid #FECACA" : "1px solid #D1FAE5",
+                                    borderRadius: 12,
+                                    padding: "13px 20px",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 14,
+                                    cursor: "pointer",
+                                    transition: "all 0.18s ease",
+                                  }}
+                                  onClick={() => handleToggleSlotBooking(courtId, selectedCalendarDate, slot, activeCourt)}
+                                  title={booked ? "Slot is Booked (Click to make available)" : "Slot is Available (Click to book)"}
+                                >
+                                  {booked ? (
+                                    <XCircle size={19} color="#EF4444" fill="#EF4444" stroke="#FFFFFF" />
+                                  ) : (
+                                    <CheckCircle2 size={19} color="#10B981" fill="#10B981" stroke="#FFFFFF" />
+                                  )}
+                                  <strong style={{ fontSize: "0.92rem", color: booked ? "#991B1B" : "#0F172A", fontWeight: 700 }}>
+                                    {slot}
+                                  </strong>
+                                  <span
+                                    style={{
+                                      marginLeft: "auto",
+                                      fontSize: "0.78rem",
+                                      fontWeight: 700,
+                                      color: booked ? "#DC2626" : "#059669",
+                                      background: booked ? "#FEE2E2" : "transparent",
+                                      padding: booked ? "2px 10px" : "0",
+                                      borderRadius: 12,
+                                    }}
+                                  >
+                                    {booked ? "Booked" : "Available"}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </>
             );
           })()}
@@ -4395,16 +4122,7 @@ export default function SportsAdminDashboard({
             </>
           )}
 
-          {/* =================================================================
-              SCREEN 7: COURT AVAILABILITY (AUTO-FORWARDED TO COURTS SECTION)
-              ================================================================= */}
-          {activeTab === "availability" && (() => {
-            // Smoothly delegate to courts view
-            setTimeout(() => {
-              setActiveTab("courts");
-            }, 0);
-            return null;
-          })()}
+          {/* SCREEN 7: Handled directly in Screen 5 above */}
 
           {/* =================================================================
               SCREEN 8: PRICING & PASSES
