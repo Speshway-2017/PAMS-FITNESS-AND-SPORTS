@@ -93,6 +93,22 @@ const COURT_CARD_SLOTS = [
   '08:00 PM',
 ];
 
+// Available months for Multi-Month Pass booking starting from current schedule month (November 2026)
+export const AVAILABLE_MONTH_OPTIONS = [
+  { id: '2026-11', label: 'Nov 2026', name: 'November', year: '2026', monthNum: 11 },
+  { id: '2026-12', label: 'Dec 2026', name: 'December', year: '2026', monthNum: 12 },
+  { id: '2027-01', label: 'Jan 2027', name: 'January', year: '2027', monthNum: 1 },
+  { id: '2027-02', label: 'Feb 2027', name: 'February', year: '2027', monthNum: 2 },
+  { id: '2027-03', label: 'Mar 2027', name: 'March', year: '2027', monthNum: 3 },
+  { id: '2027-04', label: 'Apr 2027', name: 'April', year: '2027', monthNum: 4 },
+  { id: '2027-05', label: 'May 2027', name: 'May', year: '2027', monthNum: 5 },
+  { id: '2027-06', label: 'Jun 2027', name: 'June', year: '2027', monthNum: 6 },
+  { id: '2027-07', label: 'Jul 2027', name: 'July', year: '2027', monthNum: 7 },
+  { id: '2027-08', label: 'Aug 2027', name: 'August', year: '2027', monthNum: 8 },
+  { id: '2027-09', label: 'Sep 2027', name: 'September', year: '2027', monthNum: 9 },
+  { id: '2027-10', label: 'Oct 2027', name: 'October', year: '2027', monthNum: 10 },
+];
+
 // Normalizes any time representation to standard 12-hour start time "hh:mm AM/PM"
 export const normalizeSlotTime = (slotStr) => {
   if (!slotStr) return "";
@@ -174,6 +190,26 @@ const SportDetailPage = ({
 
   // Pass type state: 'day' | 'monthly'
   const [passType, setPassType] = useState('day');
+
+  // Selected months for Monthly Pass (Multi-month selection)
+  const [selectedMonths, setSelectedMonths] = useState(['2026-11']);
+
+  const handleToggleMonth = (monthId) => {
+    setSelectedMonths((prev) => {
+      if (prev.includes(monthId)) {
+        if (prev.length === 1) return prev; // Keep at least one month selected
+        return prev.filter((id) => id !== monthId);
+      } else {
+        const next = [...prev, monthId];
+        next.sort((a, b) => {
+          const idxA = AVAILABLE_MONTH_OPTIONS.findIndex((m) => m.id === a);
+          const idxB = AVAILABLE_MONTH_OPTIONS.findIndex((m) => m.id === b);
+          return idxA - idxB;
+        });
+        return next;
+      }
+    });
+  };
 
   // Selected duration
   const [selectedDuration, setSelectedDuration] = useState(DURATION_OPTIONS[0]);
@@ -300,8 +336,27 @@ const SportDetailPage = ({
 
   // Pricing calculations
   const dayPassTotal = Math.round(baseRate * selectedDuration.multiplier);
-  const monthlyTotal = Number(activeArena?.monthlyPrice) || (isCricket ? 4500 : 3500);
-  const finalAmount = passType === 'day' ? dayPassTotal : monthlyTotal;
+  const monthlyBaseRate = Number(activeArena?.monthlyPrice) || (isCricket ? 4500 : 3500);
+  const monthsCount = Math.max(1, selectedMonths.length);
+  const monthlyGrossTotal = monthlyBaseRate * monthsCount;
+
+  // Multi-Month Savings Tier:
+  // 1 Month: 0%, 2 Months: 5%, 3-5 Months: 10%, 6-11 Months: 15%, 12 Months: 20%
+  let monthlyDiscountPercent = 0;
+  if (monthsCount >= 12) monthlyDiscountPercent = 20;
+  else if (monthsCount >= 6) monthlyDiscountPercent = 15;
+  else if (monthsCount >= 3) monthlyDiscountPercent = 10;
+  else if (monthsCount >= 2) monthlyDiscountPercent = 5;
+
+  const monthlyDiscountAmount = Math.round((monthlyGrossTotal * monthlyDiscountPercent) / 100);
+  const monthlyCalculatedTotal = monthlyGrossTotal - monthlyDiscountAmount;
+
+  const finalAmount = passType === 'day' ? dayPassTotal : monthlyCalculatedTotal;
+
+  // Formatted string of selected months (e.g. "Nov 2026, Dec 2026")
+  const selectedMonthsLabels = selectedMonths
+    .map((id) => AVAILABLE_MONTH_OPTIONS.find((m) => m.id === id)?.label || id)
+    .join(', ');
 
   // Check if slot was booked by admin or another customer (STRICT COURT-LEVEL ISOLATION)
   const isSlotBooked = (slot, courtParam = null, dayNumParam = null) => {
@@ -1419,7 +1474,7 @@ const SportDetailPage = ({
                       </div>
                     </div>
 
-                    {/* 5 Duration Tabs Row */}
+                    {/* 5 Duration Tabs Row for Day Pass */}
                     {passType === 'day' && (
                       <div
                         style={{
@@ -1454,6 +1509,173 @@ const SportDetailPage = ({
                             </button>
                           );
                         })}
+                      </div>
+                    )}
+
+                    {/* Multi-Month Selector for Monthly Pass */}
+                    {passType === 'monthly' && (
+                      <div
+                        style={{
+                          background: '#F8FAFC',
+                          border: '1.5px solid #E2E8F0',
+                          borderRadius: 16,
+                          padding: '18px 20px',
+                        }}
+                      >
+                        {/* Title & Help Text */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.95rem', fontWeight: 800, color: '#0F172A' }}>
+                              <span>📅</span>
+                              <span>Select Months for Unlimited Playing Access</span>
+                            </div>
+                            <p style={{ margin: '3px 0 0 0', fontSize: '0.78rem', color: '#64748B' }}>
+                              Select one or multiple months. Unlimited daily playing access across all selected months.
+                            </p>
+                          </div>
+
+                          <div
+                            style={{
+                              background: '#ECFDF5',
+                              color: '#059669',
+                              border: '1px solid #A7F3D0',
+                              padding: '4px 12px',
+                              borderRadius: 20,
+                              fontSize: '0.78rem',
+                              fontWeight: 800,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                            }}
+                          >
+                            <span>✓</span>
+                            <span>{monthsCount} {monthsCount === 1 ? 'Month' : 'Months'} Selected</span>
+                          </div>
+                        </div>
+
+                        {/* Quick Presets (1 Mo, 2 Mos, 3 Mos, 6 Mos, 12 Mos) */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                            Quick Presets:
+                          </span>
+                          {[
+                            { count: 1, label: '1 Month' },
+                            { count: 2, label: '2 Months (Save 5%)' },
+                            { count: 3, label: '3 Months (Save 10%)' },
+                            { count: 6, label: '6 Months (Save 15%)' },
+                            { count: 12, label: '1 Year (Save 20%)' },
+                          ].map((preset) => {
+                            const isPresetActive = selectedMonths.length === preset.count;
+                            return (
+                              <button
+                                key={preset.count}
+                                type="button"
+                                onClick={() => {
+                                  const newMonths = AVAILABLE_MONTH_OPTIONS.slice(0, preset.count).map((m) => m.id);
+                                  setSelectedMonths(newMonths);
+                                }}
+                                style={{
+                                  background: isPresetActive ? '#10B981' : '#FFFFFF',
+                                  color: isPresetActive ? '#FFFFFF' : '#334155',
+                                  border: isPresetActive ? '1px solid #10B981' : '1px solid #CBD5E1',
+                                  borderRadius: 20,
+                                  padding: '5px 12px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  transition: 'all 0.15s ease',
+                                }}
+                              >
+                                {preset.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Selectable Months Grid */}
+                        <div
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))',
+                            gap: 10,
+                            marginBottom: 14,
+                          }}
+                        >
+                          {AVAILABLE_MONTH_OPTIONS.map((m) => {
+                            const isSelected = selectedMonths.includes(m.id);
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => handleToggleMonth(m.id)}
+                                style={{
+                                  background: isSelected ? '#F0FDF4' : '#FFFFFF',
+                                  border: isSelected ? '2px solid #10B981' : '1px solid #E2E8F0',
+                                  borderRadius: 12,
+                                  padding: '10px 6px',
+                                  textAlign: 'center',
+                                  cursor: 'pointer',
+                                  position: 'relative',
+                                  transition: 'all 0.15s ease',
+                                  boxShadow: isSelected ? '0 2px 8px rgba(16, 185, 129, 0.15)' : 'none',
+                                }}
+                              >
+                                {isSelected && (
+                                  <div style={{ position: 'absolute', top: 5, right: 5 }}>
+                                    <CheckCircle2 size={13} color="#10B981" />
+                                  </div>
+                                )}
+                                <div style={{ fontSize: '0.85rem', fontWeight: 800, color: isSelected ? '#059669' : '#0F172A' }}>
+                                  {m.label}
+                                </div>
+                                <div style={{ fontSize: '0.70rem', color: isSelected ? '#047857' : '#64748B', fontWeight: 600, marginTop: 2 }}>
+                                  ₹{monthlyBaseRate.toLocaleString('en-IN')}/mo
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Calculation Summary Box */}
+                        <div
+                          style={{
+                            background: '#FFFFFF',
+                            border: '1px solid #D1FAE5',
+                            borderRadius: 12,
+                            padding: '12px 16px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: 12,
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A' }}>
+                              <span>Selected: </span>
+                              <span style={{ color: '#059669' }}>
+                                {selectedMonthsLabels} ({monthsCount} {monthsCount === 1 ? 'Month' : 'Months'})
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.74rem', color: '#64748B', marginTop: 2 }}>
+                              ₹{monthlyBaseRate.toLocaleString('en-IN')} × {monthsCount} {monthsCount === 1 ? 'Month' : 'Months'}
+                              {monthlyDiscountAmount > 0 && (
+                                <span style={{ color: '#059669', fontWeight: 700, marginLeft: 6 }}>
+                                  — Save ₹{monthlyDiscountAmount.toLocaleString('en-IN')} ({monthlyDiscountPercent}% Off)
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div style={{ textAlign: 'right' }}>
+                            <span style={{ fontSize: '0.70rem', color: '#64748B', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>
+                              Pass Total
+                            </span>
+                            <span style={{ fontSize: '1.25rem', fontWeight: 900, color: '#059669' }}>
+                              ₹{monthlyCalculatedTotal.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1850,24 +2072,57 @@ const SportDetailPage = ({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
                       <span style={{ color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Calendar size={14} color="#64748B" /> Date
+                        <Calendar size={14} color="#64748B" /> {passType === 'monthly' ? 'Pass Type' : 'Date'}
                       </span>
-                      <strong style={{ color: '#0F172A' }}>{selectedDate.fullDate}</strong>
+                      <strong style={{ color: '#0F172A' }}>
+                        {passType === 'monthly' ? 'Monthly Pass (Unlimited Access)' : selectedDate.fullDate}
+                      </strong>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
-                      <span style={{ color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Clock size={14} color="#64748B" /> Time
-                      </span>
-                      <strong style={{ color: '#0F172A' }}>{selectedSlot} – {endTime}</strong>
-                    </div>
+                    {passType === 'monthly' ? (
+                      <>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
+                          <span style={{ color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span>🗓️</span> Selected Months
+                          </span>
+                          <strong style={{ color: '#059669', textAlign: 'right', maxWidth: '60%' }}>
+                            {selectedMonthsLabels} ({monthsCount} {monthsCount === 1 ? 'Mo' : 'Mos'})
+                          </strong>
+                        </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
-                      <span style={{ color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span>⏱</span> Duration
-                      </span>
-                      <strong style={{ color: '#0F172A' }}>{selectedDuration.label}</strong>
-                    </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
+                          <span style={{ color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span>⏱</span> Duration
+                          </span>
+                          <strong style={{ color: '#0F172A' }}>
+                            {monthsCount} {monthsCount === 1 ? 'Month Unlimited' : 'Months Unlimited'}
+                          </strong>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
+                          <span style={{ color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <Clock size={14} color="#64748B" /> Daily Access
+                          </span>
+                          <strong style={{ color: '#0F172A' }}>All Operational Hours</strong>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
+                          <span style={{ color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <Clock size={14} color="#64748B" /> Time
+                          </span>
+                          <strong style={{ color: '#0F172A' }}>{selectedSlot} – {endTime}</strong>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
+                          <span style={{ color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span>⏱</span> Duration
+                          </span>
+                          <strong style={{ color: '#0F172A' }}>{selectedDuration.label}</strong>
+                        </div>
+                      </>
+                    )}
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
                       <span style={{ color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1875,6 +2130,34 @@ const SportDetailPage = ({
                       </span>
                       <strong style={{ color: '#059669', fontWeight: 800 }}>{selectedCourt?.name || 'Arena 1'}</strong>
                     </div>
+
+                    {/* Pricing Breakdown Box for Monthly Pass */}
+                    {passType === 'monthly' && (
+                      <div
+                        style={{
+                          background: '#F8FAFC',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: 10,
+                          padding: '10px 12px',
+                          marginTop: 6,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748B', marginBottom: 4 }}>
+                          <span>Monthly Rate</span>
+                          <span>₹{monthlyBaseRate.toLocaleString('en-IN')} × {monthsCount}</span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748B', marginBottom: monthlyDiscountAmount > 0 ? 4 : 0 }}>
+                          <span>Subtotal</span>
+                          <span>₹{monthlyGrossTotal.toLocaleString('en-IN')}</span>
+                        </div>
+                        {monthlyDiscountAmount > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#059669', fontWeight: 700 }}>
+                            <span>Multi-Month Savings ({monthlyDiscountPercent}% Off)</span>
+                            <span>-₹{monthlyDiscountAmount.toLocaleString('en-IN')}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ height: 1, background: '#E2E8F0', margin: '16px 0' }} />
