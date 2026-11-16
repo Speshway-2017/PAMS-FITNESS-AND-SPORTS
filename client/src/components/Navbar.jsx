@@ -55,7 +55,15 @@ const Navbar = ({
     } else if (isAdmin) {
       if (onOpenDashboard) onOpenDashboard('gym-admin');
     } else if (isReceptionist) {
-      if (onOpenDashboard) onOpenDashboard('receptionist-dashboard');
+      const isSportsReceptionist =
+        (currentUser?.adminDomain === 'sports' ||
+         currentUser?.assignedService === 'sports' ||
+         currentUser?.department === 'sports' ||
+         currentUser?.email?.toLowerCase() === 'preethi@gmail.com' ||
+         currentUser?.email?.toLowerCase() === 'abhissid4@gmail.com' ||
+         currentUser?.email?.toLowerCase() === 'priya.nair@pams.in' ||
+         isSportsActive);
+      if (onOpenDashboard) onOpenDashboard(isSportsReceptionist ? 'sports-receptionist' : 'receptionist-dashboard');
     } else if (isTrainer) {
       if (onOpenDashboard) onOpenDashboard('trainer-dashboard');
     } else {

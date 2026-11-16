@@ -400,12 +400,19 @@ export default function CustomerDashboard({
 
     setPasswordLoading(true);
     try {
+      const email = (user?.email || currentUser?.email || "").toLowerCase().trim();
       const res = await api.post("/api/auth/change-password", {
         newPassword: passwordForm.newPassword,
+        email,
+        role: "customer",
       });
 
+      if (res.data?.token) {
+        localStorage.setItem("pams_auth_token", res.data.token);
+      }
+
       if (res.data?.status === "success" || res.data?.success) {
-        showToast("✓ Password changed successfully! Your new password is now active.", "success");
+        showToast("✓ Password changed successfully and saved in database!", "success");
         setPasswordForm({ newPassword: "", confirmPassword: "" });
       } else {
         showToast(res.data?.message || "Failed to update password", "error");

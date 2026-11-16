@@ -418,7 +418,19 @@ export default function ProfileDropdown({ onLogout }) {
                   <button
                     onClick={() => {
                       setDropdownOpen(false);
-                      navigate("/receptionist");
+                      const isSportsRec =
+                        user?.adminDomain === "sports" ||
+                        user?.assignedService === "sports" ||
+                        user?.department === "sports" ||
+                        user?.email?.toLowerCase() === "preethi@gmail.com" ||
+                        user?.email?.toLowerCase() === "abhissid4@gmail.com" ||
+                        user?.email?.toLowerCase() === "priya.nair@pams.in";
+                      if (isSportsRec) {
+                        window.location.hash = "#sports-receptionist";
+                        window.location.reload();
+                      } else {
+                        navigate("/receptionist");
+                      }
                     }}
                     className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 font-medium transition-colors text-left cursor-pointer group"
                   >
@@ -431,7 +443,19 @@ export default function ProfileDropdown({ onLogout }) {
                   <button
                     onClick={() => {
                       setDropdownOpen(false);
-                      navigate("/receptionist");
+                      const isSportsRec =
+                        user?.adminDomain === "sports" ||
+                        user?.assignedService === "sports" ||
+                        user?.department === "sports" ||
+                        user?.email?.toLowerCase() === "preethi@gmail.com" ||
+                        user?.email?.toLowerCase() === "abhissid4@gmail.com" ||
+                        user?.email?.toLowerCase() === "priya.nair@pams.in";
+                      if (isSportsRec) {
+                        window.location.hash = "#sports-receptionist";
+                        window.location.reload();
+                      } else {
+                        navigate("/receptionist");
+                      }
                     }}
                     className="w-full py-2 px-3 rounded-xl bg-amber-500 text-black font-bold text-xs flex items-center justify-between hover:bg-amber-400 transition-all cursor-pointer"
                   >

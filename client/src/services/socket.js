@@ -25,7 +25,8 @@ export const getSocket = () => {
 
     socketInstance = io(SOCKET_SERVER_URL, {
       auth: { token: token || '' },
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
+      upgrade: true,
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,

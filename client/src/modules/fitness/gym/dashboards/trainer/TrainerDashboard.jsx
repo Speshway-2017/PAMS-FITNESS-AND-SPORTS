@@ -1401,12 +1401,18 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
     }
     setPassLoading(true);
     try {
+      const email = (currentUser?.email || user?.email || "trainer@titangym.com").toLowerCase().trim();
       const res = await api.post("/api/auth/change-password", {
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
+        email,
+        role: "trainer",
       });
-      if (res.data?.status === "success") {
-        showToast("✓ Password updated and saved securely!");
+      if (res.data?.token) {
+        localStorage.setItem("pams_auth_token", res.data.token);
+      }
+      if (res.data?.status === "success" || res.data?.success) {
+        showToast("✓ Password updated and saved securely in database!");
         setPasswordForm({
           currentPassword: "",
           newPassword: "",

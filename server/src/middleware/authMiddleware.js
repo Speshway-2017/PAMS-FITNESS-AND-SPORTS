@@ -11,6 +11,7 @@ const authenticateToken = async (req, res, next) => {
     const authHeader = req.headers.authorization || req.headers.Authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      console.warn(`[AUTH_TOKEN 401] ${req.method} ${req.originalUrl} - No Bearer authorization header provided.`);
       return res.status(401).json({
         status: 'error',
         message: 'Authentication required. No authorization token provided.',
@@ -20,6 +21,7 @@ const authenticateToken = async (req, res, next) => {
     const token = authHeader.split(' ')[1];
 
     if (!token || token === 'null' || token === 'undefined') {
+      console.warn(`[AUTH_TOKEN 401] ${req.method} ${req.originalUrl} - Token is empty/null/undefined.`);
       return res.status(401).json({
         status: 'error',
         message: 'Authentication token is empty or invalid.',
@@ -32,6 +34,7 @@ const authenticateToken = async (req, res, next) => {
       decoded = jwt.verify(token, jwtSecret);
     } catch (err) {
       const isExpired = err.name === 'TokenExpiredError';
+      console.warn(`[AUTH_TOKEN 401] ${req.method} ${req.originalUrl} - Token verification error: ${err.message}`);
       return res.status(401).json({
         status: 'error',
         message: isExpired
@@ -42,6 +45,7 @@ const authenticateToken = async (req, res, next) => {
 
     const userId = decoded.id || decoded._id;
     if (!userId) {
+      console.warn(`[AUTH_TOKEN 401] ${req.method} ${req.originalUrl} - Missing userId in decoded payload.`);
       return res.status(401).json({
         status: 'error',
         message: 'Invalid token payload: missing user identifier.',
@@ -51,6 +55,7 @@ const authenticateToken = async (req, res, next) => {
     // Look up the user in database to ensure account is active and role is fresh
     const user = await User.findById(userId).select('-password');
     if (!user) {
+      console.warn(`[AUTH_TOKEN 401] ${req.method} ${req.originalUrl} - User ${userId} not found in database.`);
       return res.status(401).json({
         status: 'error',
         message: 'User account not found or deactivated.',

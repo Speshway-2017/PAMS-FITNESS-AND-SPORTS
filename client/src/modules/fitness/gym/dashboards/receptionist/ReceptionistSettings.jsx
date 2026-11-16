@@ -111,7 +111,13 @@ export default function ReceptionistSettings({
     try {
       const res = await api.post("/api/auth/change-password", {
         newPassword: passwordForm.newPassword,
+        email: userEmail,
+        role: "receptionist",
       });
+
+      if (res.data?.token) {
+        localStorage.setItem("pams_auth_token", res.data.token);
+      }
 
       if (res.data?.status === "success" || res.data?.success) {
         if (userEmail) {

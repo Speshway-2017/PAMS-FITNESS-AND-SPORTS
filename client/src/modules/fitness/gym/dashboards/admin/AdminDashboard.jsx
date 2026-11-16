@@ -665,12 +665,18 @@ export default function AdminDashboard({
 
     setChangingPassword(true);
     try {
+      const email = (adminProfile.email || currentUser?.email || "gymadmin@titangym.com").toLowerCase().trim();
       const res = await api.post("/api/auth/change-password", {
         newPassword: passwordForm.newPassword,
         currentPassword: passwordForm.currentPassword || "",
+        email,
+        role: "admin",
       });
+      if (res.data?.token) {
+        localStorage.setItem("pams_auth_token", res.data.token);
+      }
       if (res.data?.status === "success" || res.data?.success) {
-        showToast("✓ Password updated successfully in MongoDB Atlas!");
+        showToast("✓ Password updated and saved securely in database!");
         setPasswordForm({
           currentPassword: "",
           newPassword: "",

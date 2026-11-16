@@ -14,6 +14,7 @@ const protect = async (req, res, next) => {
   }
 
   if (!token || token === 'null' || token === 'undefined') {
+    console.warn(`[PROTECT 401] ${req.method} ${req.originalUrl} - No token provided.`);
     return res.status(401).json({
       success: false,
       message: 'Not authorized to access this resource. No token provided.',
@@ -26,6 +27,7 @@ const protect = async (req, res, next) => {
 
     const userId = decoded.id || decoded._id;
     if (!userId) {
+      console.warn(`[PROTECT 401] ${req.method} ${req.originalUrl} - Missing userId in token.`);
       return res.status(401).json({
         success: false,
         message: 'Invalid token payload: missing user identifier.',
@@ -34,6 +36,7 @@ const protect = async (req, res, next) => {
 
     const user = await User.findById(userId).select('-password');
     if (!user) {
+      console.warn(`[PROTECT 401] ${req.method} ${req.originalUrl} - User ${userId} not found.`);
       return res.status(401).json({
         success: false,
         message: 'The user belonging to this token no longer exists.',
@@ -52,6 +55,7 @@ const protect = async (req, res, next) => {
     next();
   } catch (error) {
     const isExpired = error.name === 'TokenExpiredError';
+    console.warn(`[PROTECT 401] ${req.method} ${req.originalUrl} - Token error: ${error.message}`);
     return res.status(401).json({
       success: false,
       message: isExpired
@@ -138,4 +142,5 @@ module.exports = {
   // Cross-compatibility aliases
   authenticateToken: protect,
   authorizeRoles: authorize,
+  protectOptional: optionalAuth,
 };
