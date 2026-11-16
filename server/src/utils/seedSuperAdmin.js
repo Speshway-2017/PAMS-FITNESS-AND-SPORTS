@@ -243,18 +243,6 @@ const seedSuperAdmin = async () => {
   try {
     console.log('--- Starting Master Super Admin Seeding ---');
 
-    // Remove any previously seeded dummy titangym demo accounts
-    await User.deleteMany({
-      email: {
-        $in: [
-          'gymadmin@titangym.com',
-          'receptionist@titangym.com',
-          'trainer@titangym.com',
-          'customer@titangym.com',
-        ],
-      },
-    });
-
     // Seed or Update Master Super Admin Only
     for (const adminData of SUPER_ADMIN_CREDENTIALS) {
       const email = adminData.email.toLowerCase().trim();

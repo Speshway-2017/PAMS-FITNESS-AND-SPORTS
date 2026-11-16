@@ -24,7 +24,7 @@ const initSocket = (httpServer, allowedOrigins = []) => {
     },
     pingTimeout: 60000,
     pingInterval: 25000,
-    transports: ['websocket', 'polling'],
+    transports: ['polling', 'websocket'],
   });
 
   // Authentication middleware (optional for guest customers, verifies admin/user identity if token provided)

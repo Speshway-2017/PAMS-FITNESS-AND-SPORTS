@@ -76,6 +76,7 @@ import {
   MessageSquare,
   Inbox,
   CheckCheck,
+  Trophy,
 } from "lucide-react";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
 import api from "@/lib/api";
@@ -317,12 +318,17 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     try {
       const res = await api.post("/api/auth/change-password", {
         newPassword: passwordForm.newPassword,
+        email: userEmail,
+        role: "receptionist",
       });
-      if (res.data?.status === "success") {
+      if (res.data?.token) {
+        localStorage.setItem("pams_auth_token", res.data.token);
+      }
+      if (res.data?.status === "success" || res.data?.success) {
         if (userEmail) {
           localStorage.setItem("titan_user_custom_pass_" + userEmail, passwordForm.newPassword);
         }
-        showToast("✓ Password updated and saved securely in MongoDB Atlas!");
+        showToast("✓ Password updated and saved securely in database!");
         setPasswordForm({
           newPassword: "",
           confirmPassword: "",

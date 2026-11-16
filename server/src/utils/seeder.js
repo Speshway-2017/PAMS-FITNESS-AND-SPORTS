@@ -1,51 +1,137 @@
 const User = require('../models/User');
 const { ACTIVITIES } = require('../constants/roles');
 
+const DEFAULT_ACCOUNTS = [
+  {
+    name: 'Abhishek G (Super Admin)',
+    email: 'abhigangamolla@gmail.com',
+    password: process.env.INITIAL_ADMIN_PASSWORD || 'Abhinani@4154',
+    phone: '+91 98765 43210',
+    role: 'superadmin',
+    membershipStatus: 'vip',
+    currentPlan: 'Super Admin Lifetime Access',
+    status: 'active',
+    adminDomain: 'all',
+    assignedService: 'all',
+    activities: [ACTIVITIES.GYM, ACTIVITIES.BADMINTON, ACTIVITIES.SWIMMING],
+  },
+  {
+    name: 'Sports Operations Admin',
+    email: 'sportsadmin@pams.in',
+    password: 'Admin@123',
+    phone: '8247065991',
+    role: 'admin',
+    membershipStatus: 'vip',
+    currentPlan: 'Sports Arena Director Pass',
+    status: 'active',
+    adminDomain: 'sports',
+    assignedService: 'sports',
+    activities: [ACTIVITIES.BADMINTON, ACTIVITIES.BASKETBALL],
+  },
+  {
+    name: 'Fitness Center Admin',
+    email: 'gymadmin@titangym.com',
+    password: 'Admin@123',
+    phone: '+91 98765 43211',
+    role: 'admin',
+    membershipStatus: 'vip',
+    currentPlan: 'Fitness Facility Director Pass',
+    status: 'active',
+    adminDomain: 'fitness',
+    assignedService: 'gym',
+    activities: [ACTIVITIES.GYM, ACTIVITIES.YOGA],
+  },
+  {
+    name: 'Front Desk Receptionist',
+    email: 'receptionist@titangym.com',
+    password: 'Admin@123',
+    phone: '+91 98765 43212',
+    role: 'receptionist',
+    membershipStatus: 'active',
+    currentPlan: 'Staff Pass',
+    status: 'active',
+    adminDomain: 'all',
+    assignedService: 'all',
+    activities: [ACTIVITIES.GYM],
+  },
+  {
+    name: 'Preethi (Receptionist)',
+    email: 'preethi@gmail.com',
+    password: 'Admin@123',
+    phone: '9876543214',
+    role: 'receptionist',
+    membershipStatus: 'active',
+    currentPlan: 'Staff Pass',
+    status: 'active',
+    adminDomain: 'all',
+    assignedService: 'all',
+    activities: [ACTIVITIES.GYM],
+  },
+  {
+    name: 'Abhissid Receptionist',
+    email: 'abhissid4@gmail.com',
+    password: 'Admin@123',
+    phone: '8106757434',
+    role: 'receptionist',
+    membershipStatus: 'active',
+    currentPlan: 'Staff Pass',
+    status: 'active',
+    adminDomain: 'all',
+    assignedService: 'all',
+    activities: [ACTIVITIES.GYM],
+  },
+  {
+    name: 'Priya Nair (Receptionist)',
+    email: 'priya.nair@pams.in',
+    password: 'Admin@123',
+    phone: '9876543215',
+    role: 'receptionist',
+    membershipStatus: 'active',
+    currentPlan: 'Staff Pass',
+    status: 'active',
+    adminDomain: 'all',
+    assignedService: 'all',
+    activities: [ACTIVITIES.GYM],
+  },
+  {
+    name: 'Vikram Rajput (Head Coach)',
+    email: 'trainer@titangym.com',
+    password: 'PamsCoach@123',
+    phone: '+91 98765 43213',
+    role: 'trainer',
+    membershipStatus: 'active',
+    currentPlan: 'Staff Pass',
+    status: 'active',
+    adminDomain: 'all',
+    assignedService: 'sports',
+    activities: [ACTIVITIES.BADMINTON, ACTIVITIES.GYM],
+  },
+];
+
 const autoSeedAdmin = async () => {
   try {
-    const masterEmail = process.env.INITIAL_ADMIN_EMAIL || 'abhigangamolla@gmail.com';
-    const defaultPassword = process.env.INITIAL_ADMIN_PASSWORD || 'Abhinani@4154';
-
-    // 1. Ensure Master Super Admin exists
-    let masterAdmin = await User.findOne({ email: masterEmail });
-    if (!masterAdmin) {
-      console.log(`🌱 Seeding initial Master Super Admin (${masterEmail})...`);
-      masterAdmin = new User({
-        name: 'Abhishek G (Super Admin)',
-        email: masterEmail,
-        password: defaultPassword,
-        phone: '+91 98765 43210',
-        role: 'superadmin',
-        membershipStatus: 'vip',
-        currentPlan: 'Super Admin Lifetime Access',
-        status: 'active',
-        activities: [
-          ACTIVITIES.GYM,
-          ACTIVITIES.YOGA,
-          ACTIVITIES.ZUMBA,
-          ACTIVITIES.BASKETBALL,
-          ACTIVITIES.BADMINTON,
-          ACTIVITIES.SWIMMING,
-        ],
-        branchId: 'all_branches',
-        adminDomain: 'all',
-      });
-      await masterAdmin.save();
-      console.log(`👑 Master Super Admin (${masterEmail}) seeded successfully!`);
-    } else {
-      // Never overwrite the user's password if they have updated it
-      let isModified = false;
-      if (masterAdmin.role !== 'superadmin') {
-        masterAdmin.role = 'superadmin';
-        isModified = true;
-      }
-      if (masterAdmin.status !== 'active') {
-        masterAdmin.status = 'active';
-        isModified = true;
-      }
-      if (isModified) {
-        await masterAdmin.save();
-        console.log(`👑 Master Super Admin (${masterEmail}) status verified.`);
+    for (const acc of DEFAULT_ACCOUNTS) {
+      const email = acc.email.toLowerCase().trim();
+      let user = await User.findOne({ email });
+      if (!user) {
+        console.log(`🌱 Seeding default account (${email} - ${acc.role})...`);
+        user = new User({
+          ...acc,
+          email,
+          branchId: 'main_branch',
+        });
+        await user.save();
+        console.log(`✓ Seeded ${acc.role} account (${email}) successfully!`);
+      } else {
+        // Never overwrite the user's password if they have updated it!
+        let isModified = false;
+        if (user.status !== 'active') {
+          user.status = 'active';
+          isModified = true;
+        }
+        if (isModified) {
+          await user.save();
+        }
       }
     }
   } catch (err) {

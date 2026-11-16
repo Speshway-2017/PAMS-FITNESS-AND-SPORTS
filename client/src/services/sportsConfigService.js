@@ -138,8 +138,7 @@ export const sanitizeSportsStorage = () => {
             if (String(c.description || '').toLowerCase().includes('tournament-ready')) return false;
             const cLower = String(c.name).toLowerCase();
             const cSport = String(c.sport || c.facility || '').toLowerCase();
-            if (cLower === 'turf cricket') return false;
-            if (cSport.includes('cricket') || cLower.includes('cricket')) return false;
+            if (cLower === 'turf cricket' || cId === 'default_cricket_court') return false;
             return true;
           });
           localStorage.setItem('pams_admin_sports_courts', JSON.stringify(cleaned));

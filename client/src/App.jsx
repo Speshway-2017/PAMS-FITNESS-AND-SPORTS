@@ -36,6 +36,7 @@ import SuperAdminDashboard from './pages/SuperAdminDashboard';
 import GymAdminDashboard from './modules/fitness/gym/dashboards/admin/AdminDashboard';
 import SportsAdminDashboard from './pages/SportsAdminDashboard';
 import ReceptionistDashboard from './modules/fitness/gym/dashboards/receptionist/ReceptionistDashboard';
+import SportsReceptionistDashboard from './modules/sports/dashboards/receptionist/SportsReceptionistDashboard';
 import TrainerDashboard from './modules/fitness/gym/dashboards/trainer/TrainerDashboard';
 import CustomerDashboard from './modules/fitness/gym/dashboards/customer/CustomerDashboard';
 import ProtectedRoute from './components/auth/ProtectedRoute';
@@ -139,10 +140,21 @@ function App() {
           } catch (e) {}
         }
 
+        const isSportsReceptionist =
+          role === 'receptionist' &&
+          (isSports ||
+           parsedUser.adminDomain === 'sports' ||
+           parsedUser.assignedService === 'sports' ||
+           parsedUser.department === 'sports' ||
+           parsedUser.email?.toLowerCase() === 'preethi@gmail.com' ||
+           parsedUser.email?.toLowerCase() === 'abhissid4@gmail.com' ||
+           parsedUser.email?.toLowerCase() === 'priya.nair@pams.in');
+
         let defaultUserView = 'home';
         if (role === 'superadmin' || role === 'super_admin') defaultUserView = 'superadmin-dashboard';
         else if (isSportsAdmin) defaultUserView = 'sports-admin';
         else if (role === 'admin') defaultUserView = 'gym-admin';
+        else if (isSportsReceptionist) defaultUserView = 'sports-receptionist';
         else if (role === 'receptionist') defaultUserView = 'receptionist-dashboard';
         else if (role === 'trainer') defaultUserView = 'trainer-dashboard';
         else if (role === 'customer' || role === 'member' || role === 'user') defaultUserView = 'customer-dashboard';
@@ -284,6 +296,25 @@ function App() {
     }
   }, [currentView]);
 
+  // Strict domain enforcement: Receptionists only have access to their assigned domain dashboard
+  useEffect(() => {
+    if (currentUser && (currentUser.role || '').toLowerCase() === 'receptionist') {
+      const isSportsRec =
+        currentUser.adminDomain === 'sports' ||
+        currentUser.assignedService === 'sports' ||
+        currentUser.department === 'sports' ||
+        currentUser.email?.toLowerCase() === 'preethi@gmail.com' ||
+        currentUser.email?.toLowerCase() === 'abhissid4@gmail.com' ||
+        currentUser.email?.toLowerCase() === 'priya.nair@pams.in';
+
+      if (isSportsRec && currentView === 'receptionist-dashboard') {
+        setCurrentView('sports-receptionist');
+      } else if (!isSportsRec && currentView === 'sports-receptionist') {
+        setCurrentView('receptionist-dashboard');
+      }
+    }
+  }, [currentUser, currentView]);
+
   // Centralized View Navigation Helper with Browser History Sync
   const navigateToView = (targetView, extraState = {}, updateHistory = true) => {
     setCurrentView(targetView);
@@ -421,8 +452,18 @@ function App() {
       target = 'sports-dashboard';
     } else if (key === 'gym-admin' || key === 'gym-terminal' || key === 'fitness-admin' || key === 'admin') {
       target = 'gym-admin';
+    } else if (key === 'sports-receptionist' || key === 'sports-reception') {
+      target = 'sports-receptionist';
     } else if (key === 'receptionist' || key === 'reception' || key === 'receptionist-dashboard') {
-      target = 'receptionist-dashboard';
+      const isSportsReceptionist =
+        (currentUser?.role || '').toLowerCase() === 'receptionist' &&
+        (currentUser?.adminDomain === 'sports' ||
+         currentUser?.assignedService === 'sports' ||
+         currentUser?.department === 'sports' ||
+         currentUser?.email?.toLowerCase() === 'preethi@gmail.com' ||
+         currentUser?.email?.toLowerCase() === 'abhissid4@gmail.com' ||
+         currentUser?.email?.toLowerCase() === 'priya.nair@pams.in');
+      target = isSportsReceptionist ? 'sports-receptionist' : 'receptionist-dashboard';
     } else if (key === 'trainer' || key === 'coach' || key === 'trainer-dashboard') {
       target = 'trainer-dashboard';
     } else if (key === 'customer' || key === 'athlete' || key === 'member' || key === 'customer-dashboard') {
@@ -571,7 +612,16 @@ function App() {
     } else if (role === 'admin') {
       targetView = 'gym-admin';
     } else if (role === 'receptionist') {
-      targetView = 'receptionist-dashboard';
+      const isSportsReceptionist =
+        isSports ||
+        isFromSports ||
+        userData?.adminDomain === 'sports' ||
+        userData?.assignedService === 'sports' ||
+        userData?.department === 'sports' ||
+        userData?.email?.toLowerCase() === 'preethi@gmail.com' ||
+        userData?.email?.toLowerCase() === 'abhissid4@gmail.com' ||
+        userData?.email?.toLowerCase() === 'priya.nair@pams.in';
+      targetView = isSportsReceptionist ? 'sports-receptionist' : 'receptionist-dashboard';
     } else if (role === 'trainer') {
       targetView = 'trainer-dashboard';
     } else if (pendingBooking && (pendingBooking.bookingType === 'transform' || pendingBooking.bookingType === 'pack')) {
@@ -841,6 +891,7 @@ function App() {
         currentView !== 'gym-admin' &&
         currentView !== 'sports-admin' &&
         currentView !== 'receptionist-dashboard' &&
+        currentView !== 'sports-receptionist' &&
         currentView !== 'trainer-dashboard' &&
         currentView !== 'customer-dashboard' &&
         currentView !== 'sports-customer-dashboard' &&
@@ -902,6 +953,15 @@ function App() {
               }, 100);
             }}
           />
+          </ProtectedRoute>
+        </main>
+      ) : currentView === 'sports-receptionist' ? (
+        <main>
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'RECEPTIONIST']}>
+            <SportsReceptionistDashboard
+              user={currentUser}
+              onLogout={handleLogout}
+            />
           </ProtectedRoute>
         </main>
       ) : currentView === 'receptionist-dashboard' ? (
@@ -1305,6 +1365,7 @@ function App() {
         currentView !== 'gym-admin' &&
         currentView !== 'sports-admin' &&
         currentView !== 'receptionist-dashboard' &&
+        currentView !== 'sports-receptionist' &&
         currentView !== 'trainer-dashboard' &&
         currentView !== 'customer-dashboard' &&
         currentView !== 'sports-customer-dashboard' &&
