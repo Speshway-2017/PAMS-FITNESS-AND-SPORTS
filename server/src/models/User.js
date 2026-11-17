@@ -151,6 +151,14 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: 'Master Coach & Conditioning',
     },
+    sport: {
+      type: String,
+      default: '',
+    },
+    assignedSports: {
+      type: [String],
+      default: [],
+    },
     assignedRoom: {
       type: String,
       default: 'Main Strength & Conditioning Arena',
@@ -174,6 +182,10 @@ const userSchema = new mongoose.Schema(
     pricePerSession: {
       type: String,
       default: '₹1,499',
+    },
+    hourlyRate: {
+      type: Number,
+      default: 999,
     },
 
     // -------------------------------------------------------------

@@ -63,9 +63,9 @@ const DEFAULT_ACCOUNTS = [
     membershipStatus: 'active',
     currentPlan: 'Staff Pass',
     status: 'active',
-    adminDomain: 'all',
-    assignedService: 'all',
-    activities: [ACTIVITIES.GYM],
+    adminDomain: 'sports',
+    assignedService: 'sports',
+    activities: [ACTIVITIES.BADMINTON],
   },
   {
     name: 'Abhissid Receptionist',
@@ -89,9 +89,9 @@ const DEFAULT_ACCOUNTS = [
     membershipStatus: 'active',
     currentPlan: 'Staff Pass',
     status: 'active',
-    adminDomain: 'all',
-    assignedService: 'all',
-    activities: [ACTIVITIES.GYM],
+    adminDomain: 'sports',
+    assignedService: 'sports',
+    activities: [ACTIVITIES.BADMINTON],
   },
   {
     name: 'Vikram Rajput (Head Coach)',
@@ -127,6 +127,11 @@ const autoSeedAdmin = async () => {
         let isModified = false;
         if (user.status !== 'active') {
           user.status = 'active';
+          isModified = true;
+        }
+        if (acc.assignedService && user.assignedService !== acc.assignedService) {
+          user.assignedService = acc.assignedService;
+          user.adminDomain = acc.adminDomain;
           isModified = true;
         }
         if (isModified) {

@@ -93,16 +93,84 @@ const getIO = () => {
   return io;
 };
 
+// Mapping of real-time events to both standard colon convention and camelCase aliases
+const EVENT_ALIASES = {
+  // Trainer Events
+  'trainer:created': 'trainerCreated',
+  'trainerCreated': 'trainer:created',
+  'trainer:updated': 'trainerUpdated',
+  'trainerUpdated': 'trainer:updated',
+  'trainer:deleted': 'trainerDeleted',
+  'trainerDeleted': 'trainer:deleted',
+  'trainer:statusChanged': 'trainerStatusChanged',
+  'trainerStatusChanged': 'trainer:statusChanged',
+
+  // Staff & Personnel Events
+  'staff:created': 'staffCreated',
+  'staffCreated': 'staff:created',
+  'staff:updated': 'staffUpdated',
+  'staffUpdated': 'staff:updated',
+  'staff:deleted': 'staffDeleted',
+  'staffDeleted': 'staff:deleted',
+  'staff:statusChanged': 'staffStatusChanged',
+  'staffStatusChanged': 'staff:statusChanged',
+
+  // Sports & Categories
+  'sport:created': 'sportsUpdated',
+  'sport:updated': 'sportsUpdated',
+  'sport:deleted': 'sportsUpdated',
+  'sportsUpdated': 'sport:updated',
+  'category:updated': 'categoryUpdated',
+  'categoryUpdated': 'category:updated',
+
+  // Facilities & Courts
+  'facility:created': 'facilityCreated',
+  'facility:updated': 'facilityUpdated',
+  'court:created': 'courtsUpdated',
+  'court:updated': 'courtsUpdated',
+  'courtsUpdated': 'court:updated',
+  'court:availabilityChanged': 'courtAvailabilityUpdated',
+  'courtAvailabilityUpdated': 'court:availabilityChanged',
+
+  // Bookings
+  'booking:created': 'bookingCreated',
+  'bookingCreated': 'booking:created',
+  'booking:updated': 'bookingConfirmed',
+  'bookingConfirmed': 'booking:updated',
+  'booking:cancelled': 'bookingCancelled',
+  'bookingCancelled': 'booking:cancelled',
+
+  // Pricing
+  'pricing:updated': 'pricingUpdated',
+  'pricingUpdated': 'pricing:updated',
+
+  // Users
+  'user:created': 'userCreated',
+  'userCreated': 'user:created',
+  'user:updated': 'userUpdated',
+  'userUpdated': 'user:updated',
+  'user:deleted': 'userDeleted',
+  'userDeleted': 'user:deleted',
+};
+
 /**
  * Helper to emit real-time events to all connected clients.
- * @param {'sportsUpdated' | 'courtsUpdated' | 'courtAvailabilityUpdated' | 'pricingUpdated'} event
+ * Automatically dual-emits matching alias (e.g., 'trainer:created' and 'trainerCreated').
+ * @param {string} event
  * @param {any} data
  */
 const emitSocketEvent = (event, data) => {
   try {
     if (io) {
-      io.emit(event, data);
-      console.log(`[Socket.IO] Emitted "${event}":`, typeof data === 'object' ? { ...data, timestamp: new Date().toISOString() } : data);
+      const payload = typeof data === 'object' && data !== null ? { ...data, timestamp: new Date().toISOString() } : data;
+      io.emit(event, payload);
+      console.log(`[Socket.IO] Emitted "${event}":`, payload);
+
+      const alias = EVENT_ALIASES[event];
+      if (alias && alias !== event) {
+        io.emit(alias, payload);
+        console.log(`[Socket.IO] Dual-emitted alias "${alias}":`, payload);
+      }
     }
   } catch (err) {
     console.error(`[Socket.IO] Failed to emit "${event}":`, err.message);

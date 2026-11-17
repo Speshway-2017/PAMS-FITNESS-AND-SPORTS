@@ -8,10 +8,14 @@ const {
   getMyBookings,
   getAllSportsBookingsAdmin,
 } = require('../controllers/bookingController');
+const { createBooking } = require('../controllers/adminController');
 const { protect, authorize, optionalAuth } = require('../middlewares/authMiddleware');
 
 // Public / Customer Slot Availability
 router.get('/availability', getSlotAvailability);
+
+// Direct Booking creation (Admin / Receptionist)
+router.post('/', protect, authorize('superadmin', 'admin', 'receptionist'), createBooking);
 
 // Reserve Booking (locks slot & generates Razorpay order)
 router.post('/reserve', optionalAuth, reserveBooking);

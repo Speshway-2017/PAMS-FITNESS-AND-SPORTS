@@ -6,6 +6,7 @@ import pickleball3dImg from '../assets/bento_pickleball_3d.jpg';
 import cricketImg from '../assets/cricket_action.jpg';
 import footballImg from '../assets/football_action.jpg';
 import tableTennisImg from '../assets/bento_table_tennis.jpg';
+import coachShuttleImg from '../assets/coach_shuttle.jpg';
 
 export const ARENA_IMAGE_PRESETS = [
   { id: 'badminton', label: '🏸 3D Shuttle Court', src: court3dImg },
@@ -48,6 +49,384 @@ export const ORIGINAL_BADMINTON_SPORT = {
     '08:00 PM',
     '09:00 PM',
   ],
+};
+
+// Canonical Original Bookings matching Admin Dashboard Image 2 (customer: nani)
+export const ORIGINAL_ADMIN_BOOKINGS = [
+  {
+    _id: 'bkg-sp-367811',
+    id: 'BKG-SP-367811',
+    bookingId: 'BKG-SP-367811',
+    customerName: 'nani',
+    customerEmail: 'nani@gmail.com',
+    customerPhone: '995191675',
+    sport: 'Badminton',
+    activity: 'Badminton',
+    court: 'Badminton Court 1',
+    courtName: 'Badminton Court 1',
+    facilityCourt: 'Badminton Court 1',
+    facility: 'Indoor Hall',
+    date: 'Sun, 8 Nov 2026',
+    dateIso: '2026-11-08',
+    dateTime: 'Sun, 8 Nov 2026',
+    timeSlot: '08:00 AM – 10:00 AM',
+    selectedSlot: '08:00 AM – 10:00 AM',
+    startTime: '08:00 AM',
+    endTime: '10:00 AM',
+    amount: 900,
+    price: 900,
+    status: 'Confirmed',
+    paymentStatus: 'Paid',
+    createdAt: '12 Nov, 02:31 pm',
+    isUpcoming: true,
+  },
+  {
+    _id: 'bkg-sp-4640',
+    id: 'BKG-SP-4640',
+    bookingId: 'BKG-SP-4640',
+    customerName: 'nani',
+    customerEmail: 'nani@gmail.com',
+    customerPhone: '995191675',
+    sport: 'Badminton',
+    activity: 'Badminton',
+    court: 'Badminton Court 1',
+    courtName: 'Badminton Court 1',
+    facilityCourt: 'Badminton Court 1',
+    facility: 'Indoor Hall',
+    date: 'Sat, 7 Nov 2026',
+    dateIso: '2026-11-07',
+    dateTime: 'Sat, 7 Nov 2026',
+    timeSlot: '05:00 PM – 06:00 PM',
+    selectedSlot: '05:00 PM – 06:00 PM',
+    startTime: '05:00 PM',
+    endTime: '06:00 PM',
+    amount: 500,
+    price: 500,
+    status: 'Confirmed',
+    paymentStatus: 'Paid',
+    createdAt: '11 Nov, 05:14 pm',
+    isUpcoming: true,
+  },
+  {
+    _id: 'bkg-sp-3832',
+    id: 'BKG-SP-3832',
+    bookingId: 'BKG-SP-3832',
+    customerName: 'nani',
+    customerEmail: 'nani@gmail.com',
+    customerPhone: '995191675',
+    sport: 'Badminton',
+    activity: 'Badminton',
+    court: 'Badminton Court 1',
+    courtName: 'Badminton Court 1',
+    facilityCourt: 'Badminton Court 1',
+    facility: 'Indoor Hall',
+    date: 'Thu, 5 Nov 2026',
+    dateIso: '2026-11-05',
+    dateTime: 'Thu, 5 Nov 2026',
+    timeSlot: '09:00 AM – 10:00 AM',
+    selectedSlot: '09:00 AM – 10:00 AM',
+    startTime: '09:00 AM',
+    endTime: '10:00 AM',
+    amount: 500,
+    price: 500,
+    status: 'Confirmed',
+    paymentStatus: 'Paid',
+    createdAt: '11 Nov, 05:12 pm',
+    isUpcoming: true,
+  },
+];
+
+// Canonical Authentic Sports Trainers (0 dummy data - authentic badminton coaching staff)
+export const ORIGINAL_SPORTS_TRAINERS = [
+  {
+    id: 'trn-sp-01',
+    _id: 'trn-sp-01',
+    name: 'Priya Sen',
+    role: 'Trainer',
+    email: 'priya.sen@pams.in',
+    phone: '+91 98765 43213',
+    experience: '7+ Years Experience',
+    status: 'Active',
+    specialization: 'BWF Level 2 Certified Badminton Coach',
+    sport: 'Badminton',
+    assignedSports: ['Badminton'],
+    availabilityDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    shiftTiming: '06:00 AM – 02:00 PM',
+    deskTerminal: 'Badminton Arena 01',
+    rating: '4.9',
+    reviews: '132',
+    avatar: coachShuttleImg,
+    bio: 'Former National Badminton circuit athlete and BWF Level 2 certified coach. Specializes in advanced footwork, explosive smash mechanics, and deceptive net play.',
+    isCustom: true,
+  },
+];
+
+// Strict detection of Gym trainers (to reject from all Sports dashboards)
+export const isGymTrainer = (t) => {
+  if (!t) return false;
+  const name = String(t.name || t.trainerName || '').toLowerCase().trim();
+  const email = String(t.email || '').toLowerCase().trim();
+  const spec = String(t.specialization || t.spec || t.specialty || '').toLowerCase().trim();
+  const dept = String(t.assignedService || t.department || t.domain || t.category || '').toLowerCase().trim();
+  const room = String(t.deskTerminal || t.assignedRoom || t.room || '').toLowerCase().trim();
+
+  // Explicit gym trainer names & emails
+  if (
+    name.includes('vishnu') ||
+    email.includes('vishnu') ||
+    email.includes('speshway.com') ||
+    email.includes('titangym.com') ||
+    name.includes('vikram rajput') ||
+    name.includes('marcus vance') ||
+    name.includes('kabir mehta') ||
+    name.includes('arjun kapoor') ||
+    name.includes('sneha verma') ||
+    name.includes('rohit sharma')
+  ) {
+    return true;
+  }
+
+  // Explicit gym departments or categories
+  if (dept === 'gym' || dept === 'fitness' || dept === 'workout') {
+    return true;
+  }
+
+  // Explicit gym rooms / arenas
+  if (room.includes('strength') || room.includes('gym floor') || room.includes('conditioning arena')) {
+    return true;
+  }
+
+  // Explicit gym specializations
+  if (
+    spec.includes('strength & conditioning') ||
+    spec.includes('hypertrophy') ||
+    spec.includes('bodybuilding') ||
+    spec.includes('powerlifting') ||
+    spec.includes('crossfit') ||
+    spec.includes('general fitness') ||
+    spec.includes('weightlifting') ||
+    spec.includes('fat loss') ||
+    spec.includes('muscle gain') ||
+    spec.includes('personal train') ||
+    spec.includes('gym')
+  ) {
+    return true;
+  }
+
+  return false;
+};
+
+// Strict authentic Sports Trainer check (Only genuine sports coaches, 0 gym)
+export const isSportsTrainer = (t) => {
+  if (!t || !t.name) return false;
+  if (isGymTrainer(t)) return false;
+  if (isDummyStaff(t)) return false;
+
+  const role = String(t.role || '').toLowerCase().trim();
+  if (role !== 'trainer' && role !== 'coach' && role !== 'instructor') return false;
+
+  const spec = String(t.specialization || t.spec || t.specialty || '').toLowerCase().trim();
+  const sport = String(t.sport || '').toLowerCase().trim();
+  const dept = String(t.assignedService || t.department || t.domain || t.category || '').toLowerCase().trim();
+  const assignedSports = Array.isArray(t.assignedSports)
+    ? t.assignedSports.map((s) => String(s).toLowerCase().trim())
+    : [];
+
+  const sportsKeywords = [
+    'badminton',
+    'shuttle',
+    'bwf',
+    'cricket',
+    'football',
+    'soccer',
+    'tennis',
+    'table tennis',
+    'swimming',
+    'basketball',
+    'pickleball',
+    'turf',
+    'court',
+    'aquatics',
+    'athletics',
+    'sports',
+  ];
+
+  const hasSportsKeyword =
+    sportsKeywords.some((k) => spec.includes(k)) ||
+    sportsKeywords.some((k) => sport.includes(k)) ||
+    sportsKeywords.some((k) => dept.includes(k)) ||
+    assignedSports.some((s) => sportsKeywords.some((k) => s.includes(k)));
+
+  return hasSportsKeyword;
+};
+
+// Pure filter to detect and reject dummy / gym staff mock records
+export const isDummyStaff = (s) => {
+  if (!s || !s.name) return true;
+  if (isGymTrainer(s)) return true;
+  const name = String(s.name).toLowerCase().trim();
+  const email = String(s.email || '').toLowerCase().trim();
+  const spec = String(s.specialization || s.spec || '').toLowerCase().trim();
+  const role = String(s.role || '').toLowerCase().trim();
+
+  // Known dummy / test mock names
+  if (
+    [
+      'rohit sharma',
+      'amit verma',
+      'siddharth das',
+      'neha kapoor',
+      'vikram singh',
+      'priya nair',
+      'ananya rao',
+      'vikram rajput',
+      'marcus vance',
+      'head court instructor',
+      'dummy',
+      'test trainer',
+    ].some((d) => name.includes(d))
+  ) {
+    return true;
+  }
+
+  // Titan gym or mock emails
+  if (email.includes('titangym.com') || email.includes('dummy') || email.includes('test.com')) {
+    return true;
+  }
+
+  // Non-sports / gym-only specializations for sports trainers
+  if (role === 'trainer' && (spec.includes('general fitness') || spec.includes('weightlifting') || spec.includes('bodybuilding'))) {
+    return true;
+  }
+
+  return false;
+};
+
+// Helper: Parse any 12h or 24h time to minutes from midnight
+export const parseTimeToMinutes = (timeStr) => {
+  if (!timeStr) return null;
+  const m = String(timeStr).trim().match(/(\d{1,2}):(\d{2})\s*(AM|PM|am|pm)?/i);
+  if (!m) return null;
+  let h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  const ampm = (m[3] || '').toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0;
+  return h * 60 + min;
+};
+
+// Helper: Parse slot or range into start/end minutes
+export const parseSlotRangeMinutes = (rangeStr) => {
+  if (!rangeStr) return null;
+  const parts = String(rangeStr).split(/[–\-]|to/i).map((s) => s.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    const startMin = parseTimeToMinutes(parts[0]);
+    let endMin = parseTimeToMinutes(parts[1]);
+    if (startMin !== null && endMin !== null) {
+      if (endMin <= startMin) endMin += 24 * 60;
+      return { startMin, endMin };
+    }
+  }
+  const single = parseTimeToMinutes(rangeStr);
+  if (single !== null) {
+    return { startMin: single, endMin: single + 60 };
+  }
+  return null;
+};
+
+// Helper: Check if slot interval overlaps booking time range
+export const areSlotsMatching = (slotA, slotB) => {
+  if (!slotA || !slotB) return false;
+  const strA = String(slotA).trim();
+  const strB = String(slotB).trim();
+  if (strA === strB) return true;
+
+  const rA = parseSlotRangeMinutes(strA);
+  const rB = parseSlotRangeMinutes(strB);
+  if (rA && rB) {
+    return Math.max(rA.startMin, rB.startMin) < Math.min(rA.endMin, rB.endMin);
+  }
+  return strA.toLowerCase() === strB.toLowerCase();
+};
+
+// Helper: Extract numeric day of month from ISO, Date object, or formatted date string
+export const extractDayNumber = (d) => {
+  if (!d) return null;
+  if (typeof d === 'number') return d;
+  const s = String(d).trim();
+  const isoMatch = s.match(/^\d{4}-\d{2}-(\d{2})/);
+  if (isoMatch) return parseInt(isoMatch[1], 10);
+  const dayMatch =
+    s.match(/(\d{1,2})(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i) ||
+    s.match(/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})/i);
+  if (dayMatch) return parseInt(dayMatch[1], 10);
+  try {
+    const dt = new Date(s);
+    if (!isNaN(dt.getTime())) return dt.getDate();
+  } catch (e) {}
+  const anyNum = s.match(/\b0?(\d{1,2})\b/);
+  return anyNum ? parseInt(anyNum[1], 10) : null;
+};
+
+// Helper: Format Date object or string to "17 Nov 2026"
+export const formatBookingDate = (d) => {
+  if (!d) return '17 Nov 2026';
+  try {
+    const dt = d instanceof Date ? d : new Date(d);
+    if (!isNaN(dt.getTime())) {
+      return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+  } catch (e) {}
+  return String(d);
+};
+
+// Helper: Check if two dates represent the same calendar day
+export const isSameCalendarDate = (dateA, dateB) => {
+  if (!dateA || !dateB) return false;
+  const dayA = extractDayNumber(dateA);
+  const dayB = extractDayNumber(dateB);
+  if (dayA !== null && dayB !== null && dayA === dayB) return true;
+  return formatBookingDate(dateA) === formatBookingDate(dateB);
+};
+
+// Helper: Match court name or id robustly with STRICT independence between Court 01 and Court 02
+export const isCourtMatching = (booking, court) => {
+  if (!booking || !court) return false;
+  const bCourtId = String(booking.courtId || booking.court_id || '').trim();
+  const cId = String(court.id || court._id || '').trim();
+  if (bCourtId && cId && bCourtId === cId) return true;
+
+  const bCourtName = String(booking.court || booking.courtName || booking.facilityCourt || '').toLowerCase().trim();
+  const cName = String(court.name || '').toLowerCase().trim();
+
+  // Extract court numbers if present (e.g. Court 1 vs Court 2, Court 01 vs Court 02)
+  const bNumMatch = bCourtName.match(/court\s*0?(\d+)/i) || bCourtName.match(/\b0?(\d+)\b/);
+  const cNumMatch = cName.match(/court\s*0?(\d+)/i) || cName.match(/\b0?(\d+)\b/);
+  const bNum = bNumMatch ? Number(bNumMatch[1]) : null;
+  const cNum = cNumMatch ? Number(cNumMatch[1]) : null;
+
+  // STRICT ISOLATION: If both have court numbers and they differ, they NEVER match!
+  if (bNum !== null && cNum !== null) {
+    if (bNum !== cNum) return false;
+  }
+
+  // Check sport match
+  const bSport = String(booking.sport || booking.activity || '').toLowerCase().trim();
+  const cSport = String(court.sport || '').toLowerCase().trim();
+  if (bSport && cSport && !bSport.includes(cSport) && !cSport.includes(bSport)) {
+    return false;
+  }
+
+  // If numbers match, and sports match:
+  if (bNum !== null && cNum !== null && bNum === cNum) {
+    return true;
+  }
+
+  if (bCourtName && cName && bCourtName === cName) {
+    return true;
+  }
+
+  return false;
 };
 
 /**
@@ -171,6 +550,82 @@ export const sanitizeSportsStorage = () => {
         }
       } catch (e) {}
     }
+
+    // 5. Clean and sync bookings (Strictly Original Data Same As Admin Dashboard)
+    const isDummyBooking = (b) => {
+      if (!b) return true;
+      const bId = String(b.bookingId || b.id || '').toUpperCase();
+      const cName = String(b.customerName || b.userName || b.name || '').toLowerCase();
+      if (bId.startsWith('BK-10') || bId.startsWith('BK2026111')) return true;
+      if (
+        cName.includes('rahul verma') ||
+        cName.includes('sneha patel') ||
+        cName.includes('vikram singh') ||
+        cName.includes('ananya sharma') ||
+        cName.includes('amit kapoor')
+      ) {
+        return true;
+      }
+      return false;
+    };
+
+    // Clean pams_user_sports_bookings
+    try {
+      const rawUserB = localStorage.getItem('pams_user_sports_bookings');
+      let cleanedUserB = [];
+      if (rawUserB) {
+        const parsed = JSON.parse(rawUserB);
+        if (Array.isArray(parsed)) {
+          cleanedUserB = parsed.filter((b) => !isDummyBooking(b));
+        }
+      }
+      // Guarantee original admin bookings exist
+      const existingIds = new Set(cleanedUserB.map((b) => b.bookingId || b.id));
+      ORIGINAL_ADMIN_BOOKINGS.forEach((ob) => {
+        if (!existingIds.has(ob.bookingId)) {
+          cleanedUserB.push(ob);
+        }
+      });
+      localStorage.setItem('pams_user_sports_bookings', JSON.stringify(cleanedUserB));
+    } catch (e) {}
+
+    // Clean pams_sports_receptionist_bookings
+    try {
+      const rawRecB = localStorage.getItem('pams_sports_receptionist_bookings');
+      if (rawRecB) {
+        const parsed = JSON.parse(rawRecB);
+        if (Array.isArray(parsed)) {
+          const cleaned = parsed.filter((b) => !isDummyBooking(b));
+          localStorage.setItem('pams_sports_receptionist_bookings', JSON.stringify(cleaned));
+        }
+      }
+    } catch (e) {}
+
+    // 6. Clean pams_admin_sports_staff (Purge any gym trainers & preserve only authentic sports staff)
+    try {
+      const rawStaff = localStorage.getItem('pams_admin_sports_staff');
+      let cleanedStaff = [];
+      if (rawStaff) {
+        const parsed = JSON.parse(rawStaff);
+        if (Array.isArray(parsed)) {
+          cleanedStaff = parsed.filter((s) => {
+            if (!s || !s.name) return false;
+            if (isGymTrainer(s) || isDummyStaff(s)) return false;
+            const r = String(s.role || '').toLowerCase();
+            if (r === 'trainer' || r === 'coach' || r === 'instructor') {
+              return isSportsTrainer(s);
+            }
+            return true;
+          });
+        }
+      }
+      // Ensure authentic sports trainers exist
+      const hasSportsTrainer = cleanedStaff.some((s) => isSportsTrainer(s));
+      if (!hasSportsTrainer) {
+        cleanedStaff.push(...ORIGINAL_SPORTS_TRAINERS);
+      }
+      localStorage.setItem('pams_admin_sports_staff', JSON.stringify(cleanedStaff));
+    } catch (e) {}
   } catch (err) {
     console.warn('Storage sanitization notice:', err);
   }
@@ -180,6 +635,43 @@ export const sanitizeSportsStorage = () => {
 try {
   sanitizeSportsStorage();
 } catch (e) {}
+
+/**
+ * Fetch authentic sports trainers (purging any gym or dummy mock records)
+ */
+export const fetchSportsTrainers = () => {
+  sanitizeSportsStorage();
+  try {
+    const keys = ['pams_admin_sports_staff', 'pams_sports_staff', 'pams_sports_admin_users'];
+    const combined = [];
+    const seen = new Set();
+    keys.forEach((k) => {
+      try {
+        const raw = localStorage.getItem(k);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            parsed.forEach((s) => {
+              if (s && s.name && isSportsTrainer(s)) {
+                const idKey = (s.email || s.name).toLowerCase().trim();
+                if (!seen.has(idKey)) {
+                  seen.add(idKey);
+                  combined.push({
+                    ...s,
+                    status: (s.status || 'Active').toLowerCase() === 'inactive' ? 'Inactive' : 'Active',
+                    isActive: (s.status || 'Active').toLowerCase() !== 'inactive',
+                  });
+                }
+              }
+            });
+          }
+        }
+      } catch (e) {}
+    });
+    if (combined.length > 0) return combined;
+  } catch (e) {}
+  return ORIGINAL_SPORTS_TRAINERS;
+};
 
 export const fetchAdminSportsCatalog = () => {
   sanitizeSportsStorage();

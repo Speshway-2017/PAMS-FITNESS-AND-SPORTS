@@ -5,6 +5,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   fetchAdminUsers,
   createAdminUser,
+  updateAdminUser,
+  deleteAdminUser,
   resendAdminUserCredentials,
   fetchAdminBookings,
   createAdminBooking,
@@ -14,6 +16,7 @@ import {
   fetchAdminPayments,
   deleteAdminPayment,
 } from '../services/api';
+import { getSocket } from '../services/socket';
 import AthleteMemberProfilePage from './AthleteMemberProfilePage';
 import StaffMemberProfilePage from './StaffMemberProfilePage';
 import gymPushupsImg from '../assets/gym_pushups.jpg';
@@ -884,8 +887,63 @@ export default function DisciplineServiceManager({
     };
 
     loadDisciplineData();
+
+    const handleSync = () => {
+      if (isMounted) loadDisciplineData();
+    };
+
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('pams:realtime_trainer_updated', handleSync);
+    window.addEventListener('pams:realtime_staff_updated', handleSync);
+    window.addEventListener('pams:sports_data_updated', handleSync);
+    window.addEventListener('pams:realtime_reconnect_sync', handleSync);
+
+    const socket = getSocket();
+    if (socket) {
+      socket.on('trainer:created', handleSync);
+      socket.on('trainerCreated', handleSync);
+      socket.on('trainer:updated', handleSync);
+      socket.on('trainerUpdated', handleSync);
+      socket.on('trainer:deleted', handleSync);
+      socket.on('trainerDeleted', handleSync);
+      socket.on('staff:created', handleSync);
+      socket.on('staffCreated', handleSync);
+      socket.on('staff:updated', handleSync);
+      socket.on('staff:deleted', handleSync);
+      socket.on('booking:created', handleSync);
+      socket.on('bookingCreated', handleSync);
+      socket.on('booking:updated', handleSync);
+      socket.on('bookingConfirmed', handleSync);
+      socket.on('booking:cancelled', handleSync);
+      socket.on('bookingCancelled', handleSync);
+    }
+
     return () => {
       isMounted = false;
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('pams:realtime_trainer_updated', handleSync);
+      window.removeEventListener('pams:realtime_staff_updated', handleSync);
+      window.removeEventListener('pams:sports_data_updated', handleSync);
+      window.removeEventListener('pams:realtime_reconnect_sync', handleSync);
+
+      if (socket) {
+        socket.off('trainer:created', handleSync);
+        socket.off('trainerCreated', handleSync);
+        socket.off('trainer:updated', handleSync);
+        socket.off('trainerUpdated', handleSync);
+        socket.off('trainer:deleted', handleSync);
+        socket.off('trainerDeleted', handleSync);
+        socket.off('staff:created', handleSync);
+        socket.off('staffCreated', handleSync);
+        socket.off('staff:updated', handleSync);
+        socket.off('staff:deleted', handleSync);
+        socket.off('booking:created', handleSync);
+        socket.off('bookingCreated', handleSync);
+        socket.off('booking:updated', handleSync);
+        socket.off('bookingConfirmed', handleSync);
+        socket.off('booking:cancelled', handleSync);
+        socket.off('bookingCancelled', handleSync);
+      }
     };
   }, [currentDiscipline, discipline]);
 
@@ -1045,8 +1103,14 @@ export default function DisciplineServiceManager({
       if (!isSports) {
         localStorage.setItem('pams_gym_staff', JSON.stringify(cleaned));
         localStorage.setItem('pams_live_trainers', JSON.stringify(cleaned));
+      } else {
+        localStorage.setItem('pams_admin_sports_staff', JSON.stringify(cleaned));
+        localStorage.setItem('pams_sports_staff', JSON.stringify(cleaned));
       }
     } catch (e) { }
+    window.dispatchEvent(new Event('pams:realtime_trainer_updated'));
+    window.dispatchEvent(new Event('pams:realtime_staff_updated'));
+    window.dispatchEvent(new Event('pams:sports_data_updated'));
   };
   const saveBookings = (newList) => {
     setBookingsList(newList);
@@ -1105,49 +1169,69 @@ export default function DisciplineServiceManager({
   };
 
   // 2. Staff Handlers
-  const handleAddStaff = (e) => {
+  const handleAddStaff = async (e) => {
     e.preventDefault();
     if (!newStaffName.trim() || !newStaffRole.trim()) {
       if (showToast) showToast('Please enter coach name and coaching role', 'error');
       return;
     }
+    const staffDiscipline = (currentDiscipline || '').toLowerCase() === 'sports' ? 'sports' : 'fitness';
+    const emailToUse = newStaffEmail.trim() || `coach_${Date.now()}@pams.in`;
     const newStaff = {
       id: `coach-${Date.now()}`,
       name: newStaffName.trim(),
       role: newStaffRole.trim(),
       shift: newStaffShift,
       phone: newStaffPhone.trim() || '+91 98765 43210',
-      email: newStaffEmail.trim() || '',
+      email: emailToUse,
       rating: newStaffRating || '5.0 ★',
-      discipline: currentDiscipline,
+      discipline: staffDiscipline,
+      assignedService: staffDiscipline,
+      adminDomain: staffDiscipline,
+      sport: staffDiscipline === 'sports' ? (config.shortName || 'Badminton') : '',
+      assignedSports: staffDiscipline === 'sports' ? [config.shortName || 'Badminton'] : [],
+      specialization: newStaffRole.trim(),
+      specialty: newStaffRole.trim(),
+      status: 'Active',
+      hourlyRate: 999,
     };
     saveStaff([...staffList, newStaff]);
 
-    // Dispatch credentials via SMTP email if email was provided
-    if (newStaffEmail.trim()) {
-      try {
-        const authToken = (typeof token !== 'undefined' && token && token !== 'token' ? token : '') ||
-          sessionStorage.getItem('pams_auth_token') ||
-          localStorage.getItem('pams_auth_token') ||
-          localStorage.getItem('pams_admin_token') ||
-          '';
-        createAdminUser(authToken, {
-          name: newStaffName.trim(),
-          email: newStaffEmail.trim(),
-          phone: newStaffPhone.trim() || '',
-          role: 'coach',
-          assignedService: currentDiscipline || 'fitness',
-          adminDomain: (currentDiscipline || '').toLowerCase() === 'sports' ? 'sports' : 'fitness',
-          specialty: newStaffRole.trim(),
-          specialization: newStaffRole.trim(),
-          shift: newStaffShift,
-          sendEmail: true,
-        }).then(() => {
-          if (showToast) showToast(`Login credentials emailed to ${newStaff.email} via SMTP!`);
-        }).catch((err) => {
-          console.warn('Background staff user creation error:', err);
-        });
-      } catch (err) { }
+    // Save to backend database and emit live sync events
+    try {
+      const authToken = (typeof token !== 'undefined' && token && token !== 'token' ? token : '') ||
+        sessionStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_admin_token') ||
+        '';
+      const res = await createAdminUser(authToken, {
+        name: newStaffName.trim(),
+        email: emailToUse,
+        phone: newStaff.phone,
+        role: 'coach',
+        assignedService: staffDiscipline,
+        adminDomain: staffDiscipline,
+        specialty: newStaffRole.trim(),
+        specialization: newStaffRole.trim(),
+        sport: staffDiscipline === 'sports' ? (config.shortName || 'Badminton') : '',
+        assignedSports: staffDiscipline === 'sports' ? [config.shortName || 'Badminton'] : [],
+        shift: newStaffShift,
+        sendEmail: Boolean(newStaffEmail.trim()),
+      });
+      if (res?.data) {
+        const createdId = res.data._id || res.data.id;
+        if (createdId) {
+          newStaff._id = createdId;
+          newStaff.id = createdId;
+          const updatedWithId = staffList.map((s) => (s.email === emailToUse ? { ...s, _id: createdId, id: createdId } : s));
+          saveStaff([...updatedWithId.filter((s) => s.email !== emailToUse), newStaff]);
+        }
+      }
+      if (newStaffEmail.trim() && showToast) {
+        showToast(`Login credentials emailed to ${newStaff.email} via SMTP!`);
+      }
+    } catch (err) {
+      console.warn('Background staff user creation error:', err);
     }
 
     setNewStaffName('');
@@ -1158,7 +1242,7 @@ export default function DisciplineServiceManager({
     if (showToast) showToast(`Coach ${newStaff.name} added to ${config.shortName} staff roster!`);
   };
 
-  const handleSaveEditStaff = (e) => {
+  const handleSaveEditStaff = async (e) => {
     e.preventDefault();
     if (!editingStaff.name.trim() || !editingStaff.role.trim()) {
       if (showToast) showToast('Please enter coach name and specialty', 'error');
@@ -1169,14 +1253,49 @@ export default function DisciplineServiceManager({
     if (viewingStaff && (viewingStaff.id === editingStaff.id || viewingStaff._id === editingStaff._id)) {
       setViewingStaff({ ...editingStaff });
     }
+    try {
+      const authToken = (typeof token !== 'undefined' && token && token !== 'token' ? token : '') ||
+        sessionStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_admin_token') ||
+        '';
+      const staffId = editingStaff._id || editingStaff.id;
+      if (staffId && !String(staffId).startsWith('coach-')) {
+        await updateAdminUser(authToken, staffId, {
+          name: editingStaff.name,
+          phone: editingStaff.phone,
+          email: editingStaff.email,
+          specialization: editingStaff.role || editingStaff.specialization,
+          specialty: editingStaff.role || editingStaff.specialty,
+          shift: editingStaff.shift,
+          status: editingStaff.status || 'Active',
+        });
+      }
+    } catch (err) {
+      console.warn('Edit staff API notice:', err);
+    }
     if (showToast) showToast(`Coach ${editingStaff.name} updated successfully!`);
     setEditingStaff(null);
   };
 
-  const handleDeleteStaff = (id) => {
-    saveStaff(staffList.filter((s) => s.id !== id));
+  const handleDeleteStaff = async (id) => {
+    const staffObj = staffList.find((s) => s.id === id || s._id === id);
+    saveStaff(staffList.filter((s) => s.id !== id && s._id !== id));
     if (viewingStaff && (viewingStaff.id === id || viewingStaff._id === id)) {
       setViewingStaff(null);
+    }
+    try {
+      const authToken = (typeof token !== 'undefined' && token && token !== 'token' ? token : '') ||
+        sessionStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_auth_token') ||
+        localStorage.getItem('pams_admin_token') ||
+        '';
+      const targetId = staffObj?._id || id;
+      if (targetId && !String(targetId).startsWith('coach-')) {
+        await deleteAdminUser(authToken, targetId);
+      }
+    } catch (err) {
+      console.warn('Delete staff API notice:', err);
     }
     if (showToast) showToast('Coach removed from roster.');
   };
