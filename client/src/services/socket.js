@@ -45,6 +45,12 @@ export const getSocket = () => {
       queryClient.invalidateQueries({ queryKey: ['sports'] });
       queryClient.invalidateQueries({ queryKey: ['courts'] });
       queryClient.invalidateQueries({ queryKey: ['courtAvailability'] });
+      queryClient.invalidateQueries({ queryKey: ['trainers'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
+      window.dispatchEvent(new CustomEvent('pams:realtime_reconnect_sync'));
     });
 
     socketInstance.on('connect_error', (err) => {
@@ -56,17 +62,58 @@ export const getSocket = () => {
     });
 
     // Central Real-time Event Invalidation Handlers
-    socketInstance.on('sportsUpdated', (data) => {
-      console.log('[Socket.IO] Received "sportsUpdated":', data);
-      queryClient.invalidateQueries({ queryKey: ['sports'] });
-      window.dispatchEvent(new CustomEvent('pams:realtime_sports_updated', { detail: data }));
+
+    // 1. Trainer Synchronization Events
+    const handleTrainerChange = (eventName, data) => {
+      console.log(`[Socket.IO] Received "${eventName}":`, data);
+      queryClient.invalidateQueries({ queryKey: ['trainers'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      window.dispatchEvent(new CustomEvent('pams:realtime_trainer_updated', { detail: { event: eventName, ...data } }));
+      window.dispatchEvent(new CustomEvent('pams:staff_updated', { detail: data }));
+    };
+
+    ['trainer:created', 'trainerCreated', 'trainer:updated', 'trainerUpdated', 'trainer:deleted', 'trainerDeleted', 'trainer:statusChanged', 'trainerStatusChanged'].forEach((evt) => {
+      socketInstance.on(evt, (data) => handleTrainerChange(evt, data));
     });
 
-    socketInstance.on('courtsUpdated', (data) => {
-      console.log('[Socket.IO] Received "courtsUpdated":', data);
+    // 2. Staff Synchronization Events
+    const handleStaffChange = (eventName, data) => {
+      console.log(`[Socket.IO] Received "${eventName}":`, data);
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      window.dispatchEvent(new CustomEvent('pams:realtime_staff_updated', { detail: { event: eventName, ...data } }));
+      window.dispatchEvent(new CustomEvent('pams:staff_updated', { detail: data }));
+    };
+
+    ['staff:created', 'staffCreated', 'staff:updated', 'staffUpdated', 'staff:deleted', 'staffDeleted', 'staff:statusChanged', 'staffStatusChanged'].forEach((evt) => {
+      socketInstance.on(evt, (data) => handleStaffChange(evt, data));
+    });
+
+    // 3. Sports & Categories
+    const handleSportsChange = (eventName, data) => {
+      console.log(`[Socket.IO] Received "${eventName}":`, data);
+      queryClient.invalidateQueries({ queryKey: ['sports'] });
+      window.dispatchEvent(new CustomEvent('pams:realtime_sports_updated', { detail: data }));
+      window.dispatchEvent(new CustomEvent('pams:sports_data_updated', { detail: data }));
+      window.dispatchEvent(new CustomEvent('pams_services_updated', { detail: data }));
+    };
+
+    ['sportsUpdated', 'sport:created', 'sport:updated', 'sport:deleted', 'category:updated', 'categoryUpdated'].forEach((evt) => {
+      socketInstance.on(evt, (data) => handleSportsChange(evt, data));
+    });
+
+    // 4. Courts & Availability
+    const handleCourtsChange = (eventName, data) => {
+      console.log(`[Socket.IO] Received "${eventName}":`, data);
       queryClient.invalidateQueries({ queryKey: ['courts'] });
       queryClient.invalidateQueries({ queryKey: ['sports'] });
       window.dispatchEvent(new CustomEvent('pams:realtime_courts_updated', { detail: data }));
+      window.dispatchEvent(new CustomEvent('pams_courts_updated', { detail: data }));
+    };
+
+    ['courtsUpdated', 'court:created', 'court:updated'].forEach((evt) => {
+      socketInstance.on(evt, (data) => handleCourtsChange(evt, data));
     });
 
     socketInstance.on('courtAvailabilityUpdated', (data) => {
@@ -76,39 +123,67 @@ export const getSocket = () => {
       window.dispatchEvent(new CustomEvent('pams:realtime_availability_updated', { detail: data }));
     });
 
-    socketInstance.on('pricingUpdated', (data) => {
-      console.log('[Socket.IO] Received "pricingUpdated":', data);
+    socketInstance.on('court:availabilityChanged', (data) => {
+      console.log('[Socket.IO] Received "court:availabilityChanged":', data);
+      queryClient.invalidateQueries({ queryKey: ['courts'] });
+      queryClient.invalidateQueries({ queryKey: ['courtAvailability', data.courtId] });
+      window.dispatchEvent(new CustomEvent('pams:realtime_availability_updated', { detail: data }));
+    });
+
+    // 5. Pricing
+    const handlePricingChange = (eventName, data) => {
+      console.log(`[Socket.IO] Received "${eventName}":`, data);
       queryClient.invalidateQueries({ queryKey: ['sports'] });
       queryClient.invalidateQueries({ queryKey: ['courts'] });
       window.dispatchEvent(new CustomEvent('pams:realtime_pricing_updated', { detail: data }));
+    };
+
+    ['pricingUpdated', 'pricing:updated'].forEach((evt) => {
+      socketInstance.on(evt, (data) => handlePricingChange(evt, data));
     });
 
-    socketInstance.on('bookingCreated', (data) => {
-      console.log('[Socket.IO] Received "bookingCreated":', data);
+    // 6. Bookings
+    const handleBookingCreated = (eventName, data) => {
+      console.log(`[Socket.IO] Received "${eventName}":`, data);
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
       queryClient.invalidateQueries({ queryKey: ['sports-bookings'] });
       queryClient.invalidateQueries({ queryKey: ['courts'] });
       window.dispatchEvent(new CustomEvent('pams:realtime_booking_created', { detail: data }));
+      window.dispatchEvent(new CustomEvent('pams:sports_data_updated', { detail: data }));
+    };
+
+    ['bookingCreated', 'booking:created'].forEach((evt) => {
+      socketInstance.on(evt, (data) => handleBookingCreated(evt, data));
     });
 
-    socketInstance.on('bookingConfirmed', (data) => {
-      console.log('[Socket.IO] Received "bookingConfirmed":', data);
+    const handleBookingConfirmed = (eventName, data) => {
+      console.log(`[Socket.IO] Received "${eventName}":`, data);
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
       queryClient.invalidateQueries({ queryKey: ['sports-bookings'] });
       queryClient.invalidateQueries({ queryKey: ['courts'] });
       queryClient.invalidateQueries({ queryKey: ['courtAvailability'] });
       window.dispatchEvent(new CustomEvent('pams:realtime_booking_confirmed', { detail: data }));
       window.dispatchEvent(new CustomEvent('pams:slot_booking_updated', { detail: data }));
+      window.dispatchEvent(new CustomEvent('pams:sports_data_updated', { detail: data }));
+    };
+
+    ['bookingConfirmed', 'booking:updated'].forEach((evt) => {
+      socketInstance.on(evt, (data) => handleBookingConfirmed(evt, data));
     });
 
-    socketInstance.on('bookingCancelled', (data) => {
-      console.log('[Socket.IO] Received "bookingCancelled":', data);
+    const handleBookingCancelled = (eventName, data) => {
+      console.log(`[Socket.IO] Received "${eventName}":`, data);
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
       queryClient.invalidateQueries({ queryKey: ['sports-bookings'] });
       queryClient.invalidateQueries({ queryKey: ['courts'] });
       queryClient.invalidateQueries({ queryKey: ['courtAvailability'] });
       window.dispatchEvent(new CustomEvent('pams:realtime_booking_cancelled', { detail: data }));
       window.dispatchEvent(new CustomEvent('pams:slot_booking_updated', { detail: data }));
+      window.dispatchEvent(new CustomEvent('pams:sports_data_updated', { detail: data }));
+    };
+
+    ['bookingCancelled', 'booking:cancelled'].forEach((evt) => {
+      socketInstance.on(evt, (data) => handleBookingCancelled(evt, data));
     });
 
     socketInstance.on('paymentStatusUpdated', (data) => {

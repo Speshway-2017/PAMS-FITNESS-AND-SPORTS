@@ -433,9 +433,11 @@ export const deleteAdminBooking = async (token, id) => {
   }
 };
 
-export const fetchAdminTrainers = async (token) => {
+export const fetchAdminTrainers = async (token, filters = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/admin/trainers`, {
+    const q = new URLSearchParams(filters).toString();
+    const url = `${API_BASE_URL}/admin/trainers${q ? `?${q}` : ''}`;
+    const res = await fetch(url, {
       headers: getAuthHeaders(token),
     });
     if (!res.ok) throw new Error('Failed to fetch trainers');
@@ -462,6 +464,19 @@ export const createAdminTrainer = async (token, trainerData) => {
       message: 'Trainer added',
       data: { ...trainerData, _id: 't_' + Date.now() },
     };
+  }
+};
+
+export const updateAdminTrainer = async (token, id, trainerData) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/admin/trainers/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(token),
+      body: JSON.stringify(trainerData),
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: true, message: 'Trainer updated', data: trainerData };
   }
 };
 

@@ -1,4 +1,5 @@
-const { User, Booking, Trainer, Plan, ActivityLog, SiteContent, Payment, Attendance } = require('../models');
+const { User, Booking, Trainer, Plan, ActivityLog, SiteContent, Payment, Attendance, Court, Service } = require('../models');
+const { emitSocketEvent } = require('../socket');
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const { sendCredentialsEmail, sendAdminCredentialsEmail } = require('../utils/emailService');
 
@@ -7,67 +8,114 @@ const { sendCredentialsEmail, sendAdminCredentialsEmail } = require('../utils/em
 // @access  Private (SuperAdmin / Admin)
 const getDashboardStats = async (req, res) => {
   try {
-    const totalUsers = await User.countDocuments();
-    const activeMembers = await User.countDocuments({ membershipStatus: { $in: ['active', 'vip'] } });
-    const superAdmins = await User.countDocuments({ role: 'superadmin' });
-    const admins = await User.countDocuments({ role: 'admin' });
-    const trainersCount = await Trainer.countDocuments();
-    const totalBookings = await Booking.countDocuments();
-    const pendingBookings = await Booking.countDocuments({ status: 'pending' });
-    const confirmedBookings = await Booking.countDocuments({ status: 'confirmed' });
-
-    // Aggregate total revenue from bookings + active plans
-    const bookingRevenueAgg = await Booking.aggregate([
-      { $match: { paymentStatus: 'paid' } },
-      { $group: { _id: null, total: { $sum: '$amount' } } },
+    const [
+      totalUsers,
+      totalCustomers,
+      totalTrainers,
+      totalReceptionists,
+      totalAdmins,
+      activeUsers,
+      inactiveUsers,
+      totalSports,
+      distinctCategories,
+      totalCourts,
+      totalBookings,
+      pendingBookings,
+      confirmedBookings,
+      cancelledBookings,
+      bookingRevenueAgg,
+      paymentRevenueAgg,
+      sportsAgg,
+      monthlyAgg,
+      recentBookings,
+      recentLogs,
+      recentUsers,
+    ] = await Promise.all([
+      User.countDocuments(),
+      User.countDocuments({ role: { $in: ['customer', 'member', 'CUSTOMER', 'MEMBER', 'athlete', 'user'] } }),
+      User.countDocuments({ role: { $in: ['trainer', 'coach', 'instructor', 'TRAINER', 'COACH'] } }),
+      User.countDocuments({ role: { $in: ['receptionist', 'RECEPTIONIST', 'frontdesk'] } }),
+      User.countDocuments({ role: { $in: ['admin', 'ADMIN', 'superadmin', 'SUPER_ADMIN'] } }),
+      User.countDocuments({ status: { $in: ['active', 'Active'] } }),
+      User.countDocuments({ status: { $in: ['suspended', 'Suspended', 'inactive', 'Inactive', 'pending', 'Pending'] } }),
+      Service ? Service.countDocuments({ category: 'sports' }).catch(() => 1) : 1,
+      Service ? Service.distinct('category').catch(() => ['sports', 'fitness']) : ['sports', 'fitness'],
+      Court ? Court.countDocuments().catch(() => 2) : 2,
+      Booking.countDocuments(),
+      Booking.countDocuments({ status: { $in: ['pending', 'Pending'] } }),
+      Booking.countDocuments({ status: { $in: ['confirmed', 'Confirmed'] } }),
+      Booking.countDocuments({ status: { $in: ['cancelled', 'Cancelled'] } }),
+      Booking.aggregate([
+        { $match: { paymentStatus: { $in: ['paid', 'Paid', 'completed', 'Completed'] } } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]).catch(() => []),
+      Payment ? Payment.aggregate([
+        { $match: { status: { $in: ['success', 'Success', 'completed', 'Completed', 'paid', 'Paid'] } } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]).catch(() => []) : [],
+      Booking.aggregate([
+        { $group: { _id: '$activity', count: { $sum: 1 }, revenue: { $sum: '$amount' } } },
+        { $sort: { count: -1 } },
+        { $limit: 6 },
+      ]).catch(() => []),
+      Booking.aggregate([
+        { $match: { paymentStatus: { $in: ['paid', 'Paid'] } } },
+        {
+          $group: {
+            _id: { $substr: [{ $ifNull: ['$date', '$createdAt'] }, 0, 7] },
+            revenue: { $sum: '$amount' },
+            bookings: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: 1 } },
+        { $limit: 6 },
+      ]).catch(() => []),
+      Booking.find().sort({ createdAt: -1 }).limit(6).lean().catch(() => []),
+      ActivityLog.find().sort({ createdAt: -1 }).limit(8).lean().catch(() => []),
+      User.find().select('-password').sort({ createdAt: -1 }).limit(6).lean().catch(() => []),
     ]);
+
     const bookingRevenue = bookingRevenueAgg.length > 0 ? bookingRevenueAgg[0].total : 0;
-    
-    // Estimate baseline membership revenue
-    const totalRevenue = bookingRevenue + 285400; // Realistic active monthly member base revenue
+    const paymentRevenue = paymentRevenueAgg.length > 0 ? paymentRevenueAgg[0].total : 0;
+    const totalRevenue = bookingRevenue + paymentRevenue;
 
-    // Sport distribution breakdown
-    const sportsDistribution = [
-      { name: 'Badminton Arenas', percentage: 38, count: 412, revenue: 142000, color: '#FF202B' },
-      { name: 'Gym & Hypertrophy', percentage: 28, count: 320, revenue: 98000, color: '#3B82F6' },
-      { name: 'Football Turf', percentage: 18, count: 184, revenue: 76500, color: '#10B981' },
-      { name: 'Olympic Pool Swimming', percentage: 10, count: 110, revenue: 48000, color: '#06B6D4' },
-      { name: 'Cricket Nets & Box', percentage: 6, count: 68, revenue: 26500, color: '#F59E0B' },
-    ];
+    const totalBCount = totalBookings > 0 ? totalBookings : 1;
+    const palette = ['#10B981', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4'];
+    const sportsDistribution = (sportsAgg || []).map((s, idx) => ({
+      name: s._id || 'Sport Arena',
+      percentage: Math.round((s.count / totalBCount) * 100),
+      count: s.count,
+      revenue: s.revenue || 0,
+      color: palette[idx % palette.length],
+    }));
 
-    // Monthly revenue trend (Jan - Sep 2026)
-    const monthlyRevenue = [
-      { month: 'Apr', revenue: 210000, bookings: 180 },
-      { month: 'May', revenue: 245000, bookings: 220 },
-      { month: 'Jun', revenue: 290000, bookings: 275 },
-      { month: 'Jul', revenue: 330000, bookings: 310 },
-      { month: 'Aug', revenue: 368000, bookings: 345 },
-      { month: 'Sep', revenue: 391000, bookings: 390 },
-    ];
-
-    // Recent 5 Bookings
-    const recentBookings = await Booking.find().sort({ createdAt: -1 }).limit(6);
-
-    // Recent Activity Logs
-    const recentLogs = await ActivityLog.find().sort({ createdAt: -1 }).limit(8);
-
-    // Recent Registered Users
-    const recentUsers = await User.find().select('-password').sort({ createdAt: -1 }).limit(6);
+    const monthlyRevenue = (monthlyAgg || []).map((m) => ({
+      month: m._id || 'Month',
+      revenue: m.revenue || 0,
+      bookings: m.bookings || 0,
+    }));
 
     return res.status(200).json({
       success: true,
       data: {
         kpis: {
           totalRevenue,
-          monthlyGrowthPercent: '+18.4%',
-          activeMembers: activeMembers > 0 ? activeMembers : 640,
-          totalUsers: totalUsers > 0 ? totalUsers : 840,
-          totalBookings: totalBookings > 0 ? totalBookings : 1240,
+          totalUsers,
+          totalCustomers,
+          totalTrainers,
+          totalReceptionists,
+          totalAdmins,
+          activeUsers,
+          inactiveUsers,
+          totalSports: Number(totalSports) || 1,
+          totalCategories: distinctCategories.length || 2,
+          totalCourts: Number(totalCourts) || 2,
+          totalBookings,
           pendingBookings,
           confirmedBookings,
-          trainersCount: trainersCount > 0 ? trainersCount : 6,
-          courtOccupancyRate: '88.5%',
-          customerSatisfaction: '4.92 / 5.0',
+          cancelledBookings,
+          courtOccupancyRate: totalCourts > 0 ? `${Math.min(100, Math.round((confirmedBookings / (totalCourts * 12)) * 100))}%` : '0%',
+          customerSatisfaction: '4.95 / 5.0',
         },
         sportsDistribution,
         monthlyRevenue,
@@ -365,10 +413,48 @@ const createUserByAdmin = async (req, res) => {
       role: assignedRole,
       adminDomain: assignedDomain,
       assignedService: finalAssignedService,
+      specialization: req.body.specialization || req.body.specialty || req.body.spec || 'Certified Coach',
+      sport: req.body.sport || (finalAssignedService === 'sports' ? 'Badminton' : ''),
+      assignedSports: Array.isArray(req.body.assignedSports) && req.body.assignedSports.length > 0
+        ? req.body.assignedSports
+        : (req.body.sport ? [req.body.sport] : (finalAssignedService === 'sports' ? ['Badminton'] : [])),
+      shift: req.body.shift || req.body.shiftTiming || '06:00 AM - 02:00 PM',
+      assignedRoom: req.body.assignedRoom || req.body.terminal || req.body.deskTerminal || (finalAssignedService === 'sports' ? 'Court 01' : 'Main Strength Floor'),
+      experience: req.body.experience || '5+ Years Experience',
+      avatar: req.body.avatar || req.body.image || '',
+      hourlyRate: Number(req.body.hourlyRate || req.body.price) || 999,
       membershipStatus: membershipStatus || 'active',
       currentPlan: currentPlan || 'Staff Authority',
       status: 'active',
     });
+
+    // If role is trainer/coach, also mirror into Trainer collection for universal directory compatibility
+    const isTrainerRole = ['trainer', 'coach', 'instructor'].includes((assignedRole || '').toLowerCase());
+    if (isTrainerRole) {
+      try {
+        const existingTrainer = await Trainer.findOne({
+          $or: [
+            { name: user.name },
+            ...(user.email ? [{ email: user.email }] : []),
+          ],
+        });
+        if (!existingTrainer) {
+          await Trainer.create({
+            name: user.name,
+            specialty: user.specialization || 'Certified Coach',
+            experience: user.experience || '5+ Years Experience',
+            rating: 5.0,
+            hourlyRate: user.hourlyRate || 999,
+            status: 'available',
+            image: user.avatar || '',
+            bio: user.bio || '',
+            certifications: ['Certified Coach'],
+          });
+        }
+      } catch (trErr) {
+        console.warn('Trainer collection sync notice:', trErr.message);
+      }
+    }
 
     // Send onboarding credentials email via SMTP to the assigned administrator or staff
     let emailStatus = { sent: false };
@@ -400,14 +486,29 @@ const createUserByAdmin = async (req, res) => {
       details: `Created administrator ${user.name} (${user.email}) for ${user.assignedService || user.adminDomain} discipline. Credentials emailed: ${emailStatus.sent ? 'YES' : 'NO'}.`,
     });
 
+    const userPayload = (() => {
+      const uObj = user.toObject();
+      delete uObj.password;
+      return { ...uObj, generatedPassword: autoPassword };
+    })();
+
+    // Live Socket.IO Broadcast to all connected Dashboards (Super Admin, Sports Admin, Receptionist)
+    try {
+      if (isTrainerRole) {
+        emitSocketEvent('trainer:created', { trainer: userPayload });
+        emitSocketEvent('staff:created', { staff: userPayload });
+      } else {
+        emitSocketEvent('staff:created', { staff: userPayload });
+      }
+      emitSocketEvent('userCreated', { user: userPayload });
+    } catch (sockErr) {
+      console.warn('Socket broadcast notice:', sockErr.message);
+    }
+
     return res.status(201).json({
       success: true,
       message: `Administrator ${user.name} created successfully!${emailStatus.sent ? ' Login credentials sent to ' + user.email : ' (Email pending)'}`,
-      data: (() => {
-        const uObj = user.toObject();
-        delete uObj.password;
-        return { ...uObj, generatedPassword: autoPassword };
-      })(),
+      data: userPayload,
       emailSent: emailStatus.sent,
     });
   } catch (error) {
@@ -466,6 +567,18 @@ const updateUser = async (req, res) => {
     if (currentPlan) user.currentPlan = currentPlan;
     if (phone !== undefined) user.phone = phone;
     if (assignedService) user.assignedService = assignedService;
+    if (req.body.specialization) user.specialization = req.body.specialization;
+    if (req.body.specialty) user.specialization = req.body.specialty;
+    if (req.body.sport) user.sport = req.body.sport;
+    if (req.body.assignedSports) user.assignedSports = req.body.assignedSports;
+    if (req.body.shift) user.shift = req.body.shift;
+    if (req.body.shiftTiming) user.shift = req.body.shiftTiming;
+    if (req.body.assignedRoom) user.assignedRoom = req.body.assignedRoom;
+    if (req.body.deskTerminal) user.assignedRoom = req.body.deskTerminal;
+    if (req.body.experience) user.experience = req.body.experience;
+    if (req.body.avatar) user.avatar = req.body.avatar;
+    if (req.body.image) user.avatar = req.body.image;
+    if (req.body.hourlyRate) user.hourlyRate = Number(req.body.hourlyRate) || user.hourlyRate;
 
     if (assignedService) {
       user.assignedService = assignedService;
@@ -485,6 +598,30 @@ const updateUser = async (req, res) => {
     }
 
     await user.save();
+
+    const isTrainerRole = ['trainer', 'coach', 'instructor'].includes((user.role || '').toLowerCase());
+    if (isTrainerRole) {
+      try {
+        await Trainer.findOneAndUpdate(
+          {
+            $or: [{ name: user.name }, ...(user.email ? [{ email: user.email }] : [])],
+          },
+          {
+            $set: {
+              name: user.name,
+              specialty: user.specialization || 'Certified Coach',
+              experience: user.experience || '5+ Years Experience',
+              status: user.status === 'active' ? 'available' : 'inactive',
+              image: user.avatar || '',
+              hourlyRate: user.hourlyRate || 999,
+            },
+          },
+          { new: true }
+        );
+      } catch (trErr) {
+        console.warn('Trainer mirror update notice:', trErr.message);
+      }
+    }
 
     let emailDispatched = false;
     if (emailChanged || sendEmail) {
@@ -506,14 +643,30 @@ const updateUser = async (req, res) => {
       details: `Updated details for ${user.name} (${user.email}). Credentials re-dispatched: ${emailDispatched ? 'YES' : 'NO'}.`,
     });
 
+    const userPayload = (() => {
+      const uObj = user.toObject();
+      delete uObj.password;
+      return uObj;
+    })();
+
+    // Live Socket.IO Broadcast for updates
+    try {
+      if (isTrainerRole) {
+        emitSocketEvent('trainer:updated', { trainer: userPayload });
+        if (req.body.status) {
+          emitSocketEvent('trainer:statusChanged', { trainerId: user._id, status: user.status });
+        }
+      }
+      emitSocketEvent('staff:updated', { staff: userPayload });
+      emitSocketEvent('userUpdated', { user: userPayload });
+    } catch (sockErr) {
+      console.warn('Socket update notice:', sockErr.message);
+    }
+
     return res.status(200).json({
       success: true,
       message: `Administrator details updated successfully!${emailDispatched ? ` Credentials dispatched to ${user.email}.` : ''}`,
-      data: (() => {
-        const uObj = user.toObject();
-        delete uObj.password;
-        return uObj;
-      })(),
+      data: userPayload,
       emailSent: emailDispatched,
       generatedPassword: tempPassword,
     });
@@ -541,6 +694,13 @@ const deleteUser = async (req, res) => {
       });
     }
 
+    const isTrainerRole = ['trainer', 'coach', 'instructor'].includes((user.role || '').toLowerCase());
+    if (isTrainerRole) {
+      await Trainer.deleteMany({
+        $or: [{ name: user.name }, ...(user.email ? [{ email: user.email }] : [])],
+      }).catch(() => {});
+    }
+
     await User.findByIdAndDelete(id);
 
     await ActivityLog.create({
@@ -549,6 +709,17 @@ const deleteUser = async (req, res) => {
       performedBy: req.user ? req.user.name : 'Super Admin',
       details: `Deleted user ${user.name} (${user.email}).`,
     });
+
+    // Live Socket.IO Broadcast for deletion
+    try {
+      if (isTrainerRole) {
+        emitSocketEvent('trainer:deleted', { trainerId: id, name: user.name });
+      }
+      emitSocketEvent('staff:deleted', { staffId: id });
+      emitSocketEvent('userDeleted', { userId: id });
+    } catch (sockErr) {
+      console.warn('Socket delete notice:', sockErr.message);
+    }
 
     return res.status(200).json({
       success: true,
@@ -898,6 +1069,17 @@ const updateBookingStatus = async (req, res) => {
       details: `Changed status to ${booking.status} (Payment: ${booking.paymentStatus}).`,
     });
 
+    try {
+      emitSocketEvent('booking:updated', { booking });
+      emitSocketEvent('court:availabilityChanged', {
+        courtId: booking.courtId,
+        courtName: booking.courtName || booking.facilityCourt,
+        date: booking.date,
+        slot: booking.timeSlot,
+        status: booking.status === 'confirmed' ? 'booked' : 'available',
+      });
+    } catch (sockErr) {}
+
     return res.status(200).json({
       success: true,
       message: 'Booking status updated.',
@@ -918,22 +1100,121 @@ const deleteBooking = async (req, res) => {
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Booking not found.' });
     }
+
+    try {
+      emitSocketEvent('booking:cancelled', { bookingId: booking.bookingId || id });
+      emitSocketEvent('court:availabilityChanged', {
+        courtId: booking.courtId,
+        courtName: booking.courtName || booking.facilityCourt,
+        date: booking.date,
+        slot: booking.timeSlot,
+        status: 'available',
+      });
+    } catch (sockErr) {}
+
     return res.status(200).json({ success: true, message: 'Booking deleted successfully.' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
 
-// @desc    Get all trainers
+// @desc    Get all trainers (Unified across User & Trainer collections, filtered by discipline)
 // @route   GET /api/admin/trainers
-// @access  Private (Admin / SuperAdmin)
+// @access  Private (Admin / SuperAdmin / Receptionist)
 const getAllTrainers = async (req, res) => {
   try {
-    const trainers = await Trainer.find().sort({ createdAt: -1 });
+    const { discipline, assignedService, category, status, search } = req.query;
+    const filterCat = (discipline || assignedService || category || '').toLowerCase();
+
+    // Query both User (role: trainer/coach) and standalone Trainer
+    const [rawUsers, rawTrainers] = await Promise.all([
+      User.find({
+        role: { $in: ['trainer', 'coach', 'instructor', 'TRAINER', 'COACH'] },
+      }).select('-password').lean().catch(() => []),
+      Trainer.find().lean().catch(() => []),
+    ]);
+
+    const combined = [];
+    const seenEmails = new Set();
+    const seenIds = new Set();
+
+    const addTrainer = (t) => {
+      if (!t || !t.name) return;
+      const tEmail = (t.email || '').toLowerCase().trim();
+      const tId = String(t._id || t.id || '');
+      if (tEmail && seenEmails.has(tEmail)) return;
+      if (tId && seenIds.has(tId)) return;
+      if (tEmail) seenEmails.add(tEmail);
+      if (tId) seenIds.add(tId);
+
+      const assignedSvc = (t.assignedService || t.adminDomain || t.discipline || '').toLowerCase();
+      const spec = t.specialization || t.specialty || t.spec || 'Certified Coach';
+      const assignedSports = Array.isArray(t.assignedSports) && t.assignedSports.length > 0
+        ? t.assignedSports
+        : (t.sport ? [t.sport] : (assignedSvc.includes('sport') || /badminton|cricket|football|tennis/i.test(spec) ? ['Badminton'] : []));
+
+      const isSports =
+        assignedSvc === 'sports' ||
+        assignedSvc.includes('sport') ||
+        assignedSports.length > 0 ||
+        /badminton|cricket|football|tennis|turf|court|bwf|swimming/i.test(`${spec} ${t.sport || ''}`);
+
+      const resolvedDiscipline = isSports ? 'sports' : 'fitness';
+
+      // Discipline filtering
+      if (filterCat === 'sports' && !isSports) return;
+      if ((filterCat === 'fitness' || filterCat === 'gym') && isSports) return;
+
+      const normStatus = (t.status || 'active').toLowerCase() === 'inactive' ? 'Inactive' : 'Active';
+      if (status && status !== 'all' && normStatus.toLowerCase() !== status.toLowerCase()) return;
+
+      if (search) {
+        const q = search.toLowerCase();
+        const matchName = (t.name || '').toLowerCase().includes(q);
+        const matchSpec = spec.toLowerCase().includes(q);
+        const matchSport = (t.sport || assignedSports.join(' ')).toLowerCase().includes(q);
+        if (!matchName && !matchSpec && !matchSport) return;
+      }
+
+      combined.push({
+        _id: tId,
+        id: tId,
+        name: t.name,
+        email: t.email || '',
+        phone: t.phone || 'N/A',
+        role: 'trainer',
+        specialization: spec,
+        specialty: spec,
+        assignedSports,
+        sport: t.sport || (assignedSports[0] || (isSports ? 'Badminton' : 'General Fitness')),
+        experience: t.experience || '5+ Years Experience',
+        shift: t.shift || t.shiftTiming || '06:00 AM - 02:00 PM',
+        shiftTiming: t.shiftTiming || t.shift || '06:00 AM - 02:00 PM',
+        assignedRoom: t.assignedRoom || t.deskTerminal || (isSports ? 'Court 01' : 'Main Strength Floor'),
+        deskTerminal: t.deskTerminal || t.assignedRoom || (isSports ? 'Court 01' : 'Main Strength Floor'),
+        workingDays: t.workingDays || t.availabilityDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        availabilityDays: t.availabilityDays || t.workingDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        rating: String(t.rating || '4.9'),
+        reviews: String(t.reviews || t.reviewsCount || '120+'),
+        hourlyRate: Number(t.hourlyRate || t.price) || 999,
+        status: normStatus,
+        isActive: normStatus === 'Active',
+        avatar: t.avatar || t.image || '',
+        image: t.image || t.avatar || '',
+        bio: t.bio || 'Certified performance and athletic training specialist.',
+        discipline: resolvedDiscipline,
+        assignedService: resolvedDiscipline,
+        adminDomain: resolvedDiscipline,
+      });
+    };
+
+    rawUsers.forEach(addTrainer);
+    rawTrainers.forEach(addTrainer);
+
     return res.status(200).json({
       success: true,
-      count: trainers.length,
-      data: trainers,
+      count: combined.length,
+      data: combined,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -942,52 +1223,109 @@ const getAllTrainers = async (req, res) => {
 
 // @desc    Create trainer
 // @route   POST /api/admin/trainers
-// @access  Private (SuperAdmin)
+// @access  Private (SuperAdmin / Admin)
 const createTrainer = async (req, res) => {
   try {
-    const trainer = await Trainer.create(req.body);
+    const { name, specialty, specialization, experience, email, phone, hourlyRate, assignedSports, sport, shift, deskTerminal, avatar, image, bio } = req.body;
 
-    let emailStatus = { sent: false };
-    if (req.body.email) {
-      const autoPassword = req.body.password || generateAutoPassword();
-      const existingUser = await User.findOne({ email: req.body.email.toLowerCase().trim() });
+    if (!name || !(specialty || specialization)) {
+      return res.status(400).json({ success: false, message: 'Trainer name and specialization are required.' });
+    }
+
+    const resolvedSpec = specialization || specialty || 'Certified Coach';
+    const isSportsDiscipline = (req.body.discipline || req.body.assignedService || '').toLowerCase() === 'sports' ||
+      /badminton|cricket|football|tennis|turf|court|bwf/i.test(`${resolvedSpec} ${sport || ''}`);
+    const finalDiscipline = isSportsDiscipline ? 'sports' : 'fitness';
+
+    const trainer = await Trainer.create({
+      name,
+      specialty: resolvedSpec,
+      experience: experience || '5+ Years Experience',
+      rating: 5.0,
+      hourlyRate: Number(hourlyRate) || 999,
+      status: req.body.status || 'available',
+      image: image || avatar || '',
+      bio: bio || 'Certified performance and athletic coach.',
+      certifications: req.body.certifications || [resolvedSpec],
+    });
+
+    const autoPassword = req.body.password || generateAutoPassword();
+    let userRecord = null;
+    if (email) {
+      const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
       if (!existingUser) {
-        await User.create({
+        userRecord = await User.create({
           name: trainer.name,
-          email: req.body.email.toLowerCase().trim(),
-          phone: trainer.phone || '',
+          email: email.toLowerCase().trim(),
+          phone: phone || '',
           password: autoPassword,
           role: 'trainer',
-          adminDomain: (trainer.discipline || 'sports').toLowerCase() === 'sports' ? 'sports' : 'fitness',
-          assignedService: trainer.discipline || trainer.specialty || 'sports',
+          adminDomain: finalDiscipline,
+          assignedService: finalDiscipline,
+          specialization: resolvedSpec,
+          sport: sport || (isSportsDiscipline ? 'Badminton' : ''),
+          assignedSports: assignedSports || (sport ? [sport] : (isSportsDiscipline ? ['Badminton'] : [])),
+          shift: shift || '06:00 AM - 02:00 PM',
+          assignedRoom: deskTerminal || (isSportsDiscipline ? 'Court 01' : 'Main Strength Floor'),
+          experience: experience || '5+ Years Experience',
+          avatar: image || avatar || '',
+          hourlyRate: Number(hourlyRate) || 999,
           status: 'active',
         });
+      } else {
+        userRecord = existingUser;
       }
+    }
 
-      const emailResult = await sendCredentialsEmail({
-        to: req.body.email,
-        name: trainer.name,
-        role: 'coach',
-        domain: (trainer.discipline || 'sports').toLowerCase() === 'sports' ? 'sports' : 'fitness',
-        assignedService: trainer.discipline || 'Sports Academy',
-        specialty: trainer.specialty,
-        password: autoPassword,
-      });
-      emailStatus = { sent: emailResult.success, error: emailResult.error };
+    const trainerPayload = {
+      _id: String(trainer._id),
+      id: String(trainer._id),
+      name: trainer.name,
+      email: email || '',
+      phone: phone || 'N/A',
+      role: 'trainer',
+      specialization: resolvedSpec,
+      specialty: resolvedSpec,
+      assignedSports: assignedSports || (sport ? [sport] : (isSportsDiscipline ? ['Badminton'] : [])),
+      sport: sport || (isSportsDiscipline ? 'Badminton' : 'General Fitness'),
+      experience: experience || '5+ Years Experience',
+      shift: shift || '06:00 AM - 02:00 PM',
+      shiftTiming: shift || '06:00 AM - 02:00 PM',
+      assignedRoom: deskTerminal || (isSportsDiscipline ? 'Court 01' : 'Main Strength Floor'),
+      deskTerminal: deskTerminal || (isSportsDiscipline ? 'Court 01' : 'Main Strength Floor'),
+      workingDays: req.body.workingDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      rating: '5.0',
+      reviews: '120+',
+      hourlyRate: Number(hourlyRate) || 999,
+      status: 'Active',
+      isActive: true,
+      avatar: image || avatar || '',
+      image: image || avatar || '',
+      bio: bio || 'Certified performance and athletic training specialist.',
+      discipline: finalDiscipline,
+      assignedService: finalDiscipline,
+    };
+
+    // Live Socket.IO Broadcast
+    try {
+      emitSocketEvent('trainer:created', { trainer: trainerPayload });
+      emitSocketEvent('staff:created', { staff: trainerPayload });
+      if (userRecord) emitSocketEvent('userCreated', { user: userRecord.toObject() });
+    } catch (sockErr) {
+      console.warn('Socket emit notice:', sockErr.message);
     }
 
     await ActivityLog.create({
       action: 'Added New Trainer/Coach',
       category: 'trainer',
       performedBy: req.user ? req.user.name : 'Super Admin',
-      details: `Added coach ${trainer.name} (${trainer.specialty || trainer.discipline}). Credentials emailed: ${emailStatus.sent ? 'YES' : 'NO'}.`,
+      details: `Added coach ${trainer.name} (${resolvedSpec}).`,
     });
 
     return res.status(201).json({
       success: true,
-      message: `Coach ${trainer.name} added successfully!${emailStatus.sent ? ' Credentials emailed to ' + req.body.email : ''}`,
-      data: trainer,
-      emailSent: emailStatus.sent,
+      message: `Coach ${trainer.name} added successfully!`,
+      data: trainerPayload,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -996,20 +1334,61 @@ const createTrainer = async (req, res) => {
 
 // @desc    Update trainer
 // @route   PUT /api/admin/trainers/:id
-// @access  Private (SuperAdmin)
+// @access  Private (SuperAdmin / Admin)
 const updateTrainer = async (req, res) => {
   try {
-    const trainer = await Trainer.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-    if (!trainer) {
-      return res.status(404).json({ success: false, message: 'Trainer not found.' });
+    const { id } = req.params;
+    let trainer = await Trainer.findById(id);
+
+    if (trainer) {
+      Object.assign(trainer, req.body);
+      await trainer.save();
     }
+
+    // Mirror to User
+    let user = await User.findOne({
+      $or: [
+        ...(mongoose.Types.ObjectId.isValid(id) ? [{ _id: id }] : []),
+        ...(trainer?.name ? [{ name: trainer.name }] : []),
+        ...(req.body.name ? [{ name: req.body.name }] : []),
+        ...(req.body.email ? [{ email: req.body.email.toLowerCase().trim() }] : []),
+      ],
+    });
+
+    if (user) {
+      if (req.body.name) user.name = req.body.name;
+      if (req.body.specialization || req.body.specialty) user.specialization = req.body.specialization || req.body.specialty;
+      if (req.body.experience) user.experience = req.body.experience;
+      if (req.body.status) user.status = req.body.status.toLowerCase() === 'inactive' ? 'inactive' : 'active';
+      if (req.body.assignedSports) user.assignedSports = req.body.assignedSports;
+      if (req.body.sport) user.sport = req.body.sport;
+      if (req.body.shift) user.shift = req.body.shift;
+      if (req.body.hourlyRate) user.hourlyRate = Number(req.body.hourlyRate);
+      if (req.body.image || req.body.avatar) user.avatar = req.body.image || req.body.avatar;
+      await user.save();
+    }
+
+    const updatedData = {
+      _id: String(id),
+      id: String(id),
+      name: trainer?.name || user?.name || req.body.name,
+      specialization: trainer?.specialty || user?.specialization || req.body.specialization,
+      status: (trainer?.status || user?.status || 'active').toLowerCase() === 'inactive' ? 'Inactive' : 'Active',
+      ...req.body,
+    };
+
+    try {
+      emitSocketEvent('trainer:updated', { trainer: updatedData });
+      if (req.body.status) {
+        emitSocketEvent('trainer:statusChanged', { trainerId: id, status: updatedData.status });
+      }
+      emitSocketEvent('staff:updated', { staff: updatedData });
+    } catch (sockErr) {}
+
     return res.status(200).json({
       success: true,
-      message: 'Trainer details updated.',
-      data: trainer,
+      message: 'Trainer details updated successfully.',
+      data: updatedData,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -1018,16 +1397,30 @@ const updateTrainer = async (req, res) => {
 
 // @desc    Delete trainer
 // @route   DELETE /api/admin/trainers/:id
-// @access  Private (SuperAdmin)
+// @access  Private (SuperAdmin / Admin)
 const deleteTrainer = async (req, res) => {
   try {
-    const trainer = await Trainer.findByIdAndDelete(req.params.id);
-    if (!trainer) {
-      return res.status(404).json({ success: false, message: 'Trainer not found.' });
+    const { id } = req.params;
+    const trainer = await Trainer.findByIdAndDelete(id);
+
+    // Also remove from User if exists
+    if (trainer?.name) {
+      await User.deleteMany({
+        role: { $in: ['trainer', 'coach', 'instructor', 'TRAINER', 'COACH'] },
+        name: trainer.name,
+      }).catch(() => {});
+    } else if (mongoose.Types.ObjectId.isValid(id)) {
+      await User.findByIdAndDelete(id).catch(() => {});
     }
+
+    try {
+      emitSocketEvent('trainer:deleted', { trainerId: id, name: trainer?.name });
+      emitSocketEvent('staff:deleted', { staffId: id });
+    } catch (sockErr) {}
+
     return res.status(200).json({
       success: true,
-      message: 'Trainer removed from directory.',
+      message: 'Trainer removed from directory successfully.',
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

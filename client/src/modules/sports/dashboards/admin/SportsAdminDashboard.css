@@ -55,7 +55,9 @@
   border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
   flex-shrink: 0 !important;
   z-index: 50 !important;
-  overflow-y: auto !important;
+  position: sticky !important;
+  top: 0 !important;
+  overflow-y: hidden !important;
   overflow-x: hidden !important;
   user-select: none !important;
 }

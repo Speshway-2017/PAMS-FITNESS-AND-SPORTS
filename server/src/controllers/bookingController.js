@@ -287,13 +287,36 @@ const getSlotAvailability = async (req, res) => {
 
     if (court) {
       const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      activeBookingFilter.$and.push({
-        $or: [
-          { courtId: court._id },
-          { courtName: { $regex: new RegExp(`^${escapeRegex(court.name)}$`, 'i') } },
-          { facilityCourt: { $regex: new RegExp(`^${escapeRegex(court.name)}$`, 'i') } },
-        ],
-      });
+      const cName = court.name || '';
+      const cNum = court.courtNumber || (cName.match(/court\s*0?(\d+)/i) || [])[1];
+
+      const courtOrConditions = [
+        { courtId: court._id },
+        { courtName: { $regex: new RegExp(`^${escapeRegex(court.name)}$`, 'i') } },
+        { facilityCourt: { $regex: new RegExp(`^${escapeRegex(court.name)}$`, 'i') } },
+      ];
+
+      if (cNum) {
+        courtOrConditions.push({
+          $and: [
+            {
+              $or: [
+                { courtName: { $regex: new RegExp(`court\\s*0?${cNum}\\b`, 'i') } },
+                { facilityCourt: { $regex: new RegExp(`court\\s*0?${cNum}\\b`, 'i') } },
+                { court: { $regex: new RegExp(`court\\s*0?${cNum}\\b`, 'i') } },
+              ],
+            },
+            // Strictly exclude other courts (e.g. if cNum is 1, exclude court 2, court 02)
+            ...(cNum === '1' || cNum === 1
+              ? [{ courtName: { $not: /court\s*0?2\b/i } }, { facilityCourt: { $not: /court\s*0?2\b/i } }]
+              : cNum === '2' || cNum === 2
+              ? [{ courtName: { $not: /court\s*0?1\b/i } }, { facilityCourt: { $not: /court\s*0?1\b/i } }]
+              : []),
+          ],
+        });
+      }
+
+      activeBookingFilter.$and.push({ $or: courtOrConditions });
     } else if (courtId) {
       const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       activeBookingFilter.$and.push({
@@ -340,12 +363,10 @@ const getSlotAvailability = async (req, res) => {
         const dayMatch = dateStr.match(/\b0?(\d{1,2})\b/);
         const dayNum = dayMatch ? dayMatch[1] : '';
 
+        // Strictly check court-scoped keys to ensure Court 01 and Court 02 operate independently
         const checkKeys = [
           `${court._id}_${dateStr}_${slot}`,
           `${court.name}_${dateStr}_${slot}`,
-          `${dateStr}_${slot}`,
-          `Nov ${dayNum}_${slot}`,
-          `${dayNum}_${slot}`,
           `${court._id}_${dayNum}_${slot}`,
           `${court.name}_${dayNum}_${slot}`,
         ];

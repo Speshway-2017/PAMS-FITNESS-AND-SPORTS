@@ -94,6 +94,7 @@ import ReceptionistSettings from "./ReceptionistSettings";
 import ReceptionistCustomerOnboardingPage from "./ReceptionistCustomerOnboardingPage";
 import VerifyNumberModal from "./VerifyNumberModal";
 import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/ThermalReceiptPrinter";
+import { getSocket } from "@/services/socket";
 import "./ReceptionistDashboard.css";
 
 export default function ReceptionistDashboard({ user, onLogout }) {
@@ -961,6 +962,29 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     window.addEventListener("titan_ticket_created", handleTicketCreated);
     window.addEventListener("titan_ticket_sync", handleSync);
     window.addEventListener("titan_ticket_updated", handleSync);
+    window.addEventListener("pams:realtime_trainer_updated", handleSync);
+    window.addEventListener("pams:realtime_staff_updated", handleSync);
+    window.addEventListener("pams:realtime_reconnect_sync", handleSync);
+    window.addEventListener("pams:sports_data_updated", handleSync);
+
+    const socket = getSocket();
+    if (socket) {
+      socket.on("trainer:created", handleSync);
+      socket.on("trainerCreated", handleSync);
+      socket.on("trainer:updated", handleSync);
+      socket.on("trainerUpdated", handleSync);
+      socket.on("trainer:deleted", handleSync);
+      socket.on("trainerDeleted", handleSync);
+      socket.on("trainer:statusChanged", handleSync);
+      socket.on("trainerStatusChanged", handleSync);
+      socket.on("staff:created", handleSync);
+      socket.on("staffCreated", handleSync);
+      socket.on("staff:updated", handleSync);
+      socket.on("staff:deleted", handleSync);
+      socket.on("userCreated", handleSync);
+      socket.on("userUpdated", handleSync);
+      socket.on("userDeleted", handleSync);
+    }
 
     return () => {
       window.removeEventListener("storage", handleSync);
@@ -970,6 +994,28 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       window.removeEventListener("titan_ticket_created", handleTicketCreated);
       window.removeEventListener("titan_ticket_sync", handleSync);
       window.removeEventListener("titan_ticket_updated", handleSync);
+      window.removeEventListener("pams:realtime_trainer_updated", handleSync);
+      window.removeEventListener("pams:realtime_staff_updated", handleSync);
+      window.removeEventListener("pams:realtime_reconnect_sync", handleSync);
+      window.removeEventListener("pams:sports_data_updated", handleSync);
+
+      if (socket) {
+        socket.off("trainer:created", handleSync);
+        socket.off("trainerCreated", handleSync);
+        socket.off("trainer:updated", handleSync);
+        socket.off("trainerUpdated", handleSync);
+        socket.off("trainer:deleted", handleSync);
+        socket.off("trainerDeleted", handleSync);
+        socket.off("trainer:statusChanged", handleSync);
+        socket.off("trainerStatusChanged", handleSync);
+        socket.off("staff:created", handleSync);
+        socket.off("staffCreated", handleSync);
+        socket.off("staff:updated", handleSync);
+        socket.off("staff:deleted", handleSync);
+        socket.off("userCreated", handleSync);
+        socket.off("userUpdated", handleSync);
+        socket.off("userDeleted", handleSync);
+      }
     };
   }, []);
 

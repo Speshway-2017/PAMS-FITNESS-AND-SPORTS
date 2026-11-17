@@ -4,6 +4,7 @@ const Attendance = require('../../models/Attendance');
 const Payment = require('../../models/Payment');
 const { sendWelcomeCredentialsEmail, sendStaffCredentialsEmail } = require('../../utils/mailer');
 const { ROLES, normalizeRole } = require('../../constants/roles');
+const { emitSocketEvent } = require('../../socket');
 
 // GET /api/users - Fetch all registered users (Protected: Super Admin, Admin, Receptionist, Trainer)
 const getAllUsers = async (req, res) => {
@@ -381,6 +382,22 @@ const createUser = async (req, res) => {
       console.error('Failed to dispatch credentials email:', mailErr.message);
     }
 
+    // Broadcast live socket event across all connected dashboards
+    try {
+      const normRole = normalizeRole(newUser.role);
+      const userPayload = newUser.toObject();
+      delete userPayload.password;
+      if (normRole === ROLES.TRAINER) {
+        emitSocketEvent('trainer:created', { trainer: userPayload });
+        emitSocketEvent('staff:created', { staff: userPayload });
+      } else if (normRole === ROLES.RECEPTIONIST || normRole === ROLES.ADMIN) {
+        emitSocketEvent('staff:created', { staff: userPayload });
+      }
+      emitSocketEvent('userCreated', { user: userPayload });
+    } catch (sockErr) {
+      console.warn('Socket broadcast error in userController:', sockErr.message);
+    }
+
     res.status(201).json({
       status: 'success',
       message: emailStatus?.success
@@ -501,6 +518,21 @@ const updateUser = async (req, res) => {
       return res.status(404).json({ status: 'error', message: 'User not found' });
     }
 
+    try {
+      const normRole = normalizeRole(updated.role);
+      const userPayload = updated.toObject ? updated.toObject() : updated;
+      if (normRole === ROLES.TRAINER) {
+        emitSocketEvent('trainer:updated', { trainer: userPayload });
+        if (updateFields.status || updateFields.membershipStatus) {
+          emitSocketEvent('trainer:statusChanged', { trainerId: updated._id, status: updated.status });
+        }
+      }
+      emitSocketEvent('staff:updated', { staff: userPayload });
+      emitSocketEvent('userUpdated', { user: userPayload });
+    } catch (sockErr) {
+      console.warn('Socket update broadcast error:', sockErr.message);
+    }
+
     res.status(200).json({
       status: 'success',
       message: 'User updated successfully',
@@ -526,7 +558,18 @@ const deleteUser = async (req, res) => {
       return res.status(400).json({ status: 'error', message: 'You cannot delete your own admin account.' });
     }
 
-    await User.findByIdAndDelete(id);
+    const deletedUser = await User.findByIdAndDelete(id);
+
+    try {
+      if (deletedUser && normalizeRole(deletedUser.role) === ROLES.TRAINER) {
+        emitSocketEvent('trainer:deleted', { trainerId: id, name: deletedUser.name });
+      }
+      emitSocketEvent('staff:deleted', { staffId: id });
+      emitSocketEvent('userDeleted', { userId: id });
+    } catch (sockErr) {
+      console.warn('Socket delete broadcast error:', sockErr.message);
+    }
+
     res.status(200).json({
       status: 'success',
       message: 'User deleted successfully from database',
