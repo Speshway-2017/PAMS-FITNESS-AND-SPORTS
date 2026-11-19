@@ -349,18 +349,26 @@ const updateCourtAvailability = async (req, res) => {
       const dayMatch = String(dateStr).match(/\b0?(\d{1,2})\b/);
       const dayNum = dayMatch ? dayMatch[1] : '';
 
-      // Set availability strictly keyed by this individual court's ID and unique court name
+      // Set availability strictly keyed by this individual court's ID and unique court name ONLY
+      // Never set unprefixed keys that could leak into other courts
       currentAvailability.set(`${court._id}_${dateStr}_${cleanSlot}`, status);
       currentAvailability.set(`${court.name}_${dateStr}_${cleanSlot}`, status);
-      currentAvailability.set(`${dateStr}_${cleanSlot}`, status);
 
       if (dayNum) {
         currentAvailability.set(`${court._id}_${dayNum}_${cleanSlot}`, status);
         currentAvailability.set(`${court.name}_${dayNum}_${cleanSlot}`, status);
         currentAvailability.set(`${court._id}_Nov ${dayNum}_${cleanSlot}`, status);
         currentAvailability.set(`${court.name}_Nov ${dayNum}_${cleanSlot}`, status);
-        currentAvailability.set(`Nov ${dayNum}_${cleanSlot}`, status);
-        currentAvailability.set(`${dayNum}_${cleanSlot}`, status);
+      }
+    }
+
+    // Cleanse any legacy unprefixed keys to prevent cross-court slot pollution
+    const cIdStr = String(court._id);
+    const cNameStr = String(court.name);
+    for (const [key] of currentAvailability.entries()) {
+      const kStr = String(key);
+      if (!kStr.startsWith(cIdStr) && !kStr.startsWith(cNameStr)) {
+        currentAvailability.delete(key);
       }
     }
 

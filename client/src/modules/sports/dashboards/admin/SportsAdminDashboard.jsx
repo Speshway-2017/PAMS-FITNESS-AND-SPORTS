@@ -89,6 +89,7 @@ import {
   isSportsTrainer,
   isGymTrainer,
   fetchSportsTrainers,
+  isCourtMatching,
 } from "../../../../services/sportsConfigService";
 import { getSocket } from "../../../../services/socket";
 
@@ -531,9 +532,12 @@ export default function SportsAdminDashboard({
       const saved = localStorage.getItem("pams_admin_sports_staff");
       if (saved !== null) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
+        if (Array.isArray(parsed) && parsed.length > 0) {
           const cleaned = parsed.filter((s) => {
             if (!s || !s.name) return false;
+            const emailLower = (s.email || '').toLowerCase().trim();
+            const nameLower = (s.name || '').toLowerCase().trim();
+            if (emailLower === 'rahul@gmail.com' || (nameLower === 'rahul' && String(s.phone || '').includes('9828273828'))) return false;
             if (isGymTrainer(s) || isDummyStaff(s)) return false;
             const r = String(s.role || '').toLowerCase();
             if (r === 'trainer' || r === 'coach' || r === 'instructor') {
@@ -541,15 +545,46 @@ export default function SportsAdminDashboard({
             }
             return true;
           });
-          const hasTrainer = cleaned.some((s) => isSportsTrainer(s));
-          if (!hasTrainer) {
-            cleaned.push(...ORIGINAL_SPORTS_TRAINERS);
-          }
-          return cleaned;
+          if (cleaned.length > 0) return cleaned;
         }
       }
     } catch (e) {}
-    return ORIGINAL_SPORTS_TRAINERS;
+    return [
+      {
+        id: 'TRN-SONU-01',
+        _id: 'TRN-SONU-01',
+        name: 'sonu',
+        email: 'sonu@gmail.com',
+        phone: '+91 8982372932',
+        role: 'Trainer',
+        specialization: 'Swimming',
+        experience: '1 Year',
+        sport: 'Swimming',
+        assignedSports: ['Swimming'],
+        shiftTiming: '06:00 AM – 02:00 PM',
+        availabilityDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        status: 'Active',
+        avatar: ananyaAvatar,
+        isCustom: true,
+      },
+      {
+        id: 'TRN-RAVI-02',
+        _id: 'TRN-RAVI-02',
+        name: 'ravi',
+        email: 'ravi@gmail.com',
+        phone: '+91 8382749282',
+        role: 'Trainer',
+        specialization: 'Badminton',
+        experience: '2 Years',
+        sport: 'Badminton',
+        assignedSports: ['Badminton'],
+        shiftTiming: '06:00 AM – 02:00 PM',
+        availabilityDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        status: 'Active',
+        avatar: ananyaAvatar,
+        isCustom: true,
+      },
+    ];
   });
 
   useEffect(() => {
@@ -655,14 +690,9 @@ export default function SportsAdminDashboard({
         const bStatus = (b.status || '').toLowerCase();
         if (bStatus === 'cancelled' || bStatus === 'rejected') return false;
 
-        // Check Court Match (Supports Badminton Court 1, Court 1, etc.)
-        const bCourt = (b.facilityCourt || b.courtName || b.court || b.arenaName || '').toLowerCase().trim();
-        const isCourtMatch =
-          (b.courtId && (String(b.courtId) === cId || (court?._id && String(b.courtId) === String(court._id)))) ||
-          (cName && bCourt && (bCourt === cName || bCourt.includes(cName) || cName.includes(bCourt))) ||
-          (b.courtName && cName && (b.courtName.toLowerCase().trim() === cName || cName.includes(b.courtName.toLowerCase().trim()))) ||
-          (b.arenaId && (String(b.arenaId) === cId || (court?._id && String(b.arenaId) === String(court._id)))) ||
-          (bCourt && cName && ((bCourt.includes('1') && cName.includes('1')) || (bCourt.includes('2') && cName.includes('2'))));
+        // Check Court Match (Strict sport and court isolation via isCourtMatching)
+        const targetCourtObj = court || { id: courtId, name: cName, sport: selectedAvailabilitySport };
+        const isCourtMatch = isCourtMatching(b, targetCourtObj);
 
         if (!isCourtMatch) return false;
 
@@ -718,9 +748,6 @@ export default function SportsAdminDashboard({
         if (avail[k] === 'booked') return true;
         if (avail[k] === 'available') return false;
       }
-      for (const v of variants) {
-        if (avail[`Nov ${dNum}_${v}`] === 'booked' || avail[`${dNum}_${v}`] === 'booked') return true;
-      }
     }
 
     // 4. Check bookedCourtSlots (persisted in localStorage)
@@ -752,11 +779,9 @@ export default function SportsAdminDashboard({
       if (Array.isArray(localUserB)) {
         const hasLocalBooking = localUserB.some((lb) => {
           if (!lb) return false;
-          const lbCourt = (lb.arenaName || lb.facilityCourt || lb.courtName || lb.court || '').toLowerCase().trim();
-          const isCourt = (cName && (lbCourt === cName || lbCourt.includes(cName) || cName.includes(lbCourt))) ||
-                          (lb.courtId && (String(lb.courtId) === cId || (court?._id && String(lb.courtId) === String(court._id)))) ||
-                          (lbCourt && cName && ((lbCourt.includes('1') && cName.includes('1')) || (lbCourt.includes('2') && cName.includes('2'))));
-          if (!isCourt) return false;
+          // Strictly enforce sport and court isolation via isCourtMatching
+          const targetCourtObj = court || { id: courtId, name: cName, sport: selectedAvailabilitySport };
+          if (!isCourtMatching(lb, targetCourtObj)) return false;
           const lbDate = String(lb.date || lb.bookingDate || lb.dateIso || '');
           const lbDay = extractDayNumber(lbDate);
           if (lbDay !== dNum && !lbDate.toLowerCase().includes(`nov ${dNum}`)) return false;
@@ -1417,7 +1442,7 @@ export default function SportsAdminDashboard({
       });
 
       setAthletesList(sportsBookedAthletes.length > 0 ? sportsBookedAthletes : ORIGINAL_MEMBERS);
-      setCoachesList(sportsCoaches.length > 0 ? sportsCoaches : ORIGINAL_SPORTS_TRAINERS);
+      setCoachesList(sportsCoaches);
       setBookingsList(sportsOnlyBookings);
       setAttendanceList(Array.isArray(attRes.data?.data) ? attRes.data.data : []);
       setPaymentsList(Array.isArray(payRes.data?.data) ? payRes.data.data : []);
@@ -1458,12 +1483,13 @@ export default function SportsAdminDashboard({
           const newEntries = serverStaff.filter((s) => !existingEmails.has((s.email || "").toLowerCase()));
           const merged = [...newEntries, ...prev].filter((s) => {
             if (!s || !s.name) return false;
+            const emailLower = (s.email || '').toLowerCase().trim();
+            const nameLower = (s.name || '').toLowerCase().trim();
+            if (emailLower === 'rahul@gmail.com' || (nameLower === 'rahul' && String(s.phone || '').includes('9828273828'))) return false;
             if (isGymTrainer(s) || isDummyStaff(s)) return false;
             if (s.role === "Trainer" && !isSportsTrainer(s)) return false;
             return true;
           });
-          const hasTrainer = merged.some((s) => isSportsTrainer(s));
-          if (!hasTrainer) merged.push(...ORIGINAL_SPORTS_TRAINERS);
           return merged;
         });
       }
@@ -1974,6 +2000,10 @@ export default function SportsAdminDashboard({
     const assignedRole = (newStaffForm.role || "").toUpperCase() === "RECEPTIONIST" ? "RECEPTIONIST" : "TRAINER";
     const assignedPassword = newStaffForm.password?.trim() || "Admin@123";
 
+    const resolvedSpec = newStaffForm.role === "Trainer"
+      ? (newStaffForm.specialization?.trim() || (newStaffForm.assignedSports?.[0] ? `${newStaffForm.assignedSports[0]} Certified Coach` : "Sports Certified Coach"))
+      : "-";
+
     const createdStaff = {
       id: Date.now(),
       name: newStaffForm.name.trim(),
@@ -1982,17 +2012,17 @@ export default function SportsAdminDashboard({
       phone: newStaffForm.phone.startsWith("+91") ? newStaffForm.phone : `+91 ${newStaffForm.phone.trim()}`,
       experience: newStaffForm.role === "Trainer" ? (newStaffForm.experience || "1 Year") : "-",
       status: newStaffForm.status || "Active",
-      specialization: newStaffForm.role === "Trainer" ? (newStaffForm.specialization || "General Fitness") : "-",
+      specialization: resolvedSpec,
       assignedSports: newStaffForm.role === "Trainer" ? (newStaffForm.assignedSports?.length ? newStaffForm.assignedSports : ["Badminton"]) : [],
       availabilityDays: newStaffForm.role === "Trainer" ? (newStaffForm.availabilityDays?.length ? newStaffForm.availabilityDays : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) : [],
-      shiftTiming: newStaffForm.role === "Receptionist" ? (newStaffForm.shiftTiming || "Morning (06:00 AM – 02:00 PM)") : "",
-      deskTerminal: newStaffForm.role === "Receptionist" ? (newStaffForm.deskTerminal || "Front Desk") : "",
+      shiftTiming: newStaffForm.role === "Receptionist" ? (newStaffForm.shiftTiming || "Morning (06:00 AM – 02:00 PM)") : "06:00 AM – 02:00 PM",
+      deskTerminal: newStaffForm.role === "Receptionist" ? (newStaffForm.deskTerminal || "Front Desk") : "Sports Arena 01",
       dutyDays: newStaffForm.role === "Receptionist" ? (newStaffForm.dutyDays?.length ? newStaffForm.dutyDays : ["Mon", "Tue", "Wed", "Thu", "Fri"]) : [],
       avatar: newStaffForm.avatar || (newStaffForm.role === "Trainer" ? coachShuttle : ananyaAvatar),
       isCustom: true,
     };
 
-    setStaffList((prev) => [createdStaff, ...prev.filter((s) => s.id !== createdStaff.id)]);
+    setStaffList((prev) => [createdStaff, ...prev.filter((s) => s.id !== createdStaff.id && s.email?.toLowerCase() !== createdStaff.email.toLowerCase())]);
     setActiveTab("staff");
     showToast(`✓ ${createdStaff.role} "${createdStaff.name}" registered successfully!`);
 
@@ -2012,6 +2042,37 @@ export default function SportsAdminDashboard({
       });
     } catch (apiErr) {
       console.warn("Backend user sync notice:", apiErr.message);
+    }
+
+    if (assignedRole === "TRAINER") {
+      try {
+        await api.post("/api/admin/trainers", {
+          name: createdStaff.name,
+          email: createdStaff.email,
+          phone: createdStaff.phone,
+          specialization: createdStaff.specialization,
+          assignedSports: createdStaff.assignedSports,
+          sport: createdStaff.assignedSports?.[0] || "Sports",
+          experience: createdStaff.experience,
+          discipline: "sports",
+          assignedService: "sports",
+          adminDomain: "sports",
+          status: createdStaff.status === "Active" ? "available" : "unavailable",
+          hourlyRate: 999,
+        });
+      } catch (trErr) {
+        console.warn("Trainer API sync notice:", trErr.message);
+      }
+      try {
+        const storedStaff = JSON.parse(localStorage.getItem("pams_admin_sports_staff") || "[]");
+        const filteredStaff = storedStaff.filter((s) => s.email?.toLowerCase() !== createdStaff.email.toLowerCase());
+        localStorage.setItem("pams_admin_sports_staff", JSON.stringify([createdStaff, ...filteredStaff]));
+        localStorage.setItem("pams_sports_staff", JSON.stringify([createdStaff, ...filteredStaff]));
+      } catch (err) {}
+      window.dispatchEvent(new Event("pams:sports_data_updated"));
+      window.dispatchEvent(new CustomEvent("pams:realtime_trainer_updated", {
+        detail: { trainer: createdStaff, event: "trainer:created" },
+      }));
     }
 
     // Reset form
@@ -2034,14 +2095,55 @@ export default function SportsAdminDashboard({
   };
 
   const handleDeleteStaff = async (id) => {
-    const target = staffList.find((s) => s.id === id);
-    setStaffList((prev) => prev.filter((s) => s.id !== id));
-    showToast(`Staff member "${target?.name || ''}" removed.`, "info");
-    if (target && target.id && typeof target.id === "string" && target.id.length === 24) {
+    const target = staffList.find((s) => s.id === id || s._id === id);
+    const targetName = target?.name || '';
+    const targetEmail = target?.email || '';
+
+    setStaffList((prev) => prev.filter((s) => s.id !== id && s._id !== id));
+    showToast(`Staff member "${targetName}" removed from staff.`, "info");
+
+    const cleanFromStorage = (key) => {
       try {
-        await api.delete(`/api/users/${target.id}`);
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            const updated = parsed.filter((s) => {
+              if (!s) return false;
+              if (s.id === id || s._id === id) return false;
+              if (targetEmail && (s.email || '').toLowerCase() === targetEmail.toLowerCase()) return false;
+              if (targetName && (s.name || '').toLowerCase() === targetName.toLowerCase()) return false;
+              return true;
+            });
+            localStorage.setItem(key, JSON.stringify(updated));
+          }
+        }
       } catch (e) {}
-    }
+    };
+
+    cleanFromStorage("pams_admin_sports_staff");
+    cleanFromStorage("pams_sports_staff");
+    cleanFromStorage("pams_sports_trainers");
+    cleanFromStorage("pams_sports_admin_users");
+
+    window.dispatchEvent(new Event("pams:sports_data_updated"));
+    window.dispatchEvent(new CustomEvent("pams:realtime_trainer_updated", {
+      detail: { event: "trainer:deleted", trainerId: id, name: targetName, email: targetEmail },
+    }));
+
+    try {
+      const socket = getSocket();
+      if (socket && socket.connected) {
+        socket.emit("trainer:deleted", { trainerId: id, name: targetName, email: targetEmail });
+        socket.emit("staff:deleted", { staffId: id, name: targetName, email: targetEmail });
+      }
+    } catch (e) {}
+
+    try {
+      const deleteId = target?._id || target?.id || id;
+      await api.delete(`/api/admin/trainers/${deleteId}`).catch(() => {});
+      await api.delete(`/api/users/${deleteId}`).catch(() => {});
+    } catch (e) {}
   };
 
   const handleEditStaff = (staff) => {
@@ -2092,20 +2194,115 @@ export default function SportsAdminDashboard({
       showToast("Please enter coach name", "error");
       return;
     }
-    const newCoach = {
-      _id: `coach_${Date.now()}`,
-      name: newCoachForm.name.trim(),
-      email: newCoachForm.email.trim() || `${newCoachForm.name.toLowerCase().replace(/\s+/g, '')}@pams.in`,
-      phone: newCoachForm.phone.trim() || "+91 98765 43210",
+    const coachName = newCoachForm.name.trim();
+    const coachSport = newCoachForm.sport || "Badminton";
+    const coachEmail = newCoachForm.email.trim() || `${coachName.toLowerCase().replace(/\s+/g, '')}@pams.in`;
+    const coachPhone = newCoachForm.phone.trim() || "+91 98765 43210";
+    const coachSpec = `${coachSport} Certified Coach`;
+    const coachExp = newCoachForm.experience || "5+ Years Experience";
+    const coachStatus = newCoachForm.status || "Active";
+    const tempId = `coach_${Date.now()}`;
+
+    let newCoach = {
+      _id: tempId,
+      id: tempId,
+      name: coachName,
+      email: coachEmail,
+      phone: coachPhone,
       role: "TRAINER",
-      specialization: `${newCoachForm.sport} Certified Coach`,
-      experience: newCoachForm.experience,
+      specialization: coachSpec,
+      sport: coachSport,
+      assignedSports: [coachSport],
+      experience: coachExp,
       assignedService: "sports",
-      status: newCoachForm.status,
+      adminDomain: "sports",
+      status: coachStatus,
+      isActive: coachStatus === "Active",
+      shiftTiming: "06:00 AM – 02:00 PM",
+      deskTerminal: `${coachSport} Arena 01`,
+      rating: "5.0",
+      reviews: "120+",
+      hourlyRate: 999,
+      isCustom: true,
     };
-    setCoachesList([newCoach, ...coachesList]);
+
+    try {
+      const res = await api.post("/api/admin/trainers", {
+        name: coachName,
+        email: coachEmail,
+        phone: coachPhone,
+        specialization: coachSpec,
+        sport: coachSport,
+        assignedSports: [coachSport],
+        experience: coachExp,
+        discipline: "sports",
+        assignedService: "sports",
+        adminDomain: "sports",
+        status: coachStatus === "Active" ? "available" : "unavailable",
+        hourlyRate: 999,
+      });
+      if (res.data?.data) {
+        newCoach = {
+          ...newCoach,
+          ...res.data.data,
+          _id: res.data.data._id || newCoach._id,
+          id: res.data.data.id || res.data.data._id || newCoach.id,
+        };
+      }
+    } catch (apiErr) {
+      console.warn("Backend trainer create notice:", apiErr.message);
+      try {
+        await api.post("/api/users", {
+          name: coachName,
+          email: coachEmail,
+          phone: coachPhone,
+          role: "TRAINER",
+          password: "Password@123",
+          adminDomain: "sports",
+          assignedService: "sports",
+          specialization: coachSpec,
+          sport: coachSport,
+        });
+      } catch (uErr) {}
+    }
+
+    const updatedCoaches = [newCoach, ...coachesList.filter((c) => c.name.toLowerCase() !== coachName.toLowerCase() && c.email.toLowerCase() !== coachEmail.toLowerCase())];
+    setCoachesList(updatedCoaches);
+
+    setStaffList((prev) => [
+      {
+        id: newCoach.id || newCoach._id,
+        name: newCoach.name,
+        role: "Trainer",
+        email: newCoach.email,
+        phone: newCoach.phone,
+        experience: newCoach.experience,
+        status: newCoach.status,
+        specialization: newCoach.specialization,
+        assignedSports: [coachSport],
+        availabilityDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+        shiftTiming: "06:00 AM – 02:00 PM",
+        deskTerminal: `${coachSport} Arena 01`,
+        avatar: coachShuttle,
+        isCustom: true,
+      },
+      ...prev.filter((s) => s.email?.toLowerCase() !== coachEmail.toLowerCase()),
+    ]);
+
+    try {
+      const storedStaff = JSON.parse(localStorage.getItem("pams_admin_sports_staff") || "[]");
+      const filteredStaff = storedStaff.filter((s) => s.name?.toLowerCase() !== coachName.toLowerCase() && s.email?.toLowerCase() !== coachEmail.toLowerCase());
+      localStorage.setItem("pams_admin_sports_staff", JSON.stringify([newCoach, ...filteredStaff]));
+      localStorage.setItem("pams_sports_staff", JSON.stringify([newCoach, ...filteredStaff]));
+    } catch (err) {}
+
+    window.dispatchEvent(new Event("pams:sports_data_updated"));
+    window.dispatchEvent(new CustomEvent("pams:realtime_trainer_updated", {
+      detail: { trainer: newCoach, event: "trainer:created" },
+    }));
+
     setIsAddCoachModalOpen(false);
-    showToast(`✓ Coach "${newCoach.name}" added to roster!`);
+    showToast(`✓ Coach "${newCoach.name}" added and synchronized!`);
   };
 
   // Handler for Export CSV
@@ -5690,10 +5887,7 @@ export default function SportsAdminDashboard({
                                     <button
                                       type="button"
                                       className="sports-action-btn delete"
-                                      onClick={() => {
-                                        setStaffList((prev) => prev.filter((s) => s.id !== member.id));
-                                        showToast(`${member.name} removed from staff.`);
-                                      }}
+                                      onClick={() => handleDeleteStaff(member.id || member._id)}
                                       title="Delete"
                                     >
                                       <Trash2 size={13} />
@@ -6314,12 +6508,23 @@ export default function SportsAdminDashboard({
                 <form onSubmit={handleUpdatePassword} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
 
                   <div>
+                    <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "#334155" }}>Current Password</label>
+                    <input
+                      type="password"
+                      required
+                      className="sports-form-input"
+                      placeholder="Enter current password"
+                      value={passwordForm.currentPassword || ""}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                    />
+                  </div>
+                  <div>
                     <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "#334155" }}>New Password</label>
                     <input
                       type="password"
                       required
                       className="sports-form-input"
-                      placeholder="Enter new password"
+                      placeholder="Enter new password (min 6 characters)"
                       value={passwordForm.newPassword}
                       onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
                     />

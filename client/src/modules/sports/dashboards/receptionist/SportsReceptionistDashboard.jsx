@@ -33,6 +33,9 @@ import {
   TreePine,
   Layers,
   Eye,
+  EyeOff,
+  Lock,
+  Key,
   RefreshCw,
   Ban,
   IndianRupee,
@@ -40,7 +43,7 @@ import {
   UserCheck,
   UserPlus,
 } from 'lucide-react';
-import api from '../../../../services/api';
+import api from '@/lib/api';
 import { getSocket } from '@/services/socket';
 import {
   fetchAdminSportsCatalog,
@@ -57,6 +60,7 @@ import {
   isDummyStaff,
   isSportsTrainer,
   isGymTrainer,
+  isSeededDummyTrainer,
 } from '@/services/sportsConfigService';
 
 // Images from assets
@@ -94,7 +98,7 @@ export const formatBookingDate = (d) => {
     if (!isNaN(dt.getTime())) {
       return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     }
-  } catch (e) {}
+  } catch (e) { }
   return String(d);
 };
 
@@ -201,6 +205,8 @@ export const buildCategoriesFromAdmin = (adminSports = [], adminCourts = []) => 
 export const buildCourtsFromAdmin = (adminSports = [], savedCourts = []) => {
   const categories = buildCategoriesFromAdmin(adminSports, savedCourts);
   const validSportNames = new Set(categories.map((c) => c.name.toLowerCase()));
+  const coveredSportNames = new Set();
+  const result = [];
 
   // 1. If real courts were configured in Admin, use them
   if (Array.isArray(savedCourts) && savedCourts.length > 0) {
@@ -209,8 +215,12 @@ export const buildCourtsFromAdmin = (adminSports = [], savedCourts = []) => {
       const cSport = String(c.sport || c.facility || '').toLowerCase().trim();
       return validSportNames.has(cSport) || Array.from(validSportNames).some((sn) => cSport.includes(sn));
     });
-    if (matched.length > 0) {
-      return matched.map((c) => ({
+    matched.forEach((c) => {
+      const cSport = String(c.sport || '').toLowerCase().trim();
+      validSportNames.forEach((sn) => {
+        if (cSport.includes(sn) || sn.includes(cSport)) coveredSportNames.add(sn);
+      });
+      result.push({
         id: c._id || c.id,
         name: c.name || `Court 1`,
         sport: c.sport || categories[0]?.name || 'Badminton',
@@ -224,29 +234,32 @@ export const buildCourtsFromAdmin = (adminSports = [], savedCourts = []) => {
         slots: c.slots?.length
           ? c.slots.map((s) => (typeof s === 'string' ? s : s.time || '08:00 AM'))
           : STANDARD_16_SLOTS,
-      }));
-    }
+      });
+    });
   }
 
-  // 2. Generate standard courts matching the admin sport court count (e.g. Badminton 2 Courts)
-  const result = [];
+  // 2. Generate standard courts matching admin sport court count for any unrepresented sports (e.g. Cricket)
   categories.forEach((cat) => {
     const sName = cat.name;
-    const courtCount = cat.courtCount || 2;
-    for (let i = 1; i <= courtCount; i++) {
-      result.push({
-        id: `court-${cat.id}-${i}`,
-        name: `${sName} Court ${i}`,
-        sport: sName,
-        image: cat.image,
-        facility: cat.facility || 'Indoor Hall',
-        status: 'Active',
-        type: cat.type || 'Indoor',
-        surface: cat.surface || 'BWF Synthetic Cushion',
-        capacity: cat.capacity || '4 Players',
-        pricePerHour: cat.pricePerHour || 500,
-        slots: STANDARD_16_SLOTS,
-      });
+    const lower = sName.toLowerCase();
+    if (!coveredSportNames.has(lower)) {
+      const courtCount = cat.courtCount || 1;
+      const isCricket = lower.includes('cricket');
+      for (let i = 1; i <= courtCount; i++) {
+        result.push({
+          id: `court-${cat.id}-${i}`,
+          name: `${sName} Court 0${i}`,
+          sport: sName,
+          image: cat.image,
+          facility: cat.facility || (isCricket ? 'Main Sports Ground' : 'Indoor Hall'),
+          status: 'Active',
+          type: cat.type || (isCricket ? 'Outdoor' : 'Indoor'),
+          surface: cat.surface || (isCricket ? 'Grass Surface' : 'BWF Synthetic Cushion'),
+          capacity: cat.capacity || (isCricket ? '22 Players' : '4 Players'),
+          pricePerHour: cat.pricePerHour || (isCricket ? 800 : 500),
+          slots: STANDARD_16_SLOTS,
+        });
+      }
     }
   });
 
@@ -309,13 +322,13 @@ export const loadOriginalBookings = () => {
   try {
     const userBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
     if (Array.isArray(userBookings)) userBookings.forEach(addBooking);
-  } catch (e) {}
+  } catch (e) { }
 
   // 2. Load from receptionist saved bookings
   try {
     const recBookings = JSON.parse(localStorage.getItem('pams_sports_receptionist_bookings') || '[]');
     if (Array.isArray(recBookings)) recBookings.forEach(addBooking);
-  } catch (e) {}
+  } catch (e) { }
 
   // 3. Guarantee ORIGINAL_ADMIN_BOOKINGS (from Admin Dashboard Image 2)
   ORIGINAL_ADMIN_BOOKINGS.forEach(addBooking);
@@ -387,7 +400,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
           if (cats.length > 0) return cats;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
     const initial = fetchAdminSportsCatalog();
     return buildCategoriesFromAdmin(initial, []);
   });
@@ -400,7 +413,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
       const parsedSports = savedSports ? JSON.parse(savedSports) : [];
       const parsedCourts = savedCourts ? JSON.parse(savedCourts) : [];
       return buildCourtsFromAdmin(parsedSports, parsedCourts);
-    } catch (e) {}
+    } catch (e) { }
     return buildCourtsFromAdmin([ORIGINAL_BADMINTON_SPORT], []);
   });
 
@@ -412,8 +425,8 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
   // Trainers Management State (Strictly Authentic Sports Coaches, 0 Gym Trainers, 0 Dummy Data)
   const [trainersList, setTrainersList] = useState(() => {
     const list = fetchSportsTrainers();
-    const sportsOnly = list.filter((t) => isSportsTrainer(t));
-    return sportsOnly.length > 0 ? sportsOnly : ORIGINAL_SPORTS_TRAINERS;
+    const sportsOnly = list.filter((t) => isSportsTrainer(t) && !isDummyStaff(t) && !isSeededDummyTrainer(t));
+    return sportsOnly;
   });
   const [trainerSearchQuery, setTrainerSearchQuery] = useState('');
   const [trainerStatusFilter, setTrainerStatusFilter] = useState('All');
@@ -422,7 +435,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
   useEffect(() => {
     try {
       localStorage.setItem('pams_sports_receptionist_bookings', JSON.stringify(bookingsList));
-    } catch (e) {}
+    } catch (e) { }
   }, [bookingsList]);
 
   // Trainer Assignment Workflow State
@@ -534,7 +547,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
       try {
         const savedUserBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
         localStorage.setItem('pams_user_sports_bookings', JSON.stringify([newBookingObj, ...savedUserBookings]));
-      } catch (e) {}
+      } catch (e) { }
 
       showToast(`✓ Coach ${selectedTrainerForAssignment.name} successfully assigned to ${assignmentMember.name}!`);
       setAssignTrainerModalOpen(false);
@@ -569,7 +582,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
         if (activeSports.length > 0) {
           try {
             localStorage.setItem('pams_admin_sports_catalog', JSON.stringify(activeSports));
-          } catch (e) {}
+          } catch (e) { }
         }
       }
 
@@ -580,7 +593,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
             const parsed = JSON.parse(cached);
             if (Array.isArray(parsed)) activeSports = parsed.filter((s) => !isDummySport(s));
           }
-        } catch (e) {}
+        } catch (e) { }
         if (!activeSports || activeSports.length === 0) {
           activeSports = fetchAdminSportsCatalog();
         }
@@ -591,12 +604,12 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
         activeCourts = courtsRes.data.data;
         try {
           localStorage.setItem('pams_admin_sports_courts', JSON.stringify(activeCourts));
-        } catch (e) {}
+        } catch (e) { }
       } else {
         try {
           const cachedCourts = localStorage.getItem('pams_admin_sports_courts');
           if (cachedCourts) activeCourts = JSON.parse(cachedCourts);
-        } catch (e) {}
+        } catch (e) { }
       }
 
       const dynamicCats = buildCategoriesFromAdmin(activeSports, activeCourts);
@@ -649,36 +662,42 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
         setBookingsList(freshBookings);
       }
 
-      // 4. Authentic Sports Trainers Sync (Strictly 0 gym trainers, MongoDB Single Source of Truth)
-      let authenticTrainers = [];
-      if (trainersRes?.data?.data && Array.isArray(trainersRes.data.data) && trainersRes.data.data.length > 0) {
-        authenticTrainers = trainersRes.data.data.filter((t) => isSportsTrainer(t));
-      }
+      // 4. Authentic Sports Trainers Sync (Strictly matching Sports Admin Dashboard)
+      // Read authoritative staff configured by Admin (pams_admin_sports_staff)
+      const baseTrainers = fetchSportsTrainers().filter((t) => {
+        if (!t || !t.name) return false;
+        const emailLower = (t.email || '').toLowerCase().trim();
+        const nameLower = (t.name || '').toLowerCase().trim();
+        if (emailLower === 'rahul@gmail.com' || (nameLower === 'rahul' && String(t.phone || '').includes('9828273828'))) return false;
+        return isSportsTrainer(t) && !isDummyStaff(t) && !isSeededDummyTrainer(t);
+      });
 
-      if (authenticTrainers.length === 0 && usersRes?.data?.data && Array.isArray(usersRes.data.data)) {
-        authenticTrainers = usersRes.data.data.filter((u) => {
-          const r = String(u.role || '').toLowerCase();
-          return (r === 'trainer' || r === 'coach' || r === 'instructor') && isSportsTrainer(u);
+      const mergedTrainers = [...baseTrainers];
+      const seenTrn = new Set(mergedTrainers.map((t) => (t.email || t.name).toLowerCase().trim()));
+
+      // Incorporate any newly created trainers from backend API
+      if (trainersRes?.data?.data && Array.isArray(trainersRes.data.data)) {
+        const apiTrainers = trainersRes.data.data.filter((t) => {
+          if (!t || !t.name) return false;
+          const emailLower = (t.email || '').toLowerCase().trim();
+          const nameLower = (t.name || '').toLowerCase().trim();
+          if (emailLower === 'rahul@gmail.com' || (nameLower === 'rahul' && String(t.phone || '').includes('9828273828'))) return false;
+          return isSportsTrainer(t) && !isDummyStaff(t) && !isSeededDummyTrainer(t);
+        });
+
+        apiTrainers.forEach((at) => {
+          const k = (at.email || at.name).toLowerCase().trim();
+          if (!seenTrn.has(k)) {
+            seenTrn.add(k);
+            mergedTrainers.push(at);
+          }
         });
       }
 
-      const cachedTrainers = fetchSportsTrainers().filter((t) => isSportsTrainer(t));
-      const mergedTrainers = [...authenticTrainers];
-      const seenTrn = new Set(mergedTrainers.map((t) => (t.email || t.name).toLowerCase().trim()));
-
-      cachedTrainers.forEach((ct) => {
-        const k = (ct.email || ct.name).toLowerCase().trim();
-        if (!seenTrn.has(k)) {
-          seenTrn.add(k);
-          mergedTrainers.push(ct);
-        }
-      });
-
-      const finalTrainers = mergedTrainers.length > 0 ? mergedTrainers : ORIGINAL_SPORTS_TRAINERS;
-      setTrainersList(finalTrainers);
+      setTrainersList(mergedTrainers);
       try {
-        localStorage.setItem('pams_admin_sports_staff', JSON.stringify(finalTrainers));
-      } catch (e) {}
+        localStorage.setItem('pams_sports_staff', JSON.stringify(mergedTrainers));
+      } catch (e) { }
 
       // 5. Sync Members list for Trainer Assignment
       if (usersRes?.data?.data && Array.isArray(usersRes.data.data)) {
@@ -722,16 +741,29 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
       if (!isMounted) return;
       const detail = e.detail || {};
       const trainer = detail.trainer || detail.staff || detail;
+      if (detail.event === 'trainer:deleted' || detail.event === 'trainerDeleted') {
+        const delId = String(detail.trainerId || detail.id || '');
+        const delEmail = (detail.email || '').toLowerCase().trim();
+        const delName = (detail.name || '').toLowerCase().trim();
+        setTrainersList((prev) =>
+          prev.filter((t) => {
+            if (delId && String(t._id || t.id) === delId) return false;
+            if (delEmail && (t.email || '').toLowerCase().trim() === delEmail) return false;
+            if (delName && (t.name || '').toLowerCase().trim() === delName) return false;
+            return true;
+          })
+        );
+        showToast(`⚡ Real-time: Coach "${detail.name || 'Staff'}" removed.`);
+        return;
+      }
       if (trainer && isSportsTrainer(trainer)) {
+        const trnEmail = (trainer.email || '').toLowerCase().trim();
+        const trnName = (trainer.name || '').toLowerCase().trim();
+        if (trnEmail === 'rahul@gmail.com' || (trnName === 'rahul' && String(trainer.phone || '').includes('9828273828'))) {
+          return;
+        }
         setTrainersList((prev) => {
           const trnId = String(trainer._id || trainer.id || '');
-          const trnEmail = (trainer.email || '').toLowerCase().trim();
-          const trnName = (trainer.name || '').toLowerCase().trim();
-
-          if (detail.event === 'trainer:deleted' || detail.event === 'trainerDeleted') {
-            return prev.filter((t) => String(t._id || t.id) !== trnId && (t.name || '').toLowerCase().trim() !== trnName);
-          }
-
           const existingIdx = prev.findIndex(
             (t) => (trnId && String(t._id || t.id) === trnId) || (trnEmail && (t.email || '').toLowerCase().trim() === trnEmail)
           );
@@ -810,7 +842,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
         socket.on('bookingCancelled', handleSyncEvent);
         socket.on('booking:cancelled', handleSyncEvent);
       }
-    } catch (e) {}
+    } catch (e) { }
 
     return () => {
       isMounted = false;
@@ -854,10 +886,15 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
     };
   }, []);
 
-  // Slot status resolver (Accurate time interval overlap and court/date matching)
+  // Slot status resolver (Accurate time interval overlap, court slot availability and court/date matching with strict sport isolation)
   const getSlotStatus = (slotTime, court, targetDate) => {
+    if (!court) return 'available';
+
+    // 1. Strictly check real bookings for this specific court and sport
     const match = bookingsList.find((b) => {
-      if (b.status === 'Cancelled' || b.status === 'Refunded') return false;
+      if (!b) return false;
+      const bStatus = (b.status || '').toLowerCase();
+      if (bStatus === 'cancelled' || bStatus === 'refunded' || bStatus === 'rejected') return false;
       if (!isCourtMatching(b, court)) return false;
       if (!isSameCalendarDate(b.date || b.dateTime || b.dateIso, targetDate)) return false;
       return areSlotsMatching(b.timeSlot || b.selectedSlot || b.startTime, slotTime);
@@ -867,9 +904,34 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
       return 'booked';
     }
 
-    // Designated slot: 12:00 PM blocked as shown in Image 1
-    if (slotTime === '12:00 PM') {
-      return 'blocked';
+    // 2. Check court's own slotAvailability for explicit blocks on THIS court
+    if (court?.slotAvailability) {
+      const avail = court.slotAvailability instanceof Map
+        ? Object.fromEntries(court.slotAvailability)
+        : (typeof court.slotAvailability === 'object' ? court.slotAvailability : {});
+      const cId = String(court.id || court._id || '');
+      const cName = String(court.name || '');
+      const targetDateStr = String(targetDate || '');
+      const dayNum = extractDayNumber(targetDateStr);
+      const checkKeys = [];
+      if (cId) {
+        checkKeys.push(
+          `${cId}_${targetDateStr}_${slotTime}`,
+          `${cId}_${dayNum}_${slotTime}`,
+          `${cId}_Nov ${dayNum}_${slotTime}`
+        );
+      }
+      if (cName) {
+        checkKeys.push(
+          `${cName}_${targetDateStr}_${slotTime}`,
+          `${cName}_${dayNum}_${slotTime}`,
+          `${cName}_Nov ${dayNum}_${slotTime}`
+        );
+      }
+      for (const k of checkKeys) {
+        if (avail[k] === 'blocked' || avail[k] === 'unavailable') return 'blocked';
+        if (avail[k] === 'booked') return 'booked';
+      }
     }
 
     return 'available';
@@ -983,12 +1045,16 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
   // Filtered Authentic Sports Trainers (Strictly sports coaches only, 0 gym trainers, 0 dummy data)
   const filteredTrainers = useMemo(() => {
     return trainersList.filter((t) => {
-      if (!isSportsTrainer(t)) return false;
+      if (!t || !t.name) return false;
+      const emailLower = (t.email || '').toLowerCase().trim();
+      const nameLower = (t.name || '').toLowerCase().trim();
+      if (emailLower === 'rahul@gmail.com' || (nameLower === 'rahul' && String(t.phone || '').includes('9828273828'))) return false;
+      if (!isSportsTrainer(t) || isDummyStaff(t) || isGymTrainer(t) || isSeededDummyTrainer(t)) return false;
       if (trainerStatusFilter !== 'All' && t.status !== trainerStatusFilter) return false;
       if (trainerSearchQuery.trim()) {
         const q = trainerSearchQuery.toLowerCase();
         const nameMatch = (t.name || '').toLowerCase().includes(q);
-        const specMatch = (t.specialization || '').toLowerCase().includes(q);
+        const specMatch = (t.specialization || t.specialty || '').toLowerCase().includes(q);
         const sportMatch = (t.sport || (Array.isArray(t.assignedSports) ? t.assignedSports.join(' ') : '')).toLowerCase().includes(q);
         return nameMatch || specMatch || sportMatch;
       }
@@ -1065,7 +1131,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
     try {
       const userBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
       localStorage.setItem('pams_user_sports_bookings', JSON.stringify([newBooking, ...userBookings]));
-    } catch (e) {}
+    } catch (e) { }
 
     setLastConfirmedBooking(newBooking);
     setWalkInModalOpen(false);
@@ -1122,6 +1188,55 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
   const handleUpdateProfile = (e) => {
     e.preventDefault();
     showToast('✓ Receptionist profile updated successfully!');
+  };
+
+  // Change Password State for Sports Receptionist
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  const handleUpdatePassword = async (e) => {
+    e.preventDefault();
+    if (!passwordForm.currentPassword) {
+      showToast('Please enter your current password', 'error');
+      return;
+    }
+    if (!passwordForm.newPassword || passwordForm.newPassword.trim().length < 6) {
+      showToast('New password must be at least 6 characters long', 'error');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      showToast('New password and confirm password do not match', 'error');
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      const userEmail = (profileForm.email || 'preethi@gmail.com').toLowerCase().trim();
+      const res = await api.post('/api/auth/change-password', {
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword.trim(),
+        confirmPassword: passwordForm.confirmPassword.trim(),
+        email: userEmail,
+        role: 'receptionist',
+      });
+
+      if (res.data?.token) {
+        localStorage.setItem('pams_auth_token', res.data.token);
+      }
+      showToast('✓ Password updated and saved in database successfully!');
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to update password. Please check your current password.', 'error');
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   return (
@@ -2924,19 +3039,19 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                                   color: '#1D4ED8',
                                   fontSize: '0.78rem',
                                   fontWeight: 700,
-                               Internal: 'inline-block',
+                                  Internal: 'inline-block',
                                 }}
                               >
-                                {trn.specialization || 'BWF Level 2 Certified Coach'}
+                                {trn.specialization || trn.specialty || 'Certified Coach'}
                               </span>
                             </td>
                             <td style={{ padding: '16px 18px', fontSize: '0.86rem', fontWeight: 700, color: '#0F172A' }}>
-                              🏸 {trn.sport || (Array.isArray(trn.assignedSports) ? trn.assignedSports.join(', ') : 'Badminton')}
+                              {String(trn.sport || trn.specialization || '').toLowerCase().includes('swimming') ? '🏊' : String(trn.sport || trn.specialization || '').toLowerCase().includes('cricket') ? '🏏' : String(trn.sport || trn.specialization || '').toLowerCase().includes('football') ? '⚽' : String(trn.sport || trn.specialization || '').toLowerCase().includes('tennis') ? '🎾' : '🏸'} {trn.sport || (Array.isArray(trn.assignedSports) && trn.assignedSports[0]) || trn.specialization || 'Sports'}
                             </td>
                             <td style={{ padding: '16px 18px', fontSize: '0.84rem', color: '#475569', whiteSpace: 'nowrap' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <Clock size={14} color="#64748B" />
-                                <span>{trn.shiftTiming || '06:00 AM – 02:00 PM'}</span>
+                                <span>{trn.shiftTiming || trn.shift || '06:00 AM – 02:00 PM'}</span>
                               </div>
                               <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: 2 }}>
                                 {trn.availabilityDays ? trn.availabilityDays.join(', ') : 'Mon – Sat'}
@@ -2945,11 +3060,11 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                             <td style={{ padding: '16px 18px', fontSize: '0.82rem', color: '#475569' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <Phone size={13} color="#64748B" />
-                                <span>{trn.phone || '+91 98765 43213'}</span>
+                                <span>{trn.phone || '--'}</span>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
                                 <Mail size={13} color="#64748B" />
-                                <span>{trn.email || 'priya.sen@pams.in'}</span>
+                                <span>{trn.email || '--'}</span>
                               </div>
                             </td>
                             <td style={{ padding: '16px 18px' }}>
@@ -3575,11 +3690,12 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                   My Profile
                 </h1>
                 <p style={{ fontSize: '0.90rem', color: '#64748B', margin: 0 }}>
-                  View and update your profile information.
+                  View and update your sports front desk profile and security credentials.
                 </p>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '300px minmax(0, 1fr)', gap: 28 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '320px minmax(0, 1fr)', gap: 28, alignItems: 'start' }}>
+                {/* Left Column: Avatar & Desk Terminal Summary Card */}
                 <div
                   style={{
                     background: '#FFFFFF',
@@ -3603,7 +3719,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                   <h3 style={{ margin: '0 0 4px 0', fontSize: '1.20rem', fontWeight: 800, color: '#0F172A' }}>
                     {profileForm.name}
                   </h3>
-                  <div style={{ fontSize: '0.80rem', fontWeight: 600, color: '#64748B', marginBottom: 20 }}>
+                  <div style={{ fontSize: '0.80rem', fontWeight: 600, color: '#10B981', marginBottom: 16, background: '#ECFDF5', padding: '4px 12px', borderRadius: 20 }}>
                     Sports Receptionist
                   </div>
 
@@ -3620,6 +3736,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 6,
+                      marginBottom: 20,
                     }}
                   >
                     <Camera size={14} /> Change Photo
@@ -3640,100 +3757,344 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                       }}
                     />
                   </label>
+
+                  {/* Operational Station Details */}
+                  <div style={{ width: '100%', borderTop: '1px solid #F1F5F9', paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
+                    <div>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase' }}>Department</div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0F172A' }}>Sports Operations</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase' }}>Shift Timing</div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>Morning (06:00 AM – 02:00 PM)</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase' }}>Assigned Terminal</div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>Front Desk Arena 01</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase' }}>Duty Status</div>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981' }} />
+                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#059669' }}>Active On-Duty</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
-                <div
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: 16,
-                    padding: '32px',
-                    border: '1px solid #E2E8F0',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-                  }}
-                >
-                  <form onSubmit={handleUpdateProfile} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
-                        Full Name
-                      </label>
-                      <input
-                        type="text"
-                        value={profileForm.name}
-                        onChange={(e) => setProfileForm((prev) => ({ ...prev, name: e.target.value }))}
+                {/* Right Column: Personal Information Card + Change Security Password Card */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
+                  {/* Card 1: Personal Information */}
+                  <div
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: 16,
+                      padding: '32px',
+                      border: '1px solid #E2E8F0',
+                      boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+                      <div
                         style={{
-                          width: '100%',
-                          height: 42,
-                          borderRadius: 8,
-                          border: '1px solid #CBD5E1',
-                          padding: '0 14px',
-                          fontSize: '0.88rem',
-                          color: '#0F172A',
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
-                        Email Address
-                      </label>
-                      <input
-                        type="email"
-                        value={profileForm.email}
-                        onChange={(e) => setProfileForm((prev) => ({ ...prev, email: e.target.value }))}
-                        style={{
-                          width: '100%',
-                          height: 42,
-                          borderRadius: 8,
-                          border: '1px solid #CBD5E1',
-                          padding: '0 14px',
-                          fontSize: '0.88rem',
-                          color: '#0F172A',
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
-                        Mobile Number
-                      </label>
-                      <input
-                        type="text"
-                        value={profileForm.phone}
-                        onChange={(e) => setProfileForm((prev) => ({ ...prev, phone: e.target.value }))}
-                        style={{
-                          width: '100%',
-                          height: 42,
-                          borderRadius: 8,
-                          border: '1px solid #CBD5E1',
-                          padding: '0 14px',
-                          fontSize: '0.88rem',
-                          color: '#0F172A',
-                        }}
-                      />
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
-                      <button
-                        type="submit"
-                        style={{
-                          padding: '11px 24px',
+                          width: 38,
+                          height: 38,
                           borderRadius: 10,
-                          background: '#10B981',
-                          color: '#FFFFFF',
-                          border: 'none',
-                          fontSize: '0.88rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
+                          background: '#ECFDF5',
+                          color: '#10B981',
+                          display: 'flex',
                           alignItems: 'center',
-                          gap: 8,
-                          boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
+                          justifyContent: 'center',
                         }}
                       >
-                        <Check size={16} /> Update Profile
-                      </button>
+                        <UserCheck size={18} />
+                      </div>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
+                          Personal Information
+                        </h3>
+                        <p style={{ margin: 0, fontSize: '0.82rem', color: '#64748B' }}>
+                          Update your name, email, and contact details for receptionist records.
+                        </p>
+                      </div>
                     </div>
-                  </form>
+
+                    <form onSubmit={handleUpdateProfile} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
+                          Full Name
+                        </label>
+                        <input
+                          type="text"
+                          value={profileForm.name}
+                          onChange={(e) => setProfileForm((prev) => ({ ...prev, name: e.target.value }))}
+                          style={{
+                            width: '100%',
+                            height: 42,
+                            borderRadius: 8,
+                            border: '1px solid #CBD5E1',
+                            padding: '0 14px',
+                            fontSize: '0.88rem',
+                            color: '#0F172A',
+                            boxSizing: 'border-box',
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
+                            Email Address
+                          </label>
+                          <input
+                            type="email"
+                            value={profileForm.email}
+                            onChange={(e) => setProfileForm((prev) => ({ ...prev, email: e.target.value }))}
+                            style={{
+                              width: '100%',
+                              height: 42,
+                              borderRadius: 8,
+                              border: '1px solid #CBD5E1',
+                              padding: '0 14px',
+                              fontSize: '0.88rem',
+                              color: '#0F172A',
+                              boxSizing: 'border-box',
+                            }}
+                          />
+                        </div>
+
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
+                            Mobile Number
+                          </label>
+                          <input
+                            type="text"
+                            value={profileForm.phone}
+                            onChange={(e) => setProfileForm((prev) => ({ ...prev, phone: e.target.value }))}
+                            style={{
+                              width: '100%',
+                              height: 42,
+                              borderRadius: 8,
+                              border: '1px solid #CBD5E1',
+                              padding: '0 14px',
+                              fontSize: '0.88rem',
+                              color: '#0F172A',
+                              boxSizing: 'border-box',
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: 8 }}>
+                        <button
+                          type="submit"
+                          style={{
+                            padding: '11px 24px',
+                            borderRadius: 10,
+                            background: '#10B981',
+                            color: '#FFFFFF',
+                            border: 'none',
+                            fontSize: '0.88rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
+                          }}
+                        >
+                          <Check size={16} /> Update Profile
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  {/* Card 2: Change Security Password */}
+                  <div
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: 16,
+                      padding: '32px',
+                      border: '1px solid #E2E8F0',
+                      boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+                      <div
+                        style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 10,
+                          background: '#ECFDF5',
+                          color: '#10B981',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Key size={18} />
+                      </div>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
+                          Change Security Password
+                        </h3>
+                        <p style={{ margin: 0, fontSize: '0.82rem', color: '#64748B' }}>
+                          Update your login password to ensure security for sports front desk operations.
+                        </p>
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleUpdatePassword} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
+                          Current Password
+                        </label>
+                        <div style={{ position: 'relative' }}>
+                          <input
+                            type={showCurrentPassword ? 'text' : 'password'}
+                            required
+                            placeholder="Enter current password"
+                            value={passwordForm.currentPassword}
+                            onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                            style={{
+                              width: '100%',
+                              height: 42,
+                              borderRadius: 8,
+                              border: '1px solid #CBD5E1',
+                              padding: '0 40px 0 14px',
+                              fontSize: '0.88rem',
+                              color: '#0F172A',
+                              boxSizing: 'border-box',
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                            style={{
+                              position: 'absolute',
+                              right: 12,
+                              top: '50%',
+                              transform: 'translateY(-50%)',
+                              background: 'none',
+                              border: 'none',
+                              color: '#94A3B8',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
+                            New Password
+                          </label>
+                          <div style={{ position: 'relative' }}>
+                            <input
+                              type={showNewPassword ? 'text' : 'password'}
+                              required
+                              placeholder="Enter new password (min 6 characters)"
+                              value={passwordForm.newPassword}
+                              onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                              style={{
+                                width: '100%',
+                                height: 42,
+                                borderRadius: 8,
+                                border: '1px solid #CBD5E1',
+                                padding: '0 40px 0 14px',
+                                fontSize: '0.88rem',
+                                color: '#0F172A',
+                                boxSizing: 'border-box',
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowNewPassword(!showNewPassword)}
+                              style={{
+                                position: 'absolute',
+                                right: 12,
+                                top: '50%',
+                                transform: 'translateY(-50%)',
+                                background: 'none',
+                                border: 'none',
+                                color: '#94A3B8',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
+                            Confirm New Password
+                          </label>
+                          <div style={{ position: 'relative' }}>
+                            <input
+                              type={showConfirmPassword ? 'text' : 'password'}
+                              required
+                              placeholder="Confirm new password"
+                              value={passwordForm.confirmPassword}
+                              onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                              style={{
+                                width: '100%',
+                                height: 42,
+                                borderRadius: 8,
+                                border: '1px solid #CBD5E1',
+                                padding: '0 40px 0 14px',
+                                fontSize: '0.88rem',
+                                color: '#0F172A',
+                                boxSizing: 'border-box',
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                              style={{
+                                position: 'absolute',
+                                right: 12,
+                                top: '50%',
+                                transform: 'translateY(-50%)',
+                                background: 'none',
+                                border: 'none',
+                                color: '#94A3B8',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: 6 }}>
+                        <button
+                          type="submit"
+                          disabled={changingPassword}
+                          style={{
+                            padding: '11px 24px',
+                            borderRadius: 10,
+                            background: '#10B981',
+                            color: '#FFFFFF',
+                            border: 'none',
+                            fontSize: '0.88rem',
+                            fontWeight: 700,
+                            cursor: changingPassword ? 'not-allowed' : 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
+                            opacity: changingPassword ? 0.7 : 1,
+                          }}
+                        >
+                          <Lock size={15} /> {changingPassword ? 'Updating Password...' : 'Update Security Password'}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
               </div>
             </div>
@@ -4226,10 +4587,10 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                     const userB = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
                     const updatedUserB = userB.map((b) => ((b.bookingId || b.id) === bId ? { ...b, status: 'Cancelled' } : b));
                     localStorage.setItem('pams_user_sports_bookings', JSON.stringify(updatedUserB));
-                  } catch (e) {}
+                  } catch (e) { }
                   try {
                     await api.patch(`/api/bookings/${viewBookingModal._id || bId}/cancel`);
-                  } catch (e) {}
+                  } catch (e) { }
                   window.dispatchEvent(new Event('pams:sports_data_updated'));
                   setViewBookingModal(null);
                   showToast(`Booking ${bId} marked as cancelled.`);

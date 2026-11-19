@@ -290,33 +290,42 @@ const getSlotAvailability = async (req, res) => {
       const cName = court.name || '';
       const cNum = court.courtNumber || (cName.match(/court\s*0?(\d+)/i) || [])[1];
 
-      const courtOrConditions = [
-        { courtId: court._id },
-        { courtName: { $regex: new RegExp(`^${escapeRegex(court.name)}$`, 'i') } },
-        { facilityCourt: { $regex: new RegExp(`^${escapeRegex(court.name)}$`, 'i') } },
-      ];
+      // Strict Court Isolation: A booking matches this court if:
+      // 1. courtId strictly equals court._id
+      // 2. OR if courtId is not set, match court.name without conflicting court numbers
+      const courtCondition = {
+        $or: [
+          { courtId: court._id },
+          {
+            $and: [
+              { courtId: { $in: [null, undefined, ''] } },
+              {
+                $or: [
+                  { courtName: { $regex: new RegExp(`^${escapeRegex(court.name)}$`, 'i') } },
+                  { facilityCourt: { $regex: new RegExp(`^${escapeRegex(court.name)}$`, 'i') } },
+                  ...(cNum ? [
+                    {
+                      $and: [
+                        {
+                          $or: [
+                            { courtName: { $regex: new RegExp(`court\\s*0?${cNum}\\b`, 'i') } },
+                            { facilityCourt: { $regex: new RegExp(`court\\s*0?${cNum}\\b`, 'i') } },
+                            { court: { $regex: new RegExp(`court\\s*0?${cNum}\\b`, 'i') } },
+                          ],
+                        },
+                        { courtName: { $not: new RegExp(`court\\s*0?(?!${cNum}\\b)\\d+`, 'i') } },
+                        { facilityCourt: { $not: new RegExp(`court\\s*0?(?!${cNum}\\b)\\d+`, 'i') } },
+                      ],
+                    },
+                  ] : []),
+                ],
+              },
+            ],
+          },
+        ],
+      };
 
-      if (cNum) {
-        courtOrConditions.push({
-          $and: [
-            {
-              $or: [
-                { courtName: { $regex: new RegExp(`court\\s*0?${cNum}\\b`, 'i') } },
-                { facilityCourt: { $regex: new RegExp(`court\\s*0?${cNum}\\b`, 'i') } },
-                { court: { $regex: new RegExp(`court\\s*0?${cNum}\\b`, 'i') } },
-              ],
-            },
-            // Strictly exclude other courts (e.g. if cNum is 1, exclude court 2, court 02)
-            ...(cNum === '1' || cNum === 1
-              ? [{ courtName: { $not: /court\s*0?2\b/i } }, { facilityCourt: { $not: /court\s*0?2\b/i } }]
-              : cNum === '2' || cNum === 2
-              ? [{ courtName: { $not: /court\s*0?1\b/i } }, { facilityCourt: { $not: /court\s*0?1\b/i } }]
-              : []),
-          ],
-        });
-      }
-
-      activeBookingFilter.$and.push({ $or: courtOrConditions });
+      activeBookingFilter.$and.push(courtCondition);
     } else if (courtId) {
       const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       activeBookingFilter.$and.push({
@@ -489,8 +498,17 @@ const reserveBooking = async (req, res) => {
       courtFilter.$and.push({
         $or: [
           { courtId: court._id },
-          { courtName: court.name },
-          { facilityCourt: court.name },
+          {
+            $and: [
+              { courtId: { $in: [null, undefined, ''] } },
+              {
+                $or: [
+                  { courtName: court.name },
+                  { facilityCourt: court.name },
+                ],
+              },
+            ],
+          },
         ],
       });
     } else {
@@ -761,12 +779,12 @@ const verifyBookingPayment = async (req, res) => {
           const dayMatch = String(cleanDate).match(/\b0?(\d{1,2})\b/);
           const dayNum = dayMatch ? dayMatch[1] : '';
 
-          court.slotAvailability.set(`${cleanDate}_${cleanSlot}`, 'booked');
+          // Strictly set court-scoped keys to avoid cross-court slot pollution
           court.slotAvailability.set(`${court._id}_${cleanDate}_${cleanSlot}`, 'booked');
           court.slotAvailability.set(`${court.name}_${cleanDate}_${cleanSlot}`, 'booked');
           if (dayNum) {
-            court.slotAvailability.set(`Nov ${dayNum}_${cleanSlot}`, 'booked');
-            court.slotAvailability.set(`${dayNum}_${cleanSlot}`, 'booked');
+            court.slotAvailability.set(`${court._id}_Nov ${dayNum}_${cleanSlot}`, 'booked');
+            court.slotAvailability.set(`${court.name}_Nov ${dayNum}_${cleanSlot}`, 'booked');
             court.slotAvailability.set(`${court._id}_${dayNum}_${cleanSlot}`, 'booked');
             court.slotAvailability.set(`${court.name}_${dayNum}_${cleanSlot}`, 'booked');
           }
@@ -891,14 +909,14 @@ const cancelBooking = async (req, res) => {
           const dayMatch = String(cleanDate).match(/\b0?(\d{1,2})\b/);
           const dayNum = dayMatch ? dayMatch[1] : '';
 
-          court.slotAvailability.set(`${cleanDate}_${cleanSlot}`, 'available');
+          // Strictly set court-scoped keys to avoid cross-court slot pollution
           court.slotAvailability.set(`${court._id}_${cleanDate}_${cleanSlot}`, 'available');
           court.slotAvailability.set(`${court.name}_${cleanDate}_${cleanSlot}`, 'available');
           if (dayNum) {
-            court.slotAvailability.set(`Nov ${dayNum}_${cleanSlot}`, 'available');
-            court.slotAvailability.set(`${dayNum}_${cleanSlot}`, 'available');
             court.slotAvailability.set(`${court._id}_Nov ${dayNum}_${cleanSlot}`, 'available');
+            court.slotAvailability.set(`${court.name}_Nov ${dayNum}_${cleanSlot}`, 'available');
             court.slotAvailability.set(`${court._id}_${dayNum}_${cleanSlot}`, 'available');
+            court.slotAvailability.set(`${court.name}_${dayNum}_${cleanSlot}`, 'available');
           }
           await court.save();
         }

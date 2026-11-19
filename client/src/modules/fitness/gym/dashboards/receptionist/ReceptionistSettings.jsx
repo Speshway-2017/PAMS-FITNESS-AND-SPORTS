@@ -41,11 +41,13 @@ export default function ReceptionistSettings({
 }) {
   const [activeTab, setActiveTab] = useState("profile"); // 'profile' | 'password' | 'terminal'
 
-  // Change Password Form State (Password & Confirm Password Only)
+  // Change Password Form State (Current Password, New Password & Confirm Password)
   const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passLoading, setPassLoading] = useState(false);
@@ -92,6 +94,10 @@ export default function ReceptionistSettings({
   const handleSubmitPasswordChange = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
 
+    if (!passwordForm.currentPassword) {
+      showToast("Please enter your current password");
+      return;
+    }
     if (!passwordForm.newPassword) {
       showToast("Please enter a new password");
       return;
@@ -110,7 +116,9 @@ export default function ReceptionistSettings({
 
     try {
       const res = await api.post("/api/auth/change-password", {
+        currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
+        confirmPassword: passwordForm.confirmPassword,
         email: userEmail,
         role: "receptionist",
       });
@@ -132,6 +140,7 @@ export default function ReceptionistSettings({
 
         showToast("✓ Password updated successfully and saved in MongoDB!");
         setPasswordForm({
+          currentPassword: "",
           newPassword: "",
           confirmPassword: "",
         });
@@ -424,10 +433,36 @@ export default function ReceptionistSettings({
               {/* Password Form */}
               <form onSubmit={handleSubmitPasswordChange} className="space-y-5 text-xs">
                 
-                {/* 1. Password */}
+                {/* 1. Current Password */}
                 <div>
                   <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-2">
-                    PASSWORD
+                    CURRENT PASSWORD
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showCurrentPassword ? "text" : "password"}
+                      value={passwordForm.currentPassword}
+                      onChange={(e) =>
+                        setPasswordForm({ ...passwordForm, currentPassword: e.target.value })
+                      }
+                      placeholder="Enter current password"
+                      required
+                      className="w-full bg-white border border-[#CBD5E1] rounded-xl pl-4 pr-11 py-3 font-semibold text-[#1E293B] text-sm focus:outline-none focus:border-[#FF3278] shadow-2xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* 2. New Password */}
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] mb-2">
+                    NEW PASSWORD
                   </label>
                   <div className="relative">
                     <input
