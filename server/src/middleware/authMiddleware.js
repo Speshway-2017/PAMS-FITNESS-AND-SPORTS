@@ -121,7 +121,85 @@ const authorizeRoles = (...roles) => {
   };
 };
 
+/**
+ * Helper to resolve the user's category/domain: 'fitness' | 'sports' | 'all'
+ */
+const resolveUserDomain = (user) => {
+  if (!user) return 'all';
+  const role = normalizeRole(user.role);
+  if (role === ROLES.SUPER_ADMIN) return 'all';
+
+  const adminDomain = String(user.adminDomain || '').toLowerCase().trim();
+  const assignedService = String(user.assignedService || '').toLowerCase().trim();
+  const department = String(user.department || '').toLowerCase().trim();
+  const sport = String(user.sport || '').toLowerCase().trim();
+  const spec = String(user.specialization || user.spec || '').toLowerCase().trim();
+  const assignedSports = Array.isArray(user.assignedSports) ? user.assignedSports : [];
+
+  const sportsKeywords = /sport|badminton|cricket|football|swimming|turf|court|tennis|basketball|athletics|pickleball/i;
+  const gymKeywords = /fitness|gym|yoga|zumba|crossfit|bodybuilding|powerlifting|cardio|hiit|hypertrophy/i;
+
+  if (
+    adminDomain === 'sports' ||
+    assignedService === 'sports' ||
+    department === 'sports' ||
+    role === 'sports-admin' ||
+    (sport && sport !== 'none') ||
+    assignedSports.length > 0 ||
+    sportsKeywords.test(assignedService) ||
+    sportsKeywords.test(spec)
+  ) {
+    return 'sports';
+  }
+
+  if (
+    adminDomain === 'fitness' ||
+    assignedService === 'fitness' ||
+    assignedService === 'gym' ||
+    department === 'fitness' ||
+    gymKeywords.test(assignedService) ||
+    gymKeywords.test(spec)
+  ) {
+    return 'fitness';
+  }
+
+  return 'all';
+};
+
+/**
+ * Middleware to restrict access based on allowed category/module ('fitness' or 'sports').
+ */
+const requireCategory = (requiredCategory) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Unauthorized: Authentication required.',
+      });
+    }
+
+    const userRole = normalizeRole(req.user.role);
+    if (userRole === ROLES.SUPER_ADMIN) {
+      return next();
+    }
+
+    const userDomain = resolveUserDomain(req.user);
+    if (userDomain === 'all' || userDomain === requiredCategory.toLowerCase()) {
+      return next();
+    }
+
+    return res.status(403).json({
+      status: 'error',
+      message: `Forbidden: Access to ${requiredCategory} module is restricted for ${userDomain} users.`,
+    });
+  };
+};
+
 module.exports = {
   authenticateToken,
   authorizeRoles,
+  resolveUserDomain,
+  requireCategory,
+  protect: authenticateToken,
+  authorize: authorizeRoles,
 };

@@ -327,6 +327,24 @@ const changePassword = async (req, res) => {
     // 1. Identify user from token or body/query payload
     const userId = req.user?._id || req.user?.id || req.body?.userId || req.body?.id;
     let user = null;
+
+    // Security check: If authenticated, non-superadmins can only change their own password
+    if (req.user && userId && String(req.user._id || req.user.id) !== String(userId) && normalizeRole(req.user.role) !== ROLES.SUPER_ADMIN) {
+      return res.status(403).json({
+        success: false,
+        status: 'error',
+        message: 'Forbidden: You can only change your own password.',
+      });
+    }
+
+    if (req.body.confirmPassword && String(req.body.confirmPassword).trim() !== cleanNewPassword) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'New password and confirm password do not match.',
+      });
+    }
+
     if (userId && mongoose.Types.ObjectId.isValid(userId)) {
       user = await User.findById(userId).select('+password');
     }

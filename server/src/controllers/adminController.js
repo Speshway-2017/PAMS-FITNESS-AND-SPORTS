@@ -1,5 +1,6 @@
 const { User, Booking, Trainer, Plan, ActivityLog, SiteContent, Payment, Attendance, Court, Service } = require('../models');
 const { emitSocketEvent } = require('../socket');
+const { resolveUserDomain } = require('../middlewares/authMiddleware');
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const { sendCredentialsEmail, sendAdminCredentialsEmail } = require('../utils/emailService');
 
@@ -8,6 +9,99 @@ const { sendCredentialsEmail, sendAdminCredentialsEmail } = require('../utils/em
 // @access  Private (SuperAdmin / Admin)
 const getDashboardStats = async (req, res) => {
   try {
+    const requestedCat = (req.query.category || req.query.discipline || '').toLowerCase();
+    const userDomain = resolveUserDomain(req.user);
+    const effectiveDomain = requestedCat && requestedCat !== 'all'
+      ? (userDomain === 'all' ? requestedCat : userDomain)
+      : (userDomain !== 'all' ? userDomain : null);
+
+    const sportsKeywords = /sport|badminton|cricket|football|swimming|turf|court|tennis|basketball|athletics|pickleball/i;
+    const gymKeywords = /fitness|gym|yoga|zumba|crossfit|bodybuilding|powerlifting|cardio|hiit/i;
+
+    let userCategoryFilter = {};
+    let bookingCategoryFilter = {};
+    let paymentCategoryFilter = {};
+
+    if (effectiveDomain === 'sports') {
+      userCategoryFilter = {
+        $and: [
+          { assignedService: { $not: { $regex: /^(gym|fitness)$/i } } },
+          { email: { $not: { $regex: /meghana/i } } },
+          {
+            $or: [
+              { assignedService: { $regex: sportsKeywords } },
+              { adminDomain: 'sports' },
+              { department: { $regex: sportsKeywords } },
+              { category: { $regex: sportsKeywords } },
+              { sport: { $exists: true, $ne: '', $ne: 'none' } },
+              { assignedSports: { $elemMatch: { $regex: sportsKeywords } } },
+            ],
+          },
+        ],
+      };
+      bookingCategoryFilter = {
+        $and: [
+          { category: { $ne: 'fitness' } },
+          { bookingType: { $ne: 'trainer' } },
+          { bookingId: { $not: { $regex: '^BKG-(TR|GYM)', $options: 'i' } } },
+          {
+            $or: [
+              { category: 'sports' },
+              { discipline: 'sports' },
+              { bookingType: 'sports' },
+              { bookingId: { $regex: '^BKG-SP-', $options: 'i' } },
+              { activity: { $regex: sportsKeywords } },
+              { facilityCourt: { $regex: sportsKeywords } },
+            ],
+          },
+        ],
+      };
+      paymentCategoryFilter = {
+        $or: [
+          { type: { $regex: /court|turf|sport|pass/i } },
+          { planOrItem: { $regex: sportsKeywords } },
+        ],
+      };
+    } else if (effectiveDomain === 'fitness') {
+      userCategoryFilter = {
+        $and: [
+          { assignedService: { $not: { $regex: /^(sports?|turf|court|badminton|cricket|football|tennis)$/i } } },
+          {
+            $or: [
+              { assignedService: { $regex: gymKeywords } },
+              { adminDomain: { $in: ['fitness', 'gym', 'all'] } },
+              { department: { $regex: gymKeywords } },
+              { category: { $regex: gymKeywords } },
+              { assignedService: { $in: ['gym', 'fitness', 'all', '', null] } },
+              { assignedService: { $exists: false } },
+            ],
+          },
+        ],
+      };
+      bookingCategoryFilter = {
+        $and: [
+          { category: { $ne: 'sports' } },
+          { discipline: { $ne: 'sports' } },
+          { bookingType: { $ne: 'sports' } },
+          { bookingId: { $not: { $regex: '^BKG-SP-', $options: 'i' } } },
+          {
+            $or: [
+              { category: { $in: ['fitness', 'gym'] } },
+              { discipline: { $in: ['fitness', 'gym'] } },
+              { bookingId: { $regex: '^BKG-(GYM|TR)|BK-(TRN|MBR)', $options: 'i' } },
+              { activity: { $regex: /1-on-1|coaching|trainer|personal train|pt session|strength floor|gym|workout|zumba|yoga|crossfit|pass/i } },
+            ],
+          },
+        ],
+      };
+      paymentCategoryFilter = {
+        $or: [
+          { type: { $in: ['Membership', 'Personal Training', 'Trainer Coaching', 'membership'] } },
+          { planOrItem: { $regex: gymKeywords } },
+        ],
+      };
+    }
+
     const [
       totalUsers,
       totalCustomers,
@@ -31,35 +125,36 @@ const getDashboardStats = async (req, res) => {
       recentLogs,
       recentUsers,
     ] = await Promise.all([
-      User.countDocuments(),
-      User.countDocuments({ role: { $in: ['customer', 'member', 'CUSTOMER', 'MEMBER', 'athlete', 'user'] } }),
-      User.countDocuments({ role: { $in: ['trainer', 'coach', 'instructor', 'TRAINER', 'COACH'] } }),
-      User.countDocuments({ role: { $in: ['receptionist', 'RECEPTIONIST', 'frontdesk'] } }),
-      User.countDocuments({ role: { $in: ['admin', 'ADMIN', 'superadmin', 'SUPER_ADMIN'] } }),
-      User.countDocuments({ status: { $in: ['active', 'Active'] } }),
-      User.countDocuments({ status: { $in: ['suspended', 'Suspended', 'inactive', 'Inactive', 'pending', 'Pending'] } }),
-      Service ? Service.countDocuments({ category: 'sports' }).catch(() => 1) : 1,
-      Service ? Service.distinct('category').catch(() => ['sports', 'fitness']) : ['sports', 'fitness'],
-      Court ? Court.countDocuments().catch(() => 2) : 2,
-      Booking.countDocuments(),
-      Booking.countDocuments({ status: { $in: ['pending', 'Pending'] } }),
-      Booking.countDocuments({ status: { $in: ['confirmed', 'Confirmed'] } }),
-      Booking.countDocuments({ status: { $in: ['cancelled', 'Cancelled'] } }),
+      User.countDocuments(userCategoryFilter),
+      User.countDocuments({ role: { $in: ['customer', 'member', 'CUSTOMER', 'MEMBER', 'athlete', 'user'] }, ...userCategoryFilter }),
+      User.countDocuments({ role: { $in: ['trainer', 'coach', 'instructor', 'TRAINER', 'COACH'] }, ...userCategoryFilter }),
+      User.countDocuments({ role: { $in: ['receptionist', 'RECEPTIONIST', 'frontdesk'] }, ...userCategoryFilter }),
+      User.countDocuments({ role: { $in: ['admin', 'ADMIN', 'superadmin', 'SUPER_ADMIN'] }, ...userCategoryFilter }),
+      User.countDocuments({ status: { $in: ['active', 'Active'] }, ...userCategoryFilter }),
+      User.countDocuments({ status: { $in: ['suspended', 'Suspended', 'inactive', 'Inactive', 'pending', 'Pending'] }, ...userCategoryFilter }),
+      effectiveDomain === 'fitness' ? 0 : (Service ? Service.countDocuments({ category: 'sports' }).catch(() => 1) : 1),
+      effectiveDomain === 'fitness' ? ['fitness'] : effectiveDomain === 'sports' ? ['sports'] : (Service ? Service.distinct('category').catch(() => ['sports', 'fitness']) : ['sports', 'fitness']),
+      effectiveDomain === 'fitness' ? 0 : (Court ? Court.countDocuments().catch(() => 0) : 0),
+      Booking.countDocuments(bookingCategoryFilter),
+      Booking.countDocuments({ status: { $in: ['pending', 'Pending'] }, ...bookingCategoryFilter }),
+      Booking.countDocuments({ status: { $in: ['confirmed', 'Confirmed'] }, ...bookingCategoryFilter }),
+      Booking.countDocuments({ status: { $in: ['cancelled', 'Cancelled'] }, ...bookingCategoryFilter }),
       Booking.aggregate([
-        { $match: { paymentStatus: { $in: ['paid', 'Paid', 'completed', 'Completed'] } } },
+        { $match: { ...bookingCategoryFilter, paymentStatus: { $in: ['paid', 'Paid', 'completed', 'Completed'] } } },
         { $group: { _id: null, total: { $sum: '$amount' } } },
       ]).catch(() => []),
       Payment ? Payment.aggregate([
-        { $match: { status: { $in: ['success', 'Success', 'completed', 'Completed', 'paid', 'Paid'] } } },
+        { $match: { ...paymentCategoryFilter, status: { $in: ['success', 'Success', 'completed', 'Completed', 'paid', 'Paid'] } } },
         { $group: { _id: null, total: { $sum: '$amount' } } },
       ]).catch(() => []) : [],
       Booking.aggregate([
+        { $match: { ...bookingCategoryFilter } },
         { $group: { _id: '$activity', count: { $sum: 1 }, revenue: { $sum: '$amount' } } },
         { $sort: { count: -1 } },
         { $limit: 6 },
       ]).catch(() => []),
       Booking.aggregate([
-        { $match: { paymentStatus: { $in: ['paid', 'Paid'] } } },
+        { $match: { ...bookingCategoryFilter, paymentStatus: { $in: ['paid', 'Paid'] } } },
         {
           $group: {
             _id: { $substr: [{ $ifNull: ['$date', '$createdAt'] }, 0, 7] },
@@ -70,9 +165,9 @@ const getDashboardStats = async (req, res) => {
         { $sort: { _id: 1 } },
         { $limit: 6 },
       ]).catch(() => []),
-      Booking.find().sort({ createdAt: -1 }).limit(6).lean().catch(() => []),
+      Booking.find(bookingCategoryFilter).sort({ createdAt: -1 }).limit(6).lean().catch(() => []),
       ActivityLog.find().sort({ createdAt: -1 }).limit(8).lean().catch(() => []),
-      User.find().select('-password').sort({ createdAt: -1 }).limit(6).lean().catch(() => []),
+      User.find(userCategoryFilter).select('-password').sort({ createdAt: -1 }).limit(6).lean().catch(() => []),
     ]);
 
     const bookingRevenue = bookingRevenueAgg.length > 0 ? bookingRevenueAgg[0].total : 0;
@@ -140,7 +235,21 @@ const getDashboardStats = async (req, res) => {
 const getAllUsers = async (req, res) => {
   try {
     const { role, status, search, assignedService, adminDomain } = req.query;
+    const callerDomain = resolveUserDomain(req.user);
+    const callerRole = (req.user?.role || '').toLowerCase();
+    const effectiveService = assignedService || (callerDomain !== 'all' ? callerDomain : null);
     const andClauses = [];
+
+    if (callerRole === 'trainer' || callerRole === 'coach') {
+      const trainerId = req.user._id || req.user.id;
+      const trainerName = req.user.name;
+      andClauses.push({
+        $or: [
+          { assignedTrainer: trainerId },
+          { assignedTrainerName: new RegExp(`^${escapeRegex(trainerName)}$`, 'i') },
+        ],
+      });
+    }
 
     if (role && role !== 'all') {
       andClauses.push({
@@ -152,11 +261,11 @@ const getAllUsers = async (req, res) => {
         status: { $in: [status.toLowerCase(), status.toUpperCase(), status] },
       });
     }
-    if (assignedService && assignedService !== 'all') {
+    if (effectiveService && effectiveService !== 'all') {
       const sportsRegex = /sport|badminton|cricket|football|swimming|turf|court|tennis|basketball|athletics/i;
       const gymRegex = /fitness|gym|yoga|zumba|crossfit|bodybuilding|powerlifting|cardio|hiit/i;
 
-      if (assignedService === 'fitness' || assignedService === 'gym') {
+      if (effectiveService === 'fitness' || effectiveService === 'gym') {
         andClauses.push({
           $and: [
             { assignedService: { $not: { $regex: /^(sports?|turf|court|badminton|cricket|football|tennis)$/i } } },
@@ -214,7 +323,7 @@ const getAllUsers = async (req, res) => {
             },
           ],
         });
-      } else if (assignedService === 'sports') {
+      } else if (effectiveService === 'sports') {
         andClauses.push({
           $and: [
             // Never include gym-only receptionists (like Meghana) in sports queries
@@ -248,8 +357,8 @@ const getAllUsers = async (req, res) => {
       } else {
         andClauses.push({
           $or: [
-            { assignedService: { $regex: new RegExp(assignedService, 'i') } },
-            { adminDomain: { $regex: new RegExp(assignedService, 'i') } },
+            { assignedService: { $regex: new RegExp(effectiveService, 'i') } },
+            { adminDomain: { $regex: new RegExp(effectiveService, 'i') } },
           ],
         });
       }
@@ -772,7 +881,28 @@ const getAllBookings = async (req, res) => {
     if (status && status !== 'all') query.status = status;
     if (activity && activity !== 'all') query.activity = { $regex: activity, $options: 'i' };
 
-    const filterCat = (req.query.category || req.query.discipline || '').toLowerCase();
+    const callerDomain = resolveUserDomain(req.user);
+    const callerRole = (req.user?.role || '').toLowerCase();
+    const queryCat = (req.query.category || req.query.discipline || '').toLowerCase();
+    const filterCat = queryCat && queryCat !== 'all' ? queryCat : (callerDomain !== 'all' ? callerDomain : '');
+
+    if (callerRole === 'trainer' || callerRole === 'coach') {
+      const trainerId = req.user._id || req.user.id;
+      const trainerName = req.user.name;
+      const trainerFilter = {
+        $or: [
+          { trainerId: trainerId },
+          { trainerAssigned: new RegExp(escapeRegex(trainerName), 'i') },
+          { trainerName: new RegExp(escapeRegex(trainerName), 'i') },
+        ],
+      };
+      if (query.$and) {
+        query.$and.push(trainerFilter);
+      } else {
+        query.$and = [trainerFilter];
+      }
+    }
+
     const sportsKeywords = 'cricket|football|badminton|tennis|basketball|pickleball|turf|court|swimming|table tennis|arena|shuttle|box cricket|sports';
     const gymStrictKeywords = '1-on-1|personal train|trainer coaching|pt session|strength floor|zumba|yoga|crossfit|hypertrophy|bodybuilding';
 
@@ -981,14 +1111,14 @@ const createBooking = async (req, res) => {
         resolvedCourtId = courtDoc._id;
         if (!courtDoc.slotAvailability) courtDoc.slotAvailability = new Map();
         const dNum = parseInt(String(effectiveDate).match(/\b0?(\d{1,2})\b/)?.[1] || '0', 10);
-        courtDoc.slotAvailability.set(`${effectiveDate}_${startTime}`, 'booked');
+        // Strictly set court-prefixed availability keys to prevent slot bleed across different courts
         courtDoc.slotAvailability.set(`${courtDoc._id}_${effectiveDate}_${startTime}`, 'booked');
         courtDoc.slotAvailability.set(`${courtDoc.name}_${effectiveDate}_${startTime}`, 'booked');
         if (dNum) {
-          courtDoc.slotAvailability.set(`Nov ${dNum}_${startTime}`, 'booked');
-          courtDoc.slotAvailability.set(`${dNum}_${startTime}`, 'booked');
           courtDoc.slotAvailability.set(`${courtDoc._id}_${dNum}_${startTime}`, 'booked');
           courtDoc.slotAvailability.set(`${courtDoc.name}_${dNum}_${startTime}`, 'booked');
+          courtDoc.slotAvailability.set(`${courtDoc._id}_Nov ${dNum}_${startTime}`, 'booked');
+          courtDoc.slotAvailability.set(`${courtDoc.name}_Nov ${dNum}_${startTime}`, 'booked');
         }
         await courtDoc.save();
       }
@@ -1138,8 +1268,45 @@ const getAllTrainers = async (req, res) => {
     const seenEmails = new Set();
     const seenIds = new Set();
 
+    // Known seeded dummy mock trainers from seedSuperAdmin.js to exclude from live operational queries
+    const SEEDED_DUMMY_NAMES = new Set([
+      'vikram rajput',
+      'marcus vance',
+      'ananya roy',
+      'david miller',
+      'elena rostova',
+      'rahul sharma',
+    ]);
+
+    const isSeededDummy = (t) => {
+      if (!t || !t.name) return true;
+      const n = String(t.name).toLowerCase().trim();
+      const exp = String(t.experience || '').toLowerCase();
+      const email = String(t.email || '').toLowerCase().trim();
+      // Exclude deleted trainer rahul who was removed by Sports Admin
+      if (email === 'rahul@gmail.com' || (n === 'rahul' && String(t.phone || '').includes('9828273828'))) {
+        return true;
+      }
+      if (SEEDED_DUMMY_NAMES.has(n)) {
+        if (
+          exp.includes('bcci level 2') ||
+          exp.includes('ex-national') ||
+          exp.includes('uefa b') ||
+          exp.includes('state gold') ||
+          exp.includes('ifbb pro') ||
+          exp.includes('crossfit') ||
+          !email ||
+          email === 'priya.sen@pams.in'
+        ) {
+          return true;
+        }
+      }
+      if (email === 'priya.sen@pams.in' && n !== 'priya sen') return true;
+      return false;
+    };
+
     const addTrainer = (t) => {
-      if (!t || !t.name) return;
+      if (!t || !t.name || isSeededDummy(t)) return;
       const tEmail = (t.email || '').toLowerCase().trim();
       const tId = String(t._id || t.id || '');
       if (tEmail && seenEmails.has(tEmail)) return;
@@ -1151,13 +1318,13 @@ const getAllTrainers = async (req, res) => {
       const spec = t.specialization || t.specialty || t.spec || 'Certified Coach';
       const assignedSports = Array.isArray(t.assignedSports) && t.assignedSports.length > 0
         ? t.assignedSports
-        : (t.sport ? [t.sport] : (assignedSvc.includes('sport') || /badminton|cricket|football|tennis/i.test(spec) ? ['Badminton'] : []));
+        : (t.sport ? [t.sport] : (assignedSvc.includes('sport') || /badminton|cricket|football|tennis|swimming|basketball|pickleball/i.test(spec) ? ['Badminton'] : []));
 
       const isSports =
         assignedSvc === 'sports' ||
         assignedSvc.includes('sport') ||
         assignedSports.length > 0 ||
-        /badminton|cricket|football|tennis|turf|court|bwf|swimming/i.test(`${spec} ${t.sport || ''}`);
+        /badminton|cricket|football|tennis|turf|court|bwf|swimming|basketball|pickleball|aquatics|athletics/i.test(`${spec} ${t.sport || ''}`);
 
       const resolvedDiscipline = isSports ? 'sports' : 'fitness';
 
@@ -1234,7 +1401,7 @@ const createTrainer = async (req, res) => {
 
     const resolvedSpec = specialization || specialty || 'Certified Coach';
     const isSportsDiscipline = (req.body.discipline || req.body.assignedService || '').toLowerCase() === 'sports' ||
-      /badminton|cricket|football|tennis|turf|court|bwf/i.test(`${resolvedSpec} ${sport || ''}`);
+      /badminton|cricket|football|tennis|turf|court|bwf|swimming|basketball|pickleball|aquatics|athletics/i.test(`${resolvedSpec} ${sport || ''}`);
     const finalDiscipline = isSportsDiscipline ? 'sports' : 'fitness';
 
     const trainer = await Trainer.create({
@@ -1401,7 +1568,17 @@ const updateTrainer = async (req, res) => {
 const deleteTrainer = async (req, res) => {
   try {
     const { id } = req.params;
-    const trainer = await Trainer.findByIdAndDelete(id);
+    let trainer = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      trainer = await Trainer.findByIdAndDelete(id);
+    } else {
+      trainer = await Trainer.findOneAndDelete({
+        $or: [
+          { name: new RegExp(`^${id}$`, 'i') },
+          { email: id.toLowerCase() },
+        ],
+      });
+    }
 
     // Also remove from User if exists
     if (trainer?.name) {
@@ -1409,9 +1586,14 @@ const deleteTrainer = async (req, res) => {
         role: { $in: ['trainer', 'coach', 'instructor', 'TRAINER', 'COACH'] },
         name: trainer.name,
       }).catch(() => {});
-    } else if (mongoose.Types.ObjectId.isValid(id)) {
-      await User.findByIdAndDelete(id).catch(() => {});
     }
+    await User.deleteMany({
+      $or: [
+        ...(mongoose.Types.ObjectId.isValid(id) ? [{ _id: id }] : []),
+        { email: id.toLowerCase() },
+        { name: new RegExp(`^${id}$`, 'i') },
+      ],
+    }).catch(() => {});
 
     try {
       emitSocketEvent('trainer:deleted', { trainerId: id, name: trainer?.name });

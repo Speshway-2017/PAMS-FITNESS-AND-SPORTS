@@ -4,12 +4,75 @@ const Attendance = require('../../models/Attendance');
 const Payment = require('../../models/Payment');
 const { sendWelcomeCredentialsEmail, sendStaffCredentialsEmail } = require('../../utils/mailer');
 const { ROLES, normalizeRole } = require('../../constants/roles');
+const { resolveUserDomain } = require('../../middlewares/authMiddleware');
 const { emitSocketEvent } = require('../../socket');
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // GET /api/users - Fetch all registered users (Protected: Super Admin, Admin, Receptionist, Trainer)
 const getAllUsers = async (req, res) => {
   try {
-    const rawUsers = await User.find().select('-password').lean().exec();
+    const callerDomain = resolveUserDomain(req.user);
+    const callerRole = req.user ? normalizeRole(req.user.role) : null;
+    const requestedService = (req.query.assignedService || req.query.category || req.query.discipline || '').toLowerCase();
+    const effectiveDomain = requestedService && requestedService !== 'all' ? requestedService : callerDomain;
+
+    const query = {};
+    const andClauses = [];
+
+    const sportsKeywords = /sport|badminton|cricket|football|swimming|turf|court|tennis|basketball|athletics|pickleball/i;
+    const gymKeywords = /fitness|gym|yoga|zumba|crossfit|bodybuilding|powerlifting|cardio|hiit/i;
+
+    if (effectiveDomain === 'sports') {
+      andClauses.push({
+        $and: [
+          { assignedService: { $not: { $regex: /^(gym|fitness)$/i } } },
+          { email: { $not: { $regex: /meghana/i } } },
+          {
+            $or: [
+              { assignedService: { $regex: sportsKeywords } },
+              { adminDomain: 'sports' },
+              { department: { $regex: sportsKeywords } },
+              { category: { $regex: sportsKeywords } },
+              { sport: { $exists: true, $ne: '', $ne: 'none' } },
+              { assignedSports: { $elemMatch: { $regex: sportsKeywords } } },
+            ],
+          },
+        ],
+      });
+    } else if (effectiveDomain === 'fitness') {
+      andClauses.push({
+        $and: [
+          { assignedService: { $not: { $regex: /^(sports?|turf|court|badminton|cricket|football|tennis)$/i } } },
+          {
+            $or: [
+              { assignedService: { $regex: gymKeywords } },
+              { adminDomain: { $in: ['fitness', 'gym', 'all'] } },
+              { department: { $regex: gymKeywords } },
+              { category: { $regex: gymKeywords } },
+              { assignedService: { $in: ['gym', 'fitness', 'all', '', null] } },
+              { assignedService: { $exists: false } },
+            ],
+          },
+        ],
+      });
+    }
+
+    if (callerRole === ROLES.TRAINER) {
+      const trainerId = req.user._id || req.user.id;
+      const trainerName = req.user.name;
+      andClauses.push({
+        $or: [
+          { assignedTrainer: trainerId },
+          { assignedTrainerName: new RegExp(`^${escapeRegex(trainerName)}$`, 'i') },
+        ],
+      });
+    }
+
+    if (andClauses.length > 0) {
+      query.$and = andClauses;
+    }
+
+    const rawUsers = await User.find(query).select('-password').sort({ createdAt: -1 }).lean().exec();
 
     const formattedUsers = rawUsers.map((u, idx) => ({
       id: String(u._id),
@@ -318,8 +381,8 @@ const createUser = async (req, res) => {
       shift,
       assignedRoom,
       specialization,
-      assignedService: req.body.assignedService || (req.body.adminDomain === 'sports' ? 'sports' : 'gym'),
-      adminDomain: req.body.adminDomain || 'all',
+      assignedService: req.body.assignedService || (resolveUserDomain(req.user) === 'sports' ? 'sports' : 'gym'),
+      adminDomain: req.body.adminDomain || (resolveUserDomain(req.user) === 'sports' ? 'sports' : (resolveUserDomain(req.user) === 'fitness' ? 'fitness' : 'all')),
     });
 
     await newUser.save();

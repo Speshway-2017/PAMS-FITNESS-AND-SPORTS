@@ -1241,9 +1241,17 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
   const [liveBookings, setLiveBookings] = useState([]);
 
   // Fetch verified bookings from database and local storage
+  const isSportsCoach = useMemo(() => {
+    const domain = (user?.adminDomain || '').toLowerCase();
+    const svc = (user?.assignedService || '').toLowerCase();
+    const sport = (user?.sport || '').toLowerCase();
+    return domain === 'sports' || svc === 'sports' || (sport && sport !== 'none') || (Array.isArray(user?.assignedSports) && user.assignedSports.length > 0);
+  }, [user]);
+
   const fetchLiveBookings = async () => {
     try {
-      const res = await api.get("/api/admin/bookings");
+      const categoryParam = isSportsCoach ? "sports" : "fitness";
+      const res = await api.get(`/api/admin/bookings?category=${categoryParam}`);
       let remoteBookings = [];
       if (res.data?.success && Array.isArray(res.data?.data)) {
         remoteBookings = res.data.data;
@@ -1391,6 +1399,10 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
+    if (!passwordForm.currentPassword) {
+      showToast("⚠️ Please enter your current password");
+      return;
+    }
     if (!passwordForm.newPassword || passwordForm.newPassword.length < 6) {
       showToast("⚠️ New password must be at least 6 characters long");
       return;
@@ -1405,6 +1417,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
       const res = await api.post("/api/auth/change-password", {
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
+        confirmPassword: passwordForm.confirmPassword,
         email,
         role: "trainer",
       });
@@ -1436,7 +1449,8 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
   const fetchLiveCustomers = async () => {
     setLoading(true);
     try {
-      const res = await api.get("/api/users");
+      const categoryParam = isSportsCoach ? "sports" : "fitness";
+      const res = await api.get(`/api/users?assignedService=${categoryParam}`);
       if (res.data?.status === "success" && Array.isArray(res.data?.data)) {
         const currentTrainerId = user?.id || user?._id;
         const currentTrainerName = (user?.name || "").toLowerCase();
