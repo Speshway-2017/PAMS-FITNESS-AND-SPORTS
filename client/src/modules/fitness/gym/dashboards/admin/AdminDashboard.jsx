@@ -1322,26 +1322,27 @@ export default function AdminDashboard({
         const liveTrainers = allUsers
           .filter((u) => {
             const r = (u.role || "").toUpperCase().trim();
-            const dummyTrainerNames = ["rohit sharma", "sneha verma", "arjun kapoor", "marcus vance"];
+            const dummyTrainerNames = ["rohit sharma", "sneha verma", "arjun kapoor", "marcus vance", "vikram rajput", "ananya roy", "david miller", "elena rostova"];
             const uName = (u.name || "").toLowerCase().trim();
             const uId = String(u.id || u._id || "");
             if (dummyTrainerNames.includes(uName) || uId.startsWith("staff-gym-")) return false;
+            if (uName === "ravi" || uName === "sonu" || uName === "rahul") return false;
 
             const isTrainer = (
               (r === "TRAINER" || r === "COACH" || u.role === "trainer") &&
               u.email !== "trainer@titangym.com"
             );
             if (!isTrainer) return false;
-            const assignedSvc = (u.assignedService || u.department || u.domain || "").toLowerCase();
-            const specStr = (u.spec || u.specialization || "").toLowerCase();
-            const isSportsCoach = assignedSvc === "sports" ||
-              specStr.includes("badminton") ||
-              specStr.includes("turf") ||
-              specStr.includes("football") ||
-              specStr.includes("cricket") ||
-              specStr.includes("court coach") ||
-              specStr.includes("swimming coach") ||
-              specStr.includes("pickleball");
+            const assignedSvc = (u.assignedService || u.department || u.domain || u.adminDomain || "").toLowerCase();
+            const specStr = (u.spec || u.specialization || u.specialty || "").toLowerCase();
+            const sportStr = (u.sport || "").toLowerCase();
+            const assignedSports = Array.isArray(u.assignedSports) ? u.assignedSports : [];
+            const isSportsCoach =
+              assignedSvc === "sports" ||
+              assignedSvc.includes("sport") ||
+              sportStr !== "" ||
+              assignedSports.length > 0 ||
+              /badminton|cricket|football|tennis|swimming|basketball|pickleball|turf|court|aquatics|athletics|bwf|bcci|uefa/i.test(`${specStr} ${sportStr}`);
             return !isSportsCoach;
           })
           .map((u, idx) => {

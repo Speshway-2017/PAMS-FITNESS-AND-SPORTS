@@ -767,7 +767,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
           } catch (e) {}
         }
 
-        // Live Trainers (Exclude dummy test seeds)
+        // Live Trainers (Exclude dummy test seeds and sports coaches - Fitness Receptionist strictly scoped)
         const liveTrainers = allUsers
           .filter(
             (u) => {
@@ -775,19 +775,38 @@ export default function ReceptionistDashboard({ user, onLogout }) {
               const dummyNames = [
                 "marcus vance",
                 "vikram singh",
+                "vikram rajput",
                 "ananya roy",
                 "rohit sharma",
                 "priya nair",
                 "kabir mehta",
                 "sneha verma",
                 "arjun kapoor",
+                "david miller",
+                "elena rostova",
+                "rahul sharma",
               ];
               const uName = (u.name || "").toLowerCase().trim();
-              return (
+              if (dummyNames.includes(uName)) return false;
+              if (uName === "ravi" || uName === "sonu" || uName === "rahul") return false;
+
+              const isTrainer = (
                 (r === "TRAINER" || r === "COACH" || u.role === "trainer") &&
-                u.email !== "trainer@titangym.com" &&
-                !dummyNames.includes(uName)
+                u.email !== "trainer@titangym.com"
               );
+              if (!isTrainer) return false;
+
+              const assignedSvc = (u.assignedService || u.department || u.domain || u.adminDomain || "").toLowerCase();
+              const specStr = (u.spec || u.specialization || u.specialty || "").toLowerCase();
+              const sportStr = (u.sport || "").toLowerCase();
+              const assignedSports = Array.isArray(u.assignedSports) ? u.assignedSports : [];
+              const isSportsCoach =
+                assignedSvc === "sports" ||
+                assignedSvc.includes("sport") ||
+                sportStr !== "" ||
+                assignedSports.length > 0 ||
+                /badminton|cricket|football|tennis|swimming|basketball|pickleball|turf|court|aquatics|athletics|bwf|bcci|uefa/i.test(`${specStr} ${sportStr}`);
+              return !isSportsCoach;
             }
           )
           .map((u, idx) => {

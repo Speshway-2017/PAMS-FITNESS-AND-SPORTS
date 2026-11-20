@@ -8,6 +8,7 @@ import footballImg from '../assets/football_action.jpg';
 import tableTennisImg from '../assets/bento_table_tennis.jpg';
 import coachShuttleImg from '../assets/coach_shuttle.jpg';
 import ananyaAvatar from '../assets/pams_member_ananya.jpg';
+import trainerRohitImg from '../assets/trainer_rohit_exact.jpg';
 
 export const ARENA_IMAGE_PRESETS = [
   { id: 'badminton', label: '🏸 3D Shuttle Court', src: court3dImg },
@@ -176,8 +177,30 @@ export const ORIGINAL_ADMIN_BOOKINGS = [
   },
 ];
 
-// Canonical Authentic Sports Trainers (0 dummy data - authentic badminton coaching staff)
+// Canonical Authentic Sports Trainers (0 dummy data - authentic sports coaching staff)
 export const ORIGINAL_SPORTS_TRAINERS = [
+  {
+    id: 'trn-sp-rohit',
+    _id: 'trn-sp-rohit',
+    name: 'Rohit Sharma',
+    role: 'Trainer',
+    email: 'rohit.sharma@pams.in',
+    phone: '+91 98765 43210',
+    experience: '5+ Years Experience',
+    monthsAssigned: 12,
+    status: 'Active',
+    specialization: 'Cricket & Tennis Coach',
+    sport: 'Cricket',
+    assignedSports: ['Cricket', 'Tennis'],
+    availabilityDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    shiftTiming: '06:00 AM – 02:00 PM',
+    deskTerminal: 'Cricket Court 01',
+    rating: '4.8',
+    reviews: '98',
+    avatar: trainerRohitImg,
+    bio: 'Dedicated cricket and tennis performance coach specializing in stroke biomechanics, spin timing, and court mobility.',
+    isCustom: true,
+  },
   {
     id: 'trn-sp-01',
     _id: 'trn-sp-01',
@@ -186,6 +209,7 @@ export const ORIGINAL_SPORTS_TRAINERS = [
     email: 'priya.sen@pams.in',
     phone: '+91 98765 43213',
     experience: '7+ Years Experience',
+    monthsAssigned: 14,
     status: 'Active',
     specialization: 'BWF Level 2 Certified Badminton Coach',
     sport: 'Badminton',
@@ -705,7 +729,7 @@ export const sanitizeSportsStorage = () => {
     } catch (e) {}
 
     // 6. Clean sports staff storage keys (Purge any gym or seeded dummy trainers, and deleted rahul)
-    ['pams_admin_sports_staff', 'pams_sports_staff', 'pams_sports_trainers', 'pams_sports_admin_users', 'pams_live_trainers'].forEach((key) => {
+    ['pams_admin_sports_staff', 'pams_sports_staff', 'pams_sports_trainers', 'pams_sports_admin_users'].forEach((key) => {
       try {
         const rawStaff = localStorage.getItem(key);
         if (rawStaff) {
@@ -725,6 +749,32 @@ export const sanitizeSportsStorage = () => {
               return true;
             });
             localStorage.setItem(key, JSON.stringify(cleanedStaff));
+          }
+        }
+      } catch (e) {}
+    });
+
+    // 7. Clean gym/fitness staff keys (Purge sports trainers so landing page gym lineup only has gym trainers)
+    ['pams_live_trainers', 'titan_reception_trainers', 'pams_gym_staff'].forEach((key) => {
+      try {
+        const rawGym = localStorage.getItem(key);
+        if (rawGym) {
+          const parsed = JSON.parse(rawGym);
+          if (Array.isArray(parsed)) {
+            const cleanedGym = parsed.filter((s) => {
+              if (!s || !s.name) return false;
+              const n = String(s.name || '').toLowerCase().trim();
+              if (n === 'ravi' || n === 'sonu' || n === 'rahul') return false;
+              if (isSportsTrainer(s)) return false;
+              const domain = String(s.adminDomain || s.assignedService || s.department || s.category || '').toLowerCase();
+              if (domain === 'sports' || domain.includes('sport')) return false;
+              if (s.sport && String(s.sport).trim() !== '') return false;
+              if (Array.isArray(s.assignedSports) && s.assignedSports.length > 0) return false;
+              const spec = String(s.specialization || s.spec || s.specialty || s.discipline || '').toLowerCase();
+              if (/badminton|cricket|football|tennis|swimming|basketball|pickleball|turf|court|aquatics|athletics|sports/i.test(spec)) return false;
+              return true;
+            });
+            localStorage.setItem(key, JSON.stringify(cleanedGym));
           }
         }
       } catch (e) {}

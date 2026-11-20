@@ -2,11 +2,11 @@ const mongoose = require('mongoose');
 const User = require('../../../../models/User');
 const Trainer = require('../../../../models/Trainer');
 
-// GET /api/trainers - Retrieve only genuine registered trainers/coaches added by admin
+// GET /api/trainers - Retrieve only genuine registered gym/fitness trainers/coaches (Exclude sports coaches)
 const getAllTrainers = async (req, res) => {
   try {
     // Only fetch trainers/coaches added by admin from User collection (case-insensitive role: 'trainer', 'coach')
-    const trainers = await User.find({
+    const rawTrainers = await User.find({
       role: { $regex: /^(trainer|coach)$/i },
       email: { $nin: ['trainer@titangym.com', 'trainer@example.com'] },
     })
@@ -15,7 +15,37 @@ const getAllTrainers = async (req, res) => {
       .exec()
       .catch(() => []);
 
-    const formattedUsers = trainers.map((t, idx) => ({
+    // Filter out sports trainers and dummy/deleted trainers
+    const isSportsTrainerRecord = (t) => {
+      if (!t) return false;
+      const domain = String(t.adminDomain || t.assignedService || t.department || t.discipline || '').toLowerCase().trim();
+      if (domain === 'sports' || domain.includes('sport')) return true;
+      const spec = String(t.specialization || t.spec || t.specialty || '').toLowerCase().trim();
+      const sport = String(t.sport || '').toLowerCase().trim();
+      const sportsKeywords = [
+        'badminton', 'cricket', 'football', 'soccer', 'tennis', 'table tennis',
+        'swimming', 'basketball', 'pickleball', 'turf', 'court', 'aquatics',
+        'athletics', 'bwf', 'bcci', 'uefa', 'sports'
+      ];
+      if (sportsKeywords.some((k) => spec.includes(k) || sport.includes(k))) return true;
+      if (Array.isArray(t.assignedSports) && t.assignedSports.length > 0) return true;
+      const name = String(t.name || '').toLowerCase().trim();
+      if (name === 'ravi' || name === 'sonu' || name === 'rahul') return true;
+      return false;
+    };
+
+    const isSeededDummyOrDeleted = (t) => {
+      if (!t || !t.name) return true;
+      const n = String(t.name).toLowerCase().trim();
+      const email = String(t.email || '').toLowerCase().trim();
+      if (email === 'rahul@gmail.com' || (n === 'rahul' && String(t.phone || '').includes('9828273828'))) return true;
+      const dummyNames = ['vikram rajput', 'marcus vance', 'ananya roy', 'david miller', 'elena rostova', 'rahul sharma', 'sneha verma', 'arjun kapoor'];
+      return dummyNames.includes(n);
+    };
+
+    const gymTrainers = rawTrainers.filter((t) => !isSportsTrainerRecord(t) && !isSeededDummyOrDeleted(t));
+
+    const formattedUsers = gymTrainers.map((t, idx) => ({
       id: t._id.toString(),
       userId: t._id.toString(),
       displayId: t.displayId || `TRN-${501 + idx}`,

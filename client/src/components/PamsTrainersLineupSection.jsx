@@ -14,6 +14,46 @@ const FALLBACK_TRAINER_IMAGES = [
   trainerAnanyaImg,
 ];
 
+// Helper: Guarantee ONLY genuine Gym / Fitness trainers appear in the Gym Lineup (0 sports coaches)
+export const isGymOnlyTrainer = (t) => {
+  if (!t || !t.name) return false;
+  const nameLower = String(t.name || t.displayName || '').toLowerCase().trim();
+  const emailLower = String(t.email || '').toLowerCase().trim();
+
+  // Exclude deleted or dummy accounts
+  if (emailLower === 'rahul@gmail.com' || (nameLower === 'rahul' && String(t.phone || '').includes('9828273828'))) {
+    return false;
+  }
+  const dummyNames = [
+    'vikram rajput', 'marcus vance', 'ananya roy', 'david miller',
+    'elena rostova', 'rahul sharma', 'sneha verma', 'arjun kapoor',
+    'priya nair', 'kabir mehta'
+  ];
+  if (dummyNames.includes(nameLower)) return false;
+
+  // Explicit sports coaches from current system that must not be in gym lineup
+  if (nameLower === 'ravi' || nameLower === 'sonu' || nameLower === 'rahul') return false;
+
+  // Domain / Service check
+  const domain = String(t.adminDomain || t.assignedService || t.department || t.category || '').toLowerCase().trim();
+  if (domain === 'sports' || domain.includes('sport')) return false;
+
+  // Sport check
+  if (t.sport && String(t.sport).trim() !== '') return false;
+  if (Array.isArray(t.assignedSports) && t.assignedSports.length > 0) return false;
+
+  // Specialization check
+  const spec = String(t.specialization || t.spec || t.roleTitle || t.discipline || '').toLowerCase().trim();
+  const sportsKeywords = [
+    'badminton', 'shuttle', 'cricket', 'football', 'soccer', 'tennis', 'table tennis',
+    'swimming', 'basketball', 'pickleball', 'turf', 'court', 'aquatics',
+    'athletics', 'bwf', 'bcci', 'uefa', 'sports'
+  ];
+  if (sportsKeywords.some((k) => spec.includes(k))) return false;
+
+  return true;
+};
+
 // Normalize trainer object to ensure consistent fields
 const normalizeTrainer = (t, idx = 0) => {
   const name = t.name || 'Master Coach';
@@ -56,7 +96,8 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((t, idx) => normalizeTrainer(t, idx));
+          const gymOnly = parsed.filter(isGymOnlyTrainer);
+          return gymOnly.map((t, idx) => normalizeTrainer(t, idx));
         }
       }
     } catch (e) {}
@@ -72,7 +113,8 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
       setLoading(true);
       const res = await api.get('/api/trainers');
       if (res.data?.status === 'success' && Array.isArray(res.data?.data)) {
-        const list = res.data.data.map((t, idx) => normalizeTrainer(t, idx));
+        const gymOnly = res.data.data.filter(isGymOnlyTrainer);
+        const list = gymOnly.map((t, idx) => normalizeTrainer(t, idx));
         setTrainers(list);
         try {
           localStorage.setItem('pams_live_trainers', JSON.stringify(list));
@@ -86,11 +128,26 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
   };
 
   useEffect(() => {
+    // Proactively clean local storage of any sports trainers leaking into gym cache
+    try {
+      ['pams_live_trainers', 'titan_reception_trainers'].forEach((key) => {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) {
+            const cleaned = arr.filter(isGymOnlyTrainer);
+            localStorage.setItem(key, JSON.stringify(cleaned));
+          }
+        }
+      });
+    } catch (e) {}
+
     fetchLiveTrainers();
 
     const handleTrainersUpdated = (e) => {
       if (e.detail && Array.isArray(e.detail)) {
-        const list = e.detail.map((t, idx) => normalizeTrainer(t, idx));
+        const gymOnly = e.detail.filter(isGymOnlyTrainer);
+        const list = gymOnly.map((t, idx) => normalizeTrainer(t, idx));
         setTrainers(list);
       } else {
         fetchLiveTrainers();
@@ -102,7 +159,8 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
         try {
           const parsed = JSON.parse(e.newValue || '[]');
           if (Array.isArray(parsed)) {
-            setTrainers(parsed.map((t, idx) => normalizeTrainer(t, idx)));
+            const gymOnly = parsed.filter(isGymOnlyTrainer);
+            setTrainers(gymOnly.map((t, idx) => normalizeTrainer(t, idx)));
           }
         } catch (err) {}
       }

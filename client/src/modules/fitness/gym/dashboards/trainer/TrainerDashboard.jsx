@@ -1560,7 +1560,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   chatMessages: c.chatMessages || [],
                 })));
               }
-            } catch (e) {}
+            } catch (e) { }
           }
         }
       }
@@ -1608,7 +1608,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
               chatMessages: c.chatMessages || [],
             })));
           }
-        } catch (e) {}
+        } catch (e) { }
       }
     } finally {
       setLoading(false);
@@ -1628,16 +1628,16 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
     if (cust.workoutPlan) {
       const initialSplits =
         cust.workoutPlan.dailySplits &&
-        typeof cust.workoutPlan.dailySplits === "object" &&
-        Object.keys(cust.workoutPlan.dailySplits).length > 0
+          typeof cust.workoutPlan.dailySplits === "object" &&
+          Object.keys(cust.workoutPlan.dailySplits).length > 0
           ? cust.workoutPlan.dailySplits
           : JSON.parse(
-              JSON.stringify(
-                DEFAULT_WORKOUT_SPLITS[
-                  cust.workoutPlan.split || "Push-Pull-Legs (Hypertrophy)"
-                ] || DEFAULT_WORKOUT_SPLITS["Push-Pull-Legs (Hypertrophy)"],
-              ),
-            );
+            JSON.stringify(
+              DEFAULT_WORKOUT_SPLITS[
+              cust.workoutPlan.split || "Push-Pull-Legs (Hypertrophy)"
+              ] || DEFAULT_WORKOUT_SPLITS["Push-Pull-Legs (Hypertrophy)"],
+            ),
+          );
 
       setActiveWorkoutForm({
         split: cust.workoutPlan.split || "Push-Pull-Legs (Hypertrophy)",
@@ -2058,11 +2058,11 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
       inspectingCustomer.dietPlan?.meals && inspectingCustomer.dietPlan.meals.length > 0
         ? inspectingCustomer.dietPlan.meals
         : [
-            { id: "m1", type: "Breakfast", title: "Breakfast", desc: "Oats, banana, Greek yogurt", calories: "420 kcal" },
-            { id: "m2", type: "Lunch", title: "Lunch", desc: "Chicken or paneer, rice, vegetables", calories: "620 kcal" },
-            { id: "m3", type: "Pre-workout", title: "Pre-workout", desc: "Banana and a handful of nuts", calories: "240 kcal" },
-            { id: "m4", type: "Dinner", title: "Dinner", desc: "Protein, roti, mixed vegetables", calories: "560 kcal" },
-          ];
+          { id: "m1", type: "Breakfast", title: "Breakfast", desc: "Oats, banana, Greek yogurt", calories: "420 kcal" },
+          { id: "m2", type: "Lunch", title: "Lunch", desc: "Chicken or paneer, rice, vegetables", calories: "620 kcal" },
+          { id: "m3", type: "Pre-workout", title: "Pre-workout", desc: "Banana and a handful of nuts", calories: "240 kcal" },
+          { id: "m4", type: "Dinner", title: "Dinner", desc: "Protein, roti, mixed vegetables", calories: "560 kcal" },
+        ];
     const updatedMeals = existingMeals.filter((m) => m.id !== mealId);
 
     const totalCal = updatedMeals.reduce((acc, m) => {
@@ -2218,7 +2218,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           };
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     const saved =
       localStorage.getItem(`titan_coach_profile_${user?.id || user?._id || "default"}`) ||
@@ -2234,7 +2234,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           }
           initialFromStorage = { ...initialFromStorage, ...parsed };
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     return {
       name: user?.name || initialFromStorage?.name || "Coach Vishnu",
@@ -2365,7 +2365,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
               `titan_coach_profile_${u.id || u._id || "default"}`,
               JSON.stringify(updated),
             );
-          } catch (e) {}
+          } catch (e) { }
           return updated;
         });
       }
@@ -2502,7 +2502,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
               days: detail.days || prev.workingDays,
               trainerName: detail.trainerName || prev.name,
             }));
-          } catch (err) {}
+          } catch (err) { }
           return updated;
         });
         showToast(
@@ -2543,14 +2543,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                   JSON.stringify(updated),
                 );
                 localStorage.setItem("titan_coach_profile_default", JSON.stringify(updated));
-              } catch (err) {}
+              } catch (err) { }
               return updated;
             });
             showToast(
               `⚡ Duty Schedule Updated: Shift timings set to "${data.shift}" by Receptionist!`,
             );
           }
-        } catch (err) {}
+        } catch (err) { }
       }
     };
 
@@ -2572,7 +2572,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
             }));
           }
         }
-      } catch (err) {}
+      } catch (err) { }
     };
     const rapidShiftTimer = setInterval(checkActiveShift, 1500);
 
@@ -2628,7 +2628,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
             `titan_coach_profile_${user?.id || user?._id || "default"}`,
             JSON.stringify(updated),
           );
-        } catch (err) {}
+        } catch (err) { }
         return updated;
       });
 
@@ -2654,7 +2654,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                 `titan_coach_profile_${user?.id || user?._id || "default"}`,
                 JSON.stringify(updated),
               );
-            } catch (err) {}
+            } catch (err) { }
             return updated;
           });
           showToast("✅ Profile photo uploaded to Cloudinary CDN!");
@@ -2792,7 +2792,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
       console.error("Cloudinary certificate upload error:", err);
       showToast(
         err.response?.data?.message ||
-          "Failed to upload certificate to Cloudinary.",
+        "Failed to upload certificate to Cloudinary.",
       );
     } finally {
       setIsUploadingCert(false);
@@ -2819,7 +2819,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
         await api.put(`/api/users/${targetId}`, {
           certificateFiles: updatedCerts,
         });
-      } catch (err) {}
+      } catch (err) { }
     }
 
     showToast("✓ Certificate file removed from credentials");
@@ -2852,7 +2852,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           bio: updatedForm.bio,
           avatar: updatedForm.avatar,
         });
-      } catch (err) {}
+      } catch (err) { }
     }
 
     setEditProfileOpen(false);
@@ -2868,7 +2868,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
     if (saved) {
       try {
         return JSON.parse(saved);
-      } catch (e) {}
+      } catch (e) { }
     }
     return {
       dutyShift: user?.shift || "06:00 AM - 02:00 PM",
@@ -2950,7 +2950,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
             localFeedbacks = parsed.filter((fb) => !dummyNames.includes(fb.athleteName));
           }
         }
-      } catch (e) {}
+      } catch (e) { }
 
       // Merge and deduplicate by message/id
       const combined = [...apiFeedbacks];
@@ -2997,10 +2997,10 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
         prev.map((f) =>
           f.id === feedbackId
             ? {
-                ...f,
-                reply: text.trim(),
-                replyAuthor: user?.name || "Master Coach",
-              }
+              ...f,
+              reply: text.trim(),
+              replyAuthor: user?.name || "Master Coach",
+            }
             : f,
         ),
       );
@@ -3012,10 +3012,10 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
         prev.map((f) =>
           f.id === feedbackId
             ? {
-                ...f,
-                reply: text.trim(),
-                replyAuthor: user?.name || "Master Coach",
-              }
+              ...f,
+              reply: text.trim(),
+              replyAuthor: user?.name || "Master Coach",
+            }
             : f,
         ),
       );
@@ -3057,9 +3057,9 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           desc: `${cust.name} enrolled in ${cust.plan || "VIP Membership"}. Check and assign custom workout & diet splits.`,
           time: cust.createdAt
             ? new Date(cust.createdAt).toLocaleDateString("en-US", {
-                day: "2-digit",
-                month: "short",
-              })
+              day: "2-digit",
+              month: "short",
+            })
             : "Active Member",
           unread: !readNotifIds.includes(notifId),
           type: "assign",
@@ -3087,7 +3087,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           });
         }
       });
-    } catch (e) {}
+    } catch (e) { }
 
     setNotifications(liveNotifs);
   }, [feedbacks, allCustomers, dismissedNotifIds, readNotifIds]);
@@ -3101,7 +3101,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
         `titan_read_notifs_${user?.id || user?._id || "default"}`,
         JSON.stringify(updated),
       );
-    } catch (e) {}
+    } catch (e) { }
     showToast("✓ All notifications marked as read");
   };
 
@@ -3113,7 +3113,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
         `titan_dismissed_notifs_${user?.id || user?._id || "default"}`,
         JSON.stringify(updated),
       );
-    } catch (e) {}
+    } catch (e) { }
   };
 
   const unreadCount = useMemo(
@@ -3165,21 +3165,20 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           {/* Coach Duty Shift Pill - Live Receptionist Sync */}
           <div className="trainer-duty-pill hidden md:flex">
             <span
-              className={`w-2 h-2 rounded-full ${
-                !shiftDutyInfo.isShiftActive
+              className={`w-2 h-2 rounded-full ${!shiftDutyInfo.isShiftActive
                   ? "bg-amber-400"
                   : isCoachOnline
-                  ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
-                  : "bg-slate-400"
-              }`}
+                    ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
+                    : "bg-slate-400"
+                }`}
             />
             <div className="flex flex-col text-left">
               <span className="text-[11px] font-bold text-[#0F172A] leading-tight">
                 {!shiftDutyInfo.isShiftActive
                   ? "Off Duty"
                   : isCoachOnline
-                  ? "On Duty"
-                  : "Break"}
+                    ? "On Duty"
+                    : "Break"}
               </span>
               <span className="text-[9px] text-[#64748B] font-mono leading-none">
                 {shiftDutyInfo.shiftWindowText}
@@ -3438,2746 +3437,2191 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
             ------------------------------------------------------------- */}
         <main data-lenis-prevent="true" className="pams-modern-canvas">
           <div className="admin-canvas-content-wrapper w-full max-w-7xl mx-auto space-y-6 flex-1">
-          {/* ========================================================================================= */}
-          {/* 0. DASHBOARD OVERVIEW HQ                                                                   */}
-          {/* ========================================================================================= */}
-          {activeTab === "dashboard" && (
-            <div className="pams-athlete-profile-page-root animate-fadeIn">
-              {/* MAIN PROFILE DOSSIER CARD */}
-              <div className="profile-page-card">
-                {/* HERO HEADER (DARK CONTAINER) */}
-                <div className="profile-hero-header">
-                  <div className="profile-hero-top">
-                    <div className="profile-hero-left">
-                      {coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? (
-                        <img
-                          src={coachProfile.avatar}
-                          alt={coachProfile.name || "Coach"}
-                          className="profile-avatar-large object-cover"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                            if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
-                          }}
-                        />
-                      ) : null}
-                      <div
-                        style={{ display: coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
-                        className="profile-avatar-large uppercase font-outfit"
-                      >
-                        {(coachProfile.name || user?.name || "V").charAt(0).toUpperCase()}
-                      </div>
-
-                      <div className="profile-hero-title">
-                        <div className="profile-name-row">
-                          <h2>{(coachProfile.name || user?.name || "Trainer").toLowerCase()}</h2>
-                          <span className="profile-status-badge">
-                            <span className="profile-status-dot"></span>
-                            Active
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Motivational Coach Quote Badge to fill empty right area */}
-                    <div className="flex items-center gap-3.5 px-4 sm:px-5 py-3 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md max-w-md shadow-inner mt-2 sm:mt-0">
-                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3278]/25 to-[#FF3278]/10 border border-[#FF3278]/40 text-[#FF3278] flex items-center justify-center shrink-0 shadow-2xs">
-                        <Quote size={16} className="rotate-180" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs text-slate-200 font-medium italic leading-relaxed line-clamp-2">
-                          "{coachProfile.bio && coachProfile.bio.trim()
-                            ? coachProfile.bio
-                            : "The body achieves what the mind believes. Consistency and daily discipline forge true athletic excellence."}"
-                        </p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[10px] text-[#FF3278] font-bold uppercase tracking-wider flex items-center gap-1">
-                            <Sparkles size={10} />
-                            Coach Philosophy • Daily Focus
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 4-CARD KPI STRIP (MATCHING SCREEN 2) */}
-                  <div className="profile-hero-kpis">
-                    <div className="profile-kpi-chip">
-                      <span className="kpi-label">ASSIGNED CUSTOMERS</span>
-                      <span className="kpi-number">{allCustomers.length}</span>
-                      <span className="kpi-subtext text-slate-300 font-medium">Active athletes</span>
-                    </div>
-
-                    <div className="profile-kpi-chip">
-                      <span className="kpi-label">SESSIONS TODAY</span>
-                      <span className="kpi-number">{activeTodayRows.length}</span>
-                      <span className="kpi-subtext text-slate-300 font-medium">Scheduled workouts</span>
-                    </div>
-
-                    <div className="profile-kpi-chip">
-                      <span className="kpi-label">ATTENDANCE</span>
-                      <span className="kpi-number">{allCustomers.length > 0 ? "100%" : "0%"}</span>
-                      <span className="kpi-subtext text-emerald-400 font-medium">On target</span>
-                    </div>
-
-                    <div className="profile-kpi-chip">
-                      <span className="kpi-label">PENDING FEEDBACK</span>
-                      <span className="kpi-number">{feedbacks.filter((f) => !f.reply).length}</span>
-                      <span className="kpi-subtext text-slate-300 font-medium">
-                        {feedbacks.filter((f) => !f.reply).length === 0 ? "All caught up" : "Requires response"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Today's Schedule Card Section matching Screen 2 Lower Body */}
-                <div className="p-6 sm:p-7 space-y-5 bg-white">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#FFF0F5] border border-[#FF3278]/25 text-[#FF3278] flex items-center justify-center">
-                        <CalendarCheck size={16} />
-                      </div>
-                      <h2 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                        Today's Schedule
-                      </h2>
-                    </div>
-                    <button
-                      onClick={() => handleTabChange("schedule")}
-                      className="text-xs font-bold text-[#FF3278] hover:underline cursor-pointer flex items-center gap-1"
-                    >
-                      <span>View all</span>
-                      <i className="fa-solid fa-arrow-right text-[10px]"></i>
-                    </button>
-                  </div>
-
-                  {activeTodayRows.length === 0 ? (
-                    <div className="py-8 text-center text-[#64748B]">
-                      <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 flex items-center justify-center mx-auto mb-2">
-                        <CalendarCheck size={18} />
-                      </div>
-                      <p className="text-xs font-bold text-[#1E293B]">No Coaching Sessions Scheduled For Today</p>
-                      <p className="text-[11px] text-[#94A3B8] mt-0.5">
-                        Assigned member training slots &amp; confirmed bookings will dynamically appear here.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100">
-                      {activeTodayRows.map((row, idx) => (
-                        <div
-                          key={row.id || idx}
-                          onClick={() => {
-                            if (row.customer) {
-                              handleInspectCustomer(row.customer, "workout-plan");
-                            }
-                          }}
-                          className={`py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 rounded-xl px-2 transition-colors ${row.customer ? "cursor-pointer" : ""}`}
-                        >
-                          <div className="w-48 text-xs font-semibold text-[#0F172A]">
-                            {row.time}
-                          </div>
-                          <div className="flex-1 text-xs font-bold text-[#0F172A]">
-                            {row.title}
-                          </div>
-                          <div className="w-32 text-xs text-[#64748B]">
-                            {row.attendees}
-                          </div>
-                          <div className="w-28 text-right">
-                            <span
-                              className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                                row.statusTone === "green"
-                                  ? "bg-[#ECFDF5] text-[#059669]"
-                                  : "bg-[#EFF6FF] text-[#2563EB]"
-                              }`}
-                            >
-                              {row.status}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Telemetry Architecture Bento Grid */}
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2">
-                    <Sparkles size={16} className="text-[#FF3278]" />
-                    <span>Athlete Telemetry &amp; Coaching Bento</span>
-                  </h3>
-                </div>
-                <WhyUsBento />
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================================= */}
-          {/* 1. VIEW ASSIGNED CUSTOMERS SECTION (ORIGINAL DB DATA & INLINE ATHLETE MANAGEMENT SECTION) */}
-          {/* ========================================================================================= */}
-          {activeTab === "assigned-customers" && (
-            <div className="space-y-6 animate-fadeIn">
-              {inspectingCustomer ? (
-                <div className="pams-athlete-profile-page-root animate-fadeIn">
-                  {/* 1. TOP BREADCRUMB & NAVIGATION BAR (MATCHING SCREEN 2) */}
-                  <div className="profile-page-top-bar">
-                    <div className="profile-page-nav-left">
-                      <button
-                        type="button"
-                        className="btn-profile-back"
-                        onClick={() => setInspectingCustomer(null)}
-                        title="Return to Assigned Athletes Roster"
-                      >
-                        <i className="fa-solid fa-arrow-left"></i>
-                        <span>Back to Trainers</span>
-                      </button>
-
-                      <div className="profile-breadcrumbs">
-                        <span
-                          className="breadcrumb-item"
-                          onClick={() => setInspectingCustomer(null)}
-                        >
-                          Gym &amp; Strength Operations
-                        </span>
-                        <span className="breadcrumb-separator">/</span>
-                        <span
-                          className="breadcrumb-item"
-                          onClick={() => setInspectingCustomer(null)}
-                        >
-                          Coaches &amp; Trainers
-                        </span>
-                        <span className="breadcrumb-separator">/</span>
-                        <span className="breadcrumb-current">
-                          {(inspectingCustomer.name || "Athlete").toLowerCase()}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="profile-page-nav-right">
-                      <button
-                        type="button"
-                        className="btn-profile-top-action"
-                        onClick={handleExportAthleteDossier}
-                        title="Export Coach Dossier"
-                      >
-                        <i className="fa-solid fa-file-arrow-down"></i>
-                        <span>Export Coach Dossier</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-profile-top-action highlight"
-                        onClick={() => setInspectSubTab("workout-plan")}
-                        title="Edit Coach Profile"
-                      >
-                        <i className="fa-solid fa-pen-to-square"></i>
-                        <span>Edit Profile</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 2. MAIN PROFILE DOSSIER CARD (MATCHING SCREEN 2) */}
-                  <div className="profile-page-card">
-                    {/* 2a. HERO HEADER (DARK CONTAINER) */}
-                    <div className="profile-hero-header">
-                      <div className="profile-hero-top">
-                        <div className="profile-hero-left">
-                          <div className="profile-avatar-large">
-                            {(inspectingCustomer.name || "A").charAt(0).toUpperCase()}
-                          </div>
-
-                          <div className="profile-hero-title">
-                            <div className="profile-name-row">
-                              <h2>{(inspectingCustomer.name || "Athlete").toLowerCase()}</h2>
-                              <span className="profile-status-badge">
-                                <span className="profile-status-dot"></span>
-                                {inspectingCustomer.membershipStatus || inspectingCustomer.status || "Active"}
-                              </span>
-                            </div>
-
-                            <div className="profile-hero-meta">
-                              {(() => {
-                                const rawId =
-                                  inspectingCustomer.memberId ||
-                                  inspectingCustomer.id ||
-                                  inspectingCustomer.userId ||
-                                  "USR-104";
-                                const athleteDisplayId = String(rawId)
-                                  .toUpperCase()
-                                  .startsWith("USR")
-                                  ? String(rawId).toUpperCase()
-                                  : `USR-${String(rawId).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase() || "104"}`;
-                                return (
-                                  <span
-                                    className="profile-id-pill"
-                                    onClick={() => handleCopyAthleteId(athleteDisplayId)}
-                                    title="Click to copy ID"
-                                  >
-                                    <i className="fa-solid fa-fingerprint" style={{ marginRight: 4 }}></i>
-                                    ID: {athleteDisplayId}
-                                    <i
-                                      className={`fa-solid ${copiedAthleteId ? "fa-check text-emerald-400" : "fa-copy"}`}
-                                      style={{ marginLeft: 6, fontSize: "0.7rem" }}
-                                    ></i>
-                                  </span>
-                                );
-                              })()}
-
-                              <span className="profile-plan-pill">
-                                <i className="fa-solid fa-crown" style={{ marginRight: 4 }}></i>
-                                {inspectingCustomer.membershipPlan || inspectingCustomer.plan || "12 Month PAMS Pass Elite Plus"}
-                              </span>
-
-                              <span className="profile-discipline-pill">
-                                <i className="fa-solid fa-dumbbell" style={{ marginRight: 4 }}></i>
-                                {inspectingCustomer.trainingGoal || inspectingCustomer.goal || activeWorkoutForm.split || "Main Strength & Conditioning Arena"}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="profile-hero-actions-right">
-                          <button
-                            type="button"
-                            className="profile-quick-action-btn"
-                            onClick={() => {
-                              showToast(`✓ Session check-in logged for ${inspectingCustomer.name}!`);
+            {/* ========================================================================================= */}
+            {/* 0. DASHBOARD OVERVIEW HQ                                                                   */}
+            {/* ========================================================================================= */}
+            {activeTab === "dashboard" && (
+              <div className="pams-athlete-profile-page-root animate-fadeIn">
+                {/* MAIN PROFILE DOSSIER CARD */}
+                <div className="profile-page-card">
+                  {/* HERO HEADER (DARK CONTAINER) */}
+                  <div className="profile-hero-header">
+                    <div className="profile-hero-top">
+                      <div className="profile-hero-left">
+                        {coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? (
+                          <img
+                            src={coachProfile.avatar}
+                            alt={coachProfile.name || "Coach"}
+                            className="profile-avatar-large object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
                             }}
-                            title="Assign Athlete"
-                          >
-                            <i className="fa-solid fa-user-plus"></i>
-                            <span>+ Assign Member</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="profile-quick-action-btn close"
-                            onClick={() => setInspectingCustomer(null)}
-                            title="Close and return to list"
-                          >
-                            <i className="fa-solid fa-xmark"></i>
-                          </button>
+                          />
+                        ) : null}
+                        <div
+                          style={{ display: coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
+                          className="profile-avatar-large uppercase font-outfit"
+                        >
+                          {(coachProfile.name || user?.name || "V").charAt(0).toUpperCase()}
+                        </div>
+
+                        <div className="profile-hero-title">
+                          <div className="profile-name-row">
+                            <h2>{(coachProfile.name || user?.name || "Trainer").toLowerCase()}</h2>
+                            <span className="profile-status-badge">
+                              <span className="profile-status-dot"></span>
+                              Active
+                            </span>
+                          </div>
                         </div>
                       </div>
 
-                      {/* 2b. 4-CARD KPI STRIP (MATCHING SCREEN 2) */}
-                      <div className="profile-hero-kpis">
-                        <div className="profile-kpi-chip">
-                          <span className="kpi-label">CURRENT WEIGHT</span>
-                          <span className="kpi-number">
-                            {inspectingCustomer.weight ||
-                              inspectingCustomer.progress?.currentWeight ||
-                              "76 kg"}
-                          </span>
-                          <span className="kpi-subtext text-emerald-400 font-medium">
-                            ↓ 1.2 kg this month
-                          </span>
+                      {/* Motivational Coach Quote Badge to fill empty right area */}
+                      <div className="flex items-center gap-3.5 px-4 sm:px-5 py-3 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md max-w-md shadow-inner mt-2 sm:mt-0">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3278]/25 to-[#FF3278]/10 border border-[#FF3278]/40 text-[#FF3278] flex items-center justify-center shrink-0 shadow-2xs">
+                          <Quote size={16} className="rotate-180" />
                         </div>
-                        <div className="profile-kpi-chip">
-                          <span className="kpi-label">BODY FAT</span>
-                          <span className="kpi-number">
-                            {inspectingCustomer.bodyFat ||
-                              inspectingCustomer.progress?.bodyFat ||
-                              "14.2%"}
-                          </span>
-                          <span className="kpi-subtext text-emerald-400 font-medium">
-                            On target
-                          </span>
-                        </div>
-                        <div className="profile-kpi-chip">
-                          <span className="kpi-label">WORKOUT STREAK</span>
-                          <span className="kpi-number">
-                            {inspectingCustomer.workoutStreak || "8 days"}
-                          </span>
-                          <span className="kpi-subtext text-emerald-400 font-medium">
-                            Keep it going
-                          </span>
-                        </div>
-                        <div className="profile-kpi-chip">
-                          <span className="kpi-label">WEEKLY PROGRESS</span>
-                          <span className="kpi-number">
-                            {inspectingCustomer.weeklyProgress || "4/5 sessions"}
-                          </span>
-                          <span className="kpi-subtext text-emerald-400 font-medium">
-                            {inspectingCustomer.weeklyProgressPercent || "80% complete"}
-                          </span>
+                        <div className="min-w-0">
+                          <p className="text-xs text-slate-200 font-medium italic leading-relaxed line-clamp-2">
+                            "{coachProfile.bio && coachProfile.bio.trim()
+                              ? coachProfile.bio
+                              : "The body achieves what the mind believes. Consistency and daily discipline forge true athletic excellence."}"
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[10px] text-[#FF3278] font-bold uppercase tracking-wider flex items-center gap-1">
+                              <Sparkles size={10} />
+                              Coach Philosophy • Daily Focus
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* 2c. SUB-NAV TABS NAVIGATION BAR (MATCHING SCREEN 2) */}
-                    <div className="profile-page-nav-bar no-scrollbar" role="tablist">
-                      <button
-                        type="button"
-                        className={`profile-nav-tab ${inspectSubTab === "workout-plan" ? "active" : ""}`}
-                        onClick={() => setInspectSubTab("workout-plan")}
-                        title="Workout Protocol"
-                      >
-                        <i className="fa-solid fa-dumbbell"></i>
-                        <span>Workout Protocol</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`profile-nav-tab ${inspectSubTab === "diet-plan" ? "active" : ""}`}
-                        onClick={() => setInspectSubTab("diet-plan")}
-                        title="Diet & Nutrition"
-                      >
-                        <i className="fa-solid fa-utensils"></i>
-                        <span>Diet & Nutrition</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`profile-nav-tab ${inspectSubTab === "trainer-notes" ? "active" : ""}`}
-                        onClick={() => setInspectSubTab("trainer-notes")}
-                        title="Trainer Notes"
-                      >
-                        <i className="fa-solid fa-clipboard-list"></i>
-                        <span>Trainer Notes</span>
-                        <span className="profile-tab-badge">
-                          {(inspectingCustomer.trainerNotes || []).length}
+                    {/* 4-CARD KPI STRIP (MATCHING SCREEN 2) */}
+                    <div className="profile-hero-kpis">
+                      <div className="profile-kpi-chip">
+                        <span className="kpi-label">ASSIGNED CUSTOMERS</span>
+                        <span className="kpi-number">{allCustomers.length}</span>
+                        <span className="kpi-subtext text-slate-300 font-medium">Active athletes</span>
+                      </div>
+
+                      <div className="profile-kpi-chip">
+                        <span className="kpi-label">SESSIONS TODAY</span>
+                        <span className="kpi-number">{activeTodayRows.length}</span>
+                        <span className="kpi-subtext text-slate-300 font-medium">Scheduled workouts</span>
+                      </div>
+
+                      <div className="profile-kpi-chip">
+                        <span className="kpi-label">ATTENDANCE</span>
+                        <span className="kpi-number">{allCustomers.length > 0 ? "100%" : "0%"}</span>
+                        <span className="kpi-subtext text-emerald-400 font-medium">On target</span>
+                      </div>
+
+                      <div className="profile-kpi-chip">
+                        <span className="kpi-label">PENDING FEEDBACK</span>
+                        <span className="kpi-number">{feedbacks.filter((f) => !f.reply).length}</span>
+                        <span className="kpi-subtext text-slate-300 font-medium">
+                          {feedbacks.filter((f) => !f.reply).length === 0 ? "All caught up" : "Requires response"}
                         </span>
-                      </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Today's Schedule Card Section matching Screen 2 Lower Body */}
+                  <div className="p-6 sm:p-7 space-y-5 bg-white">
+                    <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-[#FFF0F5] border border-[#FF3278]/25 text-[#FF3278] flex items-center justify-center">
+                          <CalendarCheck size={16} />
+                        </div>
+                        <h2 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                          Today's Schedule
+                        </h2>
+                      </div>
                       <button
-                        type="button"
-                        className={`profile-nav-tab ${inspectSubTab === "progress" ? "active" : ""}`}
-                        onClick={() => setInspectSubTab("progress")}
-                        title="1RM PRs & Biometrics"
+                        onClick={() => handleTabChange("schedule")}
+                        className="text-xs font-bold text-[#FF3278] hover:underline cursor-pointer flex items-center gap-1"
                       >
-                        <i className="fa-solid fa-chart-line"></i>
-                        <span>1RM PRs & Biometrics</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`profile-nav-tab ${inspectSubTab === "chat" ? "active" : ""}`}
-                        onClick={() => setInspectSubTab("chat")}
-                        title="1-on-1 Chat Channel"
-                      >
-                        <i className="fa-solid fa-comments"></i>
-                        <span>1-on-1 Chat Channel</span>
-                        <span className="profile-tab-badge">
-                          {chatMessages.length}
-                        </span>
+                        <span>View all</span>
+                        <i className="fa-solid fa-arrow-right text-[10px]"></i>
                       </button>
                     </div>
 
-                    {/* 2d. BODY TAB CONTENT */}
-                    <div className="p-5 sm:p-7 space-y-6 bg-white">
-
-                  {/* ========================================================= */}
-                  {/* SUBSECTION 1: WORKOUT PLAN PROTOCOL                       */}
-                  {/* ========================================================= */}
-                  {inspectSubTab === "workout-plan" && (
-                    <div className="space-y-6 animate-fadeIn">
-                      <form onSubmit={handleSaveWorkout} className="space-y-6 text-xs">
-                        {/* Prescribed Daily Splits Routine Controls & Tabs Bar */}
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#ECEEF2] shadow-xs">
-                          {/* Day Split Tab Switcher */}
-                          <div className="flex flex-wrap items-center gap-2">
-                            {activeWorkoutForm.dailySplits &&
-                              Object.keys(activeWorkoutForm.dailySplits).map((dayKey, idx) => {
-                                const isCurrentDay = trainerWorkoutDay === dayKey;
-                                const dayObj = activeWorkoutForm.dailySplits[dayKey];
-                                return (
-                                  <button
-                                    key={dayKey}
-                                    type="button"
-                                    onClick={() => setTrainerWorkoutDay(dayKey)}
-                                    className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
-                                      isCurrentDay
-                                        ? "bg-[#FF3278] text-white shadow-xs font-bold"
-                                        : "bg-[#F8FAFC] text-[#64748B] border border-[#ECEEF2] hover:bg-slate-100 hover:text-[#0F172A]"
-                                    }`}
-                                  >
-                                    <span>Day {idx + 1} Split</span>
-                                    <span
-                                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${
-                                        isCurrentDay
-                                          ? "bg-white/20 text-white"
-                                          : "bg-slate-200 text-[#475569]"
-                                      }`}
-                                    >
-                                      {(dayObj?.exercises || []).length}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                          </div>
-
-                          {/* Split Preset Selector */}
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <div className="flex items-center gap-2">
-                              <span className="text-[11px] font-semibold text-[#64748B] hidden sm:inline">Split:</span>
-                              <select
-                                value={activeWorkoutForm.split}
-                                onChange={(e) => {
-                                  const newSplit = e.target.value;
-                                  const defaultForSplit = DEFAULT_WORKOUT_SPLITS[newSplit]
-                                    ? JSON.parse(JSON.stringify(DEFAULT_WORKOUT_SPLITS[newSplit]))
-                                    : activeWorkoutForm.dailySplits;
-                                  setActiveWorkoutForm({
-                                    ...activeWorkoutForm,
-                                    split: newSplit,
-                                    dailySplits: defaultForSplit,
-                                  });
-                                  if (defaultForSplit) {
-                                    setTrainerWorkoutDay(
-                                      Object.keys(defaultForSplit)[0] || "day1",
-                                    );
-                                  }
-                                }}
-                                className="px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs font-semibold outline-none focus:border-[#FF3278] cursor-pointer"
-                              >
-                                <option value="Push-Pull-Legs (Hypertrophy)">
-                                  Push-Pull-Legs (5-Day Hypertrophy Split)
-                                </option>
-                                <option value="Upper / Lower Power Split">
-                                  Upper / Lower Power Split (4-Day)
-                                </option>
-                                <option value="Olympic Powerlifting Split">
-                                  Olympic Powerlifting & Barbell Velocity (3-Day)
-                                </option>
-                                <option value="Full Body Athletic Conditioning">
-                                  Full Body Athletic Conditioning (3-Day)
-                                </option>
-                                <option value="Cardio & Metabolic Conditioning">
-                                  Cardio & Metabolic Conditioning (2-Day)
-                                </option>
-                              </select>
-                            </div>
-                          </div>
+                    {activeTodayRows.length === 0 ? (
+                      <div className="py-8 text-center text-[#64748B]">
+                        <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 flex items-center justify-center mx-auto mb-2">
+                          <CalendarCheck size={18} />
                         </div>
-
-                        {/* Day Split Title Banner */}
-                        {activeWorkoutForm.dailySplits && activeWorkoutForm.dailySplits[trainerWorkoutDay] && (
-                          <div className="relative overflow-hidden bg-gradient-to-r from-white via-white to-pink-50/50 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 shadow-xs flex items-center justify-between gap-6">
-                            {/* Subtle Ambient Pink Swoosh Glow in Top Right */}
-                            <div className="absolute -top-12 -right-12 w-52 h-52 bg-gradient-to-br from-pink-200/40 to-rose-100/30 rounded-full blur-2xl pointer-events-none" />
-
-                            {/* Day Split Title */}
-                            <div className="flex items-center gap-4 flex-1 z-10">
-                              <div className="w-12 h-12 rounded-2xl bg-[#FFE4EE] text-[#FF3278] flex items-center justify-center shrink-0 shadow-xs">
-                                <Calendar size={22} className="text-[#FF3278]" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="text-[11px] font-semibold text-[#64748B] mb-0.5">
-                                  Day Split Title
-                                </div>
-                                <input
-                                  type="text"
-                                  value={activeWorkoutForm.dailySplits[trainerWorkoutDay].title || ""}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setActiveWorkoutForm((prev) => ({
-                                      ...prev,
-                                      dailySplits: {
-                                        ...prev.dailySplits,
-                                        [trainerWorkoutDay]: {
-                                          ...prev.dailySplits[trainerWorkoutDay],
-                                          title: val,
-                                        },
-                                      },
-                                    }));
-                                  }}
-                                  placeholder="e.g. Day 1: Chest & Triceps Hypertrophy"
-                                  className="w-full text-base sm:text-lg font-bold text-[#0F172A] bg-transparent hover:bg-slate-50/70 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-2 py-0.5 outline-none transition-all truncate"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Exercise Movement Table Card */}
-                        {activeWorkoutForm.dailySplits && activeWorkoutForm.dailySplits[trainerWorkoutDay] && (
-                          <div className="rounded-2xl bg-white border border-[#ECEEF2] shadow-xs overflow-hidden">
-                            <div className="overflow-x-auto no-scrollbar">
-                              <div className="min-w-[800px]">
-                                {/* Table Header */}
-                                <div className="grid grid-cols-12 items-center px-6 py-4 border-b border-[#ECEEF2] text-xs font-bold text-[#0F172A] bg-white">
-                                  <div className="col-span-5 flex items-center gap-2">
-                                    <Dumbbell size={16} className="text-[#0F172A]" />
-                                    <span>Exercise Movement</span>
-                                  </div>
-                                  <div className="col-span-1 text-center flex items-center justify-center gap-1.5">
-                                    <Dumbbell size={13} className="text-[#0F172A]" />
-                                    <span>Sets</span>
-                                  </div>
-                                  <div className="col-span-2 text-center flex items-center justify-center gap-1.5">
-                                    <Dumbbell size={13} className="text-[#0F172A]" />
-                                    <span>Reps</span>
-                                  </div>
-                                  <div className="col-span-2 text-center flex items-center justify-center gap-1.5">
-                                    <Scale size={13} className="text-[#0F172A]" />
-                                    <span>Target Load</span>
-                                  </div>
-                                  <div className="col-span-1 text-center flex items-center justify-center gap-1.5">
-                                    <Clock size={13} className="text-[#0F172A]" />
-                                    <span>Rest Interval</span>
-                                  </div>
-                                  <div className="col-span-1 text-right flex items-center justify-end gap-1.5">
-                                    <Zap size={14} className="text-[#FF3278] fill-[#FF3278]" />
-                                    <span>Action</span>
-                                  </div>
-                                </div>
-
-                                {/* Table Rows */}
-                                {!activeWorkoutForm.dailySplits[trainerWorkoutDay].exercises ||
-                                activeWorkoutForm.dailySplits[trainerWorkoutDay].exercises.length === 0 ? (
-                                  <div className="p-12 rounded-xl bg-white text-center text-[#64748B] text-xs border border-dashed border-[#ECEEF2] m-4 space-y-2">
-                                    <Dumbbell size={24} className="mx-auto text-slate-400 mb-1" />
-                                    <p className="font-semibold text-[#0F172A]">No exercises in this split yet</p>
-                                    <p className="text-[#64748B]">Click "Add Exercise" button above to add movement patterns.</p>
-                                  </div>
-                                ) : (
-                                  <div className="divide-y divide-[#ECEEF2]/70">
-                                    {activeWorkoutForm.dailySplits[trainerWorkoutDay].exercises.map((ex, exIdx) => (
-                                      <div
-                                        key={ex.id || exIdx}
-                                        className="grid grid-cols-12 items-center px-6 py-3.5 hover:bg-slate-50/70 transition-colors group"
-                                      >
-                                        {/* Exercise Movement: Pink Number Badge + Vector Illustration + Name */}
-                                        <div className="col-span-5 flex items-center gap-3.5 pr-4">
-                                          <div className="w-6 h-6 rounded-full bg-[#FFE4EE] text-[#FF3278] font-bold text-xs flex items-center justify-center shrink-0">
-                                            {exIdx + 1}
-                                          </div>
-                                          <div className="w-12 h-10 flex items-center justify-center shrink-0">
-                                            <ExerciseIllustration name={ex.name} />
-                                          </div>
-                                          <input
-                                            type="text"
-                                            value={ex.name}
-                                            onChange={(e) => {
-                                              const val = e.target.value;
-                                              setActiveWorkoutForm((prev) => {
-                                                const currentDay = prev.dailySplits[trainerWorkoutDay];
-                                                const updated = [...(currentDay.exercises || [])];
-                                                updated[exIdx] = { ...updated[exIdx], name: val };
-                                                return {
-                                                  ...prev,
-                                                  dailySplits: {
-                                                    ...prev.dailySplits,
-                                                    [trainerWorkoutDay]: { ...currentDay, exercises: updated },
-                                                  },
-                                                };
-                                              });
-                                            }}
-                                            placeholder="Exercise Name"
-                                            className="flex-1 text-xs sm:text-sm font-bold text-[#0F172A] bg-transparent hover:bg-slate-50/80 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-2 py-1 outline-none transition-all truncate"
-                                          />
-                                        </div>
-
-                                        {/* Sets */}
-                                        <div className="col-span-1 text-center px-1">
-                                          <input
-                                            type="text"
-                                            value={ex.sets}
-                                            onChange={(e) => {
-                                              const val = e.target.value;
-                                              setActiveWorkoutForm((prev) => {
-                                                const currentDay = prev.dailySplits[trainerWorkoutDay];
-                                                const updated = [...(currentDay.exercises || [])];
-                                                updated[exIdx] = { ...updated[exIdx], sets: val };
-                                                return {
-                                                  ...prev,
-                                                  dailySplits: {
-                                                    ...prev.dailySplits,
-                                                    [trainerWorkoutDay]: { ...currentDay, exercises: updated },
-                                                  },
-                                                };
-                                              });
-                                            }}
-                                            placeholder="4 Sets"
-                                            className="w-full text-xs font-semibold text-[#0F172A] text-center bg-transparent hover:bg-slate-50/80 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-1 py-1 outline-none transition-all"
-                                          />
-                                        </div>
-
-                                        {/* Reps */}
-                                        <div className="col-span-2 text-center px-1">
-                                          <input
-                                            type="text"
-                                            value={ex.reps}
-                                            onChange={(e) => {
-                                              const val = e.target.value;
-                                              setActiveWorkoutForm((prev) => {
-                                                const currentDay = prev.dailySplits[trainerWorkoutDay];
-                                                const updated = [...(currentDay.exercises || [])];
-                                                updated[exIdx] = { ...updated[exIdx], reps: val };
-                                                return {
-                                                  ...prev,
-                                                  dailySplits: {
-                                                    ...prev.dailySplits,
-                                                    [trainerWorkoutDay]: { ...currentDay, exercises: updated },
-                                                  },
-                                                };
-                                              });
-                                            }}
-                                            placeholder="8 - 10 Reps"
-                                            className="w-full text-xs font-semibold text-[#0F172A] text-center bg-transparent hover:bg-slate-50/80 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-1 py-1 outline-none transition-all"
-                                          />
-                                        </div>
-
-                                        {/* Target Load */}
-                                        <div className="col-span-2 text-center px-1">
-                                          <input
-                                            type="text"
-                                            value={ex.target}
-                                            onChange={(e) => {
-                                              const val = e.target.value;
-                                              setActiveWorkoutForm((prev) => {
-                                                const currentDay = prev.dailySplits[trainerWorkoutDay];
-                                                const updated = [...(currentDay.exercises || [])];
-                                                updated[exIdx] = { ...updated[exIdx], target: val };
-                                                return {
-                                                  ...prev,
-                                                  dailySplits: {
-                                                    ...prev.dailySplits,
-                                                    [trainerWorkoutDay]: { ...currentDay, exercises: updated },
-                                                  },
-                                                };
-                                              });
-                                            }}
-                                            placeholder="85 kg"
-                                            className="w-full text-xs font-semibold text-[#0F172A] text-center bg-transparent hover:bg-slate-50/80 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-1 py-1 outline-none transition-all"
-                                          />
-                                        </div>
-
-                                        {/* Rest Interval */}
-                                        <div className="col-span-1 text-center px-1">
-                                          <input
-                                            type="text"
-                                            value={ex.rest}
-                                            onChange={(e) => {
-                                              const val = e.target.value;
-                                              setActiveWorkoutForm((prev) => {
-                                                const currentDay = prev.dailySplits[trainerWorkoutDay];
-                                                const updated = [...(currentDay.exercises || [])];
-                                                updated[exIdx] = { ...updated[exIdx], rest: val };
-                                                return {
-                                                  ...prev,
-                                                  dailySplits: {
-                                                    ...prev.dailySplits,
-                                                    [trainerWorkoutDay]: { ...currentDay, exercises: updated },
-                                                  },
-                                                };
-                                              });
-                                            }}
-                                            placeholder="90s"
-                                            className="w-full text-xs font-semibold text-[#0F172A] text-center bg-transparent hover:bg-slate-50/80 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-1 py-1 outline-none transition-all"
-                                          />
-                                        </div>
-
-                                        {/* Action Button: Light Rounded Square with Trash */}
-                                        <div className="col-span-1 flex justify-end">
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setActiveWorkoutForm((prev) => {
-                                                const currentDay = prev.dailySplits[trainerWorkoutDay];
-                                                const updated = currentDay.exercises.filter((_, idx) => idx !== exIdx);
-                                                return {
-                                                  ...prev,
-                                                  dailySplits: {
-                                                    ...prev.dailySplits,
-                                                    [trainerWorkoutDay]: { ...currentDay, exercises: updated },
-                                                  },
-                                                };
-                                              });
-                                            }}
-                                            className="w-8 h-8 rounded-lg bg-[#F8FAFC] hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-[#ECEEF2] flex items-center justify-center transition-colors cursor-pointer"
-                                            title="Delete movement"
-                                          >
-                                            <Trash2 size={14} />
-                                          </button>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Optional Coaching Parameters & Technical Notes Bento */}
-                        <div className="p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-4 text-[#0F172A]">
-                          <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
-                            <h5 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-                              <Zap size={15} className="text-[#FF3278]" />
-                              Master Protocol Parameters & Coaching Notes
-                            </h5>
-                            <span className="text-[11px] text-[#64748B]">Optional Program Configuration</span>
-                          </div>
-
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1.5">
-                              <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
-                                <CalendarCheck size={13} className="text-blue-500" />
-                                Weekly Training Frequency
-                              </label>
-                              <input
-                                type="text"
-                                value={activeWorkoutForm.frequency}
-                                onChange={(e) =>
-                                  setActiveWorkoutForm({
-                                    ...activeWorkoutForm,
-                                    frequency: e.target.value,
-                                  })
-                                }
-                                placeholder="e.g. 5 Days / Week (60-75 Mins)"
-                                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
-                              />
-                            </div>
-
-                            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1.5">
-                              <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
-                                <Flame size={13} className="text-amber-500" />
-                                Target Intensity & Cadence
-                              </label>
-                              <input
-                                type="text"
-                                value={activeWorkoutForm.intensity}
-                                onChange={(e) =>
-                                  setActiveWorkoutForm({
-                                    ...activeWorkoutForm,
-                                    intensity: e.target.value,
-                                  })
-                                }
-                                placeholder="e.g. High Intensity RPE 8-9, 3s Eccentrics"
-                                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
-                              />
-                            </div>
-
-                            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1.5">
-                              <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
-                                <HeartPulse size={13} className="text-rose-500" />
-                                Cardio & Recovery Protocol
-                              </label>
-                              <input
-                                type="text"
-                                value={activeWorkoutForm.cardioProtocol}
-                                onChange={(e) =>
-                                  setActiveWorkoutForm({
-                                    ...activeWorkoutForm,
-                                    cardioProtocol: e.target.value,
-                                  })
-                                }
-                                placeholder="e.g. 20 Mins Incline Treadmill Post-Lift"
-                                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1.5">
-                            <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
-                              <Zap size={13} className="text-[#FF3278]" />
-                              Coach's Technical Cues & Execution Notes
-                            </label>
-                            <textarea
-                              rows={2}
-                              value={activeWorkoutForm.customNotes}
-                              onChange={(e) =>
-                                setActiveWorkoutForm({
-                                  ...activeWorkoutForm,
-                                  customNotes: e.target.value,
-                                })
+                        <p className="text-xs font-bold text-[#1E293B]">No Coaching Sessions Scheduled For Today</p>
+                        <p className="text-[11px] text-[#94A3B8] mt-0.5">
+                          Assigned member training slots &amp; confirmed bookings will dynamically appear here.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {activeTodayRows.map((row, idx) => (
+                          <div
+                            key={row.id || idx}
+                            onClick={() => {
+                              if (row.customer) {
+                                handleInspectCustomer(row.customer, "workout-plan");
                               }
-                              placeholder="Enter specific form audits, rest interval guidelines, or warm-up sequences..."
-                              className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] leading-relaxed"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Save Action Banner */}
-                        <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex items-center justify-between gap-4">
-                          <span className="text-[#64748B] text-xs hidden sm:inline">
-                            Changes made to the workout protocol will be pushed directly to the athlete's dashboard.
-                          </span>
-                          <button
-                            type="submit"
-                            className="w-full sm:w-auto px-7 py-3 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
+                            }}
+                            className={`py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 rounded-xl px-2 transition-colors ${row.customer ? "cursor-pointer" : ""}`}
                           >
-                            <Save size={15} /> Save & Push Workout Protocol
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-                  )}
-
-                  {/* ========================================================= */}
-                  {/* SUBSECTION 2: DIET & NUTRITION PROTOCOL                   */}
-                  {/* ========================================================= */}
-                  {inspectSubTab === "diet-plan" && (
-                    <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
-                      {/* Header Section */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <h4 className="text-xl sm:text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2 tracking-tight">
-                            <span className="text-[#FF3278] text-xl">✦</span>
-                            <span>Diet & Nutrition</span>
-                          </h4>
-                          <p className="text-xs sm:text-sm text-[#475569] mt-1">
-                            A simple daily guide to support energy, training, and recovery.
-                          </p>
-                        </div>
-                        <div className="flex items-center">
-                          <span className="px-4 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#475569] shadow-2xs">
-                            Today's plan
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* 2-Column Content Grid */}
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                        {/* Left Column: Today's meal plan (7 cols) */}
-                        <div className="lg:col-span-7 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
-                          <div className="flex items-center justify-between gap-3">
-                            <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                              Today's meal plan
-                            </h5>
-                            <button
-                              type="button"
-                              onClick={() => setShowAddMealForm((prev) => !prev)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF0F5] hover:bg-[#FFE0EB] text-[#FF3278] font-bold text-xs transition-all cursor-pointer border border-[#FF3278]/20 shadow-2xs"
-                            >
-                              <Plus size={14} />
-                              <span>{showAddMealForm ? "Close" : "Add Meal"}</span>
-                            </button>
-                          </div>
-
-                          {/* Add Meal Form (expandable) */}
-                          {showAddMealForm && (
-                            <form
-                              onSubmit={handleAddMeal}
-                              className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3 animate-fadeIn"
-                            >
-                              <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
-                                  <Plus size={13} className="text-[#FF3278]" /> Add New Meal Entry
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setShowAddMealForm(false)}
-                                  className="text-[#94A3B8] hover:text-[#0F172A] text-xs font-semibold"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div>
-                                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
-                                    Meal Category
-                                  </label>
-                                  <select
-                                    value={newMealType}
-                                    onChange={(e) => setNewMealType(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
-                                  >
-                                    <option value="Breakfast">Breakfast</option>
-                                    <option value="Morning Snack">Morning Snack</option>
-                                    <option value="Lunch">Lunch</option>
-                                    <option value="Pre-workout">Pre-workout</option>
-                                    <option value="Post-workout">Post-workout</option>
-                                    <option value="Dinner">Dinner</option>
-                                    <option value="Evening Snack">Evening Snack</option>
-                                  </select>
-                                </div>
-                                <div className="sm:col-span-2">
-                                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
-                                    Food Items / Description
-                                  </label>
-                                  <input
-                                    type="text"
-                                    placeholder="e.g. Oats, banana, Greek yogurt"
-                                    value={newMealDesc}
-                                    onChange={(e) => setNewMealDesc(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
-                                  />
-                                </div>
-                              </div>
-                              <div className="flex items-center justify-between gap-3 pt-1">
-                                <div className="w-36">
-                                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
-                                    Calories (kcal)
-                                  </label>
-                                  <input
-                                    type="text"
-                                    placeholder="420"
-                                    value={newMealCalories}
-                                    onChange={(e) => setNewMealCalories(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
-                                  />
-                                </div>
-                                <button
-                                  type="submit"
-                                  className="mt-4 px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
-                                >
-                                  <Plus size={14} /> Save to Plan
-                                </button>
-                              </div>
-                            </form>
-                          )}
-
-                          <div className="space-y-3">
-                            {((inspectingCustomer.dietPlan?.meals && inspectingCustomer.dietPlan.meals.length > 0)
-                              ? inspectingCustomer.dietPlan.meals
-                              : [
-                                  { id: "m1", type: "Breakfast", title: "Breakfast", desc: "Oats, banana, Greek yogurt", calories: "420 kcal" },
-                                  { id: "m2", type: "Lunch", title: "Lunch", desc: "Chicken or paneer, rice, vegetables", calories: "620 kcal" },
-                                  { id: "m3", type: "Pre-workout", title: "Pre-workout", desc: "Banana and a handful of nuts", calories: "240 kcal" },
-                                  { id: "m4", type: "Dinner", title: "Dinner", desc: "Protein, roti, mixed vegetables", calories: "560 kcal" },
-                                ]
-                            ).map((meal, idx) => (
-                              <div
-                                key={meal.id || idx}
-                                className="group p-4 rounded-2xl border border-[#ECEEF2] flex items-center justify-between gap-3 bg-white hover:border-[#FF3278]/25 transition-all"
+                            <div className="w-48 text-xs font-semibold text-[#0F172A]">
+                              {row.time}
+                            </div>
+                            <div className="flex-1 text-xs font-bold text-[#0F172A]">
+                              {row.title}
+                            </div>
+                            <div className="w-32 text-xs text-[#64748B]">
+                              {row.attendees}
+                            </div>
+                            <div className="w-28 text-right">
+                              <span
+                                className={`px-3 py-1 rounded-full text-xs font-semibold ${row.statusTone === "green"
+                                    ? "bg-[#ECFDF5] text-[#059669]"
+                                    : "bg-[#EFF6FF] text-[#2563EB]"
+                                  }`}
                               >
-                                <div className="flex items-center gap-3.5 min-w-0">
-                                  <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
-                                    {renderMealIcon(meal.type || meal.title)}
-                                  </div>
-                                  <div className="min-w-0">
-                                    <h6 className="text-sm font-bold text-[#0F172A]">
-                                      {meal.type || meal.title || "Meal"}
-                                    </h6>
-                                    <p className="text-xs text-[#64748B] mt-0.5 truncate">
-                                      {meal.desc || meal.items || "Healthy balanced meal"}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-3 shrink-0">
-                                  <span className="text-sm font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                                    {meal.calories || "350 kcal"}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteMeal(meal.id || `m-${idx}`)}
-                                    title="Delete this meal"
-                                    className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-[#94A3B8] hover:text-red-500 hover:bg-red-50 transition-all cursor-pointer"
-                                  >
-                                    <Trash2 size={15} />
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Right Column: Daily targets (5 cols) */}
-                        <div className="lg:col-span-5 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-6">
-                          <div className="flex items-center justify-between gap-3">
-                            <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                              Daily targets
-                            </h5>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (!showEditTargets && inspectingCustomer?.dietPlan) {
-                                  setTargetCaloriesInput(String(inspectingCustomer.dietPlan.targetCalories || 2200));
-                                  setTargetProteinInput(String(inspectingCustomer.dietPlan.targetProtein || 150));
-                                  setTargetWaterInput(String(inspectingCustomer.dietPlan.targetWater || 3));
-                                }
-                                setShowEditTargets((prev) => !prev);
-                              }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#475569] font-semibold text-xs transition-all cursor-pointer border border-[#E2E8F0] shadow-2xs"
-                            >
-                              <Edit2 size={13} />
-                              <span>{showEditTargets ? "Cancel" : "Edit Targets"}</span>
-                            </button>
-                          </div>
-
-                          {/* Edit Targets Form */}
-                          {showEditTargets && (
-                            <form
-                              onSubmit={handleSaveTargets}
-                              className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3 animate-fadeIn"
-                            >
-                              <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
-                                <Target size={13} className="text-[#FF3278]" /> Configure Daily Targets
+                                {row.status}
                               </span>
-                              <div className="space-y-2">
-                                <div>
-                                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
-                                    Target Calories (kcal)
-                                  </label>
-                                  <input
-                                    type="number"
-                                    value={targetCaloriesInput}
-                                    onChange={(e) => setTargetCaloriesInput(e.target.value)}
-                                    placeholder="2200"
-                                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
-                                    Target Protein (g)
-                                  </label>
-                                  <input
-                                    type="number"
-                                    value={targetProteinInput}
-                                    onChange={(e) => setTargetProteinInput(e.target.value)}
-                                    placeholder="180"
-                                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
-                                    Target Water (L)
-                                  </label>
-                                  <input
-                                    type="number"
-                                    step="0.1"
-                                    value={targetWaterInput}
-                                    onChange={(e) => setTargetWaterInput(e.target.value)}
-                                    placeholder="3.0"
-                                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
-                                  />
-                                </div>
-                              </div>
-                              <button
-                                type="submit"
-                                className="w-full mt-2 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                              >
-                                <Save size={14} /> Update Daily Targets
-                              </button>
-                            </form>
-                          )}
-
-                          <div className="space-y-5">
-                            {/* Calories Target */}
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
-                                <span className="text-[#1E3A8A]">Calories</span>
-                                <span className="text-[#0F172A] font-bold font-['Outfit',sans-serif]">
-                                  {inspectingCustomer.dietPlan?.calories ||
-                                    `${(inspectingCustomer.dietPlan?.currentCalories || 1240).toLocaleString()} / ${(inspectingCustomer.dietPlan?.targetCalories || 2200).toLocaleString()}`}
-                                </span>
-                              </div>
-                              <div className="h-2.5 w-full bg-[#F1F5F9] rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-[#FF3278] rounded-full transition-all duration-500"
-                                  style={{
-                                    width: `${Math.min(
-                                      100,
-                                      Math.round(
-                                        ((inspectingCustomer.dietPlan?.currentCalories || 1240) /
-                                          (inspectingCustomer.dietPlan?.targetCalories || 2200)) *
-                                          100,
-                                      ),
-                                    )}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Protein Target */}
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
-                                <span className="text-[#1E3A8A]">Protein</span>
-                                <span className="text-[#0F172A] font-bold font-['Outfit',sans-serif]">
-                                  {inspectingCustomer.dietPlan?.protein ||
-                                    `${inspectingCustomer.dietPlan?.currentProtein || 180}g (2.2g/kg)`}
-                                </span>
-                              </div>
-                              <div className="h-2.5 w-full bg-[#F1F5F9] rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-[#FF3278] rounded-full transition-all duration-500"
-                                  style={{
-                                    width: `${Math.min(
-                                      100,
-                                      Math.round(
-                                        ((inspectingCustomer.dietPlan?.currentProtein || 180) /
-                                          (inspectingCustomer.dietPlan?.targetProtein || 180)) *
-                                          100,
-                                      ),
-                                    )}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Water Target */}
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
-                                <span className="text-[#1E3A8A]">Water</span>
-                                <span className="text-[#0F172A] font-bold font-['Outfit',sans-serif]">
-                                  {inspectingCustomer.dietPlan?.water ||
-                                    `${inspectingCustomer.dietPlan?.currentWater ?? 2.05} / ${inspectingCustomer.dietPlan?.targetWater ?? 3} L`}
-                                </span>
-                              </div>
-                              <div className="h-2.5 w-full bg-[#F1F5F9] rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-[#FF3278] rounded-full transition-all duration-500"
-                                  style={{
-                                    width: `${Math.min(
-                                      100,
-                                      Math.round(
-                                        (((inspectingCustomer.dietPlan?.currentWater ?? 2.05) /
-                                          (inspectingCustomer.dietPlan?.targetWater ?? 3)) *
-                                          100),
-                                      ),
-                                    )}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Log a glass of water button */}
-                            <div className="pt-2">
-                              <button
-                                type="button"
-                                onClick={handleLogWater}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-semibold shadow-2xs transition-all cursor-pointer"
-                              >
-                                <span>+ Log a glass of water</span>
-                              </button>
                             </div>
                           </div>
-                        </div>
+                        ))}
                       </div>
-
-                      {/* Down Arrow Indicator */}
-                      <div className="flex justify-center pt-2">
-                        <button
-                          type="button"
-                          className="w-8 h-8 rounded-full border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-all cursor-pointer"
-                        >
-                          <ChevronDown size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* ========================================================= */}
-                  {/* SUBSECTION 3: TRAINER NOTES                               */}
-                  {/* ========================================================= */}
-                  {inspectSubTab === "trainer-notes" && (
-                    <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
-                      {/* Header Section */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <h4 className="text-xl sm:text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2 tracking-tight">
-                            <span className="text-[#FF3278]">
-                              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
-                                <line x1="8" y1="6" x2="16" y2="6" />
-                                <line x1="8" y1="10" x2="16" y2="10" />
-                                <line x1="8" y1="14" x2="12" y2="14" />
-                              </svg>
-                            </span>
-                            <span>Trainer Notes</span>
-                          </h4>
-                          <p className="text-xs sm:text-sm text-[#475569] mt-1">
-                            Coaching cues, session feedback, and next steps.
-                          </p>
-                        </div>
-                        <div className="flex items-center">
-                          <span className="px-4 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#475569] shadow-2xs">
-                            {(inspectingCustomer.trainerNotes || []).length} saved notes
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* 2-Column Content Grid */}
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                        {/* Left Column: Recent coaching notes (7 cols) */}
-                        <div className="lg:col-span-7 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
-                          <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                            Recent coaching notes
-                          </h5>
-
-                          <div className="space-y-3">
-                            {(!inspectingCustomer.trainerNotes || inspectingCustomer.trainerNotes.length === 0) ? (
-                              <div className="p-8 text-center text-[#64748B] text-xs">
-                                No coaching notes logged yet. Use the form on the right to add your first note.
-                              </div>
-                            ) : (
-                              inspectingCustomer.trainerNotes.map((noteItem, idx) => (
-                                <div
-                                  key={noteItem.id || idx}
-                                  className="p-4 rounded-2xl border border-[#ECEEF2] flex items-start gap-3.5 bg-white hover:border-[#FF3278]/25 transition-all"
-                                >
-                                  <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0 mt-0.5">
-                                    {noteItem.iconType === "check" ? (
-                                      <Check size={20} className="text-[#FF3278]" />
-                                    ) : (
-                                      <span className="text-[#FF3278] text-lg font-bold">✦</span>
-                                    )}
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <h6 className="text-sm font-bold text-[#0F172A]">
-                                      {noteItem.title || "Observation"}
-                                    </h6>
-                                    <p className="text-xs text-[#475569] mt-1 leading-relaxed">
-                                      {noteItem.details || noteItem.note}
-                                    </p>
-                                    <p className="text-xs text-[#94A3B8] font-medium mt-1.5">
-                                      {noteItem.date || "Today"} · {noteItem.category || "Coaching"}
-                                    </p>
-                                  </div>
-                                </div>
-                              ))
-                            )}
-                          </div>
-
-                          {/* Down Arrow inside Left Column as in Image 2 */}
-                          <div className="flex justify-center pt-2">
-                            <button
-                              type="button"
-                              className="w-8 h-8 rounded-full border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-all cursor-pointer"
-                            >
-                              <ChevronDown size={16} />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Right Column: Add a trainer note (5 cols) */}
-                        <div className="lg:col-span-5 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
-                          <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                            Add a trainer note
-                          </h5>
-
-                          <form onSubmit={handleAddTrainerNote} className="space-y-4 text-xs">
-                            <div className="space-y-1.5">
-                              <label className="text-[11px] font-bold text-[#334155] tracking-wider uppercase block">
-                                NOTE TITLE
-                              </label>
-                              <input
-                                type="text"
-                                value={noteTitle}
-                                onChange={(e) => setNoteTitle(e.target.value)}
-                                placeholder="e.g. Workout feedback"
-                                className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] transition-all"
-                              />
-                            </div>
-
-                            <div className="space-y-1.5">
-                              <label className="text-[11px] font-bold text-[#334155] tracking-wider uppercase block">
-                                DETAILS
-                              </label>
-                              <textarea
-                                rows={3}
-                                value={noteDetails}
-                                onChange={(e) => setNoteDetails(e.target.value)}
-                                placeholder="Write a reminder or feedback..."
-                                className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] transition-all resize-y"
-                              />
-                            </div>
-
-                            <div className="pt-1">
-                              <button
-                                type="submit"
-                                className="px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
-                              >
-                                Save note
-                              </button>
-                            </div>
-                          </form>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* ========================================================= */}
-                  {/* SUBSECTION 4: CUSTOMER PROGRESS TRACKING                  */}
-                  {/* ========================================================= */}
-                  {inspectSubTab === "progress" && (
-                    <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
-                      {/* Header Section */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <h4 className="text-xl sm:text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2 tracking-tight">
-                            <span className="text-[#FF3278]">
-                              <Zap size={22} className="fill-[#FF3278] text-[#FF3278]" />
-                            </span>
-                            <span>1RM PRs & Biometrics</span>
-                          </h4>
-                          <p className="text-xs sm:text-sm text-[#475569] mt-1">
-                            Track strength milestones and key body measurements.
-                          </p>
-                        </div>
-                        <div className="flex items-center">
-                          <span className="px-4 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#475569] shadow-2xs">
-                            Member metrics
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Top 3 Biometrics Cards */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        {/* Body weight */}
-                        <div className="p-5 rounded-2xl border border-[#ECEEF2] bg-white space-y-1">
-                          <span className="text-xs text-[#64748B] font-medium block">Body weight</span>
-                          <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] block">
-                            {inspectingCustomer.weight || inspectingCustomer.progress?.currentWeight || "76 kg"}
-                          </span>
-                        </div>
-
-                        {/* Body fat */}
-                        <div className="p-5 rounded-2xl border border-[#ECEEF2] bg-white space-y-1">
-                          <span className="text-xs text-[#64748B] font-medium block">Body fat</span>
-                          <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] block">
-                            {inspectingCustomer.bodyFat || inspectingCustomer.progress?.bodyFat || "14.2%"}
-                          </span>
-                        </div>
-
-                        {/* Height */}
-                        <div className="p-5 rounded-2xl border border-[#ECEEF2] bg-white space-y-1">
-                          <span className="text-xs text-[#64748B] font-medium block">Height</span>
-                          <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] block">
-                            {inspectingCustomer.height || inspectingCustomer.progress?.height || "178 cm"}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* 2-Column Content Grid below */}
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                        {/* Left Column: Personal records (7 cols) */}
-                        <div className="lg:col-span-7 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
-                          <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                            Personal records
-                          </h5>
-
-                          <div className="space-y-3">
-                            {(inspectingCustomer.progress?.personalRecords || [
-                              { id: "pr-1", exercise: "Bench Press", subtitle: "One-rep max", weight: "85 kg", icon: "move" },
-                              { id: "pr-2", exercise: "Barbell Squat", subtitle: "One-rep max", weight: "110 kg", icon: "arrow-up-right" },
-                              { id: "pr-3", exercise: "Deadlift", subtitle: "One-rep max", weight: "140 kg", icon: "move-horizontal" },
-                            ]).map((rec, i) => {
-                              const renderIcon = () => {
-                                if (rec.icon === "move" || rec.exercise.toLowerCase().includes("bench")) {
-                                  return <Move size={18} className="text-[#FF3278]" />;
-                                }
-                                if (rec.icon === "arrow-up-right" || rec.exercise.toLowerCase().includes("squat")) {
-                                  return <ArrowUpRight size={18} className="text-[#FF3278]" />;
-                                }
-                                return <MoveHorizontal size={18} className="text-[#FF3278]" />;
-                              };
-
-                              return (
-                                <div
-                                  key={rec.id || i}
-                                  className="p-4 rounded-2xl border border-[#ECEEF2] flex items-center justify-between gap-3 bg-white hover:border-[#FF3278]/25 transition-all"
-                                >
-                                  <div className="flex items-center gap-3.5 min-w-0">
-                                    <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
-                                      {renderIcon()}
-                                    </div>
-                                    <div className="min-w-0">
-                                      <h6 className="text-sm font-bold text-[#0F172A]">{rec.exercise}</h6>
-                                      <p className="text-xs text-[#64748B] mt-0.5">
-                                        {rec.subtitle || "One-rep max"}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <span className="text-sm font-bold text-[#0F172A] shrink-0 font-['Outfit',sans-serif]">
-                                    {rec.weight}
-                                  </span>
-                                </div>
-                              );
-                            })}
-                          </div>
-
-                          {/* Down Arrow inside Left Column as in Image 3 */}
-                          <div className="flex justify-center pt-2">
-                            <button
-                              type="button"
-                              className="w-8 h-8 rounded-full border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-all cursor-pointer"
-                            >
-                              <ChevronDown size={16} />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Right Column: Log a personal record (5 cols) */}
-                        <div className="lg:col-span-5 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
-                          <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                            Log a personal record
-                          </h5>
-
-                          <form onSubmit={handleLogPR} className="space-y-4 text-xs">
-                            <div className="space-y-1.5">
-                              <label className="text-[11px] font-bold text-[#334155] tracking-wider uppercase block">
-                                EXERCISE
-                              </label>
-                              <div className="relative">
-                                <select
-                                  value={prExercise}
-                                  onChange={(e) => setPrExercise(e.target.value)}
-                                  className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] transition-all appearance-none cursor-pointer pr-10"
-                                >
-                                  <option value="Bench Press">Bench Press</option>
-                                  <option value="Barbell Squat">Barbell Squat</option>
-                                  <option value="Deadlift">Deadlift</option>
-                                  <option value="Overhead Press">Overhead Press</option>
-                                  <option value="Barbell Row">Barbell Row</option>
-                                  <option value="Incline Dumbbell Press">Incline Dumbbell Press</option>
-                                </select>
-                                <ChevronDown
-                                  size={16}
-                                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none"
-                                />
-                              </div>
-                            </div>
-
-                            <div className="space-y-1.5">
-                              <label className="text-[11px] font-bold text-[#334155] tracking-wider uppercase block">
-                                WEIGHT (KG)
-                              </label>
-                              <input
-                                type="text"
-                                value={prWeight}
-                                onChange={(e) => setPrWeight(e.target.value)}
-                                placeholder="e.g. 90"
-                                className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] transition-all"
-                              />
-                            </div>
-
-                            <div className="pt-1">
-                              <button
-                                type="submit"
-                                className="px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
-                              >
-                                Save record
-                              </button>
-                            </div>
-                          </form>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* ========================================================= */}
-                  {/* SUBSECTION 5: CHAT WITH CUSTOMER                          */}
-                  {/* ========================================================= */}
-                  {inspectSubTab === "chat" && (
-                    <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
-                      {/* Header Section */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <h4 className="text-xl sm:text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2 tracking-tight">
-                            <span className="text-[#FF3278]">
-                              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                              </svg>
-                            </span>
-                            <span>One-on-One Chat</span>
-                          </h4>
-                          <p className="text-xs sm:text-sm text-[#475569] mt-1">
-                            Questions, coaching feedback, and regular check-ins.
-                          </p>
-                        </div>
-                        <div className="flex items-center">
-                          <span className="px-4 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#475569] shadow-2xs flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-[#1E3A8A]" />
-                            <span>Trainer channel</span>
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* 2-Column Content Grid */}
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                        {/* Left Column: Conversation · Coach Alex (7 cols) */}
-                        <div className="lg:col-span-7 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white flex flex-col justify-between min-h-[420px] space-y-4">
-                          <div className="space-y-4">
-                            <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                              Conversation · {user?.name || "Coach Alex"}
-                            </h5>
-
-                            {/* Messages List */}
-                            <div className="space-y-3.5 pt-2">
-                              {chatMessages.length === 0 ? (
-                                <div className="py-12 text-center text-[#64748B] text-xs">
-                                  No messages yet. Send a greeting below or click a quick check-in prompt!
-                                </div>
-                              ) : (
-                                chatMessages.map((msg, idx) => {
-                                  const isCoach = msg.sender === "coach";
-                                  return (
-                                    <div
-                                      key={msg.id || idx}
-                                      className={`flex flex-col max-w-[85%] ${
-                                        isCoach ? "mr-auto items-start" : "ml-auto items-end"
-                                      }`}
-                                    >
-                                      <div
-                                        className={`p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed font-normal ${
-                                          isCoach
-                                            ? "bg-[#F1F5F9] text-[#1E293B]"
-                                            : "bg-[#FFF0F5] text-[#9D174D] border border-pink-100"
-                                        }`}
-                                      >
-                                        {msg.text}
-                                      </div>
-                                    </div>
-                                  );
-                                })
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Message Input Form */}
-                          <form onSubmit={handleSendChat} className="flex items-center gap-2.5 pt-4">
-                            <input
-                              type="text"
-                              value={chatInput}
-                              onChange={(e) => setChatInput(e.target.value)}
-                              placeholder="Write a message..."
-                              className="flex-1 px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] shadow-2xs transition-all"
-                            />
-                            <button
-                              type="submit"
-                              className="px-5 py-3 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-                            >
-                              <span>Send</span>
-                              <ArrowUpRight size={15} />
-                            </button>
-                          </form>
-                        </div>
-
-                        {/* Right Column: Quick check-in (5 cols) */}
-                        <div className="lg:col-span-5 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
-                          <div>
-                            <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                              Quick check-in
-                            </h5>
-                            <p className="text-xs text-[#64748B] mt-0.5">
-                              Choose a prompt to add it to your conversation.
-                            </p>
-                          </div>
-
-                          <div className="space-y-3 pt-1">
-                            {/* Prompt 1: Workout completed */}
-                            <button
-                              type="button"
-                              onClick={() => handleQuickCheckIn("Workout completed")}
-                              className="w-full p-4 rounded-2xl border border-[#ECEEF2] flex items-center gap-3.5 bg-white hover:border-[#FF3278]/40 hover:bg-[#FFFBFD] transition-all cursor-pointer text-left"
-                            >
-                              <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
-                                <Check size={20} className="text-[#FF3278]" />
-                              </div>
-                              <div className="min-w-0">
-                                <h6 className="text-sm font-bold text-[#0F172A]">Workout completed</h6>
-                                <p className="text-xs text-[#64748B] mt-0.5">
-                                  Share your session update
-                                </p>
-                              </div>
-                            </button>
-
-                            {/* Prompt 2: Technique question */}
-                            <button
-                              type="button"
-                              onClick={() => handleQuickCheckIn("Technique question")}
-                              className="w-full p-4 rounded-2xl border border-[#ECEEF2] flex items-center gap-3.5 bg-white hover:border-[#FF3278]/40 hover:bg-[#FFFBFD] transition-all cursor-pointer text-left"
-                            >
-                              <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
-                                <span className="text-[#FF3278] text-lg font-bold">✦</span>
-                              </div>
-                              <div className="min-w-0">
-                                <h6 className="text-sm font-bold text-[#0F172A]">Technique question</h6>
-                                <p className="text-xs text-[#64748B] mt-0.5">
-                                  Ask about your form
-                                </p>
-                              </div>
-                            </button>
-
-                            {/* Prompt 3: Nutrition check-in */}
-                            <button
-                              type="button"
-                              onClick={() => handleQuickCheckIn("Nutrition check-in")}
-                              className="w-full p-4 rounded-2xl border border-[#ECEEF2] flex items-center gap-3.5 bg-white hover:border-[#FF3278]/40 hover:bg-[#FFFBFD] transition-all cursor-pointer text-left"
-                            >
-                              <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
-                                <Heart size={20} className="text-[#FF3278]" />
-                              </div>
-                              <div className="min-w-0">
-                                <h6 className="text-sm font-bold text-[#0F172A]">Nutrition check-in</h6>
-                                <p className="text-xs text-[#64748B] mt-0.5">
-                                  Discuss your meal plan
-                                </p>
-                              </div>
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Down Arrow Indicator */}
-                      <div className="flex justify-center pt-2">
-                        <button
-                          type="button"
-                          className="w-8 h-8 rounded-full border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-all cursor-pointer"
-                        >
-                          <ChevronDown size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-5">
-                  {/* IF NO ATHLETE IS SELECTED - RENDER CLEAN TABLE MATCHING SCREEN 2 */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
-                    <div>
-                      <h3 className="text-base sm:text-lg font-bold text-[#1E293B]">
-                        Assigned Gym Members &amp; Personal Training Clients
-                      </h3>
-                      <p className="text-xs text-[#64748B]">
-                        Athletes allocated to Coach {(coachProfile.name || user?.name || "vishnu").toLowerCase()} for dedicated workout regimens.
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="relative w-48 sm:w-60">
-                        <Search
-                          size={14}
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"
-                        />
-                        <input
-                          type="text"
-                          value={customerSearch}
-                          onChange={(e) => setCustomerSearch(e.target.value)}
-                          placeholder="Search athlete..."
-                          className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white border border-[#CBD5E1] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] shadow-2xs"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {filteredCustomers.length === 0 ? (
-                    <div className="py-14 text-center text-[#64748B] bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0]">
-                      <i className="fa-solid fa-users text-3xl mb-2 text-[#CBD5E1]"></i>
-                      <p className="text-xs font-bold text-[#1E293B]">No members assigned to this coach yet.</p>
-                      <p className="text-[11px] text-[#94A3B8] mt-1">
-                        Gym members assigned to Coach {(coachProfile.name || "vishnu").toLowerCase()} will appear here.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto bg-white rounded-2xl border border-[#E2E8F0] shadow-xs">
-                      <table className="profile-data-table">
-                        <thead>
-                          <tr>
-                            <th>Athlete / Member</th>
-                            <th>Member ID</th>
-                            <th>Membership Plan</th>
-                            <th>Training Slot</th>
-                            <th>Training Days</th>
-                            <th>Program Goal</th>
-                            <th style={{ textAlign: "right" }}>Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredCustomers.map((cust, idx) => {
-                            const rawId = cust.memberId || cust.id || cust.userId || "USR-104";
-                            const custDisplayId = String(rawId).toUpperCase().startsWith("USR")
-                              ? String(rawId).toUpperCase()
-                              : `USR-${String(rawId).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase() || "104"}`;
-                            return (
-                              <tr
-                                key={cust.id || cust.userId || idx}
-                                onClick={() => handleInspectCustomer(cust, "workout-plan")}
-                                className="cursor-pointer group hover:bg-[#F8FAFC] transition-colors"
-                              >
-                                <td>
-                                  <div className="flex items-center gap-2.5">
-                                    <div className="w-8 h-8 rounded-lg bg-[#FFF0F5] text-[#FF3278] font-bold text-xs flex items-center justify-center border border-[#FF3278]/20 shrink-0">
-                                      {(cust.name || "A")[0].toLowerCase()}
-                                    </div>
-                                    <div>
-                                      <span className="font-bold text-xs text-[#1E293B] block group-hover:text-[#FF3278] transition-colors">
-                                        {(cust.name || "Athlete").toLowerCase()}
-                                      </span>
-                                      <span className="text-[11px] text-[#64748B] block">
-                                        {cust.phone && cust.phone !== "--" ? cust.phone : "N/A"}
-                                      </span>
-                                    </div>
-                                  </div>
-                                </td>
-                                <td>
-                                  <span className="font-mono text-xs text-[#64748B]">
-                                    {custDisplayId}
-                                  </span>
-                                </td>
-                                <td>
-                                  <span className="text-xs font-semibold text-[#1E293B]">
-                                    {cust.membershipPlan || cust.plan || "12 Month PAMS Pass Elite Plus"}
-                                  </span>
-                                </td>
-                                <td>
-                                  <span className="profile-time-code text-xs">
-                                    {cust.assignedSlot || cust.nextSessionTime || "07:00 AM - 08:00 AM"}
-                                  </span>
-                                </td>
-                                <td>
-                                  <span className="text-xs text-[#475569] font-medium">
-                                    {cust.assignedDays || "Mon, Wed, Fri"}
-                                  </span>
-                                </td>
-                                <td>
-                                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#1E293B]">
-                                    {cust.trainingGoal || cust.nextSessionType || "Hypertrophy & Biomechanics"}
-                                  </span>
-                                </td>
-                                <td style={{ textAlign: "right" }}>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleUnassignCustomer(cust);
-                                    }}
-                                    className="px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg cursor-pointer transition-colors"
-                                  >
-                                    Unassign
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ========================================================================================= */}
-          {/* 2. LIVE DUTY SCHEDULE & TIMINGS SECTION (MANAGED BY RECEPTIONIST)                         */}
-          {/* ========================================================================================= */}
-          {activeTab === "schedule" && (
-            <div className="pams-athlete-profile-page-root animate-fadeIn">
-              {/* 1. TOP BREADCRUMB & NAVIGATION BAR (MATCHING SCREEN 2) */}
-              <div className="profile-page-top-bar">
-                <div className="profile-page-nav-left">
-                  <div className="profile-breadcrumbs">
-                    <span className="breadcrumb-item" onClick={() => handleTabChange("dashboard")}>
-                      Gym &amp; Strength Operations
-                    </span>
-                    <span className="breadcrumb-separator">/</span>
-                    <span className="breadcrumb-item" onClick={() => handleTabChange("schedule")}>
-                      Coaches &amp; Trainers
-                    </span>
-                    <span className="breadcrumb-separator">/</span>
-                    <span className="breadcrumb-current">
-                      duty schedule
-                    </span>
-                  </div>
-                </div>
-
-                <div className="profile-page-nav-right">
-                  {/* Live Receptionist Assigned Shift Indicator */}
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Shift: {coachProfile.shift}</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs font-semibold text-white shadow-xs">
-                    <button
-                      type="button"
-                      onClick={() => setWeekOffset((prev) => prev - 1)}
-                      className="p-1 hover:text-[#FF3278] cursor-pointer transition-colors"
-                      title="Previous Week"
-                    >
-                      <ChevronLeft size={14} />
-                    </button>
-                    <span className="px-2 font-medium">{weekRangeText}</span>
-                    <button
-                      type="button"
-                      onClick={() => setWeekOffset((prev) => prev + 1)}
-                      className="p-1 hover:text-[#FF3278] cursor-pointer transition-colors"
-                      title="Next Week"
-                    >
-                      <ChevronRight size={14} />
-                    </button>
-                    {weekOffset !== 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setWeekOffset(0)}
-                        className="text-[10px] font-bold text-[#FF3278] hover:underline ml-1 px-1.5 py-0.5 rounded bg-[#FF3278]/20"
-                      >
-                        Today
-                      </button>
                     )}
                   </div>
                 </div>
-              </div>
 
-              {/* 2. MAIN PROFILE DOSSIER CARD (MATCHING SCREEN 2 THEME & PALETTE) */}
-              <div className="profile-page-card">
-                {/* 2a. HERO HEADER (DARK CONTAINER) */}
-                <div className="profile-hero-header">
-                  <div className="profile-hero-top">
-                    <div className="profile-hero-left">
-                      <div className="profile-avatar-large">
-                        <CalendarCheck size={28} className="text-white" />
-                      </div>
-
-                      <div className="profile-hero-title">
-                        <div className="profile-name-row">
-                          <h2>duty schedule &amp; session timings</h2>
-                          <span className="profile-status-badge">
-                            <span className="profile-status-dot"></span>
-                            Active Roster
-                          </span>
-                        </div>
-
-                        <div className="profile-hero-meta">
-                          <span className="profile-id-pill">
-                            <i className="fa-solid fa-clock" style={{ marginRight: 4 }}></i>
-                            {coachProfile.shift}
-                          </span>
-
-                          <span className="profile-plan-pill">
-                            <i className="fa-solid fa-crown" style={{ marginRight: 4 }}></i>
-                            PRO ALL-ACCESS BIOMETRIC
-                          </span>
-
-                          <span className="profile-discipline-pill">
-                            <i className="fa-solid fa-dumbbell" style={{ marginRight: 4 }}></i>
-                            {coachProfile.room || "Main Strength & Conditioning Arena"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Motivational Coach Quote Badge */}
-                    <div className="flex items-center gap-3.5 px-4 sm:px-5 py-3 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md max-w-md shadow-inner mt-2 sm:mt-0">
-                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3278]/25 to-[#FF3278]/10 border border-[#FF3278]/40 text-[#FF3278] flex items-center justify-center shrink-0 shadow-2xs">
-                        <Quote size={16} className="rotate-180" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs text-slate-200 font-medium italic leading-relaxed line-clamp-2">
-                          "{coachProfile.bio && coachProfile.bio.trim()
-                            ? coachProfile.bio
-                            : "Consistency is what transforms average into excellence. Stick to the program, execute daily."}"
-                        </p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[10px] text-[#FF3278] font-bold uppercase tracking-wider flex items-center gap-1">
-                            <Sparkles size={10} />
-                            Coaching Standard • Duty Focus
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+                {/* Telemetry Architecture Bento Grid */}
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2">
+                      <Sparkles size={16} className="text-[#FF3278]" />
+                      <span>Athlete Telemetry &amp; Coaching Bento</span>
+                    </h3>
                   </div>
-
-                  {/* 2b. 4-CARD KPI STRIP (MATCHING SCREEN 2) */}
-                  <div className="profile-hero-kpis">
-                    <div className="profile-kpi-chip">
-                      <span className="kpi-label">WEEKLY SESSIONS</span>
-                      <span className="kpi-number">{allCustomers.length * 3}</span>
-                      <span className="kpi-subtext text-slate-300 font-medium">Scheduled this week</span>
-                    </div>
-
-                    <div className="profile-kpi-chip">
-                      <span className="kpi-label">ACTIVE ATHLETES</span>
-                      <span className="kpi-number">{allCustomers.length}</span>
-                      <span className="kpi-subtext text-slate-300 font-medium">1-on-1 PT assigned</span>
-                    </div>
-
-                    <div className="profile-kpi-chip">
-                      <span className="kpi-label">ATTENDANCE RATE</span>
-                      <span className="kpi-number">{allCustomers.length > 0 ? "100%" : "0%"}</span>
-                      <span className="kpi-subtext text-emerald-400 font-medium">On target</span>
-                    </div>
-
-                    <div className="profile-kpi-chip">
-                      <span className="kpi-label">FACILITY ARENA</span>
-                      <span className="kpi-number truncate text-sm sm:text-base font-bold">
-                        {coachProfile.room ? coachProfile.room.split(" ")[0] : "Main"} Arena
-                      </span>
-                      <span className="kpi-subtext text-slate-300 font-medium">Zone 01 • Floor A</span>
-                    </div>
-                  </div>
+                  <WhyUsBento />
                 </div>
+              </div>
+            )}
 
-                {/* 2b. TIMETABLE BODY */}
-                <div className="p-6 sm:p-7 space-y-6 bg-white">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#ECEEF2]">
-                    <div>
-                      <h3 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                        Weekly Timetable Grid
-                      </h3>
-                      <p className="text-xs text-[#64748B] mt-0.5">
-                        Interactive session slots and athlete training appointments for this week.
-                      </p>
+            {/* ========================================================================================= */}
+            {/* 1. VIEW ASSIGNED CUSTOMERS SECTION (ORIGINAL DB DATA & INLINE ATHLETE MANAGEMENT SECTION) */}
+            {/* ========================================================================================= */}
+            {activeTab === "assigned-customers" && (
+              <div className="space-y-6 animate-fadeIn">
+                {inspectingCustomer ? (
+                  <div className="pams-athlete-profile-page-root animate-fadeIn">
+                    {/* 1. TOP BREADCRUMB & NAVIGATION BAR (MATCHING SCREEN 2) */}
+                    <div className="profile-page-top-bar">
+                      <div className="profile-page-nav-left">
+                        <button
+                          type="button"
+                          className="btn-profile-back"
+                          onClick={() => setInspectingCustomer(null)}
+                          title="Return to Assigned Athletes Roster"
+                        >
+                          <i className="fa-solid fa-arrow-left"></i>
+                          <span>Back to Trainers</span>
+                        </button>
+
+                        <div className="profile-breadcrumbs">
+                          <span
+                            className="breadcrumb-item"
+                            onClick={() => setInspectingCustomer(null)}
+                          >
+                            Gym &amp; Strength Operations
+                          </span>
+                          <span className="breadcrumb-separator">/</span>
+                          <span
+                            className="breadcrumb-item"
+                            onClick={() => setInspectingCustomer(null)}
+                          >
+                            Coaches &amp; Trainers
+                          </span>
+                          <span className="breadcrumb-separator">/</span>
+                          <span className="breadcrumb-current">
+                            {(inspectingCustomer.name || "Athlete").toLowerCase()}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="profile-page-nav-right">
+                        <button
+                          type="button"
+                          className="btn-profile-top-action"
+                          onClick={handleExportAthleteDossier}
+                          title="Export Coach Dossier"
+                        >
+                          <i className="fa-solid fa-file-arrow-down"></i>
+                          <span>Export Coach Dossier</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-profile-top-action highlight"
+                          onClick={() => setInspectSubTab("workout-plan")}
+                          title="Edit Coach Profile"
+                        >
+                          <i className="fa-solid fa-pen-to-square"></i>
+                          <span>Edit Profile</span>
+                        </button>
+                      </div>
                     </div>
 
-                    <span className="text-xs font-bold text-[#FF3278] bg-[#FFF0F5] px-3 py-1 rounded-full border border-[#FF3278]/20">
-                      Week: {weekRangeText}
-                    </span>
-                  </div>
+                    {/* 2. MAIN PROFILE DOSSIER CARD (MATCHING SCREEN 2) */}
+                    <div className="profile-page-card">
+                      {/* 2a. HERO HEADER (DARK CONTAINER) */}
+                      <div className="profile-hero-header">
+                        <div className="profile-hero-top">
+                          <div className="profile-hero-left">
+                            <div className="profile-avatar-large">
+                              {(inspectingCustomer.name || "A").charAt(0).toUpperCase()}
+                            </div>
 
-                  {/* Weekly Calendar Matrix Grid */}
-                  <div className="rounded-2xl bg-white border border-[#ECEEF2] shadow-xs overflow-hidden">
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse min-w-[760px]">
-                        <thead>
-                          <tr className="border-b border-[#ECEEF2] bg-[#F8FAFC]">
-                            <th className="w-24 p-3 text-[11px] font-semibold text-[#64748B] text-center border-r border-[#ECEEF2]"></th>
-                            {weekDays.map((d) => (
-                              <th key={d.day + d.date} className="p-3 text-center border-r border-[#ECEEF2] last:border-r-0 min-w-[100px]">
-                                <span className={`block text-xs font-medium ${d.isCurrent ? "text-[#FF3278] font-bold" : "text-[#64748B]"}`}>
-                                  {d.day}
+                            <div className="profile-hero-title">
+                              <div className="profile-name-row">
+                                <h2>{(inspectingCustomer.name || "Athlete").toLowerCase()}</h2>
+                                <span className="profile-status-badge">
+                                  <span className="profile-status-dot"></span>
+                                  {inspectingCustomer.membershipStatus || inspectingCustomer.status || "Active"}
                                 </span>
-                                {d.isCurrent ? (
-                                  <div className="w-7 h-7 rounded-full bg-[#FF3278] text-white flex items-center justify-center font-bold text-xs shadow-xs mx-auto mt-1">
-                                    {d.date}
-                                  </div>
-                                ) : (
-                                  <span className="block text-sm font-bold text-[#0F172A] mt-1">
-                                    {d.date}
-                                  </span>
-                                )}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#ECEEF2]">
-                          {SCHEDULE_TIME_SLOTS.map((timeSlot) => {
-                            return (
-                              <tr key={timeSlot} className="h-20">
-                                <td className="p-3 text-[11px] text-[#64748B] font-mono text-center align-top border-r border-[#ECEEF2] font-semibold bg-[#FAFAFA]">
-                                  {timeSlot}
-                                </td>
-                                {weekDays.map((d) => {
-                                  const cellSessions = getOriginalSessionsForCell(d, timeSlot, allCustomers, liveBookings);
+                              </div>
+
+                              <div className="profile-hero-meta">
+                                {(() => {
+                                  const rawId =
+                                    inspectingCustomer.memberId ||
+                                    inspectingCustomer.id ||
+                                    inspectingCustomer.userId ||
+                                    "USR-104";
+                                  const athleteDisplayId = String(rawId)
+                                    .toUpperCase()
+                                    .startsWith("USR")
+                                    ? String(rawId).toUpperCase()
+                                    : `USR-${String(rawId).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase() || "104"}`;
                                   return (
-                                    <td key={d.day + d.date} className="p-1.5 align-top border-r border-[#ECEEF2] last:border-r-0">
-                                      {cellSessions.length > 0 ? (
-                                        <div className="space-y-1.5">
-                                          {cellSessions.map((session) => (
+                                    <span
+                                      className="profile-id-pill"
+                                      onClick={() => handleCopyAthleteId(athleteDisplayId)}
+                                      title="Click to copy ID"
+                                    >
+                                      <i className="fa-solid fa-fingerprint" style={{ marginRight: 4 }}></i>
+                                      ID: {athleteDisplayId}
+                                      <i
+                                        className={`fa-solid ${copiedAthleteId ? "fa-check text-emerald-400" : "fa-copy"}`}
+                                        style={{ marginLeft: 6, fontSize: "0.7rem" }}
+                                      ></i>
+                                    </span>
+                                  );
+                                })()}
+
+                                <span className="profile-plan-pill">
+                                  <i className="fa-solid fa-crown" style={{ marginRight: 4 }}></i>
+                                  {inspectingCustomer.membershipPlan || inspectingCustomer.plan || "12 Month PAMS Pass Elite Plus"}
+                                </span>
+
+                                <span className="profile-discipline-pill">
+                                  <i className="fa-solid fa-dumbbell" style={{ marginRight: 4 }}></i>
+                                  {inspectingCustomer.trainingGoal || inspectingCustomer.goal || activeWorkoutForm.split || "Main Strength & Conditioning Arena"}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="profile-hero-actions-right">
+                            <button
+                              type="button"
+                              className="profile-quick-action-btn"
+                              onClick={() => {
+                                showToast(`✓ Session check-in logged for ${inspectingCustomer.name}!`);
+                              }}
+                              title="Assign Athlete"
+                            >
+                              <i className="fa-solid fa-user-plus"></i>
+                              <span>+ Assign Member</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="profile-quick-action-btn close"
+                              onClick={() => setInspectingCustomer(null)}
+                              title="Close and return to list"
+                            >
+                              <i className="fa-solid fa-xmark"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* 2b. 4-CARD KPI STRIP (MATCHING SCREEN 2) */}
+                        <div className="profile-hero-kpis">
+                          <div className="profile-kpi-chip">
+                            <span className="kpi-label">CURRENT WEIGHT</span>
+                            <span className="kpi-number">
+                              {inspectingCustomer.weight ||
+                                inspectingCustomer.progress?.currentWeight ||
+                                "76 kg"}
+                            </span>
+                            <span className="kpi-subtext text-emerald-400 font-medium">
+                              ↓ 1.2 kg this month
+                            </span>
+                          </div>
+                          <div className="profile-kpi-chip">
+                            <span className="kpi-label">BODY FAT</span>
+                            <span className="kpi-number">
+                              {inspectingCustomer.bodyFat ||
+                                inspectingCustomer.progress?.bodyFat ||
+                                "14.2%"}
+                            </span>
+                            <span className="kpi-subtext text-emerald-400 font-medium">
+                              On target
+                            </span>
+                          </div>
+                          <div className="profile-kpi-chip">
+                            <span className="kpi-label">WORKOUT STREAK</span>
+                            <span className="kpi-number">
+                              {inspectingCustomer.workoutStreak || "8 days"}
+                            </span>
+                            <span className="kpi-subtext text-emerald-400 font-medium">
+                              Keep it going
+                            </span>
+                          </div>
+                          <div className="profile-kpi-chip">
+                            <span className="kpi-label">WEEKLY PROGRESS</span>
+                            <span className="kpi-number">
+                              {inspectingCustomer.weeklyProgress || "4/5 sessions"}
+                            </span>
+                            <span className="kpi-subtext text-emerald-400 font-medium">
+                              {inspectingCustomer.weeklyProgressPercent || "80% complete"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 2c. SUB-NAV TABS NAVIGATION BAR (MATCHING SCREEN 2) */}
+                      <div className="profile-page-nav-bar no-scrollbar" role="tablist">
+                        <button
+                          type="button"
+                          className={`profile-nav-tab ${inspectSubTab === "workout-plan" ? "active" : ""}`}
+                          onClick={() => setInspectSubTab("workout-plan")}
+                          title="Workout Protocol"
+                        >
+                          <i className="fa-solid fa-dumbbell"></i>
+                          <span>Workout Protocol</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`profile-nav-tab ${inspectSubTab === "diet-plan" ? "active" : ""}`}
+                          onClick={() => setInspectSubTab("diet-plan")}
+                          title="Diet & Nutrition"
+                        >
+                          <i className="fa-solid fa-utensils"></i>
+                          <span>Diet & Nutrition</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`profile-nav-tab ${inspectSubTab === "trainer-notes" ? "active" : ""}`}
+                          onClick={() => setInspectSubTab("trainer-notes")}
+                          title="Trainer Notes"
+                        >
+                          <i className="fa-solid fa-clipboard-list"></i>
+                          <span>Trainer Notes</span>
+                          <span className="profile-tab-badge">
+                            {(inspectingCustomer.trainerNotes || []).length}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`profile-nav-tab ${inspectSubTab === "progress" ? "active" : ""}`}
+                          onClick={() => setInspectSubTab("progress")}
+                          title="1RM PRs & Biometrics"
+                        >
+                          <i className="fa-solid fa-chart-line"></i>
+                          <span>1RM PRs & Biometrics</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`profile-nav-tab ${inspectSubTab === "chat" ? "active" : ""}`}
+                          onClick={() => setInspectSubTab("chat")}
+                          title="1-on-1 Chat Channel"
+                        >
+                          <i className="fa-solid fa-comments"></i>
+                          <span>1-on-1 Chat Channel</span>
+                          <span className="profile-tab-badge">
+                            {chatMessages.length}
+                          </span>
+                        </button>
+                      </div>
+
+                      {/* 2d. BODY TAB CONTENT */}
+                      <div className="p-5 sm:p-7 space-y-6 bg-white">
+
+                        {/* ========================================================= */}
+                        {/* SUBSECTION 1: WORKOUT PLAN PROTOCOL                       */}
+                        {/* ========================================================= */}
+                        {inspectSubTab === "workout-plan" && (
+                          <div className="space-y-6 animate-fadeIn">
+                            <form onSubmit={handleSaveWorkout} className="space-y-6 text-xs">
+                              {/* Prescribed Daily Splits Routine Controls & Tabs Bar */}
+                              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#ECEEF2] shadow-xs">
+                                {/* Day Split Tab Switcher */}
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {activeWorkoutForm.dailySplits &&
+                                    Object.keys(activeWorkoutForm.dailySplits).map((dayKey, idx) => {
+                                      const isCurrentDay = trainerWorkoutDay === dayKey;
+                                      const dayObj = activeWorkoutForm.dailySplits[dayKey];
+                                      return (
+                                        <button
+                                          key={dayKey}
+                                          type="button"
+                                          onClick={() => setTrainerWorkoutDay(dayKey)}
+                                          className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${isCurrentDay
+                                              ? "bg-[#FF3278] text-white shadow-xs font-bold"
+                                              : "bg-[#F8FAFC] text-[#64748B] border border-[#ECEEF2] hover:bg-slate-100 hover:text-[#0F172A]"
+                                            }`}
+                                        >
+                                          <span>Day {idx + 1} Split</span>
+                                          <span
+                                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${isCurrentDay
+                                                ? "bg-white/20 text-white"
+                                                : "bg-slate-200 text-[#475569]"
+                                              }`}
+                                          >
+                                            {(dayObj?.exercises || []).length}
+                                          </span>
+                                        </button>
+                                      );
+                                    })}
+                                </div>
+
+                                {/* Split Preset Selector */}
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[11px] font-semibold text-[#64748B] hidden sm:inline">Split:</span>
+                                    <select
+                                      value={activeWorkoutForm.split}
+                                      onChange={(e) => {
+                                        const newSplit = e.target.value;
+                                        const defaultForSplit = DEFAULT_WORKOUT_SPLITS[newSplit]
+                                          ? JSON.parse(JSON.stringify(DEFAULT_WORKOUT_SPLITS[newSplit]))
+                                          : activeWorkoutForm.dailySplits;
+                                        setActiveWorkoutForm({
+                                          ...activeWorkoutForm,
+                                          split: newSplit,
+                                          dailySplits: defaultForSplit,
+                                        });
+                                        if (defaultForSplit) {
+                                          setTrainerWorkoutDay(
+                                            Object.keys(defaultForSplit)[0] || "day1",
+                                          );
+                                        }
+                                      }}
+                                      className="px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs font-semibold outline-none focus:border-[#FF3278] cursor-pointer"
+                                    >
+                                      <option value="Push-Pull-Legs (Hypertrophy)">
+                                        Push-Pull-Legs (5-Day Hypertrophy Split)
+                                      </option>
+                                      <option value="Upper / Lower Power Split">
+                                        Upper / Lower Power Split (4-Day)
+                                      </option>
+                                      <option value="Olympic Powerlifting Split">
+                                        Olympic Powerlifting & Barbell Velocity (3-Day)
+                                      </option>
+                                      <option value="Full Body Athletic Conditioning">
+                                        Full Body Athletic Conditioning (3-Day)
+                                      </option>
+                                      <option value="Cardio & Metabolic Conditioning">
+                                        Cardio & Metabolic Conditioning (2-Day)
+                                      </option>
+                                    </select>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Day Split Title Banner */}
+                              {activeWorkoutForm.dailySplits && activeWorkoutForm.dailySplits[trainerWorkoutDay] && (
+                                <div className="relative overflow-hidden bg-gradient-to-r from-white via-white to-pink-50/50 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 shadow-xs flex items-center justify-between gap-6">
+                                  {/* Subtle Ambient Pink Swoosh Glow in Top Right */}
+                                  <div className="absolute -top-12 -right-12 w-52 h-52 bg-gradient-to-br from-pink-200/40 to-rose-100/30 rounded-full blur-2xl pointer-events-none" />
+
+                                  {/* Day Split Title */}
+                                  <div className="flex items-center gap-4 flex-1 z-10">
+                                    <div className="w-12 h-12 rounded-2xl bg-[#FFE4EE] text-[#FF3278] flex items-center justify-center shrink-0 shadow-xs">
+                                      <Calendar size={22} className="text-[#FF3278]" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <div className="text-[11px] font-semibold text-[#64748B] mb-0.5">
+                                        Day Split Title
+                                      </div>
+                                      <input
+                                        type="text"
+                                        value={activeWorkoutForm.dailySplits[trainerWorkoutDay].title || ""}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          setActiveWorkoutForm((prev) => ({
+                                            ...prev,
+                                            dailySplits: {
+                                              ...prev.dailySplits,
+                                              [trainerWorkoutDay]: {
+                                                ...prev.dailySplits[trainerWorkoutDay],
+                                                title: val,
+                                              },
+                                            },
+                                          }));
+                                        }}
+                                        placeholder="e.g. Day 1: Chest & Triceps Hypertrophy"
+                                        className="w-full text-base sm:text-lg font-bold text-[#0F172A] bg-transparent hover:bg-slate-50/70 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-2 py-0.5 outline-none transition-all truncate"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Exercise Movement Table Card */}
+                              {activeWorkoutForm.dailySplits && activeWorkoutForm.dailySplits[trainerWorkoutDay] && (
+                                <div className="rounded-2xl bg-white border border-[#ECEEF2] shadow-xs overflow-hidden">
+                                  <div className="overflow-x-auto no-scrollbar">
+                                    <div className="min-w-[800px]">
+                                      {/* Table Header */}
+                                      <div className="grid grid-cols-12 items-center px-6 py-4 border-b border-[#ECEEF2] text-xs font-bold text-[#0F172A] bg-white">
+                                        <div className="col-span-5 flex items-center gap-2">
+                                          <Dumbbell size={16} className="text-[#0F172A]" />
+                                          <span>Exercise Movement</span>
+                                        </div>
+                                        <div className="col-span-1 text-center flex items-center justify-center gap-1.5">
+                                          <Dumbbell size={13} className="text-[#0F172A]" />
+                                          <span>Sets</span>
+                                        </div>
+                                        <div className="col-span-2 text-center flex items-center justify-center gap-1.5">
+                                          <Dumbbell size={13} className="text-[#0F172A]" />
+                                          <span>Reps</span>
+                                        </div>
+                                        <div className="col-span-2 text-center flex items-center justify-center gap-1.5">
+                                          <Scale size={13} className="text-[#0F172A]" />
+                                          <span>Target Load</span>
+                                        </div>
+                                        <div className="col-span-1 text-center flex items-center justify-center gap-1.5">
+                                          <Clock size={13} className="text-[#0F172A]" />
+                                          <span>Rest Interval</span>
+                                        </div>
+                                        <div className="col-span-1 text-right flex items-center justify-end gap-1.5">
+                                          <Zap size={14} className="text-[#FF3278] fill-[#FF3278]" />
+                                          <span>Action</span>
+                                        </div>
+                                      </div>
+
+                                      {/* Table Rows */}
+                                      {!activeWorkoutForm.dailySplits[trainerWorkoutDay].exercises ||
+                                        activeWorkoutForm.dailySplits[trainerWorkoutDay].exercises.length === 0 ? (
+                                        <div className="p-12 rounded-xl bg-white text-center text-[#64748B] text-xs border border-dashed border-[#ECEEF2] m-4 space-y-2">
+                                          <Dumbbell size={24} className="mx-auto text-slate-400 mb-1" />
+                                          <p className="font-semibold text-[#0F172A]">No exercises in this split yet</p>
+                                          <p className="text-[#64748B]">Click "Add Exercise" button above to add movement patterns.</p>
+                                        </div>
+                                      ) : (
+                                        <div className="divide-y divide-[#ECEEF2]/70">
+                                          {activeWorkoutForm.dailySplits[trainerWorkoutDay].exercises.map((ex, exIdx) => (
                                             <div
-                                              key={session.id}
-                                              onClick={() => {
-                                                if (session.customer) {
-                                                  handleInspectCustomer(session.customer, "workout-plan");
-                                                }
-                                              }}
-                                              style={{
-                                                backgroundColor: session.raw?.bg || "#EFF6FF",
-                                                borderColor: session.raw?.border || "#BFDBFE",
-                                                borderLeftWidth: "3.5px",
-                                                borderLeftColor: session.raw?.accent || "#2563EB",
-                                              }}
-                                              className="p-2 sm:p-2.5 rounded-xl border space-y-1 shadow-2xs transition-all hover:shadow-xs hover:scale-[1.01] cursor-pointer text-left"
-                                              title={`Click to view ${session.clientName}'s profile & regimen`}
+                                              key={ex.id || exIdx}
+                                              className="grid grid-cols-12 items-center px-6 py-3.5 hover:bg-slate-50/70 transition-colors group"
                                             >
-                                              <div className="flex items-center justify-between gap-1">
-                                                <div
-                                                  style={{ color: session.raw?.text || "#1D4ED8" }}
-                                                  className="text-xs font-bold truncate leading-tight"
-                                                >
-                                                  {session.title}
+                                              {/* Exercise Movement: Pink Number Badge + Vector Illustration + Name */}
+                                              <div className="col-span-5 flex items-center gap-3.5 pr-4">
+                                                <div className="w-6 h-6 rounded-full bg-[#FFE4EE] text-[#FF3278] font-bold text-xs flex items-center justify-center shrink-0">
+                                                  {exIdx + 1}
                                                 </div>
-                                                <span
-                                                  style={{
-                                                    backgroundColor: session.raw?.tagBg || "#DBEAFE",
-                                                    color: session.raw?.text || "#1D4ED8",
+                                                <div className="w-12 h-10 flex items-center justify-center shrink-0">
+                                                  <ExerciseIllustration name={ex.name} />
+                                                </div>
+                                                <input
+                                                  type="text"
+                                                  value={ex.name}
+                                                  onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    setActiveWorkoutForm((prev) => {
+                                                      const currentDay = prev.dailySplits[trainerWorkoutDay];
+                                                      const updated = [...(currentDay.exercises || [])];
+                                                      updated[exIdx] = { ...updated[exIdx], name: val };
+                                                      return {
+                                                        ...prev,
+                                                        dailySplits: {
+                                                          ...prev.dailySplits,
+                                                          [trainerWorkoutDay]: { ...currentDay, exercises: updated },
+                                                        },
+                                                      };
+                                                    });
                                                   }}
-                                                  className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 uppercase tracking-wide"
-                                                >
-                                                  1-on-1
-                                                </span>
-                                              </div>
-                                              <div className="text-[10px] text-slate-500 font-medium flex items-center gap-1.5">
-                                                <Clock size={10} className="text-slate-400 shrink-0" />
-                                                <span>{session.time}</span>
-                                              </div>
-                                              <div className="text-[10px] text-slate-700 font-semibold flex items-center gap-1.5 truncate pt-1 border-t border-black/[0.04]">
-                                                <div
-                                                  style={{ backgroundColor: session.raw?.accent || "#2563EB" }}
-                                                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                                                  placeholder="Exercise Name"
+                                                  className="flex-1 text-xs sm:text-sm font-bold text-[#0F172A] bg-transparent hover:bg-slate-50/80 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-2 py-1 outline-none transition-all truncate"
                                                 />
-                                                <span className="truncate">{session.clientName}</span>
+                                              </div>
+
+                                              {/* Sets */}
+                                              <div className="col-span-1 text-center px-1">
+                                                <input
+                                                  type="text"
+                                                  value={ex.sets}
+                                                  onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    setActiveWorkoutForm((prev) => {
+                                                      const currentDay = prev.dailySplits[trainerWorkoutDay];
+                                                      const updated = [...(currentDay.exercises || [])];
+                                                      updated[exIdx] = { ...updated[exIdx], sets: val };
+                                                      return {
+                                                        ...prev,
+                                                        dailySplits: {
+                                                          ...prev.dailySplits,
+                                                          [trainerWorkoutDay]: { ...currentDay, exercises: updated },
+                                                        },
+                                                      };
+                                                    });
+                                                  }}
+                                                  placeholder="4 Sets"
+                                                  className="w-full text-xs font-semibold text-[#0F172A] text-center bg-transparent hover:bg-slate-50/80 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-1 py-1 outline-none transition-all"
+                                                />
+                                              </div>
+
+                                              {/* Reps */}
+                                              <div className="col-span-2 text-center px-1">
+                                                <input
+                                                  type="text"
+                                                  value={ex.reps}
+                                                  onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    setActiveWorkoutForm((prev) => {
+                                                      const currentDay = prev.dailySplits[trainerWorkoutDay];
+                                                      const updated = [...(currentDay.exercises || [])];
+                                                      updated[exIdx] = { ...updated[exIdx], reps: val };
+                                                      return {
+                                                        ...prev,
+                                                        dailySplits: {
+                                                          ...prev.dailySplits,
+                                                          [trainerWorkoutDay]: { ...currentDay, exercises: updated },
+                                                        },
+                                                      };
+                                                    });
+                                                  }}
+                                                  placeholder="8 - 10 Reps"
+                                                  className="w-full text-xs font-semibold text-[#0F172A] text-center bg-transparent hover:bg-slate-50/80 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-1 py-1 outline-none transition-all"
+                                                />
+                                              </div>
+
+                                              {/* Target Load */}
+                                              <div className="col-span-2 text-center px-1">
+                                                <input
+                                                  type="text"
+                                                  value={ex.target}
+                                                  onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    setActiveWorkoutForm((prev) => {
+                                                      const currentDay = prev.dailySplits[trainerWorkoutDay];
+                                                      const updated = [...(currentDay.exercises || [])];
+                                                      updated[exIdx] = { ...updated[exIdx], target: val };
+                                                      return {
+                                                        ...prev,
+                                                        dailySplits: {
+                                                          ...prev.dailySplits,
+                                                          [trainerWorkoutDay]: { ...currentDay, exercises: updated },
+                                                        },
+                                                      };
+                                                    });
+                                                  }}
+                                                  placeholder="85 kg"
+                                                  className="w-full text-xs font-semibold text-[#0F172A] text-center bg-transparent hover:bg-slate-50/80 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-1 py-1 outline-none transition-all"
+                                                />
+                                              </div>
+
+                                              {/* Rest Interval */}
+                                              <div className="col-span-1 text-center px-1">
+                                                <input
+                                                  type="text"
+                                                  value={ex.rest}
+                                                  onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    setActiveWorkoutForm((prev) => {
+                                                      const currentDay = prev.dailySplits[trainerWorkoutDay];
+                                                      const updated = [...(currentDay.exercises || [])];
+                                                      updated[exIdx] = { ...updated[exIdx], rest: val };
+                                                      return {
+                                                        ...prev,
+                                                        dailySplits: {
+                                                          ...prev.dailySplits,
+                                                          [trainerWorkoutDay]: { ...currentDay, exercises: updated },
+                                                        },
+                                                      };
+                                                    });
+                                                  }}
+                                                  placeholder="90s"
+                                                  className="w-full text-xs font-semibold text-[#0F172A] text-center bg-transparent hover:bg-slate-50/80 focus:bg-white border border-transparent hover:border-slate-200 focus:border-[#FF3278] rounded-lg px-1 py-1 outline-none transition-all"
+                                                />
+                                              </div>
+
+                                              {/* Action Button: Light Rounded Square with Trash */}
+                                              <div className="col-span-1 flex justify-end">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setActiveWorkoutForm((prev) => {
+                                                      const currentDay = prev.dailySplits[trainerWorkoutDay];
+                                                      const updated = currentDay.exercises.filter((_, idx) => idx !== exIdx);
+                                                      return {
+                                                        ...prev,
+                                                        dailySplits: {
+                                                          ...prev.dailySplits,
+                                                          [trainerWorkoutDay]: { ...currentDay, exercises: updated },
+                                                        },
+                                                      };
+                                                    });
+                                                  }}
+                                                  className="w-8 h-8 rounded-lg bg-[#F8FAFC] hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-[#ECEEF2] flex items-center justify-center transition-colors cursor-pointer"
+                                                  title="Delete movement"
+                                                >
+                                                  <Trash2 size={14} />
+                                                </button>
                                               </div>
                                             </div>
                                           ))}
                                         </div>
-                                      ) : null}
-                                    </td>
-                                  );
-                                })}
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Optional Coaching Parameters & Technical Notes Bento */}
+                              <div className="p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-4 text-[#0F172A]">
+                                <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
+                                  <h5 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+                                    <Zap size={15} className="text-[#FF3278]" />
+                                    Master Protocol Parameters & Coaching Notes
+                                  </h5>
+                                  <span className="text-[11px] text-[#64748B]">Optional Program Configuration</span>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1.5">
+                                    <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                                      <CalendarCheck size={13} className="text-blue-500" />
+                                      Weekly Training Frequency
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={activeWorkoutForm.frequency}
+                                      onChange={(e) =>
+                                        setActiveWorkoutForm({
+                                          ...activeWorkoutForm,
+                                          frequency: e.target.value,
+                                        })
+                                      }
+                                      placeholder="e.g. 5 Days / Week (60-75 Mins)"
+                                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
+                                    />
+                                  </div>
+
+                                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1.5">
+                                    <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                                      <Flame size={13} className="text-amber-500" />
+                                      Target Intensity & Cadence
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={activeWorkoutForm.intensity}
+                                      onChange={(e) =>
+                                        setActiveWorkoutForm({
+                                          ...activeWorkoutForm,
+                                          intensity: e.target.value,
+                                        })
+                                      }
+                                      placeholder="e.g. High Intensity RPE 8-9, 3s Eccentrics"
+                                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
+                                    />
+                                  </div>
+
+                                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1.5">
+                                    <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                                      <HeartPulse size={13} className="text-rose-500" />
+                                      Cardio & Recovery Protocol
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={activeWorkoutForm.cardioProtocol}
+                                      onChange={(e) =>
+                                        setActiveWorkoutForm({
+                                          ...activeWorkoutForm,
+                                          cardioProtocol: e.target.value,
+                                        })
+                                      }
+                                      placeholder="e.g. 20 Mins Incline Treadmill Post-Lift"
+                                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1.5">
+                                  <label className="text-[#334155] font-semibold flex items-center gap-1.5 text-xs">
+                                    <Zap size={13} className="text-[#FF3278]" />
+                                    Coach's Technical Cues & Execution Notes
+                                  </label>
+                                  <textarea
+                                    rows={2}
+                                    value={activeWorkoutForm.customNotes}
+                                    onChange={(e) =>
+                                      setActiveWorkoutForm({
+                                        ...activeWorkoutForm,
+                                        customNotes: e.target.value,
+                                      })
+                                    }
+                                    placeholder="Enter specific form audits, rest interval guidelines, or warm-up sequences..."
+                                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] leading-relaxed"
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Save Action Banner */}
+                              <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs flex items-center justify-between gap-4">
+                                <span className="text-[#64748B] text-xs hidden sm:inline">
+                                  Changes made to the workout protocol will be pushed directly to the athlete's dashboard.
+                                </span>
+                                <button
+                                  type="submit"
+                                  className="w-full sm:w-auto px-7 py-3 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
+                                >
+                                  <Save size={15} /> Save & Push Workout Protocol
+                                </button>
+                              </div>
+                            </form>
+                          </div>
+                        )}
+
+                        {/* ========================================================= */}
+                        {/* SUBSECTION 2: DIET & NUTRITION PROTOCOL                   */}
+                        {/* ========================================================= */}
+                        {inspectSubTab === "diet-plan" && (
+                          <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
+                            {/* Header Section */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div>
+                                <h4 className="text-xl sm:text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2 tracking-tight">
+                                  <span className="text-[#FF3278] text-xl">✦</span>
+                                  <span>Diet & Nutrition</span>
+                                </h4>
+                                <p className="text-xs sm:text-sm text-[#475569] mt-1">
+                                  A simple daily guide to support energy, training, and recovery.
+                                </p>
+                              </div>
+                              <div className="flex items-center">
+                                <span className="px-4 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#475569] shadow-2xs">
+                                  Today's plan
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* 2-Column Content Grid */}
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                              {/* Left Column: Today's meal plan (7 cols) */}
+                              <div className="lg:col-span-7 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
+                                <div className="flex items-center justify-between gap-3">
+                                  <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                                    Today's meal plan
+                                  </h5>
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowAddMealForm((prev) => !prev)}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF0F5] hover:bg-[#FFE0EB] text-[#FF3278] font-bold text-xs transition-all cursor-pointer border border-[#FF3278]/20 shadow-2xs"
+                                  >
+                                    <Plus size={14} />
+                                    <span>{showAddMealForm ? "Close" : "Add Meal"}</span>
+                                  </button>
+                                </div>
+
+                                {/* Add Meal Form (expandable) */}
+                                {showAddMealForm && (
+                                  <form
+                                    onSubmit={handleAddMeal}
+                                    className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3 animate-fadeIn"
+                                  >
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
+                                        <Plus size={13} className="text-[#FF3278]" /> Add New Meal Entry
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setShowAddMealForm(false)}
+                                        className="text-[#94A3B8] hover:text-[#0F172A] text-xs font-semibold"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                      <div>
+                                        <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
+                                          Meal Category
+                                        </label>
+                                        <select
+                                          value={newMealType}
+                                          onChange={(e) => setNewMealType(e.target.value)}
+                                          className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
+                                        >
+                                          <option value="Breakfast">Breakfast</option>
+                                          <option value="Morning Snack">Morning Snack</option>
+                                          <option value="Lunch">Lunch</option>
+                                          <option value="Pre-workout">Pre-workout</option>
+                                          <option value="Post-workout">Post-workout</option>
+                                          <option value="Dinner">Dinner</option>
+                                          <option value="Evening Snack">Evening Snack</option>
+                                        </select>
+                                      </div>
+                                      <div className="sm:col-span-2">
+                                        <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
+                                          Food Items / Description
+                                        </label>
+                                        <input
+                                          type="text"
+                                          placeholder="e.g. Oats, banana, Greek yogurt"
+                                          value={newMealDesc}
+                                          onChange={(e) => setNewMealDesc(e.target.value)}
+                                          className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
+                                        />
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-3 pt-1">
+                                      <div className="w-36">
+                                        <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
+                                          Calories (kcal)
+                                        </label>
+                                        <input
+                                          type="text"
+                                          placeholder="420"
+                                          value={newMealCalories}
+                                          onChange={(e) => setNewMealCalories(e.target.value)}
+                                          className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
+                                        />
+                                      </div>
+                                      <button
+                                        type="submit"
+                                        className="mt-4 px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+                                      >
+                                        <Plus size={14} /> Save to Plan
+                                      </button>
+                                    </div>
+                                  </form>
+                                )}
+
+                                <div className="space-y-3">
+                                  {((inspectingCustomer.dietPlan?.meals && inspectingCustomer.dietPlan.meals.length > 0)
+                                    ? inspectingCustomer.dietPlan.meals
+                                    : [
+                                      { id: "m1", type: "Breakfast", title: "Breakfast", desc: "Oats, banana, Greek yogurt", calories: "420 kcal" },
+                                      { id: "m2", type: "Lunch", title: "Lunch", desc: "Chicken or paneer, rice, vegetables", calories: "620 kcal" },
+                                      { id: "m3", type: "Pre-workout", title: "Pre-workout", desc: "Banana and a handful of nuts", calories: "240 kcal" },
+                                      { id: "m4", type: "Dinner", title: "Dinner", desc: "Protein, roti, mixed vegetables", calories: "560 kcal" },
+                                    ]
+                                  ).map((meal, idx) => (
+                                    <div
+                                      key={meal.id || idx}
+                                      className="group p-4 rounded-2xl border border-[#ECEEF2] flex items-center justify-between gap-3 bg-white hover:border-[#FF3278]/25 transition-all"
+                                    >
+                                      <div className="flex items-center gap-3.5 min-w-0">
+                                        <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
+                                          {renderMealIcon(meal.type || meal.title)}
+                                        </div>
+                                        <div className="min-w-0">
+                                          <h6 className="text-sm font-bold text-[#0F172A]">
+                                            {meal.type || meal.title || "Meal"}
+                                          </h6>
+                                          <p className="text-xs text-[#64748B] mt-0.5 truncate">
+                                            {meal.desc || meal.items || "Healthy balanced meal"}
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-3 shrink-0">
+                                        <span className="text-sm font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                                          {meal.calories || "350 kcal"}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteMeal(meal.id || `m-${idx}`)}
+                                          title="Delete this meal"
+                                          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-[#94A3B8] hover:text-red-500 hover:bg-red-50 transition-all cursor-pointer"
+                                        >
+                                          <Trash2 size={15} />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {/* Right Column: Daily targets (5 cols) */}
+                              <div className="lg:col-span-5 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-6">
+                                <div className="flex items-center justify-between gap-3">
+                                  <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                                    Daily targets
+                                  </h5>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (!showEditTargets && inspectingCustomer?.dietPlan) {
+                                        setTargetCaloriesInput(String(inspectingCustomer.dietPlan.targetCalories || 2200));
+                                        setTargetProteinInput(String(inspectingCustomer.dietPlan.targetProtein || 150));
+                                        setTargetWaterInput(String(inspectingCustomer.dietPlan.targetWater || 3));
+                                      }
+                                      setShowEditTargets((prev) => !prev);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#475569] font-semibold text-xs transition-all cursor-pointer border border-[#E2E8F0] shadow-2xs"
+                                  >
+                                    <Edit2 size={13} />
+                                    <span>{showEditTargets ? "Cancel" : "Edit Targets"}</span>
+                                  </button>
+                                </div>
+
+                                {/* Edit Targets Form */}
+                                {showEditTargets && (
+                                  <form
+                                    onSubmit={handleSaveTargets}
+                                    className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3 animate-fadeIn"
+                                  >
+                                    <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
+                                      <Target size={13} className="text-[#FF3278]" /> Configure Daily Targets
+                                    </span>
+                                    <div className="space-y-2">
+                                      <div>
+                                        <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
+                                          Target Calories (kcal)
+                                        </label>
+                                        <input
+                                          type="number"
+                                          value={targetCaloriesInput}
+                                          onChange={(e) => setTargetCaloriesInput(e.target.value)}
+                                          placeholder="2200"
+                                          className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
+                                          Target Protein (g)
+                                        </label>
+                                        <input
+                                          type="number"
+                                          value={targetProteinInput}
+                                          onChange={(e) => setTargetProteinInput(e.target.value)}
+                                          placeholder="180"
+                                          className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[11px] font-semibold text-[#64748B] mb-1">
+                                          Target Water (L)
+                                        </label>
+                                        <input
+                                          type="number"
+                                          step="0.1"
+                                          value={targetWaterInput}
+                                          onChange={(e) => setTargetWaterInput(e.target.value)}
+                                          placeholder="3.0"
+                                          className="w-full px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#0F172A] outline-none focus:border-[#FF3278]"
+                                        />
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="submit"
+                                      className="w-full mt-2 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                                    >
+                                      <Save size={14} /> Update Daily Targets
+                                    </button>
+                                  </form>
+                                )}
+
+                                <div className="space-y-5">
+                                  {/* Calories Target */}
+                                  <div className="space-y-2">
+                                    <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
+                                      <span className="text-[#1E3A8A]">Calories</span>
+                                      <span className="text-[#0F172A] font-bold font-['Outfit',sans-serif]">
+                                        {inspectingCustomer.dietPlan?.calories ||
+                                          `${(inspectingCustomer.dietPlan?.currentCalories || 1240).toLocaleString()} / ${(inspectingCustomer.dietPlan?.targetCalories || 2200).toLocaleString()}`}
+                                      </span>
+                                    </div>
+                                    <div className="h-2.5 w-full bg-[#F1F5F9] rounded-full overflow-hidden">
+                                      <div
+                                        className="h-full bg-[#FF3278] rounded-full transition-all duration-500"
+                                        style={{
+                                          width: `${Math.min(
+                                            100,
+                                            Math.round(
+                                              ((inspectingCustomer.dietPlan?.currentCalories || 1240) /
+                                                (inspectingCustomer.dietPlan?.targetCalories || 2200)) *
+                                              100,
+                                            ),
+                                          )}%`,
+                                        }}
+                                      />
+                                    </div>
+                                  </div>
+
+                                  {/* Protein Target */}
+                                  <div className="space-y-2">
+                                    <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
+                                      <span className="text-[#1E3A8A]">Protein</span>
+                                      <span className="text-[#0F172A] font-bold font-['Outfit',sans-serif]">
+                                        {inspectingCustomer.dietPlan?.protein ||
+                                          `${inspectingCustomer.dietPlan?.currentProtein || 180}g (2.2g/kg)`}
+                                      </span>
+                                    </div>
+                                    <div className="h-2.5 w-full bg-[#F1F5F9] rounded-full overflow-hidden">
+                                      <div
+                                        className="h-full bg-[#FF3278] rounded-full transition-all duration-500"
+                                        style={{
+                                          width: `${Math.min(
+                                            100,
+                                            Math.round(
+                                              ((inspectingCustomer.dietPlan?.currentProtein || 180) /
+                                                (inspectingCustomer.dietPlan?.targetProtein || 180)) *
+                                              100,
+                                            ),
+                                          )}%`,
+                                        }}
+                                      />
+                                    </div>
+                                  </div>
+
+                                  {/* Water Target */}
+                                  <div className="space-y-2">
+                                    <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
+                                      <span className="text-[#1E3A8A]">Water</span>
+                                      <span className="text-[#0F172A] font-bold font-['Outfit',sans-serif]">
+                                        {inspectingCustomer.dietPlan?.water ||
+                                          `${inspectingCustomer.dietPlan?.currentWater ?? 2.05} / ${inspectingCustomer.dietPlan?.targetWater ?? 3} L`}
+                                      </span>
+                                    </div>
+                                    <div className="h-2.5 w-full bg-[#F1F5F9] rounded-full overflow-hidden">
+                                      <div
+                                        className="h-full bg-[#FF3278] rounded-full transition-all duration-500"
+                                        style={{
+                                          width: `${Math.min(
+                                            100,
+                                            Math.round(
+                                              (((inspectingCustomer.dietPlan?.currentWater ?? 2.05) /
+                                                (inspectingCustomer.dietPlan?.targetWater ?? 3)) *
+                                                100),
+                                            ),
+                                          )}%`,
+                                        }}
+                                      />
+                                    </div>
+                                  </div>
+
+                                  {/* Log a glass of water button */}
+                                  <div className="pt-2">
+                                    <button
+                                      type="button"
+                                      onClick={handleLogWater}
+                                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-semibold shadow-2xs transition-all cursor-pointer"
+                                    >
+                                      <span>+ Log a glass of water</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Down Arrow Indicator */}
+                            <div className="flex justify-center pt-2">
+                              <button
+                                type="button"
+                                className="w-8 h-8 rounded-full border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-all cursor-pointer"
+                              >
+                                <ChevronDown size={16} />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* ========================================================= */}
+                        {/* SUBSECTION 3: TRAINER NOTES                               */}
+                        {/* ========================================================= */}
+                        {inspectSubTab === "trainer-notes" && (
+                          <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
+                            {/* Header Section */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div>
+                                <h4 className="text-xl sm:text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2 tracking-tight">
+                                  <span className="text-[#FF3278]">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+                                      <line x1="8" y1="6" x2="16" y2="6" />
+                                      <line x1="8" y1="10" x2="16" y2="10" />
+                                      <line x1="8" y1="14" x2="12" y2="14" />
+                                    </svg>
+                                  </span>
+                                  <span>Trainer Notes</span>
+                                </h4>
+                                <p className="text-xs sm:text-sm text-[#475569] mt-1">
+                                  Coaching cues, session feedback, and next steps.
+                                </p>
+                              </div>
+                              <div className="flex items-center">
+                                <span className="px-4 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#475569] shadow-2xs">
+                                  {(inspectingCustomer.trainerNotes || []).length} saved notes
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* 2-Column Content Grid */}
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                              {/* Left Column: Recent coaching notes (7 cols) */}
+                              <div className="lg:col-span-7 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
+                                <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                                  Recent coaching notes
+                                </h5>
+
+                                <div className="space-y-3">
+                                  {(!inspectingCustomer.trainerNotes || inspectingCustomer.trainerNotes.length === 0) ? (
+                                    <div className="p-8 text-center text-[#64748B] text-xs">
+                                      No coaching notes logged yet. Use the form on the right to add your first note.
+                                    </div>
+                                  ) : (
+                                    inspectingCustomer.trainerNotes.map((noteItem, idx) => (
+                                      <div
+                                        key={noteItem.id || idx}
+                                        className="p-4 rounded-2xl border border-[#ECEEF2] flex items-start gap-3.5 bg-white hover:border-[#FF3278]/25 transition-all"
+                                      >
+                                        <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0 mt-0.5">
+                                          {noteItem.iconType === "check" ? (
+                                            <Check size={20} className="text-[#FF3278]" />
+                                          ) : (
+                                            <span className="text-[#FF3278] text-lg font-bold">✦</span>
+                                          )}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                          <h6 className="text-sm font-bold text-[#0F172A]">
+                                            {noteItem.title || "Observation"}
+                                          </h6>
+                                          <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                                            {noteItem.details || noteItem.note}
+                                          </p>
+                                          <p className="text-xs text-[#94A3B8] font-medium mt-1.5">
+                                            {noteItem.date || "Today"} · {noteItem.category || "Coaching"}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    ))
+                                  )}
+                                </div>
+
+                                {/* Down Arrow inside Left Column as in Image 2 */}
+                                <div className="flex justify-center pt-2">
+                                  <button
+                                    type="button"
+                                    className="w-8 h-8 rounded-full border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-all cursor-pointer"
+                                  >
+                                    <ChevronDown size={16} />
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Right Column: Add a trainer note (5 cols) */}
+                              <div className="lg:col-span-5 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
+                                <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                                  Add a trainer note
+                                </h5>
+
+                                <form onSubmit={handleAddTrainerNote} className="space-y-4 text-xs">
+                                  <div className="space-y-1.5">
+                                    <label className="text-[11px] font-bold text-[#334155] tracking-wider uppercase block">
+                                      NOTE TITLE
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={noteTitle}
+                                      onChange={(e) => setNoteTitle(e.target.value)}
+                                      placeholder="e.g. Workout feedback"
+                                      className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] transition-all"
+                                    />
+                                  </div>
+
+                                  <div className="space-y-1.5">
+                                    <label className="text-[11px] font-bold text-[#334155] tracking-wider uppercase block">
+                                      DETAILS
+                                    </label>
+                                    <textarea
+                                      rows={3}
+                                      value={noteDetails}
+                                      onChange={(e) => setNoteDetails(e.target.value)}
+                                      placeholder="Write a reminder or feedback..."
+                                      className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] transition-all resize-y"
+                                    />
+                                  </div>
+
+                                  <div className="pt-1">
+                                    <button
+                                      type="submit"
+                                      className="px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                                    >
+                                      Save note
+                                    </button>
+                                  </div>
+                                </form>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* ========================================================= */}
+                        {/* SUBSECTION 4: CUSTOMER PROGRESS TRACKING                  */}
+                        {/* ========================================================= */}
+                        {inspectSubTab === "progress" && (
+                          <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
+                            {/* Header Section */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div>
+                                <h4 className="text-xl sm:text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2 tracking-tight">
+                                  <span className="text-[#FF3278]">
+                                    <Zap size={22} className="fill-[#FF3278] text-[#FF3278]" />
+                                  </span>
+                                  <span>1RM PRs & Biometrics</span>
+                                </h4>
+                                <p className="text-xs sm:text-sm text-[#475569] mt-1">
+                                  Track strength milestones and key body measurements.
+                                </p>
+                              </div>
+                              <div className="flex items-center">
+                                <span className="px-4 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#475569] shadow-2xs">
+                                  Member metrics
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Top 3 Biometrics Cards */}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                              {/* Body weight */}
+                              <div className="p-5 rounded-2xl border border-[#ECEEF2] bg-white space-y-1">
+                                <span className="text-xs text-[#64748B] font-medium block">Body weight</span>
+                                <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] block">
+                                  {inspectingCustomer.weight || inspectingCustomer.progress?.currentWeight || "76 kg"}
+                                </span>
+                              </div>
+
+                              {/* Body fat */}
+                              <div className="p-5 rounded-2xl border border-[#ECEEF2] bg-white space-y-1">
+                                <span className="text-xs text-[#64748B] font-medium block">Body fat</span>
+                                <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] block">
+                                  {inspectingCustomer.bodyFat || inspectingCustomer.progress?.bodyFat || "14.2%"}
+                                </span>
+                              </div>
+
+                              {/* Height */}
+                              <div className="p-5 rounded-2xl border border-[#ECEEF2] bg-white space-y-1">
+                                <span className="text-xs text-[#64748B] font-medium block">Height</span>
+                                <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] block">
+                                  {inspectingCustomer.height || inspectingCustomer.progress?.height || "178 cm"}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* 2-Column Content Grid below */}
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                              {/* Left Column: Personal records (7 cols) */}
+                              <div className="lg:col-span-7 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
+                                <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                                  Personal records
+                                </h5>
+
+                                <div className="space-y-3">
+                                  {(inspectingCustomer.progress?.personalRecords || [
+                                    { id: "pr-1", exercise: "Bench Press", subtitle: "One-rep max", weight: "85 kg", icon: "move" },
+                                    { id: "pr-2", exercise: "Barbell Squat", subtitle: "One-rep max", weight: "110 kg", icon: "arrow-up-right" },
+                                    { id: "pr-3", exercise: "Deadlift", subtitle: "One-rep max", weight: "140 kg", icon: "move-horizontal" },
+                                  ]).map((rec, i) => {
+                                    const renderIcon = () => {
+                                      if (rec.icon === "move" || rec.exercise.toLowerCase().includes("bench")) {
+                                        return <Move size={18} className="text-[#FF3278]" />;
+                                      }
+                                      if (rec.icon === "arrow-up-right" || rec.exercise.toLowerCase().includes("squat")) {
+                                        return <ArrowUpRight size={18} className="text-[#FF3278]" />;
+                                      }
+                                      return <MoveHorizontal size={18} className="text-[#FF3278]" />;
+                                    };
+
+                                    return (
+                                      <div
+                                        key={rec.id || i}
+                                        className="p-4 rounded-2xl border border-[#ECEEF2] flex items-center justify-between gap-3 bg-white hover:border-[#FF3278]/25 transition-all"
+                                      >
+                                        <div className="flex items-center gap-3.5 min-w-0">
+                                          <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
+                                            {renderIcon()}
+                                          </div>
+                                          <div className="min-w-0">
+                                            <h6 className="text-sm font-bold text-[#0F172A]">{rec.exercise}</h6>
+                                            <p className="text-xs text-[#64748B] mt-0.5">
+                                              {rec.subtitle || "One-rep max"}
+                                            </p>
+                                          </div>
+                                        </div>
+                                        <span className="text-sm font-bold text-[#0F172A] shrink-0 font-['Outfit',sans-serif]">
+                                          {rec.weight}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+
+                                {/* Down Arrow inside Left Column as in Image 3 */}
+                                <div className="flex justify-center pt-2">
+                                  <button
+                                    type="button"
+                                    className="w-8 h-8 rounded-full border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-all cursor-pointer"
+                                  >
+                                    <ChevronDown size={16} />
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Right Column: Log a personal record (5 cols) */}
+                              <div className="lg:col-span-5 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
+                                <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                                  Log a personal record
+                                </h5>
+
+                                <form onSubmit={handleLogPR} className="space-y-4 text-xs">
+                                  <div className="space-y-1.5">
+                                    <label className="text-[11px] font-bold text-[#334155] tracking-wider uppercase block">
+                                      EXERCISE
+                                    </label>
+                                    <div className="relative">
+                                      <select
+                                        value={prExercise}
+                                        onChange={(e) => setPrExercise(e.target.value)}
+                                        className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] transition-all appearance-none cursor-pointer pr-10"
+                                      >
+                                        <option value="Bench Press">Bench Press</option>
+                                        <option value="Barbell Squat">Barbell Squat</option>
+                                        <option value="Deadlift">Deadlift</option>
+                                        <option value="Overhead Press">Overhead Press</option>
+                                        <option value="Barbell Row">Barbell Row</option>
+                                        <option value="Incline Dumbbell Press">Incline Dumbbell Press</option>
+                                      </select>
+                                      <ChevronDown
+                                        size={16}
+                                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  <div className="space-y-1.5">
+                                    <label className="text-[11px] font-bold text-[#334155] tracking-wider uppercase block">
+                                      WEIGHT (KG)
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={prWeight}
+                                      onChange={(e) => setPrWeight(e.target.value)}
+                                      placeholder="e.g. 90"
+                                      className="w-full px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] transition-all"
+                                    />
+                                  </div>
+
+                                  <div className="pt-1">
+                                    <button
+                                      type="submit"
+                                      className="px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                                    >
+                                      Save record
+                                    </button>
+                                  </div>
+                                </form>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* ========================================================= */}
+                        {/* SUBSECTION 5: CHAT WITH CUSTOMER                          */}
+                        {/* ========================================================= */}
+                        {inspectSubTab === "chat" && (
+                          <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6 animate-fadeIn text-[#0F172A]">
+                            {/* Header Section */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div>
+                                <h4 className="text-xl sm:text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif] flex items-center gap-2 tracking-tight">
+                                  <span className="text-[#FF3278]">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                    </svg>
+                                  </span>
+                                  <span>One-on-One Chat</span>
+                                </h4>
+                                <p className="text-xs sm:text-sm text-[#475569] mt-1">
+                                  Questions, coaching feedback, and regular check-ins.
+                                </p>
+                              </div>
+                              <div className="flex items-center">
+                                <span className="px-4 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#475569] shadow-2xs flex items-center gap-2">
+                                  <span className="w-2 h-2 rounded-full bg-[#1E3A8A]" />
+                                  <span>Trainer channel</span>
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* 2-Column Content Grid */}
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                              {/* Left Column: Conversation · Coach Alex (7 cols) */}
+                              <div className="lg:col-span-7 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white flex flex-col justify-between min-h-[420px] space-y-4">
+                                <div className="space-y-4">
+                                  <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                                    Conversation · {user?.name || "Coach Alex"}
+                                  </h5>
+
+                                  {/* Messages List */}
+                                  <div className="space-y-3.5 pt-2">
+                                    {chatMessages.length === 0 ? (
+                                      <div className="py-12 text-center text-[#64748B] text-xs">
+                                        No messages yet. Send a greeting below or click a quick check-in prompt!
+                                      </div>
+                                    ) : (
+                                      chatMessages.map((msg, idx) => {
+                                        const isCoach = msg.sender === "coach";
+                                        return (
+                                          <div
+                                            key={msg.id || idx}
+                                            className={`flex flex-col max-w-[85%] ${isCoach ? "mr-auto items-start" : "ml-auto items-end"
+                                              }`}
+                                          >
+                                            <div
+                                              className={`p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed font-normal ${isCoach
+                                                  ? "bg-[#F1F5F9] text-[#1E293B]"
+                                                  : "bg-[#FFF0F5] text-[#9D174D] border border-pink-100"
+                                                }`}
+                                            >
+                                              {msg.text}
+                                            </div>
+                                          </div>
+                                        );
+                                      })
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Message Input Form */}
+                                <form onSubmit={handleSendChat} className="flex items-center gap-2.5 pt-4">
+                                  <input
+                                    type="text"
+                                    value={chatInput}
+                                    onChange={(e) => setChatInput(e.target.value)}
+                                    placeholder="Write a message..."
+                                    className="flex-1 px-4 py-3 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] shadow-2xs transition-all"
+                                  />
+                                  <button
+                                    type="submit"
+                                    className="px-5 py-3 rounded-xl bg-[#FF3278] hover:bg-[#e02666] text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+                                  >
+                                    <span>Send</span>
+                                    <ArrowUpRight size={15} />
+                                  </button>
+                                </form>
+                              </div>
+
+                              {/* Right Column: Quick check-in (5 cols) */}
+                              <div className="lg:col-span-5 rounded-2xl border border-[#ECEEF2] p-5 sm:p-6 bg-white space-y-4">
+                                <div>
+                                  <h5 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                                    Quick check-in
+                                  </h5>
+                                  <p className="text-xs text-[#64748B] mt-0.5">
+                                    Choose a prompt to add it to your conversation.
+                                  </p>
+                                </div>
+
+                                <div className="space-y-3 pt-1">
+                                  {/* Prompt 1: Workout completed */}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickCheckIn("Workout completed")}
+                                    className="w-full p-4 rounded-2xl border border-[#ECEEF2] flex items-center gap-3.5 bg-white hover:border-[#FF3278]/40 hover:bg-[#FFFBFD] transition-all cursor-pointer text-left"
+                                  >
+                                    <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
+                                      <Check size={20} className="text-[#FF3278]" />
+                                    </div>
+                                    <div className="min-w-0">
+                                      <h6 className="text-sm font-bold text-[#0F172A]">Workout completed</h6>
+                                      <p className="text-xs text-[#64748B] mt-0.5">
+                                        Share your session update
+                                      </p>
+                                    </div>
+                                  </button>
+
+                                  {/* Prompt 2: Technique question */}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickCheckIn("Technique question")}
+                                    className="w-full p-4 rounded-2xl border border-[#ECEEF2] flex items-center gap-3.5 bg-white hover:border-[#FF3278]/40 hover:bg-[#FFFBFD] transition-all cursor-pointer text-left"
+                                  >
+                                    <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
+                                      <span className="text-[#FF3278] text-lg font-bold">✦</span>
+                                    </div>
+                                    <div className="min-w-0">
+                                      <h6 className="text-sm font-bold text-[#0F172A]">Technique question</h6>
+                                      <p className="text-xs text-[#64748B] mt-0.5">
+                                        Ask about your form
+                                      </p>
+                                    </div>
+                                  </button>
+
+                                  {/* Prompt 3: Nutrition check-in */}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickCheckIn("Nutrition check-in")}
+                                    className="w-full p-4 rounded-2xl border border-[#ECEEF2] flex items-center gap-3.5 bg-white hover:border-[#FF3278]/40 hover:bg-[#FFFBFD] transition-all cursor-pointer text-left"
+                                  >
+                                    <div className="w-11 h-11 rounded-2xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
+                                      <Heart size={20} className="text-[#FF3278]" />
+                                    </div>
+                                    <div className="min-w-0">
+                                      <h6 className="text-sm font-bold text-[#0F172A]">Nutrition check-in</h6>
+                                      <p className="text-xs text-[#64748B] mt-0.5">
+                                        Discuss your meal plan
+                                      </p>
+                                    </div>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Down Arrow Indicator */}
+                            <div className="flex justify-center pt-2">
+                              <button
+                                type="button"
+                                className="w-8 h-8 rounded-full border border-[#ECEEF2] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-all cursor-pointer"
+                              >
+                                <ChevronDown size={16} />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {/* IF NO ATHLETE IS SELECTED - RENDER CLEAN TABLE MATCHING SCREEN 2 */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
+                      <div>
+                        <h3 className="text-base sm:text-lg font-bold text-[#1E293B]">
+                          Assigned Gym Members &amp; Personal Training Clients
+                        </h3>
+                        <p className="text-xs text-[#64748B]">
+                          Athletes allocated to Coach {(coachProfile.name || user?.name || "vishnu").toLowerCase()} for dedicated workout regimens.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div className="relative w-48 sm:w-60">
+                          <Search
+                            size={14}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"
+                          />
+                          <input
+                            type="text"
+                            value={customerSearch}
+                            onChange={(e) => setCustomerSearch(e.target.value)}
+                            placeholder="Search athlete..."
+                            className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white border border-[#CBD5E1] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] shadow-2xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {filteredCustomers.length === 0 ? (
+                      <div className="py-14 text-center text-[#64748B] bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0]">
+                        <i className="fa-solid fa-users text-3xl mb-2 text-[#CBD5E1]"></i>
+                        <p className="text-xs font-bold text-[#1E293B]">No members assigned to this coach yet.</p>
+                        <p className="text-[11px] text-[#94A3B8] mt-1">
+                          Gym members assigned to Coach {(coachProfile.name || "vishnu").toLowerCase()} will appear here.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto bg-white rounded-2xl border border-[#E2E8F0] shadow-xs">
+                        <table className="profile-data-table">
+                          <thead>
+                            <tr>
+                              <th>Athlete / Member</th>
+                              <th>Member ID</th>
+                              <th>Membership Plan</th>
+                              <th>Training Slot</th>
+                              <th>Training Days</th>
+                              <th>Program Goal</th>
+                              <th style={{ textAlign: "right" }}>Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredCustomers.map((cust, idx) => {
+                              const rawId = cust.memberId || cust.id || cust.userId || "USR-104";
+                              const custDisplayId = String(rawId).toUpperCase().startsWith("USR")
+                                ? String(rawId).toUpperCase()
+                                : `USR-${String(rawId).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase() || "104"}`;
+                              return (
+                                <tr
+                                  key={cust.id || cust.userId || idx}
+                                  onClick={() => handleInspectCustomer(cust, "workout-plan")}
+                                  className="cursor-pointer group hover:bg-[#F8FAFC] transition-colors"
+                                >
+                                  <td>
+                                    <div className="flex items-center gap-2.5">
+                                      <div className="w-8 h-8 rounded-lg bg-[#FFF0F5] text-[#FF3278] font-bold text-xs flex items-center justify-center border border-[#FF3278]/20 shrink-0">
+                                        {(cust.name || "A")[0].toLowerCase()}
+                                      </div>
+                                      <div>
+                                        <span className="font-bold text-xs text-[#1E293B] block group-hover:text-[#FF3278] transition-colors">
+                                          {(cust.name || "Athlete").toLowerCase()}
+                                        </span>
+                                        <span className="text-[11px] text-[#64748B] block">
+                                          {cust.phone && cust.phone !== "--" ? cust.phone : "N/A"}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td>
+                                    <span className="font-mono text-xs text-[#64748B]">
+                                      {custDisplayId}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <span className="text-xs font-semibold text-[#1E293B]">
+                                      {cust.membershipPlan || cust.plan || "12 Month PAMS Pass Elite Plus"}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <span className="profile-time-code text-xs">
+                                      {cust.assignedSlot || cust.nextSessionTime || "07:00 AM - 08:00 AM"}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <span className="text-xs text-[#475569] font-medium">
+                                      {cust.assignedDays || "Mon, Wed, Fri"}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#1E293B]">
+                                      {cust.trainingGoal || cust.nextSessionType || "Hypertrophy & Biomechanics"}
+                                    </span>
+                                  </td>
+                                  <td style={{ textAlign: "right" }}>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleUnassignCustomer(cust);
+                                      }}
+                                      className="px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg cursor-pointer transition-colors"
+                                    >
+                                      Unassign
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ========================================================================================= */}
+            {/* 2. LIVE DUTY SCHEDULE & TIMINGS SECTION (MANAGED BY RECEPTIONIST)                         */}
+            {/* ========================================================================================= */}
+            {activeTab === "schedule" && (
+              <div className="pams-athlete-profile-page-root animate-fadeIn">
+                {/* 1. TOP BREADCRUMB & NAVIGATION BAR (MATCHING SCREEN 2) */}
+                <div className="profile-page-top-bar">
+                  <div className="profile-page-nav-left">
+                    <div className="profile-breadcrumbs">
+                      <span className="breadcrumb-item" onClick={() => handleTabChange("dashboard")}>
+                        Gym &amp; Strength Operations
+                      </span>
+                      <span className="breadcrumb-separator">/</span>
+                      <span className="breadcrumb-item" onClick={() => handleTabChange("schedule")}>
+                        Coaches &amp; Trainers
+                      </span>
+                      <span className="breadcrumb-separator">/</span>
+                      <span className="breadcrumb-current">
+                        duty schedule
+                      </span>
                     </div>
                   </div>
 
-                  {/* Front Desk Concierge Duty Synchronization Notice & Working Days Info */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-[#FFF0F5] border border-[#FF3278]/20 flex items-start gap-3.5 text-xs text-[#0F172A] leading-relaxed">
-                    <ShieldCheck size={18} className="text-[#FF3278] shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <strong className="text-[#0F172A] block font-semibold">
-                        Front Desk Concierge Duty Synchronization
-                      </strong>
-                      <p className="text-[#475569]">
-                        Your shift timings (<span className="font-bold text-[#FF3278]">{coachProfile.shift}</span>), designated zone ({coachProfile.room}), and break schedules are dynamically managed by Front Desk Reception. Any updates made by reception update your coach portal in real time.
-                      </p>
+                  <div className="profile-page-nav-right">
+                    {/* Live Receptionist Assigned Shift Indicator */}
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span>Shift: {coachProfile.shift}</span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs font-semibold text-white shadow-xs">
+                      <button
+                        type="button"
+                        onClick={() => setWeekOffset((prev) => prev - 1)}
+                        className="p-1 hover:text-[#FF3278] cursor-pointer transition-colors"
+                        title="Previous Week"
+                      >
+                        <ChevronLeft size={14} />
+                      </button>
+                      <span className="px-2 font-medium">{weekRangeText}</span>
+                      <button
+                        type="button"
+                        onClick={() => setWeekOffset((prev) => prev + 1)}
+                        className="p-1 hover:text-[#FF3278] cursor-pointer transition-colors"
+                        title="Next Week"
+                      >
+                        <ChevronRight size={14} />
+                      </button>
+                      {weekOffset !== 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setWeekOffset(0)}
+                          className="text-[10px] font-bold text-[#FF3278] hover:underline ml-1 px-1.5 py-0.5 rounded bg-[#FF3278]/20"
+                        >
+                          Today
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. MAIN PROFILE DOSSIER CARD (MATCHING SCREEN 2 THEME & PALETTE) */}
+                <div className="profile-page-card">
+                  {/* 2a. HERO HEADER (DARK CONTAINER) */}
+                  <div className="profile-hero-header">
+                    <div className="profile-hero-top">
+                      <div className="profile-hero-left">
+                        <div className="profile-avatar-large">
+                          <CalendarCheck size={28} className="text-white" />
+                        </div>
+
+                        <div className="profile-hero-title">
+                          <div className="profile-name-row">
+                            <h2>duty schedule &amp; session timings</h2>
+                            <span className="profile-status-badge">
+                              <span className="profile-status-dot"></span>
+                              Active Roster
+                            </span>
+                          </div>
+
+                          <div className="profile-hero-meta">
+                            <span className="profile-id-pill">
+                              <i className="fa-solid fa-clock" style={{ marginRight: 4 }}></i>
+                              {coachProfile.shift}
+                            </span>
+
+                            <span className="profile-plan-pill">
+                              <i className="fa-solid fa-crown" style={{ marginRight: 4 }}></i>
+                              PRO ALL-ACCESS BIOMETRIC
+                            </span>
+
+                            <span className="profile-discipline-pill">
+                              <i className="fa-solid fa-dumbbell" style={{ marginRight: 4 }}></i>
+                              {coachProfile.room || "Main Strength & Conditioning Arena"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Motivational Coach Quote Badge */}
+                      <div className="flex items-center gap-3.5 px-4 sm:px-5 py-3 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md max-w-md shadow-inner mt-2 sm:mt-0">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF3278]/25 to-[#FF3278]/10 border border-[#FF3278]/40 text-[#FF3278] flex items-center justify-center shrink-0 shadow-2xs">
+                          <Quote size={16} className="rotate-180" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs text-slate-200 font-medium italic leading-relaxed line-clamp-2">
+                            "{coachProfile.bio && coachProfile.bio.trim()
+                              ? coachProfile.bio
+                              : "Consistency is what transforms average into excellence. Stick to the program, execute daily."}"
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[10px] text-[#FF3278] font-bold uppercase tracking-wider flex items-center gap-1">
+                              <Sparkles size={10} />
+                              Coaching Standard • Duty Focus
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 2b. 4-CARD KPI STRIP (MATCHING SCREEN 2) */}
+                    <div className="profile-hero-kpis">
+                      <div className="profile-kpi-chip">
+                        <span className="kpi-label">WEEKLY SESSIONS</span>
+                        <span className="kpi-number">{allCustomers.length * 3}</span>
+                        <span className="kpi-subtext text-slate-300 font-medium">Scheduled this week</span>
+                      </div>
+
+                      <div className="profile-kpi-chip">
+                        <span className="kpi-label">ACTIVE ATHLETES</span>
+                        <span className="kpi-number">{allCustomers.length}</span>
+                        <span className="kpi-subtext text-slate-300 font-medium">1-on-1 PT assigned</span>
+                      </div>
+
+                      <div className="profile-kpi-chip">
+                        <span className="kpi-label">ATTENDANCE RATE</span>
+                        <span className="kpi-number">{allCustomers.length > 0 ? "100%" : "0%"}</span>
+                        <span className="kpi-subtext text-emerald-400 font-medium">On target</span>
+                      </div>
+
+                      <div className="profile-kpi-chip">
+                        <span className="kpi-label">FACILITY ARENA</span>
+                        <span className="kpi-number truncate text-sm sm:text-base font-bold">
+                          {coachProfile.room ? coachProfile.room.split(" ")[0] : "Main"} Arena
+                        </span>
+                        <span className="kpi-subtext text-slate-300 font-medium">Zone 01 • Floor A</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2b. TIMETABLE BODY */}
+                  <div className="p-6 sm:p-7 space-y-6 bg-white">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#ECEEF2]">
+                      <div>
+                        <h3 className="text-base font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                          Weekly Timetable Grid
+                        </h3>
+                        <p className="text-xs text-[#64748B] mt-0.5">
+                          Interactive session slots and athlete training appointments for this week.
+                        </p>
+                      </div>
+
+                      <span className="text-xs font-bold text-[#FF3278] bg-[#FFF0F5] px-3 py-1 rounded-full border border-[#FF3278]/20">
+                        Week: {weekRangeText}
+                      </span>
+                    </div>
+
+                    {/* Weekly Calendar Matrix Grid */}
+                    <div className="rounded-2xl bg-white border border-[#ECEEF2] shadow-xs overflow-hidden">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse min-w-[760px]">
+                          <thead>
+                            <tr className="border-b border-[#ECEEF2] bg-[#F8FAFC]">
+                              <th className="w-24 p-3 text-[11px] font-semibold text-[#64748B] text-center border-r border-[#ECEEF2]"></th>
+                              {weekDays.map((d) => (
+                                <th key={d.day + d.date} className="p-3 text-center border-r border-[#ECEEF2] last:border-r-0 min-w-[100px]">
+                                  <span className={`block text-xs font-medium ${d.isCurrent ? "text-[#FF3278] font-bold" : "text-[#64748B]"}`}>
+                                    {d.day}
+                                  </span>
+                                  {d.isCurrent ? (
+                                    <div className="w-7 h-7 rounded-full bg-[#FF3278] text-white flex items-center justify-center font-bold text-xs shadow-xs mx-auto mt-1">
+                                      {d.date}
+                                    </div>
+                                  ) : (
+                                    <span className="block text-sm font-bold text-[#0F172A] mt-1">
+                                      {d.date}
+                                    </span>
+                                  )}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#ECEEF2]">
+                            {SCHEDULE_TIME_SLOTS.map((timeSlot) => {
+                              return (
+                                <tr key={timeSlot} className="h-20">
+                                  <td className="p-3 text-[11px] text-[#64748B] font-mono text-center align-top border-r border-[#ECEEF2] font-semibold bg-[#FAFAFA]">
+                                    {timeSlot}
+                                  </td>
+                                  {weekDays.map((d) => {
+                                    const cellSessions = getOriginalSessionsForCell(d, timeSlot, allCustomers, liveBookings);
+                                    return (
+                                      <td key={d.day + d.date} className="p-1.5 align-top border-r border-[#ECEEF2] last:border-r-0">
+                                        {cellSessions.length > 0 ? (
+                                          <div className="space-y-1.5">
+                                            {cellSessions.map((session) => (
+                                              <div
+                                                key={session.id}
+                                                onClick={() => {
+                                                  if (session.customer) {
+                                                    handleInspectCustomer(session.customer, "workout-plan");
+                                                  }
+                                                }}
+                                                style={{
+                                                  backgroundColor: session.raw?.bg || "#EFF6FF",
+                                                  borderColor: session.raw?.border || "#BFDBFE",
+                                                  borderLeftWidth: "3.5px",
+                                                  borderLeftColor: session.raw?.accent || "#2563EB",
+                                                }}
+                                                className="p-2 sm:p-2.5 rounded-xl border space-y-1 shadow-2xs transition-all hover:shadow-xs hover:scale-[1.01] cursor-pointer text-left"
+                                                title={`Click to view ${session.clientName}'s profile & regimen`}
+                                              >
+                                                <div className="flex items-center justify-between gap-1">
+                                                  <div
+                                                    style={{ color: session.raw?.text || "#1D4ED8" }}
+                                                    className="text-xs font-bold truncate leading-tight"
+                                                  >
+                                                    {session.title}
+                                                  </div>
+                                                  <span
+                                                    style={{
+                                                      backgroundColor: session.raw?.tagBg || "#DBEAFE",
+                                                      color: session.raw?.text || "#1D4ED8",
+                                                    }}
+                                                    className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 uppercase tracking-wide"
+                                                  >
+                                                    1-on-1
+                                                  </span>
+                                                </div>
+                                                <div className="text-[10px] text-slate-500 font-medium flex items-center gap-1.5">
+                                                  <Clock size={10} className="text-slate-400 shrink-0" />
+                                                  <span>{session.time}</span>
+                                                </div>
+                                                <div className="text-[10px] text-slate-700 font-semibold flex items-center gap-1.5 truncate pt-1 border-t border-black/[0.04]">
+                                                  <div
+                                                    style={{ backgroundColor: session.raw?.accent || "#2563EB" }}
+                                                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                                                  />
+                                                  <span className="truncate">{session.clientName}</span>
+                                                </div>
+                                              </div>
+                                            ))}
+                                          </div>
+                                        ) : null}
+                                      </td>
+                                    );
+                                  })}
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Front Desk Concierge Duty Synchronization Notice & Working Days Info */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-[#FFF0F5] border border-[#FF3278]/20 flex items-start gap-3.5 text-xs text-[#0F172A] leading-relaxed">
+                      <ShieldCheck size={18} className="text-[#FF3278] shrink-0 mt-0.5" />
+                      <div className="space-y-1">
+                        <strong className="text-[#0F172A] block font-semibold">
+                          Front Desk Concierge Duty Synchronization
+                        </strong>
+                        <p className="text-[#475569]">
+                          Your shift timings (<span className="font-bold text-[#FF3278]">{coachProfile.shift}</span>), designated zone ({coachProfile.room}), and break schedules are dynamically managed by Front Desk Reception. Any updates made by reception update your coach portal in real time.
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* ========================================================================================= */}
-          {/* 3. PROFILE SECTION (INLINE VIEW, AVATAR UPLOAD, & CERTIFICATE DOCUMENTS SYSTEM)           */}
-          {/* ========================================================================================= */}
-          {activeTab === "profile" && (
-            <div className="space-y-6 animate-fadeIn">
-              {/* IF EDIT PROFILE IS ACTIVE -> RENDER AS DEDICATED IN-PAGE SECTION */}
-              {editProfileOpen ? (
-                <div className="space-y-6 animate-fadeIn">
-                  {/* Top Navigation */}
-                  <div className="flex items-center justify-between pb-4 border-b border-[#ECEEF2]">
-                    <button
-                      onClick={() => setEditProfileOpen(false)}
-                      className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-[#FF3278] hover:text-white text-[#0F172A] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 shadow-xs group"
-                    >
-                      <ArrowLeft
-                        size={14}
-                        className="group-hover:-translate-x-1 transition-transform"
-                      />
-                      <span>Back to Profile Overview</span>
-                    </button>
+            {/* ========================================================================================= */}
+            {/* 3. PROFILE SECTION (INLINE VIEW, AVATAR UPLOAD, & CERTIFICATE DOCUMENTS SYSTEM)           */}
+            {/* ========================================================================================= */}
+            {activeTab === "profile" && (
+              <div className="space-y-6 animate-fadeIn">
+                {/* IF EDIT PROFILE IS ACTIVE -> RENDER AS DEDICATED IN-PAGE SECTION */}
+                {editProfileOpen ? (
+                  <div className="space-y-6 animate-fadeIn">
+                    {/* Top Navigation */}
+                    <div className="flex items-center justify-between pb-4 border-b border-[#ECEEF2]">
+                      <button
+                        onClick={() => setEditProfileOpen(false)}
+                        className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-[#FF3278] hover:text-white text-[#0F172A] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 shadow-xs group"
+                      >
+                        <ArrowLeft
+                          size={14}
+                          className="group-hover:-translate-x-1 transition-transform"
+                        />
+                        <span>Back to Profile Overview</span>
+                      </button>
 
-                    <span className="text-xs text-[#FF3278] font-mono font-bold bg-[#FFF0F5] px-3 py-1 rounded-full border border-[#FF3278]/20">
-                      Faculty Credentials Editor
-                    </span>
-                  </div>
-
-                  {/* Inline Edit Form Card */}
-                  <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
-                    <div className="flex items-center gap-3 pb-4 border-b border-[#ECEEF2]">
-                      <div className="w-10 h-10 rounded-xl bg-[#FFF0F5] border border-[#FF3278]/20 text-[#FF3278] flex items-center justify-center">
-                        <Edit2 size={18} />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                          Edit Coach Profile Details
-                        </h3>
-                        <p className="text-xs text-[#64748B]">
-                          Update your biographical info, shift hours, coaching
-                          arena, and upload new avatar photo.
-                        </p>
-                      </div>
+                      <span className="text-xs text-[#FF3278] font-mono font-bold bg-[#FFF0F5] px-3 py-1 rounded-full border border-[#FF3278]/20">
+                        Faculty Credentials Editor
+                      </span>
                     </div>
 
-                    {/* Top Notice: Fixed Details vs Editing Active */}
-                    {!isEditingProfileDetails ? (
-                      <div className="p-4 sm:p-5 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-fadeIn">
-                        <div className="flex items-start sm:items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                            <Lock size={16} />
-                          </div>
-                          <div>
-                            <h4 className="text-xs font-bold text-[#1E3A8A]">
-                              Profile Details Are Fixed (Read-Only Mode)
-                            </h4>
-                            <p className="text-[11px] text-[#2563EB] mt-0.5">
-                              Your credentials and profile details are fixed at starting. Click "Edit Details" to unlock and edit your details.
-                            </p>
-                          </div>
+                    {/* Inline Edit Form Card */}
+                    <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
+                      <div className="flex items-center gap-3 pb-4 border-b border-[#ECEEF2]">
+                        <div className="w-10 h-10 rounded-xl bg-[#FFF0F5] border border-[#FF3278]/20 text-[#FF3278] flex items-center justify-center">
+                          <Edit2 size={18} />
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setIsEditingProfileDetails(true)}
-                          className="px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-xs transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0"
-                        >
-                          <Edit2 size={13} />
-                          <span>Edit Details</span>
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-fadeIn">
-                        <div className="flex items-start sm:items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                            <Edit2 size={16} />
-                          </div>
-                          <div>
-                            <h4 className="text-xs font-bold text-amber-900">
-                              Editing Mode Active
-                            </h4>
-                            <p className="text-[11px] text-amber-700 mt-0.5">
-                              You can now edit your details below. Click "Save Profile Changes" when finished, or Cancel to revert.
-                            </p>
-                          </div>
+                        <div>
+                          <h3 className="text-lg font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                            Edit Coach Profile Details
+                          </h3>
+                          <p className="text-xs text-[#64748B]">
+                            Update your biographical info, shift hours, coaching
+                            arena, and upload new avatar photo.
+                          </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditProfileForm({ ...coachProfile });
-                            setIsEditingProfileDetails(false);
-                          }}
-                          className="px-3.5 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold text-xs transition-all cursor-pointer shrink-0"
-                        >
-                          Cancel Editing
-                        </button>
                       </div>
-                    )}
 
-                    <form
-                      onSubmit={handleSaveProfile}
-                      className="space-y-6 text-xs"
-                    >
-                      {/* Avatar Photo Section */}
-                      <div className="p-5 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] flex flex-col sm:flex-row items-center gap-5">
-                        <div className="relative group">
-                          {editProfileForm.avatar && editProfileForm.avatar.trim() && (editProfileForm.avatar.startsWith('http') || editProfileForm.avatar.startsWith('data:image')) ? (
-                            <img
-                              src={editProfileForm.avatar}
-                              alt={editProfileForm.name}
-                              className="w-20 h-20 rounded-2xl object-cover border-2 border-[#FF3278]/40 shadow-sm"
-                              onError={(e) => {
-                                e.currentTarget.style.display = 'none';
-                                if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
-                              }}
-                            />
-                          ) : null}
-                          <div
-                            style={{ display: editProfileForm.avatar && editProfileForm.avatar.trim() && (editProfileForm.avatar.startsWith('http') || editProfileForm.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
-                            className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#FF3278] to-[#D91B5C] text-white font-bold text-2xl items-center justify-center border-2 border-[#FF3278]/40 shadow-sm uppercase font-outfit"
+                      {/* Top Notice: Fixed Details vs Editing Active */}
+                      {!isEditingProfileDetails ? (
+                        <div className="p-4 sm:p-5 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-fadeIn">
+                          <div className="flex items-start sm:items-center gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                              <Lock size={16} />
+                            </div>
+                            <div>
+                              <h4 className="text-xs font-bold text-[#1E3A8A]">
+                                Profile Details Are Fixed (Read-Only Mode)
+                              </h4>
+                              <p className="text-[11px] text-[#2563EB] mt-0.5">
+                                Your credentials and profile details are fixed at starting. Click "Edit Details" to unlock and edit your details.
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingProfileDetails(true)}
+                            className="px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-xs transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0"
                           >
-                            {(editProfileForm.name || 'T').charAt(0).toUpperCase()}
+                            <Edit2 size={13} />
+                            <span>Edit Details</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-fadeIn">
+                          <div className="flex items-start sm:items-center gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                              <Edit2 size={16} />
+                            </div>
+                            <div>
+                              <h4 className="text-xs font-bold text-amber-900">
+                                Editing Mode Active
+                              </h4>
+                              <p className="text-[11px] text-amber-700 mt-0.5">
+                                You can now edit your details below. Click "Save Profile Changes" when finished, or Cancel to revert.
+                              </p>
+                            </div>
                           </div>
                           <button
                             type="button"
                             onClick={() => {
-                              if (isEditingProfileDetails) {
-                                avatarFileInputRef.current?.click();
-                              }
+                              setEditProfileForm({ ...coachProfile });
+                              setIsEditingProfileDetails(false);
                             }}
-                            className={`absolute inset-0 bg-black/60 rounded-2xl flex flex-col items-center justify-center text-white transition-opacity ${
-                              isEditingProfileDetails ? "opacity-0 group-hover:opacity-100 cursor-pointer" : "hidden"
-                            }`}
-                            title="Change photo"
+                            className="px-3.5 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold text-xs transition-all cursor-pointer shrink-0"
                           >
-                            <Camera size={18} />
-                            <span className="text-[9px] font-bold mt-1">
-                              Upload
-                            </span>
+                            Cancel Editing
                           </button>
                         </div>
+                      )}
 
-                        <div className="flex-1 space-y-2 text-center sm:text-left">
-                          <h4 className="text-sm font-bold text-[#0F172A]">
-                            Profile Photo & Avatar
-                          </h4>
-                          <p className="text-xs text-[#64748B]">
-                            Upload a high-resolution headshot from your device
-                            or specify an image URL.
-                          </p>
-
-                          <div className="flex flex-wrap gap-2 pt-1 justify-center sm:justify-start">
-                            <input
-                              type="file"
-                              ref={avatarFileInputRef}
-                              onChange={handleAvatarFileChange}
-                              accept="image/*"
-                              className="hidden"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (isEditingProfileDetails) {
-                                  avatarFileInputRef.current?.click();
-                                }
-                              }}
-                              disabled={!isEditingProfileDetails || isUploadingAvatar}
-                              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-2 shadow-sm ${
-                                isEditingProfileDetails
-                                  ? "bg-[#FF3278] hover:bg-[#e02667] text-white cursor-pointer"
-                                  : "bg-slate-200 text-slate-500 cursor-not-allowed select-none opacity-80"
-                              }`}
-                            >
-                              <Upload size={13} />{" "}
-                              {isUploadingAvatar
-                                ? "Uploading to Cloudinary CDN..."
-                                : isEditingProfileDetails
-                                ? "Select Image from Computer"
-                                : "Unlock to Change Photo"}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-semibold text-[#0F172A]">
-                            Coach Full Name
-                          </label>
-                          <input
-                            type="text"
-                            value={editProfileForm.name}
-                            disabled={!isEditingProfileDetails}
-                            readOnly={!isEditingProfileDetails}
-                            onChange={(e) =>
-                              setEditProfileForm({
-                                ...editProfileForm,
-                                name: e.target.value,
-                              })
-                            }
-                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
-                              !isEditingProfileDetails
-                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
-                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
-                            }`}
-                            required
-                          />
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-semibold text-[#0F172A]">
-                            Specialization & Role Title
-                          </label>
-                          <input
-                            type="text"
-                            value={editProfileForm.spec}
-                            disabled={!isEditingProfileDetails}
-                            readOnly={!isEditingProfileDetails}
-                            onChange={(e) =>
-                              setEditProfileForm({
-                                ...editProfileForm,
-                                spec: e.target.value,
-                              })
-                            }
-                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
-                              !isEditingProfileDetails
-                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
-                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
-                            }`}
-                            required
-                          />
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-semibold text-[#0F172A]">
-                            Experience
-                          </label>
-                          <input
-                            type="text"
-                            value={editProfileForm.experience}
-                            disabled={!isEditingProfileDetails}
-                            readOnly={!isEditingProfileDetails}
-                            onChange={(e) =>
-                              setEditProfileForm({
-                                ...editProfileForm,
-                                experience: e.target.value,
-                              })
-                            }
-                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
-                              !isEditingProfileDetails
-                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
-                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
-                            }`}
-                          />
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5">
-                              <span>Duty Shift Hours</span>
-                              <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-semibold inline-flex items-center gap-1">
-                                <Lock size={10} className="text-amber-600" /> Managed by Receptionist
-                              </span>
-                            </label>
-                          </div>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              value={editProfileForm.shift || coachProfile.shift || "General (09:00 AM - 06:00 PM)"}
-                              readOnly
-                              disabled
-                              className="w-full px-4 py-2.5 rounded-xl bg-slate-100/80 border border-[#E2E8F0] text-[#64748B] font-medium text-xs outline-none cursor-not-allowed select-none transition-all pr-8"
-                            />
-                            <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                              <Lock size={13} />
-                            </div>
-                          </div>
-                          <p className="text-[11px] text-[#64748B]">
-                            Duty timings are assigned and updated exclusively by the front-desk receptionist.
-                          </p>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-semibold text-[#0F172A]">
-                            Primary Coaching Arena
-                          </label>
-                          <input
-                            type="text"
-                            value={editProfileForm.room}
-                            disabled={!isEditingProfileDetails}
-                            readOnly={!isEditingProfileDetails}
-                            onChange={(e) =>
-                              setEditProfileForm({
-                                ...editProfileForm,
-                                room: e.target.value,
-                              })
-                            }
-                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
-                              !isEditingProfileDetails
-                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
-                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
-                            }`}
-                          />
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-semibold text-[#0F172A]">
-                            Contact Phone Number
-                          </label>
-                          <input
-                            type="text"
-                            value={editProfileForm.phone}
-                            disabled={!isEditingProfileDetails}
-                            readOnly={!isEditingProfileDetails}
-                            onChange={(e) =>
-                              setEditProfileForm({
-                                ...editProfileForm,
-                                phone: e.target.value,
-                              })
-                            }
-                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
-                              !isEditingProfileDetails
-                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
-                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
-                            }`}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-[#0F172A]">
-                          Coaching Philosophy & Biography
-                        </label>
-                        <textarea
-                          rows={4}
-                          value={editProfileForm.bio}
-                          disabled={!isEditingProfileDetails}
-                          readOnly={!isEditingProfileDetails}
-                          onChange={(e) =>
-                            setEditProfileForm({
-                              ...editProfileForm,
-                              bio: e.target.value,
-                            })
-                          }
-                          className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
-                            !isEditingProfileDetails
-                              ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
-                              : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
-                          }`}
-                        />
-                      </div>
-
-                      <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#ECEEF2]">
-                        {!isEditingProfileDetails ? (
-                          <>
-                            <span className="text-[11px] text-[#64748B] flex items-center gap-1.5">
-                              <Lock size={12} className="text-slate-400" />
-                              Details are fixed at starting. Click "Edit Details" to unlock and edit.
-                            </span>
-                            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                              <button
-                                type="button"
-                                onClick={() => setEditProfileOpen(false)}
-                                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-semibold text-xs transition-all cursor-pointer"
-                              >
-                                Back
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setIsEditingProfileDetails(true)}
-                                className="px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-2"
-                              >
-                                <Edit2 size={14} /> Edit Details
-                              </button>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditProfileForm({ ...coachProfile });
-                                setIsEditingProfileDetails(false);
-                              }}
-                              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-semibold text-xs transition-all cursor-pointer"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="submit"
-                              className="w-full sm:w-auto px-7 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
-                            >
-                              <Save size={15} /> Save Profile Changes
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              ) : (
-                /* SCREEN 4: PROFILE CARD - EXACT MATCH TO REFERENCE IMAGE */
-                <div className="flex items-center justify-center py-6 min-h-[580px] animate-fadeIn">
-                  <div className="w-full max-w-md bg-white rounded-3xl border border-[#ECEEF2] p-8 sm:p-9 shadow-xs text-center space-y-6">
-                    {/* Circular Avatar */}
-                    <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-full bg-[#E2E8F0]/70 flex items-center justify-center overflow-hidden border border-[#ECEEF2]">
-                      {coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? (
-                        <img
-                          src={coachProfile.avatar}
-                          alt={coachProfile.name}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                            if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
-                          }}
-                        />
-                      ) : null}
-                      <div
-                        style={{ display: coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
-                        className="w-full h-full items-center justify-center"
+                      <form
+                        onSubmit={handleSaveProfile}
+                        className="space-y-6 text-xs"
                       >
-                        <User size={52} className="text-[#94A3B8]" />
-                      </div>
-                    </div>
-
-                    {/* Name & Title */}
-                    <div>
-                      <h2 className="text-xl font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                        {coachProfile.name || "Coach Vishnu"}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-[#64748B] mt-0.5 font-medium">
-                        {coachProfile.spec || "Strength & Conditioning"}
-                      </p>
-                    </div>
-
-                    {/* Contact Info List */}
-                    <div className="space-y-3.5 text-left max-w-xs mx-auto text-xs pt-1">
-                      <div className="flex items-center gap-3 text-[#0F172A]">
-                        <Phone size={15} className="text-[#64748B] shrink-0" />
-                        <span className="font-medium">{coachProfile.phone || "+91 98765 43210"}</span>
-                      </div>
-                      <div className="flex items-center gap-3 text-[#0F172A]">
-                        <Mail size={15} className="text-[#64748B] shrink-0" />
-                        <span className="font-medium">{coachProfile.email || "rahul.sharma@pams.com"}</span>
-                      </div>
-                      <div className="flex items-center gap-3 text-[#0F172A]">
-                        <MapPin size={15} className="text-[#64748B] shrink-0" />
-                        <span className="font-medium">{coachProfile.room || "Hyderabad, Telangana"}</span>
-                      </div>
-                      <div className="flex items-center gap-3 text-[#0F172A]">
-                        <Award size={15} className="text-[#64748B] shrink-0" />
-                        <span className="font-medium">Trainer ID: TRN-024</span>
-                      </div>
-                    </div>
-
-                    {/* Specialty Tag */}
-                    <div className="text-left max-w-xs mx-auto pt-1">
-                      <h3 className="text-xs font-semibold text-[#0F172A] mb-2">Specialty</h3>
-                      <span className="inline-block px-3.5 py-1.5 rounded-full bg-[#FFF0F5] text-[#FF3278] text-xs font-semibold border border-[#FFE4EE]">
-                        {coachProfile.spec || "Strength & Conditioning"}
-                      </span>
-                    </div>
-
-                    {/* Edit Profile CTA */}
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditProfileForm({ ...coachProfile });
-                          setEditProfileOpen(true);
-                        }}
-                        className="w-full py-3.5 px-4 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white text-sm font-semibold transition-all cursor-pointer shadow-sm text-center"
-                      >
-                        Edit Profile
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ========================================================= */}
-          {/* 3. NOTIFICATIONS SECTION                                  */}
-          {/* ========================================================= */}
-          {activeTab === "notifications" && (
-            <div className="space-y-6 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-[#ECEEF2]">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
-                    Live Alerts & Notifications
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#64748B] mt-1">
-                    Real-time gym floor telemetry, athlete check-ins, routine
-                    review requests, and management notices.
-                  </p>
-                </div>
-                {unreadCount > 0 && (
-                  <button
-                    onClick={markAllNotificationsRead}
-                    className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 border border-[#ECEEF2] shadow-xs"
-                  >
-                    <CheckCircle size={14} className="text-emerald-500" /> Mark
-                    All as Read
-                  </button>
-                )}
-              </div>
-
-              {notifications.length === 0 ? (
-                <div className="p-12 rounded-2xl bg-white border border-[#ECEEF2] text-center space-y-3 shadow-xs">
-                  <Bell size={32} className="text-[#64748B] mx-auto" />
-                  <h3 className="text-base font-bold text-[#0F172A]">
-                    All Caught Up!
-                  </h3>
-                  <p className="text-xs text-[#64748B]">
-                    No new alerts or telemetry notifications at this time.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {notifications.map((notif) => (
-                    <div
-                      key={notif.id}
-                      className={`p-4 sm:p-5 rounded-2xl border transition-all flex items-start justify-between gap-4 shadow-xs ${
-                        notif.unread
-                          ? "bg-[#FFF0F5]/60 border-[#FF3278]/30 shadow-xs"
-                          : "bg-white border-[#ECEEF2]"
-                      }`}
-                    >
-                      <div className="flex items-start gap-3.5">
-                        <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                            notif.type === "feedback"
-                              ? "bg-amber-50 text-amber-600 border border-amber-200"
-                              : notif.type === "checkin"
-                                ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                                : notif.type === "audit"
-                                  ? "bg-blue-50 text-blue-600 border border-blue-200"
-                                  : notif.type === "assign"
-                                    ? "bg-[#FFF0F5] text-[#FF3278] border border-[#FF3278]/20"
-                                    : "bg-cyan-50 text-cyan-600 border border-cyan-200"
-                          }`}
-                        >
-                          {notif.type === "feedback" ? (
-                            <Star
-                              size={18}
-                              className="fill-amber-400 text-amber-400"
-                            />
-                          ) : notif.type === "checkin" ? (
-                            <CalendarCheck size={18} />
-                          ) : notif.type === "audit" ? (
-                            <Award size={18} />
-                          ) : notif.type === "assign" ? (
-                            <UserCheck size={18} />
-                          ) : (
-                            <Activity size={18} />
-                          )}
-                        </div>
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                              {notif.title}
-                            </h4>
-                            {notif.unread && (
-                              <span className="w-2 h-2 rounded-full bg-[#FF3278] animate-pulse" />
-                            )}
-                          </div>
-                          <p className="text-xs text-[#64748B] leading-relaxed">
-                            {notif.desc}
-                          </p>
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            {notif.time}
-                          </span>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={() => clearNotification(notif.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
-                        title="Dismiss notification"
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ========================================================= */}
-          {/* 4. FEEDBACKS SECTION                                      */}
-          {/* ========================================================= */}
-          {activeTab === "feedbacks" && (
-            <div className="space-y-6 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
-                    Feedbacks
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#64748B] mt-1">
-                    See what your customers have to say.
-                  </p>
-                </div>
-                <div className="flex items-center gap-3.5 bg-white px-5 py-3 rounded-2xl border border-[#ECEEF2] shadow-xs">
-                  <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif]">
-                    4.6
-                  </span>
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-0.5">
-                      {[...Array(5)].map((_, i) => (
-                        <Star
-                          key={i}
-                          size={13}
-                          className="fill-amber-400 text-amber-400"
-                        />
-                      ))}
-                    </div>
-                    <span className="text-[11px] text-[#64748B] block">
-                      Based on {feedbacks.length || 18} feedbacks
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3.5">
-                {feedbacks.length === 0 ? (
-                  <div className="p-10 rounded-2xl bg-white border border-[#ECEEF2] text-center space-y-2 shadow-xs">
-                    <Star size={24} className="fill-amber-400 text-amber-400 mx-auto" />
-                    <h4 className="text-sm font-bold text-[#0F172A]">No Feedbacks Yet</h4>
-                    <p className="text-xs text-[#64748B]">When athletes submit feedback, it will appear here.</p>
-                  </div>
-                ) : (
-                  feedbacks.map((fb) => {
-                    const matchedCustomer = allCustomers.find(
-                      (c) =>
-                        (c._id && c._id === fb.customerId) ||
-                        (c.id && c.id === fb.customerId) ||
-                        (c.name &&
-                          fb.athleteName &&
-                          c.name.toLowerCase().trim() ===
-                            fb.athleteName.toLowerCase().trim()),
-                    );
-                    const athleteImg =
-                      matchedCustomer?.avatar ||
-                      fb.athleteAvatar ||
-                      fb.customerAvatar ||
-                      "";
-
-                    return (
-                      <div
-                        key={fb.id}
-                        className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-3 hover:border-slate-300 transition-colors"
-                      >
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex items-center gap-3">
-                            {athleteImg && athleteImg.trim() && (athleteImg.startsWith('http') || athleteImg.startsWith('data:image')) ? (
+                        {/* Avatar Photo Section */}
+                        <div className="p-5 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] flex flex-col sm:flex-row items-center gap-5">
+                          <div className="relative group">
+                            {editProfileForm.avatar && editProfileForm.avatar.trim() && (editProfileForm.avatar.startsWith('http') || editProfileForm.avatar.startsWith('data:image')) ? (
                               <img
-                                src={athleteImg}
-                                alt={fb.athleteName}
-                                className="w-10 h-10 rounded-full object-cover border border-[#ECEEF2]"
+                                src={editProfileForm.avatar}
+                                alt={editProfileForm.name}
+                                className="w-20 h-20 rounded-2xl object-cover border-2 border-[#FF3278]/40 shadow-sm"
                                 onError={(e) => {
                                   e.currentTarget.style.display = 'none';
                                   if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
@@ -6185,331 +5629,965 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                               />
                             ) : null}
                             <div
-                              style={{ display: athleteImg && athleteImg.trim() && (athleteImg.startsWith('http') || athleteImg.startsWith('data:image')) ? 'none' : 'flex' }}
-                              className="w-10 h-10 rounded-full bg-slate-100 text-[#0F172A] font-bold text-xs items-center justify-center border border-[#ECEEF2] uppercase"
+                              style={{ display: editProfileForm.avatar && editProfileForm.avatar.trim() && (editProfileForm.avatar.startsWith('http') || editProfileForm.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
+                              className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#FF3278] to-[#D91B5C] text-white font-bold text-2xl items-center justify-center border-2 border-[#FF3278]/40 shadow-sm uppercase font-outfit"
                             >
-                              {(fb.athleteName || 'M').charAt(0).toUpperCase()}
+                              {(editProfileForm.name || 'T').charAt(0).toUpperCase()}
                             </div>
-                            <div>
-                              <h4 className="text-sm font-bold text-[#0F172A]">
-                                {fb.athleteName}
-                              </h4>
-                              <div className="flex items-center gap-0.5 mt-0.5">
-                                {[...Array(5)].map((_, i) => (
-                                  <Star
-                                    key={i}
-                                    size={12}
-                                    className={
-                                      i < (Number(fb.rating) || 5)
-                                        ? "fill-amber-400 text-amber-400"
-                                        : "text-slate-200"
-                                    }
-                                  />
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-
-                          <span className="text-xs text-[#64748B]">
-                            {fb.date || "Oct 24, 2025"}
-                          </span>
-                        </div>
-
-                        <p className="text-xs text-[#64748B] leading-relaxed">
-                          {fb.comment}
-                        </p>
-
-                        {fb.reply ? (
-                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1 text-xs">
-                            <span className="font-semibold text-[#FF3278]">
-                              {fb.replyAuthor || "Coach"}'s Reply:
-                            </span>{" "}
-                            <span className="text-[#64748B] italic">{fb.reply}</span>
-                          </div>
-                        ) : (
-                          <div className="pt-1 flex gap-2">
-                            <input
-                              type="text"
-                              value={replyInput[fb.id] || ""}
-                              onChange={(e) =>
-                                setReplyInput((prev) => ({
-                                  ...prev,
-                                  [fb.id]: e.target.value,
-                                }))
-                              }
-                              placeholder="Write a coach reply..."
-                              className="flex-1 px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-colors"
-                            />
                             <button
                               type="button"
-                              onClick={() => handleSendFeedbackReply(fb.id)}
-                              className="px-3.5 py-1.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-semibold text-xs transition-all cursor-pointer flex items-center gap-1 shadow-xs"
+                              onClick={() => {
+                                if (isEditingProfileDetails) {
+                                  avatarFileInputRef.current?.click();
+                                }
+                              }}
+                              className={`absolute inset-0 bg-black/60 rounded-2xl flex flex-col items-center justify-center text-white transition-opacity ${isEditingProfileDetails ? "opacity-0 group-hover:opacity-100 cursor-pointer" : "hidden"
+                                }`}
+                              title="Change photo"
                             >
-                              <Send size={11} /> Reply
+                              <Camera size={18} />
+                              <span className="text-[9px] font-bold mt-1">
+                                Upload
+                              </span>
                             </button>
                           </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          )}
 
-          {/* ========================================================= */}
-          {/* 5. SETTINGS SECTION                                       */}
-          {/* ========================================================= */}
-          {activeTab === "settings" && (
-            <div className="space-y-6 animate-fadeIn w-full">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
-                  Settings
-                </h2>
-                <p className="text-xs sm:text-sm text-[#64748B] mt-1">
-                  Manage your account and preferences.
-                </p>
-              </div>
+                          <div className="flex-1 space-y-2 text-center sm:text-left">
+                            <h4 className="text-sm font-bold text-[#0F172A]">
+                              Profile Photo & Avatar
+                            </h4>
+                            <p className="text-xs text-[#64748B]">
+                              Upload a high-resolution headshot from your device
+                              or specify an image URL.
+                            </p>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* LEFT COLUMN: Notifications, Security & Preferences (lg:col-span-7) */}
-                <div className="lg:col-span-7 space-y-6">
-                  <div className="p-6 sm:p-7 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
-
-                {/* Notifications */}
-                <div className="space-y-3.5">
-                  <div>
-                    <h3 className="text-sm font-bold text-[#0F172A]">
-                      Notifications
-                    </h3>
-                    <p className="text-xs text-[#64748B] mt-0.5">
-                      Get notified about updates, sessions and feedbacks.
-                    </p>
-                  </div>
-
-                  <div className="rounded-2xl border border-[#ECEEF2] bg-[#F8FAFC]/70 divide-y divide-[#ECEEF2] overflow-hidden">
-                    {[
-                      {
-                        key: "newCustomerAssigned",
-                        label: "New Customer Assigned",
-                        desc: "Instant alert when an athlete is booked or assigned to you",
-                        icon: UserCheck,
-                        defaultVal: true,
-                      },
-                      {
-                        key: "sessionReminders",
-                        label: "Session Reminders",
-                        desc: "Timely alerts before scheduled personal training sessions",
-                        icon: Calendar,
-                        defaultVal: true,
-                      },
-                      {
-                        key: "customerFeedback",
-                        label: "Customer Feedback",
-                        desc: "Reviews, ratings, and client milestones",
-                        icon: MessageSquare,
-                        defaultVal: true,
-                      },
-                      {
-                        key: "generalUpdates",
-                        label: "General Updates",
-                        desc: "Gym announcements and facility protocol changes",
-                        icon: Bell,
-                        defaultVal: false,
-                      },
-                    ].map((item) => {
-                      const IconComponent = item.icon;
-                      const isEnabled =
-                        coachSettings[item.key] !== undefined
-                          ? Boolean(coachSettings[item.key])
-                          : item.defaultVal;
-
-                      return (
-                        <div
-                          key={item.key}
-                          className="flex items-center justify-between p-3.5 sm:px-4 gap-3 transition-colors hover:bg-white"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                                isEnabled
-                                  ? "bg-[#FFF0F5] text-[#FF3278]"
-                                  : "bg-white border border-[#E2E8F0] text-[#94A3B8]"
-                              }`}
-                            >
-                              <IconComponent size={15} />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-[#0F172A] truncate">
-                                {item.label}
-                              </p>
-                              <p className="text-[11px] text-[#64748B] truncate">
-                                {item.desc}
-                              </p>
+                            <div className="flex flex-wrap gap-2 pt-1 justify-center sm:justify-start">
+                              <input
+                                type="file"
+                                ref={avatarFileInputRef}
+                                onChange={handleAvatarFileChange}
+                                accept="image/*"
+                                className="hidden"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isEditingProfileDetails) {
+                                    avatarFileInputRef.current?.click();
+                                  }
+                                }}
+                                disabled={!isEditingProfileDetails || isUploadingAvatar}
+                                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-2 shadow-sm ${isEditingProfileDetails
+                                    ? "bg-[#FF3278] hover:bg-[#e02667] text-white cursor-pointer"
+                                    : "bg-slate-200 text-slate-500 cursor-not-allowed select-none opacity-80"
+                                  }`}
+                              >
+                                <Upload size={13} />{" "}
+                                {isUploadingAvatar
+                                  ? "Uploading to Cloudinary CDN..."
+                                  : isEditingProfileDetails
+                                    ? "Select Image from Computer"
+                                    : "Unlock to Change Photo"}
+                              </button>
                             </div>
                           </div>
+                        </div>
 
-                          {/* Refined pixel-perfect iOS toggle */}
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={isEnabled}
-                            onClick={() =>
-                              setCoachSettings((prev) => ({
-                                ...prev,
-                                [item.key]: !isEnabled,
-                              }))
-                            }
-                            className={`w-11 h-6 flex items-center rounded-full p-0.5 transition-colors cursor-pointer focus:outline-none shrink-0 ${
-                              isEnabled ? "bg-[#FF3278]" : "bg-slate-200"
-                            }`}
-                          >
-                            <span
-                              className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform transform ${
-                                isEnabled ? "translate-x-5" : "translate-x-0"
-                              }`}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-[#0F172A]">
+                              Coach Full Name
+                            </label>
+                            <input
+                              type="text"
+                              value={editProfileForm.name}
+                              disabled={!isEditingProfileDetails}
+                              readOnly={!isEditingProfileDetails}
+                              onChange={(e) =>
+                                setEditProfileForm({
+                                  ...editProfileForm,
+                                  name: e.target.value,
+                                })
+                              }
+                              className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${!isEditingProfileDetails
+                                  ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                  : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                                }`}
+                              required
                             />
-                          </button>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-[#0F172A]">
+                              Specialization & Role Title
+                            </label>
+                            <input
+                              type="text"
+                              value={editProfileForm.spec}
+                              disabled={!isEditingProfileDetails}
+                              readOnly={!isEditingProfileDetails}
+                              onChange={(e) =>
+                                setEditProfileForm({
+                                  ...editProfileForm,
+                                  spec: e.target.value,
+                                })
+                              }
+                              className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${!isEditingProfileDetails
+                                  ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                  : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                                }`}
+                              required
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-[#0F172A]">
+                              Experience
+                            </label>
+                            <input
+                              type="text"
+                              value={editProfileForm.experience}
+                              disabled={!isEditingProfileDetails}
+                              readOnly={!isEditingProfileDetails}
+                              onChange={(e) =>
+                                setEditProfileForm({
+                                  ...editProfileForm,
+                                  experience: e.target.value,
+                                })
+                              }
+                              className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${!isEditingProfileDetails
+                                  ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                  : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                                }`}
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <label className="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5">
+                                <span>Duty Shift Hours</span>
+                                <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-semibold inline-flex items-center gap-1">
+                                  <Lock size={10} className="text-amber-600" /> Managed by Receptionist
+                                </span>
+                              </label>
+                            </div>
+                            <div className="relative">
+                              <input
+                                type="text"
+                                value={editProfileForm.shift || coachProfile.shift || "General (09:00 AM - 06:00 PM)"}
+                                readOnly
+                                disabled
+                                className="w-full px-4 py-2.5 rounded-xl bg-slate-100/80 border border-[#E2E8F0] text-[#64748B] font-medium text-xs outline-none cursor-not-allowed select-none transition-all pr-8"
+                              />
+                              <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                                <Lock size={13} />
+                              </div>
+                            </div>
+                            <p className="text-[11px] text-[#64748B]">
+                              Duty timings are assigned and updated exclusively by the front-desk receptionist.
+                            </p>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-[#0F172A]">
+                              Primary Coaching Arena
+                            </label>
+                            <input
+                              type="text"
+                              value={editProfileForm.room}
+                              disabled={!isEditingProfileDetails}
+                              readOnly={!isEditingProfileDetails}
+                              onChange={(e) =>
+                                setEditProfileForm({
+                                  ...editProfileForm,
+                                  room: e.target.value,
+                                })
+                              }
+                              className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${!isEditingProfileDetails
+                                  ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                  : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                                }`}
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-[#0F172A]">
+                              Contact Phone Number
+                            </label>
+                            <input
+                              type="text"
+                              value={editProfileForm.phone}
+                              disabled={!isEditingProfileDetails}
+                              readOnly={!isEditingProfileDetails}
+                              onChange={(e) =>
+                                setEditProfileForm({
+                                  ...editProfileForm,
+                                  phone: e.target.value,
+                                })
+                              }
+                              className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${!isEditingProfileDetails
+                                  ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                  : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                                }`}
+                            />
+                          </div>
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
 
-                <div className="border-t border-[#ECEEF2]" />
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-[#0F172A]">
+                            Coaching Philosophy & Biography
+                          </label>
+                          <textarea
+                            rows={4}
+                            value={editProfileForm.bio}
+                            disabled={!isEditingProfileDetails}
+                            readOnly={!isEditingProfileDetails}
+                            onChange={(e) =>
+                              setEditProfileForm({
+                                ...editProfileForm,
+                                bio: e.target.value,
+                              })
+                            }
+                            className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${!isEditingProfileDetails
+                                ? "bg-slate-100/70 border-slate-200 text-[#334155] font-medium cursor-not-allowed select-none"
+                                : "bg-white border-[#ECEEF2] text-[#0F172A] focus:border-[#FF3278] shadow-2xs"
+                              }`}
+                          />
+                        </div>
 
-                {/* Password & Security */}
-                <div className="space-y-3.5">
-                  <div className="rounded-2xl border border-[#ECEEF2] bg-[#F8FAFC]/70 p-4 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#FF3278] shadow-2xs shrink-0">
-                        <Lock size={15} />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="text-xs font-bold text-[#0F172A]">Password & Security</h4>
-                        <p className="text-[11px] text-[#64748B] truncate">Keep your coach account protected</p>
-                      </div>
+                        <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#ECEEF2]">
+                          {!isEditingProfileDetails ? (
+                            <>
+                              <span className="text-[11px] text-[#64748B] flex items-center gap-1.5">
+                                <Lock size={12} className="text-slate-400" />
+                                Details are fixed at starting. Click "Edit Details" to unlock and edit.
+                              </span>
+                              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditProfileOpen(false)}
+                                  className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-semibold text-xs transition-all cursor-pointer"
+                                >
+                                  Back
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setIsEditingProfileDetails(true)}
+                                  className="px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-2"
+                                >
+                                  <Edit2 size={14} /> Edit Details
+                                </button>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditProfileForm({ ...coachProfile });
+                                  setIsEditingProfileDetails(false);
+                                }}
+                                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-semibold text-xs transition-all cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                className="w-full sm:w-auto px-7 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                              >
+                                <Save size={15} /> Save Profile Changes
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </form>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setChangePasswordOpen(!changePasswordOpen)}
-                      className="px-3.5 py-1.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] shadow-2xs transition-all cursor-pointer shrink-0"
-                    >
-                      {changePasswordOpen ? "Close" : "Change Password"}
-                    </button>
                   </div>
+                ) : (
+                  /* SCREEN 4: PROFILE CARD - EXACT MATCH TO REFERENCE IMAGE */
+                  <div className="flex items-center justify-center py-6 min-h-[580px] animate-fadeIn">
+                    <div className="w-full max-w-md bg-white rounded-3xl border border-[#ECEEF2] p-8 sm:p-9 shadow-xs text-center space-y-6">
+                      {/* Circular Avatar */}
+                      <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-full bg-[#E2E8F0]/70 flex items-center justify-center overflow-hidden border border-[#ECEEF2]">
+                        {coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? (
+                          <img
+                            src={coachProfile.avatar}
+                            alt={coachProfile.name}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
+                            }}
+                          />
+                        ) : null}
+                        <div
+                          style={{ display: coachProfile.avatar && coachProfile.avatar.trim() && (coachProfile.avatar.startsWith('http') || coachProfile.avatar.startsWith('data:image')) ? 'none' : 'flex' }}
+                          className="w-full h-full items-center justify-center"
+                        >
+                          <User size={52} className="text-[#94A3B8]" />
+                        </div>
+                      </div>
 
-                  {changePasswordOpen && (
-                    <form
-                      onSubmit={handleChangePassword}
-                      className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-3.5 text-xs animate-fadeIn"
-                    >
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-[#0F172A]">
-                          Current Password
-                        </label>
-                        <input
-                          type="password"
-                          value={passwordForm.currentPassword}
-                          onChange={(e) =>
-                            setPasswordForm({
-                              ...passwordForm,
-                              currentPassword: e.target.value,
-                            })
-                          }
-                          placeholder="Enter current password"
-                          className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
-                          required
-                        />
+                      {/* Name & Title */}
+                      <div>
+                        <h2 className="text-xl font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                          {coachProfile.name || "Coach Vishnu"}
+                        </h2>
+                        <p className="text-xs sm:text-sm text-[#64748B] mt-0.5 font-medium">
+                          {coachProfile.spec || "Strength & Conditioning"}
+                        </p>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-[#0F172A]">
-                            New Password
-                          </label>
-                          <input
-                            type="password"
-                            value={passwordForm.newPassword}
-                            onChange={(e) =>
-                              setPasswordForm({
-                                ...passwordForm,
-                                newPassword: e.target.value,
-                              })
-                            }
-                            placeholder="Min. 6 chars"
-                            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
-                            required
-                          />
+
+                      {/* Contact Info List */}
+                      <div className="space-y-3.5 text-left max-w-xs mx-auto text-xs pt-1">
+                        <div className="flex items-center gap-3 text-[#0F172A]">
+                          <Phone size={15} className="text-[#64748B] shrink-0" />
+                          <span className="font-medium">{coachProfile.phone || "+91 98765 43210"}</span>
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-[#0F172A]">
-                            Confirm Password
-                          </label>
-                          <input
-                            type="password"
-                            value={passwordForm.confirmPassword}
-                            onChange={(e) =>
-                              setPasswordForm({
-                                ...passwordForm,
-                                confirmPassword: e.target.value,
-                              })
-                            }
-                            placeholder="Repeat new password"
-                            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
-                            required
-                          />
+                        <div className="flex items-center gap-3 text-[#0F172A]">
+                          <Mail size={15} className="text-[#64748B] shrink-0" />
+                          <span className="font-medium">{coachProfile.email || "rahul.sharma@pams.com"}</span>
+                        </div>
+                        <div className="flex items-center gap-3 text-[#0F172A]">
+                          <MapPin size={15} className="text-[#64748B] shrink-0" />
+                          <span className="font-medium">{coachProfile.room || "Hyderabad, Telangana"}</span>
+                        </div>
+                        <div className="flex items-center gap-3 text-[#0F172A]">
+                          <Award size={15} className="text-[#64748B] shrink-0" />
+                          <span className="font-medium">Trainer ID: TRN-024</span>
                         </div>
                       </div>
-                      <div className="flex justify-end gap-2 pt-1">
+
+                      {/* Specialty Tag */}
+                      <div className="text-left max-w-xs mx-auto pt-1">
+                        <h3 className="text-xs font-semibold text-[#0F172A] mb-2">Specialty</h3>
+                        <span className="inline-block px-3.5 py-1.5 rounded-full bg-[#FFF0F5] text-[#FF3278] text-xs font-semibold border border-[#FFE4EE]">
+                          {coachProfile.spec || "Strength & Conditioning"}
+                        </span>
+                      </div>
+
+                      {/* Edit Profile CTA */}
+                      <div className="pt-2">
                         <button
                           type="button"
-                          onClick={() => setChangePasswordOpen(false)}
-                          className="px-3.5 py-1.5 rounded-lg bg-slate-200 text-[#0F172A] font-semibold text-xs cursor-pointer"
+                          onClick={() => {
+                            setEditProfileForm({ ...coachProfile });
+                            setEditProfileOpen(true);
+                          }}
+                          className="w-full py-3.5 px-4 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white text-sm font-semibold transition-all cursor-pointer shadow-sm text-center"
                         >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={passLoading}
-                          className="px-4 py-1.5 rounded-lg bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs cursor-pointer disabled:opacity-50"
-                        >
-                          {passLoading ? "Updating..." : "Update Password"}
+                          Edit Profile
                         </button>
                       </div>
-                    </form>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ========================================================= */}
+            {/* 3. NOTIFICATIONS SECTION                                  */}
+            {/* ========================================================= */}
+            {activeTab === "notifications" && (
+              <div className="space-y-6 animate-fadeIn">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-[#ECEEF2]">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
+                      Live Alerts & Notifications
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#64748B] mt-1">
+                      Real-time gym floor telemetry, athlete check-ins, routine
+                      review requests, and management notices.
+                    </p>
+                  </div>
+                  {unreadCount > 0 && (
+                    <button
+                      onClick={markAllNotificationsRead}
+                      className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 border border-[#ECEEF2] shadow-xs"
+                    >
+                      <CheckCircle size={14} className="text-emerald-500" /> Mark
+                      All as Read
+                    </button>
                   )}
                 </div>
 
-                    {/* Save Changes Footer */}
-                    <div className="border-t border-[#ECEEF2] pt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-                      <span className="text-[11px] text-[#64748B] flex items-center gap-1.5">
-                        <CheckCircle size={13} className="text-emerald-500 shrink-0" />
-                        Preferences apply immediately to your active dashboard session
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleSaveSettings}
-                        className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white text-xs font-bold transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2"
+                {notifications.length === 0 ? (
+                  <div className="p-12 rounded-2xl bg-white border border-[#ECEEF2] text-center space-y-3 shadow-xs">
+                    <Bell size={32} className="text-[#64748B] mx-auto" />
+                    <h3 className="text-base font-bold text-[#0F172A]">
+                      All Caught Up!
+                    </h3>
+                    <p className="text-xs text-[#64748B]">
+                      No new alerts or telemetry notifications at this time.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {notifications.map((notif) => (
+                      <div
+                        key={notif.id}
+                        className={`p-4 sm:p-5 rounded-2xl border transition-all flex items-start justify-between gap-4 shadow-xs ${notif.unread
+                            ? "bg-[#FFF0F5]/60 border-[#FF3278]/30 shadow-xs"
+                            : "bg-white border-[#ECEEF2]"
+                          }`}
                       >
-                        <Save size={14} />
-                        <span>Save Changes</span>
-                      </button>
+                        <div className="flex items-start gap-3.5">
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${notif.type === "feedback"
+                                ? "bg-amber-50 text-amber-600 border border-amber-200"
+                                : notif.type === "checkin"
+                                  ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                  : notif.type === "audit"
+                                    ? "bg-blue-50 text-blue-600 border border-blue-200"
+                                    : notif.type === "assign"
+                                      ? "bg-[#FFF0F5] text-[#FF3278] border border-[#FF3278]/20"
+                                      : "bg-cyan-50 text-cyan-600 border border-cyan-200"
+                              }`}
+                          >
+                            {notif.type === "feedback" ? (
+                              <Star
+                                size={18}
+                                className="fill-amber-400 text-amber-400"
+                              />
+                            ) : notif.type === "checkin" ? (
+                              <CalendarCheck size={18} />
+                            ) : notif.type === "audit" ? (
+                              <Award size={18} />
+                            ) : notif.type === "assign" ? (
+                              <UserCheck size={18} />
+                            ) : (
+                              <Activity size={18} />
+                            )}
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <h4 className="text-sm font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                                {notif.title}
+                              </h4>
+                              {notif.unread && (
+                                <span className="w-2 h-2 rounded-full bg-[#FF3278] animate-pulse" />
+                              )}
+                            </div>
+                            <p className="text-xs text-[#64748B] leading-relaxed">
+                              {notif.desc}
+                            </p>
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              {notif.time}
+                            </span>
+                          </div>
+                        </div>
+
+                        <button
+                          onClick={() => clearNotification(notif.id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
+                          title="Dismiss notification"
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ========================================================= */}
+            {/* 4. FEEDBACKS SECTION                                      */}
+            {/* ========================================================= */}
+            {activeTab === "feedbacks" && (
+              <div className="space-y-6 animate-fadeIn">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
+                      Feedbacks
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#64748B] mt-1">
+                      See what your customers have to say.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3.5 bg-white px-5 py-3 rounded-2xl border border-[#ECEEF2] shadow-xs">
+                    <span className="text-2xl font-bold text-[#0F172A] font-['Outfit',sans-serif]">
+                      4.6
+                    </span>
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-0.5">
+                        {[...Array(5)].map((_, i) => (
+                          <Star
+                            key={i}
+                            size={13}
+                            className="fill-amber-400 text-amber-400"
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[11px] text-[#64748B] block">
+                        Based on {feedbacks.length || 18} feedbacks
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                {/* RIGHT COLUMN: Account Details Card ONLY (lg:col-span-5) */}
-                <div className="lg:col-span-5">
-                  <div className="p-6 sm:p-7 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
-                    <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
-                      <div>
-                        <h3 className="text-sm font-bold text-[#0F172A]">
-                          Account Details
-                        </h3>
-                        <p className="text-xs text-[#64748B] mt-0.5">
-                          Your registered coach credentials and contact information.
-                        </p>
+                <div className="space-y-3.5">
+                  {feedbacks.length === 0 ? (
+                    <div className="p-10 rounded-2xl bg-white border border-[#ECEEF2] text-center space-y-2 shadow-xs">
+                      <Star size={24} className="fill-amber-400 text-amber-400 mx-auto" />
+                      <h4 className="text-sm font-bold text-[#0F172A]">No Feedbacks Yet</h4>
+                      <p className="text-xs text-[#64748B]">When athletes submit feedback, it will appear here.</p>
+                    </div>
+                  ) : (
+                    feedbacks.map((fb) => {
+                      const matchedCustomer = allCustomers.find(
+                        (c) =>
+                          (c._id && c._id === fb.customerId) ||
+                          (c.id && c.id === fb.customerId) ||
+                          (c.name &&
+                            fb.athleteName &&
+                            c.name.toLowerCase().trim() ===
+                            fb.athleteName.toLowerCase().trim()),
+                      );
+                      const athleteImg =
+                        matchedCustomer?.avatar ||
+                        fb.athleteAvatar ||
+                        fb.customerAvatar ||
+                        "";
+
+                      return (
+                        <div
+                          key={fb.id}
+                          className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs space-y-3 hover:border-slate-300 transition-colors"
+                        >
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex items-center gap-3">
+                              {athleteImg && athleteImg.trim() && (athleteImg.startsWith('http') || athleteImg.startsWith('data:image')) ? (
+                                <img
+                                  src={athleteImg}
+                                  alt={fb.athleteName}
+                                  className="w-10 h-10 rounded-full object-cover border border-[#ECEEF2]"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                    if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'flex';
+                                  }}
+                                />
+                              ) : null}
+                              <div
+                                style={{ display: athleteImg && athleteImg.trim() && (athleteImg.startsWith('http') || athleteImg.startsWith('data:image')) ? 'none' : 'flex' }}
+                                className="w-10 h-10 rounded-full bg-slate-100 text-[#0F172A] font-bold text-xs items-center justify-center border border-[#ECEEF2] uppercase"
+                              >
+                                {(fb.athleteName || 'M').charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-bold text-[#0F172A]">
+                                  {fb.athleteName}
+                                </h4>
+                                <div className="flex items-center gap-0.5 mt-0.5">
+                                  {[...Array(5)].map((_, i) => (
+                                    <Star
+                                      key={i}
+                                      size={12}
+                                      className={
+                                        i < (Number(fb.rating) || 5)
+                                          ? "fill-amber-400 text-amber-400"
+                                          : "text-slate-200"
+                                      }
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+
+                            <span className="text-xs text-[#64748B]">
+                              {fb.date || "Oct 24, 2025"}
+                            </span>
+                          </div>
+
+                          <p className="text-xs text-[#64748B] leading-relaxed">
+                            {fb.comment}
+                          </p>
+
+                          {fb.reply ? (
+                            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-1 text-xs">
+                              <span className="font-semibold text-[#FF3278]">
+                                {fb.replyAuthor || "Coach"}'s Reply:
+                              </span>{" "}
+                              <span className="text-[#64748B] italic">{fb.reply}</span>
+                            </div>
+                          ) : (
+                            <div className="pt-1 flex gap-2">
+                              <input
+                                type="text"
+                                value={replyInput[fb.id] || ""}
+                                onChange={(e) =>
+                                  setReplyInput((prev) => ({
+                                    ...prev,
+                                    [fb.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Write a coach reply..."
+                                className="flex-1 px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278] focus:bg-white transition-colors"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleSendFeedbackReply(fb.id)}
+                                className="px-3.5 py-1.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white font-semibold text-xs transition-all cursor-pointer flex items-center gap-1 shadow-xs"
+                              >
+                                <Send size={11} /> Reply
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ========================================================= */}
+            {/* 5. SETTINGS SECTION                                       */}
+            {/* ========================================================= */}
+            {activeTab === "settings" && (
+              <div className="space-y-6 animate-fadeIn w-full">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight font-['Outfit',sans-serif]">
+                    Settings
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#64748B] mt-1">
+                    Manage your account and preferences.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* LEFT COLUMN: Notifications, Security & Preferences (lg:col-span-7) */}
+                  <div className="lg:col-span-7 space-y-6">
+                    <div className="p-6 sm:p-7 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
+
+                      {/* Notifications */}
+                      <div className="space-y-3.5">
+                        <div>
+                          <h3 className="text-sm font-bold text-[#0F172A]">
+                            Notifications
+                          </h3>
+                          <p className="text-xs text-[#64748B] mt-0.5">
+                            Get notified about updates, sessions and feedbacks.
+                          </p>
+                        </div>
+
+                        <div className="rounded-2xl border border-[#ECEEF2] bg-[#F8FAFC]/70 divide-y divide-[#ECEEF2] overflow-hidden">
+                          {[
+                            {
+                              key: "newCustomerAssigned",
+                              label: "New Customer Assigned",
+                              desc: "Instant alert when an athlete is booked or assigned to you",
+                              icon: UserCheck,
+                              defaultVal: true,
+                            },
+                            {
+                              key: "sessionReminders",
+                              label: "Session Reminders",
+                              desc: "Timely alerts before scheduled personal training sessions",
+                              icon: Calendar,
+                              defaultVal: true,
+                            },
+                            {
+                              key: "customerFeedback",
+                              label: "Customer Feedback",
+                              desc: "Reviews, ratings, and client milestones",
+                              icon: MessageSquare,
+                              defaultVal: true,
+                            },
+                            {
+                              key: "generalUpdates",
+                              label: "General Updates",
+                              desc: "Gym announcements and facility protocol changes",
+                              icon: Bell,
+                              defaultVal: false,
+                            },
+                          ].map((item) => {
+                            const IconComponent = item.icon;
+                            const isEnabled =
+                              coachSettings[item.key] !== undefined
+                                ? Boolean(coachSettings[item.key])
+                                : item.defaultVal;
+
+                            return (
+                              <div
+                                key={item.key}
+                                className="flex items-center justify-between p-3.5 sm:px-4 gap-3 transition-colors hover:bg-white"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div
+                                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isEnabled
+                                        ? "bg-[#FFF0F5] text-[#FF3278]"
+                                        : "bg-white border border-[#E2E8F0] text-[#94A3B8]"
+                                      }`}
+                                  >
+                                    <IconComponent size={15} />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-bold text-[#0F172A] truncate">
+                                      {item.label}
+                                    </p>
+                                    <p className="text-[11px] text-[#64748B] truncate">
+                                      {item.desc}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                {/* Refined pixel-perfect iOS toggle */}
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={isEnabled}
+                                  onClick={() =>
+                                    setCoachSettings((prev) => ({
+                                      ...prev,
+                                      [item.key]: !isEnabled,
+                                    }))
+                                  }
+                                  className={`w-11 h-6 flex items-center rounded-full p-0.5 transition-colors cursor-pointer focus:outline-none shrink-0 ${isEnabled ? "bg-[#FF3278]" : "bg-slate-200"
+                                    }`}
+                                >
+                                  <span
+                                    className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform transform ${isEnabled ? "translate-x-5" : "translate-x-0"
+                                      }`}
+                                  />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
+
+                      <div className="border-t border-[#ECEEF2]" />
+
+                      {/* Password & Security */}
+                      <div className="space-y-3.5">
+                        <div className="rounded-2xl border border-[#ECEEF2] bg-[#F8FAFC]/70 p-4 flex items-center justify-between gap-4">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#FF3278] shadow-2xs shrink-0">
+                              <Lock size={15} />
+                            </div>
+                            <div className="min-w-0">
+                              <h4 className="text-xs font-bold text-[#0F172A]">Password & Security</h4>
+                              <p className="text-[11px] text-[#64748B] truncate">Keep your coach account protected</p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setChangePasswordOpen(!changePasswordOpen)}
+                            className="px-3.5 py-1.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] shadow-2xs transition-all cursor-pointer shrink-0"
+                          >
+                            {changePasswordOpen ? "Close" : "Change Password"}
+                          </button>
+                        </div>
+
+                        {changePasswordOpen && (
+                          <form
+                            onSubmit={handleChangePassword}
+                            className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] space-y-3.5 text-xs animate-fadeIn"
+                          >
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-semibold text-[#0F172A]">
+                                Current Password
+                              </label>
+                              <input
+                                type="password"
+                                value={passwordForm.currentPassword}
+                                onChange={(e) =>
+                                  setPasswordForm({
+                                    ...passwordForm,
+                                    currentPassword: e.target.value,
+                                  })
+                                }
+                                placeholder="Enter current password"
+                                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
+                                required
+                              />
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-semibold text-[#0F172A]">
+                                  New Password
+                                </label>
+                                <input
+                                  type="password"
+                                  value={passwordForm.newPassword}
+                                  onChange={(e) =>
+                                    setPasswordForm({
+                                      ...passwordForm,
+                                      newPassword: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Min. 6 chars"
+                                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
+                                  required
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-semibold text-[#0F172A]">
+                                  Confirm Password
+                                </label>
+                                <input
+                                  type="password"
+                                  value={passwordForm.confirmPassword}
+                                  onChange={(e) =>
+                                    setPasswordForm({
+                                      ...passwordForm,
+                                      confirmPassword: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Repeat new password"
+                                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#ECEEF2] text-[#0F172A] text-xs outline-none focus:border-[#FF3278]"
+                                  required
+                                />
+                              </div>
+                            </div>
+                            <div className="flex justify-end gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => setChangePasswordOpen(false)}
+                                className="px-3.5 py-1.5 rounded-lg bg-slate-200 text-[#0F172A] font-semibold text-xs cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={passLoading}
+                                className="px-4 py-1.5 rounded-lg bg-[#FF3278] hover:bg-[#e02667] text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                              >
+                                {passLoading ? "Updating..." : "Update Password"}
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
+
+                      {/* Save Changes Footer */}
+                      <div className="border-t border-[#ECEEF2] pt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <span className="text-[11px] text-[#64748B] flex items-center gap-1.5">
+                          <CheckCircle size={13} className="text-emerald-500 shrink-0" />
+                          Preferences apply immediately to your active dashboard session
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleSaveSettings}
+                          className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#e02667] text-white text-xs font-bold transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2"
+                        >
+                          <Save size={14} />
+                          <span>Save Changes</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* RIGHT COLUMN: Account Details Card ONLY (lg:col-span-5) */}
+                  <div className="lg:col-span-5">
+                    <div className="p-6 sm:p-7 rounded-3xl bg-white border border-[#ECEEF2] shadow-xs space-y-6">
+                      <div className="flex items-center justify-between pb-3 border-b border-[#ECEEF2]">
+                        <div>
+                          <h3 className="text-sm font-bold text-[#0F172A]">
+                            Account Details
+                          </h3>
+                          <p className="text-xs text-[#64748B] mt-0.5">
+                            Your registered coach credentials and contact information.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab("profile");
+                            setEditProfileForm({ ...coachProfile });
+                            setIsEditingProfileDetails(false);
+                            setEditProfileOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#FF3278]/25 bg-[#FFF0F5] hover:bg-[#FFE0EB] text-xs text-[#FF3278] font-bold transition-all cursor-pointer shadow-2xs"
+                        >
+                          <Edit2 size={12} />
+                          <span>Edit Profile</span>
+                        </button>
+                      </div>
+
+                      {/* Coach Profile Summary Header */}
+                      <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] flex items-center gap-3.5">
+                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF3278] to-[#D91B5C] text-white font-bold text-lg flex items-center justify-center uppercase shadow-sm">
+                          {(coachProfile.name || user?.name || "V").charAt(0)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-sm font-bold text-[#0F172A] truncate">
+                              {coachProfile.name || user?.name || "vishnu"}
+                            </h4>
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                              Active
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#64748B] truncate mt-0.5">
+                            {coachProfile.spec || "Hypertrophy & Powerlifting"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-[#ECEEF2] bg-[#F8FAFC]/70 divide-y divide-[#ECEEF2] overflow-hidden">
+                        <div className="flex items-center justify-between px-4 py-3">
+                          <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
+                            <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
+                              <User size={14} />
+                            </div>
+                            <span>Full Name</span>
+                          </div>
+                          <span className="text-xs font-bold text-[#0F172A]">
+                            {coachProfile.name || user?.name || "vishnu"}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between px-4 py-3">
+                          <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
+                            <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
+                              <Mail size={14} />
+                            </div>
+                            <span>Email Address</span>
+                          </div>
+                          <span className="text-xs font-bold text-[#0F172A] truncate max-w-[200px] text-right" title={coachProfile.email || user?.email}>
+                            {coachProfile.email || user?.email || "vishnuvardhanreddy@speshway.com"}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between px-4 py-3">
+                          <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
+                            <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
+                              <Phone size={14} />
+                            </div>
+                            <span>Phone Number</span>
+                          </div>
+                          <span className="text-xs font-bold text-[#0F172A]">
+                            {coachProfile.phone || user?.phone || "8074407095"}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between px-4 py-3">
+                          <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
+                            <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
+                              <Clock size={14} />
+                            </div>
+                            <span>Duty Shift Hours</span>
+                          </div>
+                          <span className="text-xs font-bold text-[#FF3278] truncate max-w-[200px] text-right">
+                            {coachProfile.shift || "General (09:00 AM - 06:00 PM)"}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between px-4 py-3">
+                          <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
+                            <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
+                              <MapPin size={14} />
+                            </div>
+                            <span>Coaching Arena</span>
+                          </div>
+                          <span className="text-xs font-bold text-[#0F172A] truncate max-w-[200px] text-right">
+                            {coachProfile.room || "Main Strength & Conditioning Arena"}
+                          </span>
+                        </div>
+                      </div>
+
                       <button
                         type="button"
                         onClick={() => {
@@ -6518,116 +6596,19 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                           setIsEditingProfileDetails(false);
                           setEditProfileOpen(true);
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#FF3278]/25 bg-[#FFF0F5] hover:bg-[#FFE0EB] text-xs text-[#FF3278] font-bold transition-all cursor-pointer shadow-2xs"
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#FFF0F5] hover:bg-[#FFE0EB] border border-[#FF3278]/25 text-[#FF3278] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-2"
                       >
-                        <Edit2 size={12} />
-                        <span>Edit Profile</span>
+                        <Edit2 size={13} />
+                        <span>Edit Profile & Credentials</span>
                       </button>
                     </div>
-
-                    {/* Coach Profile Summary Header */}
-                    <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#ECEEF2] flex items-center gap-3.5">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF3278] to-[#D91B5C] text-white font-bold text-lg flex items-center justify-center uppercase shadow-sm">
-                        {(coachProfile.name || user?.name || "V").charAt(0)}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-bold text-[#0F172A] truncate">
-                            {coachProfile.name || user?.name || "vishnu"}
-                          </h4>
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                            Active
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#64748B] truncate mt-0.5">
-                          {coachProfile.spec || "Hypertrophy & Powerlifting"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#ECEEF2] bg-[#F8FAFC]/70 divide-y divide-[#ECEEF2] overflow-hidden">
-                      <div className="flex items-center justify-between px-4 py-3">
-                        <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
-                          <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
-                            <User size={14} />
-                          </div>
-                          <span>Full Name</span>
-                        </div>
-                        <span className="text-xs font-bold text-[#0F172A]">
-                          {coachProfile.name || user?.name || "vishnu"}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between px-4 py-3">
-                        <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
-                          <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
-                            <Mail size={14} />
-                          </div>
-                          <span>Email Address</span>
-                        </div>
-                        <span className="text-xs font-bold text-[#0F172A] truncate max-w-[200px] text-right" title={coachProfile.email || user?.email}>
-                          {coachProfile.email || user?.email || "vishnuvardhanreddy@speshway.com"}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between px-4 py-3">
-                        <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
-                          <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
-                            <Phone size={14} />
-                          </div>
-                          <span>Phone Number</span>
-                        </div>
-                        <span className="text-xs font-bold text-[#0F172A]">
-                          {coachProfile.phone || user?.phone || "8074407095"}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between px-4 py-3">
-                        <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
-                          <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
-                            <Clock size={14} />
-                          </div>
-                          <span>Duty Shift Hours</span>
-                        </div>
-                        <span className="text-xs font-bold text-[#FF3278] truncate max-w-[200px] text-right">
-                          {coachProfile.shift || "General (09:00 AM - 06:00 PM)"}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between px-4 py-3">
-                        <div className="flex items-center gap-3 text-[#64748B] text-xs font-medium">
-                          <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] shadow-2xs shrink-0">
-                            <MapPin size={14} />
-                          </div>
-                          <span>Coaching Arena</span>
-                        </div>
-                        <span className="text-xs font-bold text-[#0F172A] truncate max-w-[200px] text-right">
-                          {coachProfile.room || "Main Strength & Conditioning Arena"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("profile");
-                        setEditProfileForm({ ...coachProfile });
-                        setIsEditingProfileDetails(false);
-                        setEditProfileOpen(true);
-                      }}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#FFF0F5] hover:bg-[#FFE0EB] border border-[#FF3278]/25 text-[#FF3278] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-2"
-                    >
-                      <Edit2 size={13} />
-                      <span>Edit Profile & Credentials</span>
-                    </button>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
-      </main>
-    </div>
+            )}
+          </div>
+        </main>
+      </div>
 
       {/* ========================================================= */}
       {/* CERTIFICATE DOCUMENT PREVIEW VIEWER MODAL                 */}
