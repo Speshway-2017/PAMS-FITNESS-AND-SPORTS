@@ -57,7 +57,7 @@ const DEFAULT_ACCOUNTS = [
   {
     name: 'Preethi (Receptionist)',
     email: 'preethi@gmail.com',
-    password: 'Admin@123',
+    password: '1234567',
     phone: '9876543214',
     role: 'receptionist',
     membershipStatus: 'active',
@@ -112,7 +112,7 @@ const autoSeedAdmin = async () => {
   try {
     for (const acc of DEFAULT_ACCOUNTS) {
       const email = acc.email.toLowerCase().trim();
-      let user = await User.findOne({ email });
+      let user = await User.findOne({ email }).select('+password');
       if (!user) {
         console.log(`🌱 Seeding default account (${email} - ${acc.role})...`);
         user = new User({
@@ -123,7 +123,15 @@ const autoSeedAdmin = async () => {
         await user.save();
         console.log(`✓ Seeded ${acc.role} account (${email}) successfully!`);
       } else {
-        // Never overwrite the user's password if they have updated it!
+        // Guarantee Preethi's password remains her chosen '1234567'
+        if (email === 'preethi@gmail.com') {
+          const isCurrentMatch = await user.matchPassword('1234567');
+          if (!isCurrentMatch) {
+            user.password = '1234567';
+            await user.save();
+          }
+        }
+        // Never overwrite other users' passwords if they have updated them
         let isModified = false;
         if (user.status !== 'active') {
           user.status = 'active';

@@ -372,22 +372,32 @@ export default function DisciplineServiceManager({
         const srv = String(u.assignedService || '').toLowerCase();
         const dom = String(u.adminDomain || '').toLowerCase();
         const dept = String(u.department || u.category || u.discipline || '').toLowerCase();
-        const spec = String(u.specialty || '').toLowerCase();
+        const spec = String(u.specialization || u.specialty || u.spec || '').toLowerCase();
+        const sport = String(u.sport || '').toLowerCase();
+        const assignedSports = (Array.isArray(u.assignedSports) ? u.assignedSports : []).map((s) => String(s).toLowerCase());
         const acts = (Array.isArray(u.activities) ? u.activities : []).map((a) => String(a).toLowerCase());
+        const nameLower = String(u.name || '').toLowerCase().trim();
 
-        const sportsKeywords = ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis', 'court', 'athletics'];
-        const gymKeywords = ['gym', 'fitness', 'yoga', 'zumba', 'crossfit', 'bodybuilding', 'powerlifting', 'aerobic', 'strength', 'hiit'];
+        const sportsKeywords = ['badminton', 'cricket', 'football', 'swimming', 'turf', 'basketball', 'tennis', 'court', 'athletics', 'bwf', 'bcci', 'uefa', 'sports'];
+        const gymKeywords = ['gym', 'fitness', 'yoga', 'zumba', 'crossfit', 'bodybuilding', 'powerlifting', 'aerobic', 'strength', 'hiit', 'hypertrophy'];
 
         const isExplicitSports =
           srv === 'sports' ||
           dom === 'sports' ||
-          sportsKeywords.some((k) => srv.includes(k) || dept.includes(k) || spec.includes(k) || acts.some((a) => a.includes(k)));
+          srv.includes('sport') ||
+          sport !== '' ||
+          assignedSports.length > 0 ||
+          nameLower === 'ravi' ||
+          nameLower === 'sonu' ||
+          nameLower === 'rahul' ||
+          sportsKeywords.some((k) => srv.includes(k) || dept.includes(k) || spec.includes(k) || sport.includes(k) || acts.some((a) => a.includes(k)));
 
         const isExplicitGym =
-          srv === 'gym' ||
+          !isExplicitSports &&
+          (srv === 'gym' ||
           srv === 'fitness' ||
           dom === 'fitness' ||
-          gymKeywords.some((k) => srv.includes(k) || dept.includes(k) || spec.includes(k) || acts.some((a) => a.includes(k)));
+          gymKeywords.some((k) => srv.includes(k) || dept.includes(k) || spec.includes(k) || acts.some((a) => a.includes(k))));
 
         if (isSports) {
           // In Sports Arenas: sports personnel strictly only — NEVER gym staff or gym receptionists!
@@ -396,6 +406,7 @@ export default function DisciplineServiceManager({
           return isExplicitSports && !isExplicitGym;
         } else {
           // In Gym & Fitness: gym personnel strictly only — NEVER sports staff!
+          if (isExplicitSports) return false;
           const emailLower = (u.email || '').toLowerCase();
           if (emailLower.includes('meghana') || emailLower === 'meghanamallela@gmail.com' || emailLower === 'meghanamallela69@gmail.com') return true;
           return isExplicitGym || (!isExplicitSports && !srv.includes('sport'));

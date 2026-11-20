@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../lib/api';
+import { isGymOnlyTrainer } from './PamsTrainersLineupSection';
 import trainerRohitImg from '../assets/trainer_rohit_exact.jpg';
 import trainerSnehaImg from '../assets/trainer_sneha_exact.jpg';
 import coachShuttleImg from '../assets/coach_shuttle.jpg';
@@ -18,7 +19,7 @@ const TrainersSection = ({ onSelectTrainer }) => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed.filter(t => !['rohit-sharma', 'priya-sen', 'ryan-dsouza', 'arjun-rao', 'sneha-verma', 'staff-gym-01', 'staff-gym-02', 'staff-gym-03'].includes(t.id));
+          return parsed.filter(t => isGymOnlyTrainer(t) && !['rohit-sharma', 'priya-sen', 'ryan-dsouza', 'arjun-rao', 'sneha-verma', 'staff-gym-01', 'staff-gym-02', 'staff-gym-03'].includes(t.id));
         }
       }
     } catch (e) {}
@@ -31,7 +32,7 @@ const TrainersSection = ({ onSelectTrainer }) => {
       try {
         const res = await api.get('/api/trainers');
         if (res.data?.status === 'success' && Array.isArray(res.data?.data)) {
-          const valid = res.data.data.filter(t => !['rohit-sharma', 'priya-sen', 'ryan-dsouza', 'arjun-rao', 'sneha-verma', 'staff-gym-01', 'staff-gym-02', 'staff-gym-03'].includes(t.id));
+          const valid = res.data.data.filter(t => isGymOnlyTrainer(t) && !['rohit-sharma', 'priya-sen', 'ryan-dsouza', 'arjun-rao', 'sneha-verma', 'staff-gym-01', 'staff-gym-02', 'staff-gym-03'].includes(t.id));
           setTrainers(valid);
         }
       } catch (err) {
