@@ -7,7 +7,23 @@ import {
   fetchAdminBookings,
   fetchAdminServices
 } from '../../services/api';
-import { fetchSportsArenas } from '../../services/sportsConfigService';
+import {
+  fetchAdminSportsCatalog,
+  isDummySport,
+  fetchCourtsFromAPI,
+  fetchSportsTrainers,
+  isSportsTrainer,
+  isGymTrainer,
+  isDummyStaff,
+  isSeededDummyTrainer,
+  sanitizeSportsStorage,
+  ORIGINAL_BADMINTON_SPORT,
+  ORIGINAL_CRICKET_SPORT,
+  ORIGINAL_ADMIN_BOOKINGS,
+  AUTHENTIC_SPORTS_STAFF,
+  fetchSportsArenas,
+  ORIGINAL_PREETHI_RECEPTIONIST,
+} from '../../services/sportsConfigService';
 import './SportsSuperAdminDashboard.css';
 
 // Import available local assets for facilities and athletes
@@ -44,24 +60,160 @@ function resolveSportImage(sport) {
   return tennisImg;
 }
 
-const BASELINE_SPORTS = [
-  { id: 'sp-cricket', name: 'Cricket', sport: 'Cricket', facilities: 12, courts: 12, status: 'Active', image: cricketImg },
-  { id: 'sp-football', name: 'Football', sport: 'Football', facilities: 8, courts: 8, status: 'Active', image: footballImg },
-  { id: 'sp-badminton', name: 'Badminton', sport: 'Badminton', facilities: 6, courts: 6, status: 'Active', image: badmintonImg },
-  { id: 'sp-tennis', name: 'Tennis', sport: 'Tennis', facilities: 4, courts: 4, status: 'Active', image: tennisImg },
-  { id: 'sp-basketball', name: 'Basketball', sport: 'Basketball', facilities: 4, courts: 4, status: 'Active', image: basketballImg },
-  { id: 'sp-tabletennis', name: 'Table Tennis', sport: 'Table Tennis', facilities: 3, courts: 3, status: 'Active', image: tableTennisImg },
-  { id: 'sp-swimming', name: 'Swimming', sport: 'Swimming', facilities: 8, courts: 8, status: 'Active', image: swimmingImg },
-  { id: 'sp-pickleball', name: 'Pickleball', sport: 'Pickleball', facilities: 4, courts: 4, status: 'Active', image: pickleballImg },
+// Canonical Authentic Sports Courts (Fetched/synced directly from Admin Dashboard)
+export const ORIGINAL_SPORTS_COURTS = [
+  {
+    id: 'court_badminton_1',
+    _id: 'court_badminton_1',
+    name: 'Badminton Court 1',
+    sport: 'Badminton',
+    facility: 'Indoor Hall',
+    campus: 'Indoor Arena - Hall A',
+    courtType: 'Indoor',
+    status: 'Active',
+    courts: 1,
+    hourlyRate: '₹ 500 / hr',
+    pricePerHour: 500,
+    timing: '05:30 AM – 11:00 PM',
+    timings: '05:30 AM – 11:00 PM',
+    img: badmintonImg,
+    image: badmintonImg,
+  },
+  {
+    id: 'court_badminton_2',
+    _id: 'court_badminton_2',
+    name: 'Badminton Court 2',
+    sport: 'Badminton',
+    facility: 'Indoor Hall',
+    campus: 'Indoor Arena - Hall B',
+    courtType: 'Indoor',
+    status: 'Active',
+    courts: 1,
+    hourlyRate: '₹ 500 / hr',
+    pricePerHour: 500,
+    timing: '05:30 AM – 11:00 PM',
+    timings: '05:30 AM – 11:00 PM',
+    img: badmintonImg,
+    image: badmintonImg,
+  },
+  {
+    id: 'court_cricket_1',
+    _id: 'court_cricket_1',
+    name: 'Cricket Court 1',
+    sport: 'Cricket',
+    facility: 'Main Sports Ground',
+    campus: 'Main Sports Ground - Turf 1',
+    courtType: 'Outdoor',
+    status: 'Active',
+    courts: 1,
+    hourlyRate: '₹ 800 / hr',
+    pricePerHour: 800,
+    timing: '06:00 AM – 10:00 PM',
+    timings: '06:00 AM – 10:00 PM',
+    img: cricketImg,
+    image: cricketImg,
+  },
 ];
 
-const INITIAL_COURTS = [
-  { id: 'crt-1', name: 'Cricket Turf & Box', campus: 'Main Campus - East Wing', status: 'Active', img: cricketImg, courts: 4, hourlyRate: '₹ 1,400 / hr', timing: '05:30 AM - 10:30 PM' },
-  { id: 'crt-2', name: 'Football Turf Arena', campus: 'Main Campus - North Field', status: 'Active', img: footballImg, courts: 2, hourlyRate: '₹ 1,200 / hr', timing: '06:00 AM - 11:00 PM' },
-  { id: 'crt-3', name: 'Indoor Badminton Court', campus: 'Main Campus - Central Arena', status: 'Active', img: badmintonImg, courts: 6, hourlyRate: '₹ 800 / hr', timing: '05:00 AM - 11:00 PM' },
-  { id: 'crt-4', name: 'Tennis Courts Complex', campus: 'North Campus Arena', status: 'Active', img: basketballImg, courts: 3, hourlyRate: '₹ 1,000 / hr', timing: '06:00 AM - 10:00 PM' },
-  { id: 'crt-5', name: 'Olympic Swimming Lanes', campus: 'Aquatics Center', status: 'Active', img: swimmingImg, courts: 8, hourlyRate: '₹ 950 / hr', timing: '06:00 AM - 09:30 PM' },
-];
+// Helper to filter out dummy/mock courts
+export const isDummyCourt = (c) => {
+  if (!c || !c.name) return true;
+  const name = String(c.name).toLowerCase().trim();
+  const facility = String(c.facility || '').toLowerCase().trim();
+  const desc = String(c.description || '').toLowerCase();
+  const cId = String(c.id || c._id || '').toLowerCase();
+
+  // Reject hardcoded mock courts from previous test seeds
+  if (
+    cId.startsWith('crt-') &&
+    (name.includes('turf & box') ||
+      name.includes('football turf arena') ||
+      name.includes('indoor badminton court') ||
+      name.includes('tennis courts complex') ||
+      name.includes('olympic swimming lanes'))
+  ) {
+    return true;
+  }
+  if (facility === 'main campus' && (desc.includes('wooden synthetic') || desc.includes('tournament-ready'))) {
+    return true;
+  }
+  if (name === 'turf cricket' || cId === 'default_cricket_court') {
+    return true;
+  }
+  if (name.includes('dummy') || name.includes('test court')) {
+    return true;
+  }
+  return false;
+};
+
+// Loader for Courts synchronized with Admin Dashboard
+export const fetchOriginalCourts = () => {
+  try {
+    const saved = localStorage.getItem('pams_admin_sports_courts');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        const clean = parsed.filter((c) => !isDummyCourt(c));
+        if (clean.length > 0) return clean;
+      }
+    }
+  } catch (e) {}
+  return ORIGINAL_SPORTS_COURTS;
+};
+
+// Canonical Authentic Sports Members (Strictly genuine - 0 mock records, only authentic customer nani and live bookings)
+export const ORIGINAL_NANI_ATHLETE = {
+  id: 'bkg-sp-367811',
+  _id: 'bkg-sp-367811',
+  name: 'nani',
+  email: 'nani@gmail.com',
+  phone: '995191675',
+  primarySport: 'Badminton',
+  plan: 'Badminton Court Booking',
+  membershipPlan: 'Badminton Court Booking',
+  membershipType: 'Membership Pass',
+  rfidTag: 'RFID-SPT-7811',
+  amount: 900,
+  date: '2026-11-08',
+  status: 'Active',
+  avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&auto=format&fit=crop&q=80',
+};
+
+export const ORIGINAL_SPORTS_MEMBERS = [ORIGINAL_NANI_ATHLETE];
+
+// Helper to filter out dummy mock members (purging Rahul Sharma, Sneha Patel, Amit Verma, old mock Nani)
+export const isDummyMember = (m) => {
+  if (!m || !m.name) return true;
+  const name = String(m.name).toLowerCase().trim();
+  const email = String(m.email || '').toLowerCase().trim();
+  const phone = String(m.phone || '').trim();
+  const id = String(m.id || m._id || '').toLowerCase().trim();
+
+  // Reject dummy mock seeds from test data
+  if (
+    id === 'spt-mbr-101' ||
+    id === 'mem-01' ||
+    id === 'mem-02' ||
+    id === 'mem-03' ||
+    email === 'rahul@email.com' ||
+    email === 'sneha@email.com' ||
+    email === 'amit@email.com' ||
+    email === 'nanik@gmail.com' ||
+    name === 'rahul sharma' ||
+    name === 'sneha patel' ||
+    name === 'amit verma' ||
+    (name === 'nani' && (email === 'nanik@gmail.com' || phone.includes('9848022338')))
+  ) {
+    return true;
+  }
+
+  // Reject generic test mock records
+  if (name.includes('dummy') || name.includes('test athlete') || email.includes('dummy') || email.includes('test.com')) {
+    return true;
+  }
+
+  return false;
+};
 
 const INITIAL_RECENT_BOOKINGS = [];
 
@@ -80,22 +232,7 @@ const DEFAULT_SPORTS_ADMIN = {
 
 const INITIAL_SPORTS_ADMINS = [DEFAULT_SPORTS_ADMIN];
 const INITIAL_COACHES = [];
-const INITIAL_RECEPTIONISTS = [];
-const INITIAL_SPORTS_MEMBERS = [
-  {
-    id: 'SPT-MBR-101',
-    name: 'Nani',
-    email: 'nanik@gmail.com',
-    phone: '9848022338',
-    primarySport: 'Turf Cricket',
-    plan: 'Cricket Turf Day Pass',
-    membershipType: 'Day Pass',
-    rfidTag: 'RFID-SPT-101',
-    amount: 1400,
-    date: '2026-11-04',
-    status: 'Active',
-  }
-];
+const INITIAL_RECEPTIONISTS = [ORIGINAL_PREETHI_RECEPTIONIST];
 
 function generateAutoPassword() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%';
@@ -140,13 +277,52 @@ export default function SportsSuperAdminDashboard({
     }));
   };
 
-  // State collections
-  const [sportsList, setSportsList] = useState(BASELINE_SPORTS);
-  const [courtsList, setCourtsList] = useState(INITIAL_COURTS);
+  // State collections (Strictly initialized with authentic data from Admin Dashboard)
+  const [sportsList, setSportsList] = useState(fetchAdminSportsCatalog);
+  const [courtsList, setCourtsList] = useState(fetchOriginalCourts);
   const [bookingsList, setBookingsList] = useState([]);
-  const [coachesList, setCoachesList] = useState([]);
-  const [receptionistsList, setReceptionistsList] = useState([]);
-  const [membersList, setMembersList] = useState([]);
+  const [coachesList, setCoachesList] = useState(() => {
+    return fetchSportsTrainers().map((t) => ({
+      id: t._id || t.id,
+      name: t.name,
+      email: t.email,
+      phone: t.phone || '--',
+      sport: t.specialization || t.sport || 'Sports Coach',
+      shift: t.shift || t.shiftTiming || '06:00 AM – 02:00 PM',
+      rating: t.rating ? (String(t.rating).includes('★') ? t.rating : `${t.rating} ★`) : '5.0 ★',
+      status: t.status ? (t.status.charAt(0).toUpperCase() + t.status.slice(1).toLowerCase()) : 'Active',
+      avatar: t.avatar,
+    }));
+  });
+  const [receptionistsList, setReceptionistsList] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_sports_receptionists');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const clean = parsed.filter((r) => !isDummyStaff(r));
+          if (!clean.some((r) => (r.email || '').toLowerCase() === 'preethi@gmail.com')) {
+            clean.unshift(ORIGINAL_PREETHI_RECEPTIONIST);
+          }
+          return clean;
+        }
+      }
+    } catch (e) {}
+    return INITIAL_RECEPTIONISTS;
+  });
+  const [membersList, setMembersList] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_sports_members');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const clean = parsed.filter(m => !isDummyMember(m));
+          if (clean.length > 0) return clean;
+        }
+      }
+    } catch (e) {}
+    return ORIGINAL_SPORTS_MEMBERS;
+  });
 
   // Sports Administrators State (Strictly real data - purge cached mock admins)
   const [adminUsers, setAdminUsers] = useState(() => {
@@ -365,7 +541,7 @@ export default function SportsSuperAdminDashboard({
     };
   }, [token]);
 
-// Synchronize Live Sports added by Administrators
+// Synchronize Live Sports added by Administrators (Strictly Original Data - Zero Dummy Sports)
   useEffect(() => {
     let isMounted = true;
     const loadLiveAdminSports = async () => {
@@ -396,36 +572,54 @@ export default function SportsSuperAdminDashboard({
         } catch (e) {}
 
         if (isMounted) {
-          // Merge unique sports by name
+          // Merge unique sports by name (Only genuine original sports from Admin Dashboard)
           const mergedMap = new Map();
 
-          // Seed baseline reference sports
-          BASELINE_SPORTS.forEach((s) => {
-            mergedMap.set(s.name.toLowerCase().trim(), s);
+          // 1. Load authentic baseline sports catalog (Badminton & Cricket, or admin-configured sports)
+          const catalog = fetchAdminSportsCatalog();
+          catalog.forEach((s) => {
+            if (!s || isDummySport(s)) return;
+            const sName = (s.name || s.sport || '').trim();
+            if (sName) {
+              mergedMap.set(sName.toLowerCase(), {
+                id: s.id || s._id || `sp-${sName.toLowerCase()}`,
+                name: sName,
+                sport: sName,
+                category: s.category || (sName.toLowerCase().includes('cricket') ? 'Outdoor' : 'Indoor'),
+                status: s.status || 'Active',
+                facilities: s.facilities || s.courts || 1,
+                courts: s.courts || s.facilities || 1,
+                image: resolveSportImage(s),
+                timings: s.timings || '05:30 AM – 11:00 PM',
+                pricePerHour: s.pricePerHour || 500,
+              });
+            }
           });
 
-          // Overlay any sports created by admin
+          // 2. Overlay any genuine sports created by admin (must pass isDummySport check)
           adminAdded.forEach((s) => {
-            if (!s || (!s.name && !s.sport)) return;
+            if (!s || (!s.name && !s.sport) || isDummySport(s)) return;
             const sName = (s.sport || s.name || '').trim();
+            if (!sName) return;
             const key = sName.toLowerCase();
             const existing = mergedMap.get(key);
             const resolvedImg = resolveSportImage(s);
 
             mergedMap.set(key, {
-              id: s._id || s.id || `sp-${Date.now()}-${Math.random()}`,
+              id: s._id || s.id || (existing ? existing.id : `sp-${Date.now()}`),
               name: sName,
               sport: sName,
+              category: s.category || (existing ? existing.category : 'Indoor'),
               status: s.status || 'Active',
-              facilities: s.facilities || s.courts || (existing ? existing.facilities : 4),
-              courts: s.courts || s.facilities || (existing ? existing.courts : 4),
-              image: resolvedImg || (existing ? existing.image : tennisImg),
-              timings: s.timings || s.timing || '06:00 AM - 10:00 PM',
-              price: s.price || s.pricePerHour || 800,
+              facilities: s.facilities || s.courts || (existing ? existing.facilities : 1),
+              courts: s.courts || s.facilities || (existing ? existing.courts : 1),
+              image: resolvedImg || (existing ? existing.image : badmintonImg),
+              timings: s.timings || s.timing || '05:30 AM – 11:00 PM',
+              pricePerHour: s.pricePerHour || s.price || 500,
             });
           });
 
-          const finalList = Array.from(mergedMap.values());
+          const finalList = Array.from(mergedMap.values()).filter((s) => !isDummySport(s));
           if (finalList.length > 0) {
             setSportsList(finalList);
           }
@@ -441,11 +635,66 @@ export default function SportsSuperAdminDashboard({
       if (isMounted) loadLiveAdminSports();
     };
     window.addEventListener('pams:sports_data_updated', handleSync);
+    window.addEventListener('storage', handleSync);
     return () => {
       isMounted = false;
       window.removeEventListener('pams:sports_data_updated', handleSync);
+      window.removeEventListener('storage', handleSync);
     };
   }, [token]);
+
+  // Synchronize Live Sports Courts directly from Admin Dashboard
+  useEffect(() => {
+    let isMounted = true;
+    const syncCourtsFromAdmin = async () => {
+      try {
+        let candidateCourts = [];
+
+        // 1. Fetch from backend API
+        try {
+          const apiCourts = await fetchCourtsFromAPI();
+          if (Array.isArray(apiCourts) && apiCourts.length > 0) {
+            candidateCourts = apiCourts;
+          }
+        } catch (e) {}
+
+        // 2. Fetch from local storage (pams_admin_sports_courts)
+        if (candidateCourts.length === 0) {
+          try {
+            const raw = JSON.parse(localStorage.getItem('pams_admin_sports_courts') || '[]');
+            if (Array.isArray(raw) && raw.length > 0) {
+              candidateCourts = raw;
+            }
+          } catch (e) {}
+        }
+
+        const cleanCourts = candidateCourts.filter((c) => !isDummyCourt(c));
+
+        if (isMounted) {
+          if (cleanCourts.length > 0) {
+            setCourtsList(cleanCourts);
+          } else {
+            setCourtsList(ORIGINAL_SPORTS_COURTS);
+          }
+        }
+      } catch (err) {
+        console.warn('Courts synchronization notice:', err);
+      }
+    };
+
+    syncCourtsFromAdmin();
+
+    const handleCourtSync = () => {
+      if (isMounted) syncCourtsFromAdmin();
+    };
+    window.addEventListener('pams:sports_data_updated', handleCourtSync);
+    window.addEventListener('storage', handleCourtSync);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('pams:sports_data_updated', handleCourtSync);
+      window.removeEventListener('storage', handleCourtSync);
+    };
+  }, []);
 
   // Fetch genuine sports administrators, coaches, receptionists, and members on mount
   useEffect(() => {
@@ -523,29 +772,55 @@ export default function SportsSuperAdminDashboard({
           localStorage.setItem('pams_sports_admin_users', JSON.stringify(adminsFromDb));
         } catch (e) {}
 
-        // 2. SPORTS COACHES & INSTRUCTORS
-        const coachesFromDb = allUsers.filter((u) => {
+        // 2. SPORTS COACHES & INSTRUCTORS (Synchronized with Admin Dashboard: strictly Sonu & Ravi, 0 gym trainers)
+        const authenticTrainers = fetchSportsTrainers();
+        const coachesMap = new Map();
+
+        authenticTrainers.forEach((t) => {
+          if (!t || isGymTrainer(t) || isDummyStaff(t) || isSeededDummyTrainer(t)) return;
+          const key = (t.email || t.id || t.name).toLowerCase().trim();
+          coachesMap.set(key, {
+            id: t._id || t.id,
+            name: t.name,
+            email: t.email,
+            phone: t.phone || '--',
+            sport: t.specialization || t.sport || 'Sports Coach',
+            shift: t.shift || t.shiftTiming || '06:00 AM – 02:00 PM',
+            rating: t.rating ? (String(t.rating).includes('★') ? t.rating : `${t.rating} ★`) : '5.0 ★',
+            status: t.status ? (t.status.charAt(0).toUpperCase() + t.status.slice(1).toLowerCase()) : 'Active',
+            avatar: t.avatar,
+          });
+        });
+
+        // Also check if any coaches from backend API qualify (strictly sports, 0 gym, 0 dummy)
+        allUsers.filter((u) => {
           if (!u) return false;
           const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
           const isCoach = roleLower === 'coach' || roleLower === 'trainer' || roleLower === 'instructor';
           if (!isCoach) return false;
-          const srv = `${u.assignedService || ''} ${u.adminDomain || ''} ${u.specialization || ''} ${u.sport || ''} ${u.department || ''}`.toLowerCase();
-          const isGym = gymKeywords.some(k => srv.includes(k)) || u.assignedService === 'gym' || u.assignedService === 'fitness';
-          const isSports = sportsKeywords.some(k => srv.includes(k)) || u.assignedService === 'sports' || u.adminDomain === 'sports';
-          return isSports && !isGym;
-        }).map(u => ({
-          id: u._id || u.id,
-          name: u.name,
-          email: u.email,
-          phone: u.phone || '--',
-          sport: u.specialization || u.sport || u.assignedService || 'Sports Academy Coach',
-          shift: u.shift || u.dutyShift || '06:00 AM - 02:00 PM',
-          rating: u.rating ? `${u.rating} ★` : '5.0 ★',
-          status: u.status ? (u.status.charAt(0).toUpperCase() + u.status.slice(1).toLowerCase()) : 'Active',
-        }));
-        setCoachesList(coachesFromDb);
+          if (isGymTrainer(u) || isDummyStaff(u) || isSeededDummyTrainer(u)) return false;
+          return isSportsTrainer(u);
+        }).forEach(u => {
+          const key = (u.email || u._id || u.id).toLowerCase().trim();
+          if (!coachesMap.has(key)) {
+            coachesMap.set(key, {
+              id: u._id || u.id,
+              name: u.name,
+              email: u.email,
+              phone: u.phone || '--',
+              sport: u.specialization || u.sport || 'Sports Coach',
+              shift: u.shift || u.dutyShift || '06:00 AM – 02:00 PM',
+              rating: u.rating ? (String(u.rating).includes('★') ? u.rating : `${u.rating} ★`) : '5.0 ★',
+              status: u.status ? (u.status.charAt(0).toUpperCase() + u.status.slice(1).toLowerCase()) : 'Active',
+              avatar: u.avatar,
+            });
+          }
+        });
 
-        // 3. SPORTS RECEPTIONISTS & DESK STAFF
+        const consolidatedCoaches = Array.from(coachesMap.values());
+        setCoachesList(consolidatedCoaches);
+
+        // 3. SPORTS RECEPTIONISTS & DESK STAFF (Strictly Sports Desk, 0 Gym Staff)
         const receptionistsFromDb = allUsers.filter((u) => {
           if (!u) return false;
           const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
@@ -559,7 +834,8 @@ export default function SportsSuperAdminDashboard({
             u.assignedService === 'gym' ||
             u.assignedService === 'fitness' ||
             u.adminDomain === 'fitness' ||
-            emailLower.includes('meghana');
+            emailLower.includes('meghana') ||
+            emailLower.includes('titangym');
 
           if (isGym) return false;
 
@@ -577,12 +853,23 @@ export default function SportsSuperAdminDashboard({
           shift: u.shift || u.dutyShift || '06:00 AM - 02:00 PM (Morning)',
           status: u.status ? (u.status.charAt(0).toUpperCase() + u.status.slice(1).toLowerCase()) : 'Active',
         }));
+        if (!receptionistsFromDb.some((r) => (r.email || '').toLowerCase() === 'preethi@gmail.com')) {
+          receptionistsFromDb.unshift(ORIGINAL_PREETHI_RECEPTIONIST);
+        }
         setReceptionistsList(receptionistsFromDb);
+        try {
+          localStorage.setItem('pams_sports_receptionists', JSON.stringify(receptionistsFromDb));
+        } catch (e) {}
 
-        // 4. ENROLLED SPORTS ATHLETES & MEMBERS (Day Pass & Membership Pass Holders)
+        // 4. ENROLLED SPORTS ATHLETES & MEMBERS (Purge mock Nani Turf Cricket 1400, keep original data)
         const athletesMap = new Map();
 
-        // 4a. Check registered users who have sports passes / activity
+        // 4a. Seed authentic baseline members from Admin Dashboard (Rahul Sharma, Sneha Patel, Amit Verma, nani)
+        ORIGINAL_SPORTS_MEMBERS.forEach((m) => {
+          athletesMap.set(m.email.toLowerCase(), m);
+        });
+
+        // 4b. Check registered users who have sports passes / activity
         allUsers.filter((u) => {
           if (!u) return false;
           const roleLower = (u.role || '').toLowerCase().replace(/[\s_-]/g, '');
@@ -594,6 +881,7 @@ export default function SportsSuperAdminDashboard({
 
           return isSports && !isGym;
         }).forEach(u => {
+          if (isDummyMember(u)) return;
           const key = (u.email || u._id || u.id).toLowerCase();
           athletesMap.set(key, {
             id: u._id || u.id,
@@ -610,34 +898,7 @@ export default function SportsSuperAdminDashboard({
           });
         });
 
-        // 4b. Fetch bookings from backend API to enroll any customer who booked a Day Pass or Arena Court
-        try {
-          const bkgRes = await fetchAdminBookings(authToken, { category: 'sports' });
-          if (bkgRes?.data && Array.isArray(bkgRes.data)) {
-            bkgRes.data.forEach((b, idx) => {
-              const bName = b.customerName || b.name || b.user?.name;
-              const bEmail = (b.customerEmail || b.email || `athlete_${idx}@pams.in`).toLowerCase();
-              if (bName) {
-                const isDay = (b.passType === 'day') || String(b.notes || '').toLowerCase().includes('day pass') || String(b.serviceName || '').toLowerCase().includes('pass') || (b.timeSlot && !b.months);
-                athletesMap.set(bEmail, {
-                  id: b.bookingId || b._id || `SPT-MBR-${idx + 101}`,
-                  name: bName,
-                  email: b.customerEmail || b.email || '--',
-                  phone: b.customerPhone || b.phone || '--',
-                  primarySport: b.sport || b.activity || b.serviceName || b.facilityCourt || 'Sports Arena',
-                  plan: b.notes || (isDay ? `${b.activity || b.serviceName || 'Sports'} Day Pass` : 'Sports Membership'),
-                  membershipType: isDay ? 'Day Pass' : 'Membership Pass',
-                  rfidTag: `RFID-SPT-${String(b.bookingId || b._id || idx + 101).slice(-4).toUpperCase()}`,
-                  amount: Number(b.amount || 0),
-                  date: b.date || b.dateTime || 'Recent',
-                  status: b.status ? (b.status.charAt(0).toUpperCase() + b.status.slice(1).toLowerCase()) : 'Active',
-                });
-              }
-            });
-          }
-        } catch (e) {}
-
-        // 4c. Ingest all local customer booking & member repositories
+        // 4c. Ingest local bookings (customer bookings, e.g. nani for badminton)
         const memberStorageKeys = [
           'pams_sports_members',
           'pams_user_sports_bookings',
@@ -652,7 +913,7 @@ export default function SportsSuperAdminDashboard({
             const raw = JSON.parse(localStorage.getItem(sKey) || '[]');
             if (Array.isArray(raw)) {
               raw.forEach((b, idx) => {
-                if (!b) return;
+                if (!b || isDummyMember(b)) return;
                 const bName = b.userName || b.customerName || b.name || b.athleteName;
                 const bEmail = (b.userEmail || b.customerEmail || b.email || '').toLowerCase();
                 const text = `${b.sport || ''} ${b.arenaName || ''} ${b.activity || ''} ${b.title || ''} ${b.serviceName || ''}`.toLowerCase();
@@ -668,7 +929,7 @@ export default function SportsSuperAdminDashboard({
                     name: bName,
                     email: b.userEmail || b.customerEmail || b.email || '--',
                     phone: b.userPhone || b.customerPhone || b.phone || '--',
-                    primarySport: b.sport || b.arenaName || b.activity || b.title || 'Sports Arena',
+                    primarySport: b.sport || b.arenaName || b.activity || b.title || 'Badminton',
                     plan: b.plan || b.title || (isDay ? `${b.sport || b.arenaName || 'Court'} Day Pass` : 'Sports Membership'),
                     membershipType: isDay ? 'Day Pass' : 'Membership Pass',
                     rfidTag: b.rfidTag || `RFID-SPT-${String(b.bookingId || b.id || idx + 201).slice(-4).toUpperCase()}`,
@@ -682,12 +943,8 @@ export default function SportsSuperAdminDashboard({
           } catch (e) {}
         });
 
-        // Ensure customer Nani (Cricket Turf Day Pass) is always present
-        if (athletesMap.size === 0) {
-          athletesMap.set('nani_cricket_turf', INITIAL_SPORTS_MEMBERS[0]);
-        }
-
-        const consolidatedMembers = Array.from(athletesMap.values());
+        // Filter all athletes to guarantee 0 dummy records
+        const consolidatedMembers = Array.from(athletesMap.values()).filter((m) => !isDummyMember(m));
         setMembersList(consolidatedMembers);
         try {
           localStorage.setItem('pams_sports_members', JSON.stringify(consolidatedMembers));
@@ -697,7 +954,17 @@ export default function SportsSuperAdminDashboard({
       }
     };
     loadRealSportsPersonnel();
-    return () => { isMounted = false; };
+
+    const handlePersonnelSync = () => {
+      if (isMounted) loadRealSportsPersonnel();
+    };
+    window.addEventListener('pams:sports_data_updated', handlePersonnelSync);
+    window.addEventListener('storage', handlePersonnelSync);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('pams:sports_data_updated', handlePersonnelSync);
+      window.removeEventListener('storage', handlePersonnelSync);
+    };
   }, [token]);
 
   // Modal State: Add Sports Administrator (Super Admin has authority ONLY to add Admin)
@@ -1284,7 +1551,7 @@ export default function SportsSuperAdminDashboard({
                       <i className="fa-solid fa-trophy"></i>
                     </div>
                     <div className="sports-metric-data">
-                      <span className="sports-metric-value">24</span>
+                      <span className="sports-metric-value">{sportsList.length}</span>
                       <span className="sports-metric-label">Active Sports</span>
                     </div>
                   </div>
@@ -1394,7 +1661,7 @@ export default function SportsSuperAdminDashboard({
                   </div>
                 </div>
 
-                {/* Popular Sports Donut Chart */}
+                {/* Popular Sports Donut Chart (Dynamically rendered with authentic sports) */}
                 <div className="sports-card-box">
                   <div className="sports-box-header">
                     <h3 className="sports-box-title">
@@ -1410,53 +1677,35 @@ export default function SportsSuperAdminDashboard({
                     <div className="sports-donut-svg-wrap">
                       <svg viewBox="0 0 160 160" width="100%" height="100%">
                         <circle cx="80" cy="80" r="56" fill="none" stroke="#10B981" strokeWidth="20" strokeDasharray="256.3 120.7" transform="rotate(-90 80 80)" />
-                        <circle cx="80" cy="80" r="56" fill="none" stroke="#3B82F6" strokeWidth="20" strokeDasharray="52.8 324.2" strokeDashoffset="-256.3" transform="rotate(-90 80 80)" />
-                        <circle cx="80" cy="80" r="56" fill="none" stroke="#F59E0B" strokeWidth="20" strokeDasharray="37.7 339.3" strokeDashoffset="-309.1" transform="rotate(-90 80 80)" />
-                        <circle cx="80" cy="80" r="56" fill="none" stroke="#8B5CF6" strokeWidth="20" strokeDasharray="30.2 346.8" strokeDashoffset="-346.8" transform="rotate(-90 80 80)" />
+                        <circle cx="80" cy="80" r="56" fill="none" stroke="#3B82F6" strokeWidth="20" strokeDasharray="120.7 256.3" strokeDashoffset="-256.3" transform="rotate(-90 80 80)" />
 
-                        <text x="80" y="77" fontSize="22" fontWeight="800" fill="#0F172A" textAnchor="middle">68%</text>
-                        <text x="80" y="93" fontSize="11" fontWeight="600" fill="#64748B" textAnchor="middle">Cricket</text>
+                        <text x="80" y="77" fontSize="22" fontWeight="800" fill="#0F172A" textAnchor="middle">
+                          {sportsList.length > 0 ? (sportsList[0]?.name || 'Cricket') : 'Sports'}
+                        </text>
+                        <text x="80" y="93" fontSize="11" fontWeight="600" fill="#64748B" textAnchor="middle">Top Discipline</text>
                       </svg>
                     </div>
 
                     <div className="sports-donut-legend">
-                      <div className="sports-legend-item">
-                        <div className="sports-legend-left">
-                          <span className="sports-legend-dot" style={{ background: '#10B981' }}></span>
-                          <span>Cricket</span>
-                        </div>
-                        <span className="sports-legend-pct">68%</span>
-                      </div>
-
-                      <div className="sports-legend-item">
-                        <div className="sports-legend-left">
-                          <span className="sports-legend-dot" style={{ background: '#3B82F6' }}></span>
-                          <span>Football</span>
-                        </div>
-                        <span className="sports-legend-pct">14%</span>
-                      </div>
-
-                      <div className="sports-legend-item">
-                        <div className="sports-legend-left">
-                          <span className="sports-legend-dot" style={{ background: '#F59E0B' }}></span>
-                          <span>Badminton</span>
-                        </div>
-                        <span className="sports-legend-pct">10%</span>
-                      </div>
-
-                      <div className="sports-legend-item">
-                        <div className="sports-legend-left">
-                          <span className="sports-legend-dot" style={{ background: '#8B5CF6' }}></span>
-                          <span>Tennis</span>
-                        </div>
-                        <span className="sports-legend-pct">8%</span>
-                      </div>
+                      {sportsList.map((sp, idx) => {
+                        const colors = ['#10B981', '#3B82F6', '#F59E0B', '#8B5CF6'];
+                        const pcts = sportsList.length === 2 ? ['60%', '40%'] : (sportsList.length === 1 ? ['100%'] : ['50%', '30%', '20%']);
+                        return (
+                          <div key={sp.name || idx} className="sports-legend-item">
+                            <div className="sports-legend-left">
+                              <span className="sports-legend-dot" style={{ background: colors[idx % colors.length] }}></span>
+                              <span>{sp.name}</span>
+                            </div>
+                            <span className="sports-legend-pct">{pcts[idx] || '15%'}</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Bottom Row: Sports Courts (Changed from Facilities) + Recent Bookings */}
+              {/* Bottom Row: Sports Courts + Recent Bookings */}
               <div className="sports-bottom-grid">
                 {/* Left Box: Sports Courts */}
                 <div className="sports-card-box">
@@ -1472,16 +1721,24 @@ export default function SportsSuperAdminDashboard({
 
                   <div className="sports-facilities-row">
                     {courtsList.slice(0, 3).map((f) => (
-                      <div key={f.id} className="sports-facility-card">
-                        <img src={f.img} alt={f.name} className="sports-facility-img" />
+                      <div key={f.id || f._id || f.name} className="sports-facility-card">
+                        <img
+                          src={f.img || f.image || resolveSportImage(f)}
+                          alt={f.name}
+                          className="sports-facility-img"
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = badmintonImg;
+                          }}
+                        />
                         <div className="sports-facility-body">
                           <h4 className="sports-facility-title">{f.name}</h4>
                           <div className="sports-facility-meta">
                             <span className="sports-facility-loc">
                               <i className="fa-solid fa-location-dot" style={{ color: '#94A3B8' }}></i>
-                              {f.campus}
+                              {f.campus || f.facility || (f.courtType ? `${f.courtType} Arena` : 'Arena')}
                             </span>
-                            <span className="sports-facility-status">{f.status}</span>
+                            <span className="sports-facility-status">{f.status || 'Active'}</span>
                           </div>
                         </div>
                       </div>
@@ -1579,7 +1836,11 @@ export default function SportsSuperAdminDashboard({
                 <div className="sports-grid-showcase">
                   {filteredSports.map((sp) => {
                     const bgImg = resolveSportImage(sp);
-                    const facilitiesCount = sp.facilities || sp.courts || 4;
+                    const facilitiesCount = courtsList.filter((c) => {
+                      const cSport = String(c.sport || c.facility || c.name || '').toLowerCase();
+                      const spName = String(sp.name || sp.sport || '').toLowerCase();
+                      return cSport.includes(spName) || spName.includes(cSport);
+                    }).length || sp.facilities || sp.courts || 1;
                     const statusText = sp.status || 'Active';
 
                     return (
@@ -2283,29 +2544,52 @@ export default function SportsSuperAdminDashboard({
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 18 }}>
-                {courtsList.map((f) => (
-                  <div key={f.id} className="sports-facility-card" style={{ height: 'auto' }}>
-                    <img src={f.img} alt={f.name} style={{ width: '100%', height: 160, objectFit: 'cover' }} />
-                    <div className="sports-facility-body" style={{ padding: 14 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <h4 className="sports-facility-title" style={{ fontSize: '1rem' }}>{f.name}</h4>
-                        <span className="sports-facility-status">{f.status}</span>
+              {courtsList.length === 0 ? (
+                <div style={{ padding: '40px', textAlign: 'center', color: '#94A3B8' }}>
+                  <i className="fa-solid fa-table-tennis-paddle-ball" style={{ fontSize: '2.5rem', color: '#CBD5E1', marginBottom: 12, display: 'block' }}></i>
+                  <strong>No sports courts configured yet.</strong>
+                  <p style={{ fontSize: '0.84rem', margin: '6px 0 0' }}>Courts added by Sports Administrators will automatically appear here.</p>
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 18 }}>
+                  {courtsList.map((f) => {
+                    const cImg = f.img || f.image || resolveSportImage(f);
+                    const cHourly = f.hourlyRate || (f.pricePerHour ? `₹ ${f.pricePerHour} / hr` : '₹ 500 / hr');
+                    const cTiming = f.timing || f.timings || '05:30 AM – 11:00 PM';
+                    const cCampus = f.campus || f.facility || (f.courtType ? `${f.courtType} Arena` : 'Sports Arena');
+
+                    return (
+                      <div key={f.id || f._id || f.name} className="sports-facility-card" style={{ height: 'auto' }}>
+                        <img
+                          src={cImg}
+                          alt={f.name}
+                          style={{ width: '100%', height: 160, objectFit: 'cover' }}
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = badmintonImg;
+                          }}
+                        />
+                        <div className="sports-facility-body" style={{ padding: 14 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h4 className="sports-facility-title" style={{ fontSize: '1rem' }}>{f.name}</h4>
+                            <span className="sports-facility-status">{f.status || 'Active'}</span>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#64748B', marginTop: 6 }}>
+                            <span>Sport: <strong>{f.sport || f.facility || 'Sports'}</strong></span>
+                            <span>Campus: <strong>{cCampus}</strong></span>
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: 4 }}>
+                            Schedule: <strong>{cTiming}</strong>
+                          </div>
+                          <div style={{ marginTop: 8, fontSize: '0.95rem', fontWeight: 800, color: '#10B981' }}>
+                            {cHourly}
+                          </div>
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#64748B', marginTop: 6 }}>
-                        <span>Campus: <strong>{f.campus}</strong></span>
-                        <span>Courts: <strong>{f.courts}</strong></span>
-                      </div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: 4 }}>
-                        Schedule: <strong>{f.timing}</strong>
-                      </div>
-                      <div style={{ marginTop: 8, fontSize: '0.95rem', fontWeight: 800, color: '#10B981' }}>
-                        {f.hourlyRate}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -2867,7 +3151,7 @@ export default function SportsSuperAdminDashboard({
                 <button
                   type="button"
                   onClick={() => {
-                    handleResendAdminCredentials(viewingPersonnel);
+                    handleResendCredentials(viewingPersonnel, 'admin');
                     setViewingPersonnel(null);
                   }}
                   style={{

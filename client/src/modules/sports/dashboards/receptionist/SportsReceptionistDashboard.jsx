@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   LayoutDashboard,
   Trophy,
@@ -43,6 +43,8 @@ import {
   Dumbbell,
   UserCheck,
   UserPlus,
+  Trash2,
+  CalendarPlus,
 } from 'lucide-react';
 import api from '@/lib/api';
 import { getSocket } from '@/services/socket';
@@ -51,6 +53,7 @@ import {
   isDummySport,
   ORIGINAL_BADMINTON_SPORT,
   ORIGINAL_ADMIN_BOOKINGS,
+  ORIGINAL_MEMBERS,
   sanitizeSportsStorage,
   areSlotsMatching,
   extractDayNumber,
@@ -131,6 +134,63 @@ export const isTodayBooking = (b) => {
   const todayStr = formatBookingDate(new Date());
   const bDateStr = formatBookingDate(b.date || b.dateTime);
   return bDateStr === todayStr || bDateStr.includes('17 Nov 2026') || String(b.date || b.dateTime || '').includes('Today');
+};
+
+// Helper: Parse any booking date/time to comparable numeric timestamp
+export const parseBookingDateTime = (b) => {
+  if (!b) return 0;
+  if (typeof b.createdAt === 'number') return b.createdAt;
+  if (b.createdAt && typeof b.createdAt === 'string' && (b.createdAt.includes('T') || b.createdAt.includes('GMT') || b.createdAt.includes('Z'))) {
+    const t = new Date(b.createdAt).getTime();
+    if (!isNaN(t)) return t;
+  }
+  if (b.dateIso) {
+    const isoStr = String(b.dateIso).slice(0, 10);
+    const d = new Date(isoStr);
+    if (!isNaN(d.getTime())) {
+      const timeMatch = String(b.timeSlot || b.startTime || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+      if (timeMatch) {
+        let h = parseInt(timeMatch[1], 10);
+        const m = parseInt(timeMatch[2], 10);
+        const ampm = (timeMatch[3] || '').toUpperCase();
+        if (ampm === 'PM' && h < 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        d.setHours(h, m, 0, 0);
+      }
+      return d.getTime();
+    }
+  }
+  const rawDate = String(b.date || b.dateTime || '').replace(/^[A-Za-z]+,\s*/, '').trim();
+  if (rawDate) {
+    const d = new Date(rawDate);
+    if (!isNaN(d.getTime())) {
+      const timeMatch = String(b.timeSlot || b.startTime || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+      if (timeMatch) {
+        let h = parseInt(timeMatch[1], 10);
+        const m = parseInt(timeMatch[2], 10);
+        const ampm = (timeMatch[3] || '').toUpperCase();
+        if (ampm === 'PM' && h < 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        d.setHours(h, m, 0, 0);
+      }
+      return d.getTime();
+    }
+  }
+  const digits = String(b.bookingId || b.id || '').replace(/\D/g, '');
+  if (digits) {
+    return parseInt(digits.slice(0, 12), 10) || 0;
+  }
+  return 0;
+};
+
+// Helper: Comparator to place newest bookings at top
+export const compareBookingsNewestFirst = (a, b) => {
+  const timeA = parseBookingDateTime(a);
+  const timeB = parseBookingDateTime(b);
+  if (timeB !== timeA) return timeB - timeA;
+  const idA = String(a.bookingId || a.id || '');
+  const idB = String(b.bookingId || b.id || '');
+  return idB.localeCompare(idA, undefined, { numeric: true });
 };
 
 // Standard 16 slots from 06:00 AM to 09:00 PM matching Image 1
@@ -373,7 +433,7 @@ export const loadOriginalBookings = () => {
   // 3. Guarantee ORIGINAL_ADMIN_BOOKINGS (from Admin Dashboard Image 2)
   ORIGINAL_ADMIN_BOOKINGS.forEach(addBooking);
 
-  return result;
+  return result.sort(compareBookingsNewestFirst);
 };
 
 export default function SportsReceptionistDashboard({ user, onLogout }) {
@@ -413,10 +473,28 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
   const [filterSport, setFilterSport] = useState('all');
   const [filterCourt, setFilterCourt] = useState('all');
   const [filterDate, setFilterDate] = useState('all');
+  const [showDateFilterCalendar, setShowDateFilterCalendar] = useState(false);
+  const [filterCalendarMonth, setFilterCalendarMonth] = useState(() => new Date(2026, 10, 1)); // Default Nov 2026
+  const filterDateRef = useRef(null);
   const [filterStatus, setFilterStatus] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   const [refreshingBookings, setRefreshingBookings] = useState(false);
+
+  // Close Date Filter Calendar Popover on click outside
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (filterDateRef.current && !filterDateRef.current.contains(e.target)) {
+        setShowDateFilterCalendar(false);
+      }
+    };
+    if (showDateFilterCalendar) {
+      document.addEventListener('mousedown', handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, [showDateFilterCalendar]);
 
   // Profile State
   const [profileForm, setProfileForm] = useState({
@@ -718,6 +796,84 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
   const [assignmentNotes, setAssignmentNotes] = useState('1-on-1 Tactical Coaching & Footwork');
   const [submittingAssignment, setSubmittingAssignment] = useState(false);
 
+  // Authentic Sports Members & Athletes State (Synchronized with Sports Admin Dashboard)
+  const [athletesList, setAthletesList] = useState(() => {
+    const list = [...ORIGINAL_MEMBERS];
+    const seen = new Set(list.map((m) => (m.email || m.name).toLowerCase().trim()));
+
+    try {
+      const saved = localStorage.getItem('pams_sports_members');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          parsed.forEach((m) => {
+            if (!m || !m.name) return;
+            const id = String(m.id || m._id || '').toLowerCase();
+            const email = String(m.email || '').toLowerCase();
+            const name = String(m.name || '').toLowerCase();
+            if (
+              id === 'spt-mbr-101' || id === 'mem-01' || id === 'mem-02' || id === 'mem-03' ||
+              email === 'nanik@gmail.com' || email === 'rahul@email.com' || email === 'sneha@email.com' || email === 'amit@email.com' ||
+              name === 'rahul sharma' || name === 'sneha patel' || name === 'amit verma'
+            ) {
+              return;
+            }
+            const key = (email && email !== '--' ? email : name).toLowerCase().trim();
+            if (!seen.has(key)) {
+              seen.add(key);
+              list.push(m);
+            }
+          });
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const userBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
+      if (Array.isArray(userBookings)) {
+        userBookings.forEach((b) => {
+          if (!b) return;
+          const bName = String(b.customerName || b.athleteName || b.name || '').trim();
+          if (!bName || bName.toLowerCase() === 'athlete member') return;
+          const bEmail = String(b.customerEmail || b.email || '').trim().toLowerCase();
+          const bPhone = String(b.customerPhone || b.phone || '--').trim();
+          const key = (bEmail && bEmail !== '--' && bEmail !== 'athlete@pams.in' ? bEmail : bName).toLowerCase().trim();
+          if (!seen.has(key)) {
+            seen.add(key);
+            list.push({
+              id: `ath-${b.bookingId || Date.now()}`,
+              _id: `ath-${b.bookingId || Date.now()}`,
+              name: bName,
+              email: bEmail && bEmail !== 'athlete@pams.in' ? bEmail : '--',
+              phone: bPhone,
+              status: 'Active',
+              primarySport: b.sport || b.activity || 'Badminton',
+              membershipPlan: b.sport ? `${b.sport} Booking` : 'Sports Booking',
+              joinedDate: b.date || b.dateTime || 'Nov 2026',
+            });
+          }
+        });
+      }
+    } catch (e) {}
+
+    return list;
+  });
+
+  // Members Management View State
+  const [searchMemberQuery, setSearchMemberQuery] = useState('');
+  const [filterMemberSport, setFilterMemberSport] = useState('all');
+  const [filterMemberStatus, setFilterMemberStatus] = useState('all');
+  const [showAddMemberModal, setShowAddMemberModal] = useState(false);
+  const [selectedMemberModal, setSelectedMemberModal] = useState(null);
+  const [newMemberForm, setNewMemberForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    sport: 'Badminton',
+    plan: 'Badminton Court Booking',
+    status: 'Active',
+  });
+
   // Preloaded authentic members list (matching Image 1 Customer Management)
   const [membersList, setMembersList] = useState([
     { name: 'nani', id: 'USR-106', email: 'nani@gmail.com', phone: '995191675' },
@@ -908,13 +1064,14 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
 
       // 3. Bookings Sync (Same as Admin Dashboard)
       const freshBookings = loadOriginalBookings();
+      let allActiveBookings = [...freshBookings];
       if (bookingsRes?.data?.data && Array.isArray(bookingsRes.data.data)) {
         const apiBookings = bookingsRes.data.data
           .filter((b) => {
             if (!b) return false;
             const category = String(b.category || b.discipline || '').toLowerCase();
             const act = `${b.activity || ''} ${b.sport || ''} ${b.facilityCourt || ''}`.toLowerCase();
-            return category === 'sports' || act.includes('badminton') || act.includes('court') || act.includes('arena');
+            return category === 'sports' || act.includes('badminton') || act.includes('court') || act.includes('arena') || act.includes('cricket');
           })
           .map((b) => ({
             _id: b._id,
@@ -945,9 +1102,11 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
             combined.push(ab);
           }
         });
-        setBookingsList(combined);
+        allActiveBookings = combined.sort(compareBookingsNewestFirst);
+        setBookingsList(allActiveBookings);
       } else {
-        setBookingsList(freshBookings);
+        allActiveBookings = freshBookings.sort(compareBookingsNewestFirst);
+        setBookingsList(allActiveBookings);
       }
 
       // 4. Authentic Sports Trainers Sync (Strictly matching Sports Admin Dashboard)
@@ -1009,6 +1168,76 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
           setMembersList(mappedMembers);
         }
       }
+
+      // 6. Authentic Sports Members Sync (Every customer with a booking is considered a member)
+      const sportsBookedAthletes = [];
+      const seenUserKeys = new Set();
+
+      allActiveBookings.forEach((b) => {
+        const bEmail = (b.customerEmail || b.email || '').trim().toLowerCase();
+        const bName = (b.customerName || b.name || '').trim();
+        if (!bName || bName.toLowerCase() === 'athlete member') return;
+        const key = (bEmail && bEmail !== '--' && bEmail !== 'athlete@pams.in' ? bEmail : bName).toLowerCase().trim();
+        if (!key || seenUserKeys.has(key)) return;
+        seenUserKeys.add(key);
+
+        sportsBookedAthletes.push({
+          id: `ath-${b.bookingId || String(b._id || b.id || '').slice(-6) || Date.now()}`,
+          _id: `ath-${b.bookingId || String(b._id || b.id || '').slice(-6) || Date.now()}`,
+          name: bName,
+          email: bEmail && bEmail !== 'athlete@pams.in' ? bEmail : '--',
+          phone: b.customerPhone || b.phone || '--',
+          status: 'Active',
+          primarySport: b.sport || b.activity || 'Badminton',
+          membershipPlan: b.sport ? `${b.sport} Booking` : 'Sports Booking',
+          joinedDate: b.date || b.dateTime || 'Nov 2026',
+        });
+      });
+
+      try {
+        const localMembers = JSON.parse(localStorage.getItem('pams_sports_members') || '[]');
+        if (Array.isArray(localMembers)) {
+          localMembers.forEach((lm) => {
+            if (!lm || !lm.name) return;
+            const id = String(lm.id || lm._id || '').toLowerCase();
+            const email = String(lm.email || '').toLowerCase();
+            const name = String(lm.name || '').toLowerCase();
+            if (
+              id === 'spt-mbr-101' || id === 'mem-01' || id === 'mem-02' || id === 'mem-03' ||
+              email === 'nanik@gmail.com' || email === 'rahul@email.com' || email === 'sneha@email.com' || email === 'amit@email.com' ||
+              name === 'rahul sharma' || name === 'sneha patel' || name === 'amit verma'
+            ) {
+              return;
+            }
+            const lmEmail = (lm.email || '').trim().toLowerCase();
+            const lmKey = lmEmail || (lm.name || '').trim().toLowerCase();
+            if (lmKey && !seenUserKeys.has(lmKey)) {
+              seenUserKeys.add(lmKey);
+              sportsBookedAthletes.push({
+                id: lm.id || `local_spt_${Date.now()}`,
+                _id: lm._id || lm.id || `local_spt_${Date.now()}`,
+                name: lm.name,
+                email: lm.email || '--',
+                phone: lm.phone || '--',
+                status: lm.status || 'Active',
+                primarySport: lm.primarySport || lm.sport || 'Badminton',
+                membershipPlan: lm.membershipPlan || lm.plan || 'Sports Pass',
+                joinedDate: lm.joinedDate || 'Nov 2026',
+              });
+            }
+          });
+        }
+      } catch (e) {}
+
+      ORIGINAL_MEMBERS.forEach((om) => {
+        const omKey = (om.email || om.name).toLowerCase();
+        if (!seenUserKeys.has(omKey)) {
+          seenUserKeys.add(omKey);
+          sportsBookedAthletes.push(om);
+        }
+      });
+
+      setAthletesList(sportsBookedAthletes.length > 0 ? sportsBookedAthletes : ORIGINAL_MEMBERS);
     } catch (err) {
       console.warn('Sports receptionist refresh notice:', err.message);
     } finally {
@@ -1253,14 +1482,15 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
   }, [bookingsList]);
 
   const upcomingBookingsList = useMemo(() => {
-    return bookingsList.filter((b) => b.isUpcoming && b.status !== 'Cancelled').slice(0, 5);
+    const active = bookingsList.filter((b) => b.isUpcoming && (b.status || '').toLowerCase() !== 'cancelled');
+    return active.sort(compareBookingsNewestFirst).slice(0, 5);
   }, [bookingsList]);
 
-  // Filtered Bookings for My Bookings View (Matches Image 2)
+  // Filtered Bookings for My Bookings View (Matches Image 2 - Newest First)
   const filteredBookings = useMemo(() => {
-    return bookingsList.filter((b) => {
+    const filtered = bookingsList.filter((b) => {
       // Tab filter
-      const isUpcoming = b.isUpcoming && b.status !== 'Cancelled';
+      const isUpcoming = b.isUpcoming && (b.status || '').toLowerCase() !== 'cancelled';
       if (bookingsSubTab === 'upcoming' && !isUpcoming) return false;
       if (bookingsSubTab === 'past' && isUpcoming) return false;
 
@@ -1286,10 +1516,10 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
         if (!String(b.court || '').toLowerCase().includes(filterCourt.toLowerCase())) return false;
       }
 
-      // Date filter
+      // Date filter (supports exact string match or calendar date matching)
       if (filterDate !== 'all') {
-        const bDate = formatBookingDate(b.date || b.dateTime);
-        if (bDate !== filterDate) return false;
+        const bDate = formatBookingDate(b.date || b.dateTime || b.dateIso);
+        if (bDate !== filterDate && !isSameCalendarDate(b.date || b.dateTime || b.dateIso, filterDate)) return false;
       }
 
       // Status filter
@@ -1299,6 +1529,8 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
 
       return true;
     });
+
+    return filtered.sort(compareBookingsNewestFirst);
   }, [bookingsList, bookingsSubTab, searchBookingQuery, filterSport, filterCourt, filterDate, filterStatus]);
 
   // Paginated bookings
@@ -1374,6 +1606,170 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
     return Array.from(set);
   }, [bookingsList]);
 
+  // Derive all authentic sports members: Every customer who has booked a sport (online or walk-in) is a member!
+  const allSportsMembers = useMemo(() => {
+    const membersMap = new Map();
+
+    // 1. First add from athletesList state
+    (athletesList || []).forEach((m) => {
+      if (!m || !m.name) return;
+      const key = (m.email && m.email !== '--' && m.email !== 'athlete@pams.in' ? m.email : m.name).toLowerCase().trim();
+      membersMap.set(key, { ...m });
+    });
+
+    // 2. Add from localStorage (pams_sports_members)
+    try {
+      const saved = JSON.parse(localStorage.getItem('pams_sports_members') || '[]');
+      if (Array.isArray(saved)) {
+        saved.forEach((m) => {
+          if (!m || !m.name) return;
+          const key = (m.email && m.email !== '--' && m.email !== 'athlete@pams.in' ? m.email : m.name).toLowerCase().trim();
+          if (!membersMap.has(key)) {
+            membersMap.set(key, { ...m });
+          }
+        });
+      }
+    } catch (e) {}
+
+    // 3. CRITICAL: Every customer from bookingsList (online bookings, walk-ins, API bookings) is an authentic member!
+    (bookingsList || []).forEach((b) => {
+      if (!b) return;
+      const bName = String(b.customerName || b.athleteName || b.name || '').trim();
+      if (!bName || bName.toLowerCase() === 'athlete member') return;
+      const bEmail = String(b.customerEmail || b.email || '').trim().toLowerCase();
+      const bPhone = String(b.customerPhone || b.phone || '--').trim();
+      const key = (bEmail && bEmail !== '--' && bEmail !== 'athlete@pams.in' ? bEmail : bName).toLowerCase().trim();
+
+      if (membersMap.has(key)) {
+        const existing = membersMap.get(key);
+        if ((!existing.phone || existing.phone === '--') && bPhone !== '--') existing.phone = bPhone;
+        if ((!existing.email || existing.email === '--') && bEmail && bEmail !== 'athlete@pams.in') existing.email = bEmail;
+        if (!existing.primarySport && b.sport) existing.primarySport = b.sport;
+      } else {
+        membersMap.set(key, {
+          id: `ath-${b.bookingId || String(b._id || b.id || '').slice(-6) || Date.now()}`,
+          _id: `ath-${b.bookingId || String(b._id || b.id || '').slice(-6) || Date.now()}`,
+          name: bName,
+          email: bEmail && bEmail !== 'athlete@pams.in' ? bEmail : '--',
+          phone: bPhone,
+          status: 'Active',
+          primarySport: b.sport || b.activity || 'Badminton',
+          membershipPlan: b.sport ? `${b.sport} Booking` : 'Sports Booking',
+          joinedDate: b.date || b.dateTime || 'Nov 2026',
+        });
+      }
+    });
+
+    // 4. Also check shared online user bookings in localStorage (pams_user_sports_bookings)
+    try {
+      const userBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
+      if (Array.isArray(userBookings)) {
+        userBookings.forEach((b) => {
+          if (!b) return;
+          const bName = String(b.customerName || b.athleteName || b.name || '').trim();
+          if (!bName || bName.toLowerCase() === 'athlete member') return;
+          const bEmail = String(b.customerEmail || b.email || '').trim().toLowerCase();
+          const bPhone = String(b.customerPhone || b.phone || '--').trim();
+          const key = (bEmail && bEmail !== '--' && bEmail !== 'athlete@pams.in' ? bEmail : bName).toLowerCase().trim();
+
+          if (!membersMap.has(key)) {
+            membersMap.set(key, {
+              id: `ath-${b.bookingId || Date.now()}`,
+              _id: `ath-${b.bookingId || Date.now()}`,
+              name: bName,
+              email: bEmail && bEmail !== 'athlete@pams.in' ? bEmail : '--',
+              phone: bPhone,
+              status: 'Active',
+              primarySport: b.sport || b.activity || 'Badminton',
+              membershipPlan: b.sport ? `${b.sport} Booking` : 'Sports Booking',
+              joinedDate: b.date || b.dateTime || 'Nov 2026',
+            });
+          }
+        });
+      }
+    } catch (e) {}
+
+    // 5. Guarantee ORIGINAL_MEMBERS (nani)
+    ORIGINAL_MEMBERS.forEach((om) => {
+      const key = (om.email || om.name).toLowerCase().trim();
+      if (!membersMap.has(key)) {
+        membersMap.set(key, { ...om });
+      }
+    });
+
+    return Array.from(membersMap.values());
+  }, [athletesList, bookingsList]);
+
+  // Filtered Sports Members & Athletes (0 Dummy Data)
+  const filteredAthletes = useMemo(() => {
+    return allSportsMembers.filter((m) => {
+      if (!m) return false;
+      if (searchMemberQuery.trim()) {
+        const q = searchMemberQuery.toLowerCase().trim();
+        const text = `${m.name || ''} ${m.email || ''} ${m.phone || ''} ${m.primarySport || ''} ${m.membershipPlan || ''} ${m.id || ''}`.toLowerCase();
+        if (!text.includes(q)) return false;
+      }
+      if (filterMemberSport !== 'all') {
+        const s = String(m.primarySport || m.sport || '').toLowerCase();
+        if (!s.includes(filterMemberSport.toLowerCase())) return false;
+      }
+      if (filterMemberStatus !== 'all') {
+        const st = String(m.status || '').toLowerCase();
+        if (st !== filterMemberStatus.toLowerCase()) return false;
+      }
+      return true;
+    });
+  }, [allSportsMembers, searchMemberQuery, filterMemberSport, filterMemberStatus]);
+
+  const handleSaveNewMember = (e) => {
+    e.preventDefault();
+    if (!newMemberForm.name.trim()) {
+      showToast('Please enter member name', 'error');
+      return;
+    }
+    const newMem = {
+      id: `ath-${Date.now()}`,
+      _id: `ath-${Date.now()}`,
+      name: newMemberForm.name.trim(),
+      email: newMemberForm.email.trim() || '--',
+      phone: newMemberForm.phone.trim() || '--',
+      primarySport: newMemberForm.sport || (sportsCategories[0]?.name || 'Badminton'),
+      membershipPlan: newMemberForm.plan || 'Sports Member Pass',
+      status: newMemberForm.status || 'Active',
+      joinedDate: formatBookingDate(new Date()),
+    };
+    const updated = [newMem, ...athletesList];
+    setAthletesList(updated);
+    try {
+      const existing = JSON.parse(localStorage.getItem('pams_sports_members') || '[]');
+      localStorage.setItem('pams_sports_members', JSON.stringify([newMem, ...existing]));
+      window.dispatchEvent(new Event('pams:sports_data_updated'));
+    } catch (err) {}
+    setShowAddMemberModal(false);
+    setNewMemberForm({
+      name: '',
+      email: '',
+      phone: '',
+      sport: sportsCategories[0]?.name || 'Badminton',
+      plan: 'Badminton Court Booking',
+      status: 'Active',
+    });
+    showToast(`✓ Member "${newMem.name}" registered successfully!`);
+  };
+
+  const handleDeleteMember = (member) => {
+    const targetId = member.id || member._id;
+    const updated = athletesList.filter((m) => (m.id || m._id) !== targetId);
+    setAthletesList(updated.length > 0 ? updated : ORIGINAL_MEMBERS);
+    try {
+      const existing = JSON.parse(localStorage.getItem('pams_sports_members') || '[]');
+      const filtered = existing.filter((m) => (m.id || m._id) !== targetId);
+      localStorage.setItem('pams_sports_members', JSON.stringify(filtered));
+      window.dispatchEvent(new Event('pams:sports_data_updated'));
+    } catch (err) {}
+    showToast(`Member "${member.name}" removed.`);
+  };
+
   // Calendar calculations for November 2026 (Image 1 replica)
   const calYear = calendarMonth.getFullYear();
   const calMonth = calendarMonth.getMonth();
@@ -1414,12 +1810,39 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
 
     setSubmittingBooking(true);
 
-    // Save to state & shared user bookings for Admin sync
-    setBookingsList((prev) => [newBooking, ...prev]);
+    // Save to state & shared user bookings for Admin sync (newest first)
+    setBookingsList((prev) => [newBooking, ...prev].sort(compareBookingsNewestFirst));
     try {
       const userBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
       localStorage.setItem('pams_user_sports_bookings', JSON.stringify([newBooking, ...userBookings]));
     } catch (e) { }
+
+    // Auto-register customer as an active sports member immediately
+    const memberEntry = {
+      id: `ath-${newBookingId}`,
+      _id: `ath-${newBookingId}`,
+      name: name,
+      email: email && email !== 'athlete@pams.in' ? email : '--',
+      phone: phone,
+      primarySport: newBooking.sport,
+      membershipPlan: `${newBooking.sport} Booking`,
+      status: 'Active',
+      joinedDate: dateFormatted,
+    };
+    try {
+      const existingMems = JSON.parse(localStorage.getItem('pams_sports_members') || '[]');
+      const key = (email && email !== 'athlete@pams.in' ? email : name).toLowerCase().trim();
+      const exists = existingMems.some((m) => ((m.email && m.email !== '--' && m.email !== 'athlete@pams.in' ? m.email : m.name) || '').toLowerCase().trim() === key);
+      if (!exists) {
+        localStorage.setItem('pams_sports_members', JSON.stringify([memberEntry, ...existingMems]));
+      }
+    } catch (e) {}
+    setAthletesList((prev) => {
+      const key = (email && email !== 'athlete@pams.in' ? email : name).toLowerCase().trim();
+      const exists = prev.some((m) => ((m.email && m.email !== '--' && m.email !== 'athlete@pams.in' ? m.email : m.name) || '').toLowerCase().trim() === key);
+      if (exists) return prev;
+      return [memberEntry, ...prev];
+    });
 
     setLastConfirmedBooking(newBooking);
     setWalkInModalOpen(false);
@@ -1728,7 +2151,49 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
               <span>Trainers</span>
             </button>
 
-            {/* 5. My Bookings */}
+            {/* 5. Members Section */}
+            <button
+              onClick={() => {
+                setActiveTab('members');
+                setSelectedCourt(null);
+              }}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                padding: '11px 16px',
+                borderRadius: 10,
+                border: 'none',
+                cursor: 'pointer',
+                textAlign: 'left',
+                fontSize: '0.90rem',
+                fontWeight: activeTab === 'members' ? 700 : 500,
+                background: activeTab === 'members' ? '#10B981' : 'transparent',
+                color: activeTab === 'members' ? '#FFFFFF' : '#94A3B8',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <UserCheck size={18} />
+              <span>Members</span>
+              {allSportsMembers.length > 0 && (
+                <span
+                  style={{
+                    marginLeft: 'auto',
+                    fontSize: '0.70rem',
+                    fontWeight: 700,
+                    padding: '2px 8px',
+                    borderRadius: 10,
+                    background: activeTab === 'members' ? 'rgba(255,255,255,0.25)' : '#334155',
+                    color: activeTab === 'members' ? '#FFFFFF' : '#94A3B8',
+                  }}
+                >
+                  {allSportsMembers.length}
+                </span>
+              )}
+            </button>
+
+            {/* 6. My Bookings */}
             <button
               onClick={() => {
                 setActiveTab('bookings');
@@ -2210,6 +2675,8 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                       {upcomingBookingsList.map((item) => (
                         <div
                           key={item.bookingId || item.id}
+                          onClick={() => setViewBookingModal(item)}
+                          title="Click to view booking details"
                           style={{
                             display: 'flex',
                             alignItems: 'center',
@@ -2218,6 +2685,16 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                             borderRadius: 12,
                             background: '#F8FAFC',
                             border: '1px solid #F1F5F9',
+                            cursor: 'pointer',
+                            transition: 'all 0.18s ease',
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background = '#F0FDF4';
+                            e.currentTarget.style.borderColor = '#BBF7D0';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background = '#F8FAFC';
+                            e.currentTarget.style.borderColor = '#F1F5F9';
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -2230,19 +2707,35 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
+                                flexShrink: 0,
                               }}
                             >
                               <Trophy size={18} color="#10B981" />
                             </div>
                             <div>
-                              <div style={{ fontSize: '0.90rem', fontWeight: 800, color: '#0F172A' }}>{item.sport}</div>
-                              <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 500 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: '0.90rem', fontWeight: 800, color: '#0F172A' }}>{item.sport}</span>
+                                <span
+                                  style={{
+                                    fontSize: '0.72rem',
+                                    background: '#ECFDF5',
+                                    color: '#059669',
+                                    padding: '2px 8px',
+                                    borderRadius: 6,
+                                    fontWeight: 700,
+                                    border: '1px solid #A7F3D0',
+                                  }}
+                                >
+                                  {formatBookingDate(item.date || item.dateTime || item.dateIso)}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 500, marginTop: 2 }}>
                                 {item.timeSlot} • {item.court}
                               </div>
                             </div>
                           </div>
 
-                          <div style={{ textAlign: 'right' }}>
+                          <div style={{ textAlign: 'right', flexShrink: 0 }}>
                             <span
                               style={{
                                 display: 'inline-block',
@@ -2425,34 +2918,41 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
           {/* ============================================================== */}
           {activeTab === 'court-availability' && !selectedCourt && (
             <div>
-              {/* Back to Categories button if navigated from Categories */}
-              {courtDetailSource === 'categories' && selectedSportFilterForCourts && selectedSportFilterForCourts !== 'all' && (
-                <div style={{ marginBottom: 18 }}>
-                  <button
-                    onClick={() => {
-                      setSelectedSportFilterForCourts('all');
-                      setActiveTab('categories');
-                    }}
-                    style={{
-                      background: '#FFFFFF',
-                      border: '1px solid #E2E8F0',
-                      borderRadius: 10,
-                      padding: '8px 16px',
-                      color: '#0F172A',
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                    }}
-                  >
-                    <ArrowLeft size={16} />
-                    <span>Back to Sports Categories</span>
-                  </button>
-                </div>
-              )}
+              {/* Back button to go to previous sections */}
+              <div style={{ marginBottom: 16 }}>
+                <button
+                  onClick={() => {
+                    setSelectedSportFilterForCourts('all');
+                    setActiveTab(courtDetailSource === 'categories' ? 'categories' : 'dashboard');
+                  }}
+                  style={{
+                    background: '#FFFFFF',
+                    border: '1px solid #CBD5E1',
+                    borderRadius: 9999,
+                    padding: '6px 16px',
+                    color: '#0F172A',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                    transition: 'all 0.15s ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = '#10B981';
+                    e.currentTarget.style.color = '#059669';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = '#CBD5E1';
+                    e.currentTarget.style.color = '#0F172A';
+                  }}
+                >
+                  <ArrowLeft size={15} />
+                  <span>{courtDetailSource === 'categories' ? 'Back to Sports Categories' : 'Back to Dashboard'}</span>
+                </button>
+              </div>
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
                 <div>
@@ -4417,6 +4917,808 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
           )}
 
           {/* ============================================================== */}
+          {/* VIEW: MEMBERS & ATHLETES (0 Dummy Data - Real Registered Only) */}
+          {/* ============================================================== */}
+          {activeTab === 'members' && (
+            <div>
+              {/* Header Row */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <div
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: 14,
+                      background: '#ECFDF5',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <UserCheck size={26} color="#10B981" />
+                  </div>
+                  <div>
+                    <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#0F172A' }}>
+                      Sports Members & Athletes
+                    </h1>
+                    <p style={{ margin: 0, fontSize: '0.84rem', color: '#64748B', marginTop: 2 }}>
+                      Manage registered athletes, active sports club memberships, and court customers.
+                    </p>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddMemberModal(true)}
+                    style={{
+                      height: 42,
+                      background: '#10B981',
+                      color: '#FFFFFF',
+                      border: 'none',
+                      borderRadius: 10,
+                      padding: '0 20px',
+                      fontSize: '0.85rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      boxShadow: '0 4px 14px rgba(16, 185, 129, 0.3)',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <Plus size={16} strokeWidth={2.5} />
+                    <span>Add Member</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* KPI Summary Cards */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: 16,
+                  marginBottom: 24,
+                }}
+              >
+                <div style={{ background: '#FFFFFF', borderRadius: 14, padding: '18px 20px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Users size={22} color="#10B981" />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>{allSportsMembers.length}</div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748B', marginTop: 4 }}>Total Registered</div>
+                  </div>
+                </div>
+
+                <div style={{ background: '#FFFFFF', borderRadius: 14, padding: '18px 20px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <UserCheck size={22} color="#3B82F6" />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                      {allSportsMembers.filter((m) => m.status === 'Active' || m.isActive !== false).length}
+                    </div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748B', marginTop: 4 }}>Active Members</div>
+                  </div>
+                </div>
+
+                <div style={{ background: '#FFFFFF', borderRadius: 14, padding: '18px 20px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Trophy size={22} color="#D97706" />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                      {sportsCategories.length}
+                    </div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748B', marginTop: 4 }}>Active Sports</div>
+                  </div>
+                </div>
+
+                <div style={{ background: '#FFFFFF', borderRadius: 14, padding: '18px 20px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: '#F5F3FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <CalendarCheck size={22} color="#8B5CF6" />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                      {bookingsList.length}
+                    </div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748B', marginTop: 4 }}>Court Bookings</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Search & Filter Row */}
+              <div
+                style={{
+                  background: '#FFFFFF',
+                  borderRadius: 16,
+                  border: '1px solid #E2E8F0',
+                  padding: '14px 18px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 14,
+                  marginBottom: 20,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ position: 'relative', flex: 1.5, minWidth: 260 }}>
+                  <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }} />
+                  <input
+                    type="text"
+                    placeholder="Search member by name, email, phone, or sport..."
+                    value={searchMemberQuery}
+                    onChange={(e) => setSearchMemberQuery(e.target.value)}
+                    style={{
+                      width: '100%',
+                      height: 40,
+                      borderRadius: 8,
+                      border: '1px solid #E2E8F0',
+                      paddingLeft: 38,
+                      paddingRight: 12,
+                      fontSize: '0.84rem',
+                      outline: 'none',
+                    }}
+                  />
+                </div>
+
+                <select
+                  value={filterMemberSport}
+                  onChange={(e) => setFilterMemberSport(e.target.value)}
+                  style={{
+                    height: 40,
+                    borderRadius: 8,
+                    border: '1px solid #E2E8F0',
+                    padding: '0 12px',
+                    fontSize: '0.84rem',
+                    color: '#0F172A',
+                    fontWeight: 600,
+                    background: '#FFFFFF',
+                    outline: 'none',
+                  }}
+                >
+                  <option value="all">All Sports</option>
+                  {distinctSports.map((s, idx) => (
+                    <option key={idx} value={s}>{s}</option>
+                  ))}
+                </select>
+
+                <select
+                  value={filterMemberStatus}
+                  onChange={(e) => setFilterMemberStatus(e.target.value)}
+                  style={{
+                    height: 40,
+                    borderRadius: 8,
+                    border: '1px solid #E2E8F0',
+                    padding: '0 12px',
+                    fontSize: '0.84rem',
+                    color: '#0F172A',
+                    fontWeight: 600,
+                    background: '#FFFFFF',
+                    outline: 'none',
+                  }}
+                >
+                  <option value="all">All Status</option>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+
+              {/* Members Table */}
+              <div
+                style={{
+                  background: '#FFFFFF',
+                  borderRadius: 16,
+                  border: '1px solid #E2E8F0',
+                  overflow: 'hidden',
+                  boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
+                  marginBottom: 16,
+                }}
+              >
+                <div style={{ overflowX: 'auto', width: '100%' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
+                        <th style={{ padding: '14px 20px', fontSize: '0.74rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          #
+                        </th>
+                        <th style={{ padding: '14px 20px', fontSize: '0.74rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          Member Profile
+                        </th>
+                        <th style={{ padding: '14px 20px', fontSize: '0.74rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          Email & Phone
+                        </th>
+                        <th style={{ padding: '14px 20px', fontSize: '0.74rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          Primary Sport
+                        </th>
+                        <th style={{ padding: '14px 20px', fontSize: '0.74rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          Membership / Pass
+                        </th>
+                        <th style={{ padding: '14px 20px', fontSize: '0.74rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          Status
+                        </th>
+                        <th style={{ padding: '14px 20px', fontSize: '0.74rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'right' }}>
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredAthletes.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} style={{ textAlign: 'center', padding: '60px 20px', color: '#94A3B8' }}>
+                            <Users size={36} color="#CBD5E1" style={{ marginBottom: 10 }} />
+                            <div style={{ fontWeight: 700, color: '#334155', fontSize: '0.98rem' }}>No sports members found</div>
+                            <div style={{ fontSize: '0.80rem', color: '#94A3B8', marginTop: 4 }}>
+                              Click &ldquo;+ Add Member&rdquo; or register a court walk-in booking to create an athlete profile.
+                            </div>
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredAthletes.map((m, idx) => (
+                          <tr
+                            key={m.id || m._id || idx}
+                            style={{
+                              borderBottom: '1px solid #F1F5F9',
+                              transition: 'background 0.15s ease',
+                            }}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = '#F8FAFC')}
+                            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                          >
+                            <td style={{ padding: '16px 20px', fontSize: '0.84rem', color: '#64748B', fontWeight: 700 }}>
+                              {idx + 1}
+                            </td>
+                            <td style={{ padding: '16px 20px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                <div
+                                  style={{
+                                    width: 40,
+                                    height: 40,
+                                    borderRadius: 12,
+                                    background: '#ECFDF5',
+                                    color: '#059669',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontWeight: 800,
+                                    fontSize: '0.95rem',
+                                    border: '1.5px solid #A7F3D0',
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {(m.name || 'M').charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: '0.90rem', fontWeight: 800, color: '#0F172A' }}>
+                                    {m.name || 'Member'}
+                                  </div>
+                                  <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600 }}>
+                                    {m.id || m._id || `MEM-${100 + idx}`}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td style={{ padding: '16px 20px' }}>
+                              <div style={{ fontSize: '0.84rem', color: '#0F172A', fontWeight: 600 }}>{m.email || '--'}</div>
+                              <div style={{ fontSize: '0.76rem', color: '#64748B', marginTop: 2 }}>{m.phone || '--'}</div>
+                            </td>
+                            <td style={{ padding: '16px 20px' }}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                  background: '#F1F5F9',
+                                  color: '#0F172A',
+                                  padding: '4px 10px',
+                                  borderRadius: 8,
+                                  fontSize: '0.78rem',
+                                  fontWeight: 700,
+                                }}
+                              >
+                                {m.primarySport || 'Badminton'}
+                              </span>
+                            </td>
+                            <td style={{ padding: '16px 20px' }}>
+                              <span
+                                style={{
+                                  display: 'inline-block',
+                                  background: '#F3E8FF',
+                                  color: '#7E22CE',
+                                  padding: '4px 10px',
+                                  borderRadius: 8,
+                                  fontSize: '0.76rem',
+                                  fontWeight: 700,
+                                }}
+                              >
+                                {m.membershipPlan || 'Sports Booking'}
+                              </span>
+                            </td>
+                            <td style={{ padding: '16px 20px' }}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                  background: m.status === 'Active' || m.isActive !== false ? '#DCFCE7' : '#F1F5F9',
+                                  color: m.status === 'Active' || m.isActive !== false ? '#15803D' : '#64748B',
+                                  padding: '4px 10px',
+                                  borderRadius: 12,
+                                  fontSize: '0.75rem',
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ● {m.status || 'Active'}
+                              </span>
+                            </td>
+                            <td style={{ padding: '16px 20px', textAlign: 'right' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+                                {/* View Details */}
+                                <button
+                                  type="button"
+                                  title="View Member Details & History"
+                                  onClick={() => setSelectedMemberModal(m)}
+                                  style={{
+                                    width: 32,
+                                    height: 32,
+                                    borderRadius: 8,
+                                    border: '1px solid #E2E8F0',
+                                    background: '#FFFFFF',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    color: '#475569',
+                                    transition: 'all 0.15s ease',
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = '#F0FDF4';
+                                    e.currentTarget.style.color = '#10B981';
+                                    e.currentTarget.style.borderColor = '#A7F3D0';
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = '#FFFFFF';
+                                    e.currentTarget.style.color = '#475569';
+                                    e.currentTarget.style.borderColor = '#E2E8F0';
+                                  }}
+                                >
+                                  <Eye size={15} />
+                                </button>
+
+                                {/* Book Court for Member */}
+                                <button
+                                  type="button"
+                                  title="Book Court Slot for this Member"
+                                  onClick={() => {
+                                    setBookingCustomerName(m.name || '');
+                                    setBookingCustomerEmail(m.email && m.email !== '--' ? m.email : '');
+                                    setBookingCustomerPhone(m.phone && m.phone !== '--' ? m.phone : '');
+                                    setActiveTab('court-availability');
+                                    showToast(`Selected athlete: ${m.name}. Choose an available court to book.`);
+                                  }}
+                                  style={{
+                                    width: 32,
+                                    height: 32,
+                                    borderRadius: 8,
+                                    border: '1px solid #E2E8F0',
+                                    background: '#FFFFFF',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    color: '#059669',
+                                    transition: 'all 0.15s ease',
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = '#ECFDF5';
+                                    e.currentTarget.style.borderColor = '#10B981';
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = '#FFFFFF';
+                                    e.currentTarget.style.borderColor = '#E2E8F0';
+                                  }}
+                                >
+                                  <CalendarPlus size={15} />
+                                </button>
+
+                                {/* Delete Member */}
+                                <button
+                                  type="button"
+                                  title="Remove Member"
+                                  onClick={() => handleDeleteMember(m)}
+                                  style={{
+                                    width: 32,
+                                    height: 32,
+                                    borderRadius: 8,
+                                    border: '1px solid #E2E8F0',
+                                    background: '#FFFFFF',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    color: '#EF4444',
+                                    transition: 'all 0.15s ease',
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = '#FEF2F2';
+                                    e.currentTarget.style.borderColor = '#FECACA';
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = '#FFFFFF';
+                                    e.currentTarget.style.borderColor = '#E2E8F0';
+                                  }}
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Add Member Modal */}
+          {showAddMemberModal && (
+            <div
+              style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                background: 'rgba(15, 23, 42, 0.65)',
+                backdropFilter: 'blur(4px)',
+                zIndex: 9999,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 20,
+              }}
+              onClick={() => setShowAddMemberModal(false)}
+            >
+              <div
+                style={{
+                  background: '#FFFFFF',
+                  borderRadius: 18,
+                  maxWidth: 480,
+                  width: '100%',
+                  padding: '26px 30px',
+                  boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+                  border: '1px solid #E2E8F0',
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '1.20rem', fontWeight: 800, color: '#0F172A' }}>
+                      Register New Member
+                    </h3>
+                    <p style={{ margin: 0, fontSize: '0.80rem', color: '#64748B', marginTop: 2 }}>
+                      Add an athlete to the PAMS Sports members registry.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddMemberModal(false)}
+                    style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: '#94A3B8' }}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <form onSubmit={handleSaveNewMember} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.80rem', fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newMemberForm.name}
+                      onChange={(e) => setNewMemberForm({ ...newMemberForm, name: e.target.value })}
+                      placeholder="e.g. Abhiram Reddy"
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.85rem', boxSizing: 'border-box' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.80rem', fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                      Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={newMemberForm.email}
+                      onChange={(e) => setNewMemberForm({ ...newMemberForm, email: e.target.value })}
+                      placeholder="e.g. abhiram@gmail.com"
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.85rem', boxSizing: 'border-box' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.80rem', fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                      Phone Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={newMemberForm.phone}
+                      onChange={(e) => setNewMemberForm({ ...newMemberForm, phone: e.target.value })}
+                      placeholder="e.g. 9876543210"
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.85rem', boxSizing: 'border-box' }}
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.80rem', fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                        Primary Sport
+                      </label>
+                      <select
+                        value={newMemberForm.sport}
+                        onChange={(e) => setNewMemberForm({ ...newMemberForm, sport: e.target.value })}
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.85rem', boxSizing: 'border-box', background: '#FFFFFF' }}
+                      >
+                        {distinctSports.map((s, idx) => (
+                          <option key={idx} value={s}>{s}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.80rem', fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                        Membership / Pass
+                      </label>
+                      <select
+                        value={newMemberForm.plan}
+                        onChange={(e) => setNewMemberForm({ ...newMemberForm, plan: e.target.value })}
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.85rem', boxSizing: 'border-box', background: '#FFFFFF' }}
+                      >
+                        <option value="Badminton Court Booking">Badminton Court Booking</option>
+                        <option value="Pro Sports Pass">Pro Sports Pass</option>
+                        <option value="Elite Sports Pass">Elite Sports Pass</option>
+                        <option value="All-Access Annual Pass">All-Access Annual Pass</option>
+                        <option value="Standard Pass">Standard Pass</option>
+                        <option value="Day Pass">Day Pass</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.80rem', fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                      Status
+                    </label>
+                    <select
+                      value={newMemberForm.status}
+                      onChange={(e) => setNewMemberForm({ ...newMemberForm, status: e.target.value })}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.85rem', boxSizing: 'border-box', background: '#FFFFFF' }}
+                    >
+                      <option value="Active">Active</option>
+                      <option value="Inactive">Inactive</option>
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddMemberModal(false)}
+                      style={{ flex: 1, padding: '11px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#FFFFFF', fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem' }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      style={{ flex: 1, padding: '11px', borderRadius: 8, border: 'none', background: '#10B981', color: '#FFFFFF', fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem' }}
+                    >
+                      Register Member
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Member Details & History Modal */}
+          {selectedMemberModal && (() => {
+            const memberBookings = bookingsList.filter((b) => {
+              const bName = (b.customerName || '').toLowerCase().trim();
+              const bEmail = (b.customerEmail || '').toLowerCase().trim();
+              const mName = (selectedMemberModal.name || '').toLowerCase().trim();
+              const mEmail = (selectedMemberModal.email || '').toLowerCase().trim();
+              return (mName && bName.includes(mName)) || (mEmail && bEmail === mEmail);
+            });
+
+            return (
+              <div
+                style={{
+                  position: 'fixed',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  background: 'rgba(15, 23, 42, 0.65)',
+                  backdropFilter: 'blur(4px)',
+                  zIndex: 9999,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: 20,
+                }}
+                onClick={() => setSelectedMemberModal(null)}
+              >
+                <div
+                  style={{
+                    background: '#FFFFFF',
+                    borderRadius: 18,
+                    maxWidth: 580,
+                    width: '100%',
+                    padding: '26px 30px',
+                    boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+                    border: '1px solid #E2E8F0',
+                    maxHeight: '90vh',
+                    overflowY: 'auto',
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Modal Header */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                      <div
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: 14,
+                          background: '#ECFDF5',
+                          color: '#059669',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 900,
+                          fontSize: '1.2rem',
+                          border: '2px solid #A7F3D0',
+                        }}
+                      >
+                        {(selectedMemberModal.name || 'M').charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0F172A' }}>
+                          {selectedMemberModal.name}
+                        </h3>
+                        <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: 2 }}>
+                          {selectedMemberModal.id || selectedMemberModal._id || 'Registered Member'} • <span style={{ color: '#10B981', fontWeight: 700 }}>● {selectedMemberModal.status || 'Active'}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMemberModal(null)}
+                      style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: '#94A3B8' }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  {/* Member Overview Cards */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20 }}>
+                    <div style={{ background: '#F8FAFC', padding: '12px 14px', borderRadius: 10, border: '1px solid #F1F5F9' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Email Address</div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0F172A', marginTop: 2 }}>{selectedMemberModal.email || '--'}</div>
+                    </div>
+                    <div style={{ background: '#F8FAFC', padding: '12px 14px', borderRadius: 10, border: '1px solid #F1F5F9' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Phone Number</div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0F172A', marginTop: 2 }}>{selectedMemberModal.phone || '--'}</div>
+                    </div>
+                    <div style={{ background: '#F8FAFC', padding: '12px 14px', borderRadius: 10, border: '1px solid #F1F5F9' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Primary Sport</div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0F172A', marginTop: 2 }}>🏸 {selectedMemberModal.primarySport || 'Badminton'}</div>
+                    </div>
+                    <div style={{ background: '#F8FAFC', padding: '12px 14px', borderRadius: 10, border: '1px solid #F1F5F9' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Membership Plan</div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#7E22CE', marginTop: 2 }}>{selectedMemberModal.membershipPlan || 'Sports Booking'}</div>
+                    </div>
+                  </div>
+
+                  {/* Member Bookings History */}
+                  <div style={{ marginBottom: 20 }}>
+                    <h4 style={{ margin: '0 0 10px 0', fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>
+                      Court Bookings & Sessions ({memberBookings.length})
+                    </h4>
+                    {memberBookings.length === 0 ? (
+                      <div style={{ padding: '24px 16px', textAlign: 'center', background: '#F8FAFC', borderRadius: 10, border: '1px solid #F1F5F9', color: '#94A3B8', fontSize: '0.82rem' }}>
+                        No court bookings found for this member yet.
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 180, overflowY: 'auto' }}>
+                        {memberBookings.map((b, idx) => (
+                          <div
+                            key={b.bookingId || b.id || idx}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '10px 12px',
+                              background: '#F8FAFC',
+                              borderRadius: 8,
+                              border: '1px solid #F1F5F9',
+                            }}
+                          >
+                            <div>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0F172A' }}>
+                                {b.sport} • {b.court}
+                              </div>
+                              <div style={{ fontSize: '0.74rem', color: '#64748B', marginTop: 2 }}>
+                                {formatBookingDate(b.date || b.dateTime || b.dateIso)} • {b.timeSlot}
+                              </div>
+                            </div>
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#059669' }}>₹{b.amount}</div>
+                              <span style={{ fontSize: '0.70rem', color: '#15803D', fontWeight: 700 }}>● {b.status}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Modal Footer Actions */}
+                  <div style={{ display: 'flex', gap: 10, borderTop: '1px solid #E2E8F0', paddingTop: 16 }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBookingCustomerName(selectedMemberModal.name || '');
+                        setBookingCustomerEmail(selectedMemberModal.email && selectedMemberModal.email !== '--' ? selectedMemberModal.email : '');
+                        setBookingCustomerPhone(selectedMemberModal.phone && selectedMemberModal.phone !== '--' ? selectedMemberModal.phone : '');
+                        setSelectedMemberModal(null);
+                        setActiveTab('court-availability');
+                        showToast(`Selected athlete: ${selectedMemberModal.name}. Select a court to book.`);
+                      }}
+                      style={{
+                        flex: 1,
+                        padding: '11px',
+                        borderRadius: 8,
+                        border: 'none',
+                        background: '#10B981',
+                        color: '#FFFFFF',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        fontSize: '0.85rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                      }}
+                    >
+                      <CalendarPlus size={16} />
+                      <span>Book Slot for Member</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMemberModal(null)}
+                      style={{
+                        padding: '11px 20px',
+                        borderRadius: 8,
+                        border: '1px solid #CBD5E1',
+                        background: '#FFFFFF',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        fontSize: '0.85rem',
+                      }}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ============================================================== */}
           {/* VIEW 4: MY BOOKINGS (Original Data Same as Admin Dashboard)    */}
           {/* ============================================================== */}
           {activeTab === 'bookings' && (
@@ -4713,29 +6015,260 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                   ))}
                 </select>
 
-                <select
-                  value={filterDate}
-                  onChange={(e) => {
-                    setFilterDate(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  style={{
-                    height: 40,
-                    borderRadius: 8,
-                    border: '1px solid #E2E8F0',
-                    padding: '0 12px',
-                    fontSize: '0.84rem',
-                    color: '#0F172A',
-                    fontWeight: 600,
-                    background: '#FFFFFF',
-                    outline: 'none',
-                  }}
-                >
-                  <option value="all">Select Date</option>
-                  {distinctDates.map((d, idx) => (
-                    <option key={idx} value={d}>{d}</option>
-                  ))}
-                </select>
+                {/* Interactive Date Picker Calendar matching Image 1 request */}
+                <div ref={filterDateRef} style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowDateFilterCalendar((prev) => !prev)}
+                    style={{
+                      height: 40,
+                      borderRadius: 8,
+                      border: filterDate !== 'all' ? '1.5px solid #10B981' : '1px solid #E2E8F0',
+                      padding: '0 12px',
+                      fontSize: '0.84rem',
+                      color: filterDate !== 'all' ? '#047857' : '#0F172A',
+                      fontWeight: 600,
+                      background: filterDate !== 'all' ? '#ECFDF5' : '#FFFFFF',
+                      outline: 'none',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      transition: 'all 0.15s ease',
+                      boxShadow: showDateFilterCalendar ? '0 0 0 3px rgba(16, 185, 129, 0.15)' : 'none',
+                    }}
+                  >
+                    <Calendar size={15} color={filterDate !== 'all' ? '#10B981' : '#64748B'} />
+                    <span>{filterDate !== 'all' ? filterDate : 'Select Date'}</span>
+                    {filterDate !== 'all' ? (
+                      <span
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setFilterDate('all');
+                          setCurrentPage(1);
+                        }}
+                        style={{
+                          marginLeft: 4,
+                          cursor: 'pointer',
+                          color: '#059669',
+                          display: 'flex',
+                          alignItems: 'center',
+                          padding: '2px',
+                          borderRadius: '50%',
+                        }}
+                        title="Clear date filter"
+                      >
+                        <X size={13} />
+                      </span>
+                    ) : (
+                      <ChevronDown
+                        size={14}
+                        color="#64748B"
+                        style={{
+                          transform: showDateFilterCalendar ? 'rotate(180deg)' : 'none',
+                          transition: 'transform 0.2s',
+                        }}
+                      />
+                    )}
+                  </button>
+
+                  {/* Calendar Dropdown Popover */}
+                  {showDateFilterCalendar && (() => {
+                    const year = filterCalendarMonth.getFullYear();
+                    const month = filterCalendarMonth.getMonth();
+                    const firstDayIdx = new Date(year, month, 1).getDay();
+                    const daysInMonth = new Date(year, month + 1, 0).getDate();
+                    const monthName = filterCalendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+                    return (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 'calc(100% + 6px)',
+                          right: 0,
+                          zIndex: 1000,
+                          background: '#FFFFFF',
+                          borderRadius: 14,
+                          border: '1px solid #E2E8F0',
+                          boxShadow: '0 12px 30px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05)',
+                          padding: 16,
+                          width: 290,
+                        }}
+                      >
+                        {/* Month & Navigation Header */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                          <button
+                            type="button"
+                            onClick={() => setFilterCalendarMonth(new Date(year, month - 1, 1))}
+                            style={{
+                              border: 'none',
+                              background: '#F1F5F9',
+                              borderRadius: 8,
+                              width: 28,
+                              height: 28,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                              color: '#475569',
+                            }}
+                          >
+                            <ChevronLeft size={16} />
+                          </button>
+                          <div style={{ fontWeight: 800, fontSize: '0.90rem', color: '#0F172A' }}>
+                            {monthName}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setFilterCalendarMonth(new Date(year, month + 1, 1))}
+                            style={{
+                              border: 'none',
+                              background: '#F1F5F9',
+                              borderRadius: 8,
+                              width: 28,
+                              height: 28,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                              color: '#475569',
+                            }}
+                          >
+                            <ChevronRight size={16} />
+                          </button>
+                        </div>
+
+                        {/* Weekday Labels */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', marginBottom: 6 }}>
+                          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((wd, i) => (
+                            <div key={i} style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94A3B8', padding: '4px 0' }}>
+                              {wd}
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Calendar Days Grid */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3 }}>
+                          {Array.from({ length: firstDayIdx }).map((_, i) => (
+                            <div key={`empty-${i}`} />
+                          ))}
+                          {Array.from({ length: daysInMonth }).map((_, i) => {
+                            const day = i + 1;
+                            const cellDate = new Date(year, month, day);
+                            const cellDateFormatted = formatBookingDate(cellDate);
+                            const isSelected = filterDate !== 'all' && (
+                              filterDate === cellDateFormatted || isSameCalendarDate(filterDate, cellDate)
+                            );
+                            const hasBookings = bookingsList.some((b) =>
+                              isSameCalendarDate(b.date || b.dateTime || b.dateIso, cellDate)
+                            );
+                            const isTodayDate = isSameCalendarDate(new Date(), cellDate);
+
+                            return (
+                              <button
+                                key={`day-${day}`}
+                                type="button"
+                                onClick={() => {
+                                  setFilterDate(cellDateFormatted);
+                                  setCurrentPage(1);
+                                  setShowDateFilterCalendar(false);
+                                }}
+                                style={{
+                                  position: 'relative',
+                                  height: 32,
+                                  border: isTodayDate && !isSelected ? '1px solid #10B981' : 'none',
+                                  borderRadius: 8,
+                                  background: isSelected ? '#10B981' : '#FFFFFF',
+                                  color: isSelected ? '#FFFFFF' : '#0F172A',
+                                  fontWeight: isSelected ? 800 : (hasBookings ? 700 : 500),
+                                  fontSize: '0.80rem',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  transition: 'background 0.15s ease',
+                                }}
+                                onMouseEnter={(e) => {
+                                  if (!isSelected) e.currentTarget.style.background = '#F1F5F9';
+                                }}
+                                onMouseLeave={(e) => {
+                                  if (!isSelected) e.currentTarget.style.background = '#FFFFFF';
+                                }}
+                              >
+                                <span>{day}</span>
+                                {hasBookings && !isSelected && (
+                                  <span
+                                    style={{
+                                      width: 4,
+                                      height: 4,
+                                      borderRadius: '50%',
+                                      background: '#10B981',
+                                      marginTop: 1,
+                                    }}
+                                  />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Quick Action Footer */}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            marginTop: 12,
+                            paddingTop: 10,
+                            borderTop: '1px solid #F1F5F9',
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFilterDate('all');
+                              setCurrentPage(1);
+                              setShowDateFilterCalendar(false);
+                            }}
+                            style={{
+                              background: 'transparent',
+                              border: 'none',
+                              color: '#64748B',
+                              fontSize: '0.76rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              padding: '4px 6px',
+                            }}
+                          >
+                            All Dates
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const todayFormatted = formatBookingDate(new Date());
+                              setFilterDate(todayFormatted);
+                              setCurrentPage(1);
+                              setShowDateFilterCalendar(false);
+                            }}
+                            style={{
+                              background: '#ECFDF5',
+                              border: '1px solid #A7F3D0',
+                              borderRadius: 6,
+                              color: '#059669',
+                              fontSize: '0.76rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              padding: '4px 10px',
+                            }}
+                          >
+                            Today
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
 
                 <select
                   value={filterStatus}
