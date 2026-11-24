@@ -93,6 +93,20 @@ export const ORIGINAL_CRICKET_SPORT = {
 };
 
 // Canonical Original Bookings matching Admin Dashboard Image 2 (customer: nani)
+export const ORIGINAL_MEMBERS = [
+  {
+    id: 'ath-nani',
+    _id: 'ath-nani',
+    name: 'nani',
+    email: 'nani@gmail.com',
+    phone: '995191675',
+    status: 'Active',
+    primarySport: 'Badminton',
+    membershipPlan: 'Badminton Court Booking',
+    joinedDate: '08 Nov 2026',
+  },
+];
+
 export const ORIGINAL_ADMIN_BOOKINGS = [
   {
     _id: 'bkg-sp-367811',
@@ -230,6 +244,11 @@ export const isGymTrainer = (t) => {
   if (!t) return false;
   const name = String(t.name || t.trainerName || '').toLowerCase().trim();
   const email = String(t.email || '').toLowerCase().trim();
+
+  // Whitelist authentic receptionist Preethi
+  if (email === 'preethi@gmail.com' || name.startsWith('preethi')) {
+    return false;
+  }
   const spec = String(t.specialization || t.spec || t.specialty || '').toLowerCase().trim();
   const dept = String(t.assignedService || t.department || t.domain || t.category || '').toLowerCase().trim();
   const room = String(t.deskTerminal || t.assignedRoom || t.room || '').toLowerCase().trim();
@@ -364,10 +383,16 @@ export const isSportsTrainer = (t) => {
 // Pure filter to detect and reject dummy / gym staff mock records
 export const isDummyStaff = (s) => {
   if (!s || !s.name) return true;
-  if (isGymTrainer(s)) return true;
-  if (isSeededDummyTrainer(s)) return true;
   const name = String(s.name).toLowerCase().trim();
   const email = String(s.email || '').toLowerCase().trim();
+
+  // Whitelist authentic receptionist Preethi
+  if (email === 'preethi@gmail.com' || name.startsWith('preethi')) {
+    return false;
+  }
+
+  if (isGymTrainer(s)) return true;
+  if (isSeededDummyTrainer(s)) return true;
   const spec = String(s.specialization || s.spec || '').toLowerCase().trim();
   const role = String(s.role || '').toLowerCase().trim();
 
@@ -608,6 +633,34 @@ export const isDummySport = (item) => {
 };
 
 /**
+ * Canonical Authentic Sports Receptionist Preethi
+ */
+export const ORIGINAL_PREETHI_RECEPTIONIST = {
+  id: 'RCP-PREETHI-01',
+  _id: 'RCP-PREETHI-01',
+  name: 'Preethi',
+  email: 'preethi@gmail.com',
+  phone: '+91 98765 43214',
+  role: 'Receptionist',
+  specialization: 'Sports Front Desk & Operations',
+  experience: '3+ Years Experience',
+  sport: 'Sports Complex',
+  assignedSports: ['Badminton', 'Cricket', 'Sports Complex'],
+  shiftTiming: 'Morning (06:00 AM – 02:00 PM)',
+  shift: '06:00 AM - 02:00 PM (Morning)',
+  dutyShift: '06:00 AM - 02:00 PM (Morning)',
+  terminal: 'Sports Complex Reception Desk',
+  deskTerminal: 'Sports Complex Front Desk',
+  dutyDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  availabilityDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  status: 'Active',
+  avatar: ananyaAvatar,
+  isCustom: false,
+};
+
+export const AUTHENTIC_RECEPTIONISTS = [ORIGINAL_PREETHI_RECEPTIONIST];
+
+/**
  * Purges dummy data from browser storage and ensures only original admin sports remain.
  */
 export const sanitizeSportsStorage = () => {
@@ -739,6 +792,7 @@ export const sanitizeSportsStorage = () => {
               if (!s || !s.name) return false;
               const emailLower = String(s.email || '').toLowerCase().trim();
               const nameLower = String(s.name || '').toLowerCase().trim();
+              if (emailLower === 'preethi@gmail.com' || nameLower.startsWith('preethi')) return true;
               // Strictly purge deleted rahul
               if (emailLower === 'rahul@gmail.com' || (nameLower === 'rahul' && String(s.phone || '').includes('9828273828'))) return false;
               if (isGymTrainer(s) || isDummyStaff(s) || isSeededDummyTrainer(s)) return false;
@@ -748,6 +802,13 @@ export const sanitizeSportsStorage = () => {
               }
               return true;
             });
+            // Ensure Preethi receptionist is in sports staff roster
+            if (key === 'pams_admin_sports_staff' || key === 'pams_sports_staff') {
+              const hasPreethi = cleanedStaff.some((s) => (s.email || '').toLowerCase().trim() === 'preethi@gmail.com');
+              if (!hasPreethi) {
+                cleanedStaff.unshift(ORIGINAL_PREETHI_RECEPTIONIST);
+              }
+            }
             localStorage.setItem(key, JSON.stringify(cleanedStaff));
           }
         }
@@ -779,6 +840,63 @@ export const sanitizeSportsStorage = () => {
         }
       } catch (e) {}
     });
+
+    // 8. Clean pams_sports_members (Purge dummy mock records like SPT-MBR-101 Nani Turf Cricket 1400)
+    try {
+      const rawMem = localStorage.getItem('pams_sports_members');
+      if (rawMem) {
+        const parsed = JSON.parse(rawMem);
+        if (Array.isArray(parsed)) {
+          const cleanedMem = parsed.filter((m) => {
+            if (!m || !m.name) return false;
+            const name = String(m.name).toLowerCase().trim();
+            const email = String(m.email || '').toLowerCase().trim();
+            const sport = String(m.primarySport || m.sport || '').toLowerCase().trim();
+            const plan = String(m.plan || m.membershipPlan || '').toLowerCase().trim();
+            const id = String(m.id || m._id || '').toLowerCase().trim();
+            const amount = Number(m.amount || 0);
+            if (
+              id === 'spt-mbr-101' ||
+              id === 'mem-01' ||
+              id === 'mem-02' ||
+              id === 'mem-03' ||
+              email === 'nanik@gmail.com' ||
+              email === 'rahul@email.com' ||
+              email === 'sneha@email.com' ||
+              email === 'amit@email.com' ||
+              name === 'rahul sharma' ||
+              name === 'sneha patel' ||
+              name === 'amit verma' ||
+              (name === 'nani' && (sport.includes('turf') || plan.includes('turf') || amount === 1400 || String(m.phone || '').includes('9848022338')))
+            ) {
+              return false;
+            }
+            if (name.includes('dummy') || name.includes('test athlete') || email.includes('dummy') || email.includes('test.com')) {
+              return false;
+            }
+            return true;
+          });
+          if (cleanedMem.length === 0) {
+            cleanedMem.push({
+              id: 'bkg-sp-367811',
+              _id: 'bkg-sp-367811',
+              name: 'nani',
+              email: 'nani@gmail.com',
+              phone: '995191675',
+              primarySport: 'Badminton',
+              plan: 'Badminton Court Booking',
+              membershipPlan: 'Badminton Court Booking',
+              membershipType: 'Membership Pass',
+              rfidTag: 'RFID-SPT-7811',
+              amount: 900,
+              date: '2026-11-08',
+              status: 'Active',
+            });
+          }
+          localStorage.setItem('pams_sports_members', JSON.stringify(cleanedMem));
+        }
+      }
+    } catch (e) {}
   } catch (err) {
     console.warn('Storage sanitization notice:', err);
   }
@@ -1479,3 +1597,64 @@ export const deleteSportsPassPlan = (planId) => {
   window.dispatchEvent(new CustomEvent('pams:sports_data_updated', { detail: { type: 'pass', action: 'delete' } }));
   return true;
 };
+
+/**
+ * Robustly parse booking date and time to epoch timestamp for sorting
+ */
+export const parseBookingDateTime = (b) => {
+  if (!b) return 0;
+  if (b.createdAt && typeof b.createdAt === 'string' && (b.createdAt.includes('T') || b.createdAt.includes('GMT') || b.createdAt.includes('Z'))) {
+    const t = new Date(b.createdAt).getTime();
+    if (!isNaN(t)) return t;
+  }
+  if (b.dateIso) {
+    const isoStr = String(b.dateIso).slice(0, 10);
+    const d = new Date(isoStr);
+    if (!isNaN(d.getTime())) {
+      const timeMatch = String(b.timeSlot || b.startTime || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+      if (timeMatch) {
+        let h = parseInt(timeMatch[1], 10);
+        const m = parseInt(timeMatch[2], 10);
+        const ampm = (timeMatch[3] || '').toUpperCase();
+        if (ampm === 'PM' && h < 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        d.setHours(h, m, 0, 0);
+      }
+      return d.getTime();
+    }
+  }
+  const rawDate = String(b.date || b.dateTime || '').replace(/^[A-Za-z]+,\s*/, '').trim();
+  if (rawDate) {
+    const d = new Date(rawDate);
+    if (!isNaN(d.getTime())) {
+      const timeMatch = String(b.timeSlot || b.startTime || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+      if (timeMatch) {
+        let h = parseInt(timeMatch[1], 10);
+        const m = parseInt(timeMatch[2], 10);
+        const ampm = (timeMatch[3] || '').toUpperCase();
+        if (ampm === 'PM' && h < 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        d.setHours(h, m, 0, 0);
+      }
+      return d.getTime();
+    }
+  }
+  const digits = String(b.bookingId || b.id || '').replace(/\D/g, '');
+  if (digits) {
+    return parseInt(digits.slice(0, 12), 10) || 0;
+  }
+  return 0;
+};
+
+/**
+ * Comparator to place newest bookings at top
+ */
+export const compareBookingsNewestFirst = (a, b) => {
+  const timeA = parseBookingDateTime(a);
+  const timeB = parseBookingDateTime(b);
+  if (timeB !== timeA) return timeB - timeA;
+  const idA = String(a.bookingId || a.id || '');
+  const idB = String(b.bookingId || b.id || '');
+  return idB.localeCompare(idA, undefined, { numeric: true });
+};
+

@@ -90,6 +90,8 @@ import {
   isGymTrainer,
   fetchSportsTrainers,
   isCourtMatching,
+  ORIGINAL_PREETHI_RECEPTIONIST,
+  compareBookingsNewestFirst,
 } from "../../../../services/sportsConfigService";
 import { getSocket } from "../../../../services/socket";
 
@@ -259,38 +261,18 @@ export const getSportEmoji = (sportName = "") => {
   return "🏟️";
 };
 
-export const INITIAL_STAFF = [];
+export const INITIAL_STAFF = [ORIGINAL_PREETHI_RECEPTIONIST];
 
 export const ORIGINAL_MEMBERS = [
   {
-    id: "mem-01",
-    _id: "mem-01",
-    name: "Rahul Sharma",
-    email: "rahul@email.com",
-    phone: "9876543210",
-    status: "Active",
-    primarySport: "Cricket",
-    membershipPlan: "Pro Sports Pass",
-  },
-  {
-    id: "mem-02",
-    _id: "mem-02",
-    name: "Sneha Patel",
-    email: "sneha@email.com",
-    phone: "9876543211",
+    id: "ath-nani",
+    _id: "ath-nani",
+    name: "nani",
+    email: "nani@gmail.com",
+    phone: "995191675",
     status: "Active",
     primarySport: "Badminton",
-    membershipPlan: "All-Access Annual Pass",
-  },
-  {
-    id: "mem-03",
-    _id: "mem-03",
-    name: "Amit Verma",
-    email: "amit@email.com",
-    phone: "9876543212",
-    status: "Active",
-    primarySport: "Football",
-    membershipPlan: "Elite Sports Pass",
+    membershipPlan: "Badminton Court Booking",
   },
 ];
 
@@ -519,7 +501,31 @@ export default function SportsAdminDashboard({
       const saved = localStorage.getItem("pams_sports_members");
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const clean = parsed.filter((m) => {
+            if (!m || !m.name) return false;
+            const id = String(m.id || m._id || '').toLowerCase();
+            const email = String(m.email || '').toLowerCase();
+            const name = String(m.name || '').toLowerCase();
+            if (
+              id === 'spt-mbr-101' ||
+              id === 'mem-01' ||
+              id === 'mem-02' ||
+              id === 'mem-03' ||
+              email === 'nanik@gmail.com' ||
+              email === 'rahul@email.com' ||
+              email === 'sneha@email.com' ||
+              email === 'amit@email.com' ||
+              name === 'rahul sharma' ||
+              name === 'sneha patel' ||
+              name === 'amit verma'
+            ) {
+              return false;
+            }
+            return true;
+          });
+          if (clean.length > 0) return clean;
+        }
       }
     } catch (e) {}
     return ORIGINAL_MEMBERS;
@@ -545,11 +551,19 @@ export default function SportsAdminDashboard({
             }
             return true;
           });
+          // Ensure authentic receptionist Preethi is present in staff roster
+          const hasPreethi = cleaned.some(
+            (s) => (s.email || '').toLowerCase().trim() === 'preethi@gmail.com'
+          );
+          if (!hasPreethi) {
+            cleaned.unshift(ORIGINAL_PREETHI_RECEPTIONIST);
+          }
           if (cleaned.length > 0) return cleaned;
         }
       }
     } catch (e) {}
     return [
+      ORIGINAL_PREETHI_RECEPTIONIST,
       {
         id: 'TRN-SONU-01',
         _id: 'TRN-SONU-01',
@@ -1414,6 +1428,25 @@ export default function SportsAdminDashboard({
         const localMembers = JSON.parse(localStorage.getItem("pams_sports_members") || "[]");
         if (Array.isArray(localMembers)) {
           localMembers.forEach((lm) => {
+            if (!lm || !lm.name) return;
+            const id = String(lm.id || lm._id || '').toLowerCase();
+            const email = String(lm.email || '').toLowerCase();
+            const name = String(lm.name || '').toLowerCase();
+            if (
+              id === 'spt-mbr-101' ||
+              id === 'mem-01' ||
+              id === 'mem-02' ||
+              id === 'mem-03' ||
+              email === 'nanik@gmail.com' ||
+              email === 'rahul@email.com' ||
+              email === 'sneha@email.com' ||
+              email === 'amit@email.com' ||
+              name === 'rahul sharma' ||
+              name === 'sneha patel' ||
+              name === 'amit verma'
+            ) {
+              return;
+            }
             const lmEmail = (lm.email || "").trim().toLowerCase();
             const lmKey = lmEmail || (lm.name || "").trim().toLowerCase();
             if (lmKey && !seenUserKeys.has(lmKey)) {
@@ -1443,7 +1476,7 @@ export default function SportsAdminDashboard({
 
       setAthletesList(sportsBookedAthletes.length > 0 ? sportsBookedAthletes : ORIGINAL_MEMBERS);
       setCoachesList(sportsCoaches);
-      setBookingsList(sportsOnlyBookings);
+      setBookingsList(sportsOnlyBookings.sort(compareBookingsNewestFirst));
       setAttendanceList(Array.isArray(attRes.data?.data) ? attRes.data.data : []);
       setPaymentsList(Array.isArray(payRes.data?.data) ? payRes.data.data : []);
       setServicesList(Array.isArray(arenas) ? arenas : []);
@@ -1485,12 +1518,23 @@ export default function SportsAdminDashboard({
             if (!s || !s.name) return false;
             const emailLower = (s.email || '').toLowerCase().trim();
             const nameLower = (s.name || '').toLowerCase().trim();
+            if (emailLower === 'preethi@gmail.com' || nameLower.startsWith('preethi')) return true;
             if (emailLower === 'rahul@gmail.com' || (nameLower === 'rahul' && String(s.phone || '').includes('9828273828'))) return false;
             if (isGymTrainer(s) || isDummyStaff(s)) return false;
             if (s.role === "Trainer" && !isSportsTrainer(s)) return false;
             return true;
           });
+          if (!merged.some((s) => (s.email || '').toLowerCase().trim() === 'preethi@gmail.com')) {
+            merged.unshift(ORIGINAL_PREETHI_RECEPTIONIST);
+          }
           return merged;
+        });
+      } else {
+        setStaffList((prev) => {
+          if (!prev.some((s) => (s.email || '').toLowerCase().trim() === 'preethi@gmail.com')) {
+            return [ORIGINAL_PREETHI_RECEPTIONIST, ...prev];
+          }
+          return prev;
         });
       }
 
@@ -3877,6 +3921,69 @@ export default function SportsAdminDashboard({
                 {/* Header: Title, Subtitle, and Date Selector ("Today ⌵") matching Image 2 */}
                 <div className="sports-view-header" style={{ marginBottom: 18 }}>
                   <div>
+                    {/* Back navigation buttons to go back to previous sections */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("dashboard")}
+                        style={{
+                          background: "#FFFFFF",
+                          border: "1.5px solid #CBD5E1",
+                          borderRadius: 9999,
+                          padding: "6px 14px",
+                          fontSize: "0.82rem",
+                          fontWeight: 700,
+                          color: "#1E293B",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          cursor: "pointer",
+                          boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
+                          transition: "all 0.15s ease",
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.borderColor = "#10B981";
+                          e.currentTarget.style.color = "#059669";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.borderColor = "#CBD5E1";
+                          e.currentTarget.style.color = "#1E293B";
+                        }}
+                      >
+                        <ArrowLeft size={14} /> Back to Dashboard
+                      </button>
+                      <span style={{ color: "#CBD5E1" }}>|</span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("sports")}
+                        style={{
+                          background: "#FFFFFF",
+                          border: "1.5px solid #CBD5E1",
+                          borderRadius: 9999,
+                          padding: "6px 14px",
+                          fontSize: "0.82rem",
+                          fontWeight: 700,
+                          color: "#1E293B",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          cursor: "pointer",
+                          boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
+                          transition: "all 0.15s ease",
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.borderColor = "#10B981";
+                          e.currentTarget.style.color = "#059669";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.borderColor = "#CBD5E1";
+                          e.currentTarget.style.color = "#1E293B";
+                        }}
+                      >
+                        <ArrowLeft size={14} /> Back to Sports
+                      </button>
+                    </div>
+
                     <h1 className="sports-view-title" style={{ fontSize: "1.75rem", fontWeight: 900, color: "#0F172A", margin: "0 0 6px 0" }}>
                       Court Availability
                     </h1>
@@ -4890,7 +4997,7 @@ export default function SportsAdminDashboard({
                   }
 
                   return true;
-                });
+                }).sort(compareBookingsNewestFirst);
 
                 return (
                   <div className="sports-table-container">
@@ -5760,7 +5867,7 @@ export default function SportsAdminDashboard({
                           <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#94A3B8" }} />
                           <input
                             type="text"
-                            placeholder="Search trainer..."
+                            placeholder={staffSubTab === "receptionists" ? "Search receptionist..." : "Search trainer..."}
                             value={staffSearchQuery}
                             onChange={(e) => setStaffSearchQuery(e.target.value)}
                             className="sports-form-input"
