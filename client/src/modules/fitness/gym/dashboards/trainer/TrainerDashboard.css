@@ -53,18 +53,18 @@
 .trainer-portal-wrapper .pams-modern-topbar {
   height: 60px !important;
   min-height: 60px !important;
-  background: #FFFFFF !important;
-  color: #0F172A !important;
+  background: #0B132B !important;
+  color: #FFFFFF !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   padding: 0 24px !important;
-  border-bottom: 1px solid #ECEEF2 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
   z-index: 100 !important;
   flex-shrink: 0 !important;
   position: sticky !important;
   top: 0 !important;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
 }
 
 .trainer-portal-wrapper .pams-modern-topbar * {
@@ -76,16 +76,16 @@
   display: flex !important;
   align-items: center !important;
   gap: 10px !important;
-  background: #F8FAFC !important;
-  border: 1px solid #ECEEF2 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
   border-radius: 9999px !important;
   padding: 4px 12px !important;
   transition: all 0.2s ease !important;
 }
 
 .trainer-duty-pill:hover {
-  background: #F1F5F9 !important;
-  border-color: #CBD5E1 !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
 }
 
 /* ==========================================================================
@@ -103,8 +103,8 @@
 .trainer-portal-wrapper .admin-white-sidebar {
   width: 260px !important;
   min-width: 260px !important;
-  background: #FFFFFF !important;
-  border-right: 1px solid #ECEEF2 !important;
+  background: #0B132B !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
   display: flex !important;
   flex-direction: column !important;
   padding: 16px 0 20px 0 !important;
@@ -113,6 +113,7 @@
   flex-shrink: 0 !important;
   box-shadow: none !important;
   z-index: 30 !important;
+  color: #94A3B8 !important;
 }
 
 .trainer-portal-wrapper .admin-white-menu {
@@ -132,9 +133,9 @@
   background: transparent !important;
   border: none !important;
   border-radius: 12px !important;
-  color: #4B5565 !important;
+  color: #E2E8F0 !important;
   font-size: 0.88rem !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   text-align: left !important;
   cursor: pointer !important;
   transition: all 0.18s ease !important;
@@ -143,22 +144,23 @@
 }
 
 .trainer-portal-wrapper .admin-nav-item-white:hover {
-  background: #F8FAFC !important;
-  color: #0F172A !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
 }
 
 .trainer-portal-wrapper .admin-nav-item-white:hover .nav-icon {
-  color: #FF3278 !important;
+  color: #FFFFFF !important;
 }
 
 .trainer-portal-wrapper .admin-nav-item-white.active {
-  background: #FFF0F5 !important;
-  color: #FF3278 !important;
+  background: #FF3278 !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(255, 50, 120, 0.35) !important;
 }
 
 .trainer-portal-wrapper .admin-nav-item-white.active .nav-icon {
-  color: #FF3278 !important;
+  color: #FFFFFF !important;
 }
 
 .trainer-portal-wrapper .admin-nav-item-white .nav-icon {
@@ -166,7 +168,7 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  color: #64748B !important;
+  color: #CBD5E1 !important;
   flex-shrink: 0 !important;
   transition: color 0.18s ease !important;
 }
@@ -178,15 +180,15 @@
   font-size: 10px !important;
   font-weight: 700 !important;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
-  background: #F1F5F9 !important;
-  color: #475569 !important;
-  border: 1px solid #E2E8F0 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #CBD5E1 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
 }
 
 .admin-nav-item-white.active .trainer-nav-badge {
-  background: #FFE4EC !important;
-  color: #FF3278 !important;
-  border-color: rgba(255, 50, 120, 0.25) !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
 }
 
 /* Coach Profile Capsule in Sidebar */
@@ -194,11 +196,16 @@
   margin: 4px 12px 14px 12px !important;
   padding: 12px 14px !important;
   border-radius: 14px !important;
-  background: #F8FAFC !important;
-  border: 1px solid #ECEEF2 !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
   display: flex !important;
   align-items: center !important;
   gap: 12px !important;
+}
+
+.trainer-sidebar-profile-card * {
+  color: #FFFFFF !important;
 }
 
 /* ==========================================================================
@@ -296,12 +303,14 @@
 
 .trainer-portal-wrapper .pams-modern-canvas .text-slate-200:not(button):not(button *),
 .trainer-portal-wrapper .pams-modern-canvas .text-slate-300:not(button):not(button *) {
-  color: #334155 !important;
+  color: #0F172A !important;
 }
 
 .trainer-portal-wrapper .pams-modern-canvas .text-slate-400:not(button):not(button *),
-.trainer-portal-wrapper .pams-modern-canvas .text-slate-500:not(button):not(button *) {
-  color: #64748B !important;
+.trainer-portal-wrapper .pams-modern-canvas .text-slate-500:not(button):not(button *),
+.trainer-portal-wrapper .pams-modern-canvas .text-\[\#94A3B8\]:not(button):not(button *),
+.trainer-portal-wrapper .pams-modern-canvas .text-\[\#64748B\]:not(button):not(button *) {
+  color: #334155 !important;
 }
 
 /* Form Inputs, Textareas, Selects */

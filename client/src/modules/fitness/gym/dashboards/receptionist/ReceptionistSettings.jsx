@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   User,
   ShieldCheck,
@@ -169,16 +169,21 @@ export default function ReceptionistSettings({
     }
   };
 
+  // Sync avatar/profile updates from parent (e.g., Cloudinary upload)
+  useEffect(() => {
+    if (profileForm?.avatar !== undefined) {
+      setLocalProfile((prev) => ({
+        ...prev,
+        avatar: profileForm.avatar,
+      }));
+    }
+  }, [profileForm?.avatar]);
+
   // Handle Save Profile Form
-  const handleSaveProfileInternal = (e) => {
+  const handleSaveProfileInternal = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     setProfileForm(localProfile);
-    try {
-      localStorage.setItem("titan_reception_profile", JSON.stringify(localProfile));
-      showToast("✓ Front desk profile information updated successfully!");
-    } catch (err) {
-      showToast("Failed to save profile changes.");
-    }
+    await handleSaveProfile(e, localProfile);
   };
 
   // Handle Save Terminal Preferences

@@ -237,21 +237,21 @@ function NotificationHeaderCard({ item, pinned, onTogglePin, onSelect }) {
       onClick={onSelect}
       className={cn(
         "flex items-start gap-3 rounded-xl p-3 transition-all cursor-pointer group relative border",
-        "bg-[#13141a] hover:bg-[#171822] border-white/[0.06] hover:border-white/[0.12]",
-        item.unread && "border-l-2 border-l-[#FF2E4C] bg-[#151620]",
-        pinned && "bg-blue-950/20 border-blue-500/30 hover:border-blue-500/50 shadow-[0_0_12px_rgba(59,130,246,0.08)]"
+        "bg-white hover:bg-slate-50 border-slate-200/80 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.03)]",
+        item.unread && "border-l-[3px] border-l-[#FF3278] bg-[#FFF9FB]",
+        pinned && "bg-blue-50/70 border-blue-200 hover:border-blue-300 shadow-[0_1px_4px_rgba(59,130,246,0.08)]"
       )}
     >
       <div
         className={cn(
           "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border",
-          item.category === "checkin" && "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-          item.category === "onboarding" && "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
-          item.category === "payment" && "bg-purple-500/10 text-purple-400 border-purple-500/20",
-          item.category === "trainer" && "bg-amber-500/10 text-amber-400 border-amber-500/20",
-          item.category === "review" && "bg-rose-500/10 text-rose-400 border-rose-500/20",
-          item.category === "enquiry" && "bg-blue-500/10 text-blue-400 border-blue-500/20",
-          (!item.category || item.category === "broadcast") && "bg-[#FF2E4C]/10 text-[#FF2E4C] border-[#FF2E4C]/20"
+          item.category === "checkin" && "bg-emerald-50 text-emerald-600 border-emerald-200",
+          item.category === "onboarding" && "bg-cyan-50 text-cyan-600 border-cyan-200",
+          item.category === "payment" && "bg-purple-50 text-purple-600 border-purple-200",
+          item.category === "trainer" && "bg-amber-50 text-amber-600 border-amber-200",
+          item.category === "review" && "bg-rose-50 text-rose-600 border-rose-200",
+          item.category === "enquiry" && "bg-blue-50 text-blue-600 border-blue-200",
+          (!item.category || item.category === "broadcast") && "bg-[#FFF0F5] text-[#FF3278] border-[#FFD0E0]"
         )}
       >
         <Icon size={14} />
@@ -259,22 +259,28 @@ function NotificationHeaderCard({ item, pinned, onTogglePin, onSelect }) {
 
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex items-center justify-between gap-1">
-          <p className="truncate text-xs font-semibold text-white group-hover:text-red-400 transition-colors">
+          <p
+            style={{ color: "#0F172A" }}
+            className="truncate text-xs font-bold text-slate-900 group-hover:text-[#FF3278] transition-colors"
+          >
             {item.title}
           </p>
-          <span className="text-[10px] text-slate-400 font-normal shrink-0">
+          <span className="text-[10px] text-slate-500 font-medium shrink-0">
             {item.time}
           </span>
         </div>
-        <p className="text-[11px] text-slate-300 font-normal leading-relaxed line-clamp-2">
+        <p
+          style={{ color: "#475569" }}
+          className="text-[11px] text-slate-600 font-normal leading-relaxed line-clamp-2"
+        >
           {item.desc}
         </p>
         <div className="flex items-center gap-2 pt-0.5">
-          <span className="text-[9px] px-1.5 py-0.2 rounded bg-white/[0.04] text-slate-400 border border-white/[0.06] truncate max-w-[130px]">
+          <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 truncate max-w-[130px] font-medium">
             {item.source}
           </span>
           {item.unread && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#FF2E4C]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF3278]" />
           )}
         </div>
       </div>
@@ -289,8 +295,8 @@ function NotificationHeaderCard({ item, pinned, onTogglePin, onSelect }) {
         className={cn(
           "w-7 h-7 flex-shrink-0 rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer border",
           pinned
-            ? "bg-blue-500/20 text-blue-300 border-blue-500/40 hover:bg-blue-500/30"
-            : "bg-white/[0.03] text-slate-400 border-white/[0.06] hover:bg-white/[0.08] hover:text-white"
+            ? "bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100"
+            : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-800"
         )}
         title={pinned ? "Unpin alert" : "Pin to top"}
       >
@@ -3926,7 +3932,8 @@ export default function AdminDashboard({
                         setHeaderNotifDropdownOpen(false);
                         setActiveTab("notifications");
                       }}
-                      className="w-full py-2 rounded-xl bg-[#FFF0F5] hover:bg-[#FF3278] hover:text-white text-[#FF3278] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                      style={{ backgroundColor: "#FF3278", color: "#FFFFFF" }}
+                      className="w-full py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E6004C] text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                     >
                       <span>Open Notification Center</span>
                       <ArrowUpRight size={14} />
@@ -3962,8 +3969,28 @@ export default function AdminDashboard({
           2. DASHBOARD BODY (WHITE SIDEBAR + MAIN CONTENT CANVAS)
           =================================================================== */}
       <div className="pams-modern-layout">
-        {/* LEFT SIDEBAR (WHITE THEME MATCHING REFERENCE IMAGE 2) */}
+        {/* LEFT SIDEBAR - SUPER ADMIN STYLED DARK NAVY SIDEBAR */}
         <aside className="admin-white-sidebar">
+          {/* Profile Header Card */}
+          <div className="admin-sidebar-profile-header">
+            <div className="admin-sidebar-avatar">
+              {adminProfile.avatar ? (
+                <img src={adminProfile.avatar} alt={adminProfile.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+              ) : (
+                <span style={{ fontSize: '1.1rem', fontWeight: 900, color: '#FFFFFF' }}>
+                  {(adminProfile.name || currentUser?.name || 'A').charAt(0).toUpperCase()}
+                </span>
+              )}
+            </div>
+            <div className="admin-sidebar-profile-info">
+              <p className="admin-sidebar-name">{adminProfile.name || currentUser?.name || 'Admin'}</p>
+              <span className="admin-sidebar-role">GYM ADMIN</span>
+            </div>
+          </div>
+
+          {/* Divider */}
+          <div style={{ height: '1px', background: 'rgba(255,255,255,0.08)', margin: '0 16px 8px 16px' }} />
+
           {/* Navigation Items */}
           <nav className="admin-white-menu">
             {/* 1. Dashboard */}
@@ -4059,7 +4086,7 @@ export default function AdminDashboard({
             {/* 10. Logout */}
             <button
               type="button"
-              className="admin-nav-item-white text-rose-500 hover:text-rose-600 hover:bg-rose-50 mt-3 pt-3 border-t border-slate-100 transition-colors cursor-pointer"
+              className="admin-nav-item-white logout-item transition-colors cursor-pointer"
               onClick={handleLogout}
               title="Logout from Admin Dashboard"
             >
@@ -11989,295 +12016,230 @@ export default function AdminDashboard({
 
             {/* TAB 12: SETTINGS & ADMIN PROFILE */}
             {activeTab === "settings" && (
-              <div className="space-y-6 animate-fadeIn max-w-5xl font-['Outfit',sans-serif]">
-                {/* Header Banner matching Image 2 */}
-                <div
-                  className="isolated-header-banner flex items-center justify-between gap-4 flex-nowrap"
-                  style={{
-                    background: "#FFFFFF",
-                    padding: "20px 24px",
-                    borderRadius: "24px",
-                    border: "1px solid #ECEEF2",
-                    boxShadow: "0 2px 12px rgba(0,0,0,0.03)",
-                  }}
-                >
-                  <div className="isolated-title-left flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center shrink-0">
-                      <Settings size={22} className="text-[#FF3278]" />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                        Facility & Admin Settings (Gym & Fitness)
-                      </h2>
-                      <p className="text-xs text-slate-500 font-medium">
-                        Manage administrator credentials, profile security, notification preferences, and facility parameters
-                      </p>
-                    </div>
+              <div className="w-full space-y-6 animate-fadeIn font-['Outfit',sans-serif]">
+                {/* Clean Page Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                      Admin Settings &amp; Security
+                    </h2>
+                    <p className="text-xs text-slate-500 font-medium mt-0.5">
+                      Manage your administrator profile, facility details, and account password
+                    </p>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="px-3 py-1 rounded-full border border-pink-200 text-[#FF3278] bg-pink-50 text-xs font-bold uppercase tracking-wider font-mono">
-                      GYM & FITNESS ARENA
-                    </span>
-                  </div>
+                  <span className="self-start sm:self-auto px-3 py-1 rounded-full border border-pink-200 text-[#FF3278] bg-[#FFF0F5] text-[11px] font-bold uppercase tracking-wider">
+                    Gym &amp; Fitness Admin
+                  </span>
                 </div>
 
-                {/* 3 KPI Stat Cards matching Image 2 */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-['Outfit',sans-serif]">
-                  <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_2px_8px_rgba(0,0,0,0.02)] space-y-1">
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                      SYSTEM SECURITY
-                    </span>
-                    <h3 className="text-2xl font-black text-emerald-600">Active</h3>
-                    <span className="text-xs text-slate-500">256-bit AES Token Auth</span>
-                  </div>
-                  <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_2px_8px_rgba(0,0,0,0.02)] space-y-1">
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                      CLOUDINARY CDN
-                    </span>
-                    <h3 className="text-2xl font-black text-[#FF3278]">Connected</h3>
-                    <span className="text-xs text-slate-500">Direct Media Asset Storage</span>
-                  </div>
-                  <div className="p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_2px_8px_rgba(0,0,0,0.02)] space-y-1">
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                      SYSTEM AUTHORITY
-                    </span>
-                    <h3 className="text-2xl font-black text-amber-500">Super Admin</h3>
-                    <span className="text-xs text-slate-500">Full Master System Clearance</span>
-                  </div>
-                </div>
-
-                {/* CARD 1: ADMINISTRATOR PROFILE & CLOUDINARY PHOTO */}
-                <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] space-y-6 shadow-sm relative overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-[#ECEEF2] pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
-                        <User size={18} />
-                      </div>
-                      <div>
-                        <h3 className="text-base font-bold text-[#1E2024] tracking-tight">
-                          Administrator Profile Details
-                        </h3>
-                        <p className="text-xs text-[#64748B]">
-                          Upload your profile picture directly to Cloudinary CDN and edit credentials.
-                        </p>
+                {/* Balanced 2-Column Layout */}
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                  {/* LEFT: ADMINISTRATOR PROFILE & AVATAR */}
+                  <div className="xl:col-span-7 p-6 rounded-2xl bg-white border border-[#ECEEF2] space-y-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+                    <div className="flex items-center justify-between border-b border-[#ECEEF2] pb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-[#FFF0F5] border border-[#FFD0E0] text-[#FF3278] flex items-center justify-center shrink-0">
+                          <User size={18} />
+                        </div>
+                        <div>
+                          <h3 className="text-base font-bold text-slate-900 tracking-tight">
+                            Administrator Profile
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Update your contact information and profile photo
+                          </p>
+                        </div>
                       </div>
                     </div>
-                    <span className="text-[11px] font-mono text-emerald-700 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 flex items-center gap-1.5 font-medium">
-                      <UploadCloud size={13} className="text-emerald-600" />
-                      Cloudinary CDN Active
-                    </span>
-                  </div>
 
-                  {/* Hidden File Input for Cloudinary Direct Upload */}
-                  <input
-                    type="file"
-                    ref={avatarFileInputRef}
-                    onChange={handleAvatarUploadToCloudinary}
-                    accept="image/png, image/jpeg, image/jpg, image/webp"
-                    className="hidden"
-                  />
+                    {/* Hidden File Input for Cloudinary Direct Upload */}
+                    <input
+                      type="file"
+                      ref={avatarFileInputRef}
+                      onChange={handleAvatarUploadToCloudinary}
+                      accept="image/png, image/jpeg, image/jpg, image/webp"
+                      className="hidden"
+                    />
 
-                  {/* Interactive Avatar Card with Cloudinary Uploader */}
-                  <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-2xl bg-slate-50/80 border border-[#ECEEF2]">
-                    <div className="relative group shrink-0">
-                      <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-slate-200 via-slate-100 to-white p-0.5 shadow-sm border border-[#ECEEF2]">
-                        <div className="w-full h-full rounded-2xl bg-slate-100 overflow-hidden flex items-center justify-center font-bold text-3xl text-[#1E2024] relative">
-                          {adminProfile.avatar ? (
-                            <img
-                              src={adminProfile.avatar}
-                              alt={adminProfile.name}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                e.target.style.display = "none";
-                              }}
-                            />
-                          ) : (
-                            <span>{adminProfile.name ? adminProfile.name.charAt(0).toUpperCase() : "A"}</span>
-                          )}
+                    {/* Compact Avatar Row */}
+                    <div className="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-2xl bg-slate-50/80 border border-[#ECEEF2]">
+                      <div className="relative group shrink-0">
+                        <div className="w-20 h-20 rounded-2xl bg-white p-0.5 shadow-xs border border-[#ECEEF2]">
+                          <div className="w-full h-full rounded-2xl bg-[#FF3278]/10 overflow-hidden flex items-center justify-center font-black text-2xl text-[#FF3278] relative">
+                            {adminProfile.avatar ? (
+                              <img
+                                src={adminProfile.avatar}
+                                alt={adminProfile.name}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.target.style.display = "none";
+                                }}
+                              />
+                            ) : (
+                              <span>{adminProfile.name ? adminProfile.name.charAt(0).toUpperCase() : "A"}</span>
+                            )}
 
-                          {/* Hover Overlay Trigger for File Picker */}
-                          <div
-                            onClick={() => avatarFileInputRef.current?.click()}
-                            className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 cursor-pointer"
-                            title="Click to upload photo to Cloudinary"
-                          >
-                            <Camera size={20} className="text-white" />
-                            <span className="text-[9px] font-semibold text-white uppercase tracking-wider">
-                              Change
-                            </span>
+                            <div
+                              onClick={() => avatarFileInputRef.current?.click()}
+                              className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 cursor-pointer"
+                              title="Click to upload photo"
+                            >
+                              <Camera size={18} className="text-white" />
+                              <span className="text-[9px] font-semibold text-white uppercase tracking-wider">
+                                Change
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
-                      <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#1E2024] text-white flex items-center justify-center shadow-md border-2 border-white">
-                        <ShieldCheck size={14} />
+
+                      <div className="space-y-2 text-center sm:text-left flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                          <h4 className="text-base font-bold text-slate-900 tracking-tight truncate">
+                            {adminProfile.name || "Administrator"}
+                          </h4>
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#FFF0F5] text-[#FF3278] border border-[#FFD0E0] text-[10px] font-bold uppercase tracking-wider">
+                            Gym Admin
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 truncate">
+                          {adminProfile.email || "admin@pams.com"} • {adminProfile.phone || "+91 98765 43210"}
+                        </p>
+
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => avatarFileInputRef.current?.click()}
+                            disabled={isUploadingAvatar}
+                            className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            {isUploadingAvatar ? (
+                              <>
+                                <RefreshCw size={12} className="animate-spin" />
+                                <span>Uploading...</span>
+                              </>
+                            ) : (
+                              <>
+                                <UploadCloud size={13} />
+                                <span>Upload Photo</span>
+                              </>
+                            )}
+                          </button>
+
+                          {adminProfile.avatar && (
+                            <button
+                              type="button"
+                              onClick={() => setAdminProfile((prev) => ({ ...prev, avatar: "" }))}
+                              className="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-[#ECEEF2] text-slate-600 hover:text-rose-600 font-semibold text-xs transition-all cursor-pointer flex items-center gap-1"
+                            >
+                              <Trash2 size={12} />
+                              <span>Remove</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="space-y-2 text-center sm:text-left flex-1">
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                        <h4 className="text-lg font-bold text-[#1E2024] tracking-tight">
-                          {adminProfile.name || "Administrator"}
-                        </h4>
-                        <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#1E2024] border border-[#ECEEF2] text-[10px] font-bold uppercase tracking-wider">
-                          Super Administrator
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#64748B] font-mono">
-                        {adminProfile.email || "admin@titangym.com"} • {adminProfile.phone || "+91 98765 43210"}
-                      </p>
+                    <form onSubmit={handleSaveAdminProfile} className="space-y-5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <div>
+                          <label className="text-slate-700 block mb-1.5 font-semibold flex items-center gap-1.5">
+                            <User size={13} className="text-slate-400" /> Full Name
+                          </label>
+                          <input
+                            type="text"
+                            value={adminProfile.name}
+                            onChange={(e) => setAdminProfile({ ...adminProfile, name: e.target.value })}
+                            placeholder="Administrator Full Name"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-slate-900 text-sm font-medium outline-none focus:bg-white focus:border-[#FF3278] transition-all placeholder:text-slate-400"
+                            required
+                          />
+                        </div>
 
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
+                        <div>
+                          <label className="text-slate-700 block mb-1.5 font-semibold flex items-center gap-1.5">
+                            <Mail size={13} className="text-slate-400" /> Official Admin Email
+                          </label>
+                          <input
+                            type="email"
+                            value={adminProfile.email}
+                            onChange={(e) => setAdminProfile({ ...adminProfile, email: e.target.value })}
+                            placeholder="admin@pams.com"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-slate-900 text-sm font-medium outline-none focus:bg-white focus:border-[#FF3278] transition-all placeholder:text-slate-400"
+                            required
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-slate-700 block mb-1.5 font-semibold flex items-center gap-1.5">
+                            <Phone size={13} className="text-slate-400" /> Phone Number
+                          </label>
+                          <input
+                            type="tel"
+                            value={adminProfile.phone}
+                            onChange={(e) => setAdminProfile({ ...adminProfile, phone: e.target.value })}
+                            placeholder="+91 98765 43210"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-slate-900 text-sm font-medium outline-none focus:bg-white focus:border-[#FF3278] transition-all placeholder:text-slate-400"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-slate-700 block mb-1.5 font-semibold flex items-center gap-1.5">
+                            <MapPin size={13} className="text-slate-400" /> Facility Location
+                          </label>
+                          <input
+                            type="text"
+                            value={adminProfile.location}
+                            onChange={(e) => setAdminProfile({ ...adminProfile, location: e.target.value })}
+                            placeholder="PAMS Fitness Arena"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-slate-900 text-sm font-medium outline-none focus:bg-white focus:border-[#FF3278] transition-all placeholder:text-slate-400"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end pt-2 border-t border-[#ECEEF2]">
                         <button
-                          type="button"
-                          onClick={() => avatarFileInputRef.current?.click()}
-                          disabled={isUploadingAvatar}
-                          className="px-4 py-2 rounded-xl bg-[#1E2024] hover:bg-black text-white font-semibold text-xs shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                          type="submit"
+                          disabled={savingProfile}
+                          style={{ backgroundColor: "#FF3278", color: "#FFFFFF" }}
+                          className="px-5 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white font-bold text-xs shadow-[0_2px_12px_rgba(255,50,120,0.3)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                         >
-                          {isUploadingAvatar ? (
+                          {savingProfile ? (
                             <>
-                              <RefreshCw size={13} className="animate-spin" />
-                              <span>Uploading to Cloudinary...</span>
+                              <RefreshCw size={14} className="animate-spin" />
+                              <span>Saving Profile...</span>
                             </>
                           ) : (
                             <>
-                              <UploadCloud size={14} />
-                              <span>Upload Profile Photo</span>
+                              <Save size={14} />
+                              <span>Save Profile Details</span>
                             </>
                           )}
                         </button>
-
-                        {adminProfile.avatar && (
-                          <button
-                            type="button"
-                            onClick={() => setAdminProfile((prev) => ({ ...prev, avatar: "" }))}
-                            className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-[#ECEEF2] text-[#475569] hover:text-red-600 font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
-                          >
-                            <Trash2 size={13} className="text-red-500" />
-                            <span>Remove</span>
-                          </button>
-                        )}
                       </div>
-                    </div>
+                    </form>
                   </div>
 
-                  <form onSubmit={handleSaveAdminProfile} className="space-y-6">
-                    {/* Input Fields Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-                      <div>
-                        <label className="text-[#334155] block mb-1.5 font-semibold flex items-center gap-1.5">
-                          <User size={13} className="text-slate-500" /> Full Name
-                        </label>
-                        <input
-                          type="text"
-                          value={adminProfile.name}
-                          onChange={(e) => setAdminProfile({ ...adminProfile, name: e.target.value })}
-                          placeholder="Administrator Full Name"
-                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8]"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-[#334155] block mb-1.5 font-semibold flex items-center gap-1.5">
-                          <Mail size={13} className="text-slate-500" /> Official Admin Email
-                        </label>
-                        <input
-                          type="email"
-                          value={adminProfile.email}
-                          onChange={(e) => setAdminProfile({ ...adminProfile, email: e.target.value })}
-                          placeholder="admin@titangym.com"
-                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8]"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-[#334155] block mb-1.5 font-semibold flex items-center gap-1.5">
-                          <Phone size={13} className="text-slate-500" /> Phone / Contact Number
-                        </label>
-                        <input
-                          type="tel"
-                          value={adminProfile.phone}
-                          onChange={(e) => setAdminProfile({ ...adminProfile, phone: e.target.value })}
-                          placeholder="+91 98765 43210"
-                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8]"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-[#334155] block mb-1.5 font-semibold flex items-center gap-1.5">
-                          <MapPin size={13} className="text-slate-500" /> Assigned Facility Location
-                        </label>
-                        <input
-                          type="text"
-                          value={adminProfile.location}
-                          onChange={(e) => setAdminProfile({ ...adminProfile, location: e.target.value })}
-                          placeholder="Titan Pulse HQ Arena"
-                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8]"
-                        />
-                      </div>
-
-                      <div className="sm:col-span-2">
-                        <label className="text-[#334155] block mb-1.5 font-semibold flex items-center gap-1.5">
-                          <Shield size={13} className="text-slate-500" /> System Authority & Role
-                        </label>
-                        <input
-                          type="text"
-                          value="Super Administrator (Full Root Access over Athletes, Coaches, Turnstiles & Payments)"
-                          disabled
-                          className="w-full p-3.5 rounded-xl bg-slate-100/70 border border-[#ECEEF2] text-[#64748B] outline-none cursor-not-allowed font-mono text-xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-3 pt-2">
-                      <button
-                        type="submit"
-                        disabled={savingProfile}
-                        className="px-6 py-3 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white font-bold text-xs shadow-[0_2px_12px_rgba(255,50,120,0.35)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                      >
-                        {savingProfile ? (
-                          <>
-                            <RefreshCw size={14} className="animate-spin" />
-                            <span>Saving Profile...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Save size={14} />
-                            <span>Save Profile Details</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-
-                {/* CARD 2: CHANGE PASSWORD & CREDENTIAL SECURITY */}
-                <div className="p-6 sm:p-8 rounded-2xl bg-white border border-[#ECEEF2] space-y-6 shadow-sm relative overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-[#ECEEF2] pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+                  {/* RIGHT: CHANGE PASSWORD & CREDENTIAL SECURITY */}
+                  <div className="xl:col-span-5 p-6 rounded-2xl bg-white border border-[#ECEEF2] space-y-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+                    <div className="flex items-center gap-3 border-b border-[#ECEEF2] pb-4">
+                      <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
                         <Lock size={18} />
                       </div>
                       <div>
-                        <h3 className="text-base font-bold text-[#1E2024] tracking-tight">
-                          Security & Password Management
+                        <h3 className="text-base font-bold text-slate-900 tracking-tight">
+                          Change Password
                         </h3>
-                        <p className="text-xs text-[#64748B]">
-                          Update your administrator login password with secure bcrypt cryptographic hashing.
+                        <p className="text-xs text-slate-500">
+                          Update your login password to keep your account secure
                         </p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-mono text-emerald-700 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-medium">
-                      Bcrypt Hash: Active
-                    </span>
-                  </div>
 
-                  <form onSubmit={handleChangeAdminPassword} className="space-y-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
+                    <form onSubmit={handleChangeAdminPassword} className="space-y-4 text-xs">
                       {/* New Password */}
                       <div>
-                        <label className="text-[#334155] block mb-1.5 font-semibold flex items-center justify-between">
+                        <label className="text-slate-700 block mb-1.5 font-semibold flex items-center justify-between">
                           <span>New Password</span>
                           {passwordForm.newPassword && (
                             <span className={`text-[10px] font-mono font-bold ${passwordForm.newPassword.length >= 8 ? "text-emerald-600" : passwordForm.newPassword.length >= 6 ? "text-amber-600" : "text-red-500"
@@ -12291,14 +12253,14 @@ export default function AdminDashboard({
                             type={showNewPass ? "text" : "password"}
                             value={passwordForm.newPassword}
                             onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                            placeholder="Min 6 characters"
-                            className="w-full p-3.5 pr-10 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8] font-mono"
+                            placeholder="Minimum 6 characters"
+                            className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-slate-50 border border-[#ECEEF2] text-slate-900 text-sm outline-none focus:bg-white focus:border-[#FF3278] transition-all placeholder:text-slate-400 font-mono"
                             required
                           />
                           <button
                             type="button"
                             onClick={() => setShowNewPass(!showNewPass)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1E2024] transition-colors cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                           >
                             {showNewPass ? <Eye size={15} /> : <Lock size={15} />}
                           </button>
@@ -12307,7 +12269,7 @@ export default function AdminDashboard({
 
                       {/* Confirm Password */}
                       <div>
-                        <label className="text-[#334155] block mb-1.5 font-semibold flex items-center justify-between">
+                        <label className="text-slate-700 block mb-1.5 font-semibold flex items-center justify-between">
                           <span>Confirm New Password</span>
                           {passwordForm.confirmPassword && (
                             <span className={`text-[10px] font-mono font-bold ${passwordForm.newPassword === passwordForm.confirmPassword ? "text-emerald-600" : "text-red-500"
@@ -12321,50 +12283,47 @@ export default function AdminDashboard({
                             type={showConfirmPass ? "text" : "password"}
                             value={passwordForm.confirmPassword}
                             onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                            placeholder="Re-type new password"
-                            className="w-full p-3.5 pr-10 rounded-xl bg-slate-50 border border-[#ECEEF2] text-[#1E2024] outline-none focus:bg-white focus:border-slate-400 transition-all placeholder:text-[#94A3B8] font-mono"
+                            placeholder="Re-enter new password"
+                            className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-slate-50 border border-[#ECEEF2] text-slate-900 text-sm outline-none focus:bg-white focus:border-[#FF3278] transition-all placeholder:text-slate-400 font-mono"
                             required
                           />
                           <button
                             type="button"
                             onClick={() => setShowConfirmPass(!showConfirmPass)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1E2024] transition-colors cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                           >
                             {showConfirmPass ? <Eye size={15} /> : <Lock size={15} />}
                           </button>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Security Info Pill */}
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-[#ECEEF2] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#64748B]">
-                      <div className="flex items-center gap-2">
+                      <div className="p-3 rounded-xl bg-slate-50 border border-[#ECEEF2] flex items-center gap-2 text-[11px] text-slate-600">
                         <ShieldCheck size={15} className="text-emerald-600 shrink-0" />
-                        <span>Password requirements: Minimum 6 characters (Uppercase, numbers & symbols recommended).</span>
+                        <span>Minimum 6 characters required. Passwords are bcrypt encrypted.</span>
                       </div>
-                      <span className="font-mono text-slate-500">AES-256 Cloud Encrypted</span>
-                    </div>
 
-                    <div className="flex items-center justify-end gap-3 pt-2">
-                      <button
-                        type="submit"
-                        disabled={changingPassword || !passwordForm.newPassword}
-                        className="px-6 py-3 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white font-bold text-xs shadow-[0_2px_12px_rgba(255,50,120,0.35)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                      >
-                        {changingPassword ? (
-                          <>
-                            <RefreshCw size={14} className="animate-spin text-white" />
-                            <span>Updating Password...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Lock size={14} />
-                            <span>Update Password</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </form>
+                      <div className="pt-2 border-t border-[#ECEEF2]">
+                        <button
+                          type="submit"
+                          disabled={changingPassword || !passwordForm.newPassword}
+                          style={{ backgroundColor: "#FF3278", color: "#FFFFFF" }}
+                          className="w-full py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white font-bold text-xs shadow-[0_2px_12px_rgba(255,50,120,0.3)] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                        >
+                          {changingPassword ? (
+                            <>
+                              <RefreshCw size={14} className="animate-spin text-white" />
+                              <span>Updating Password...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Lock size={14} />
+                              <span>Update Password</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
 
                 {/* CARD 3: SESSION SECURITY & SIGN OUT */}

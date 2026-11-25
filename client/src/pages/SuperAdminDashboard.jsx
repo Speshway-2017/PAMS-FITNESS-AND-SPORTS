@@ -12,6 +12,7 @@ import {
 } from '../services/api';
 import DisciplineServiceManager from '../components/DisciplineServiceManager';
 import SportsSuperAdminDashboard from '../components/sports/SportsSuperAdminDashboard';
+import api from '../lib/api';
 import './SuperAdminDashboard.css';
 import '../components/StaffMemberProfilePage.css';
 
@@ -365,9 +366,9 @@ const SuperAdminDashboard = ({
     return 'sports';
   });
 
-  // Navigation State: 'users' | 'staff' | 'bookings' | 'attendance' | 'services' | 'account' | 'support' | 'add-admin'
+  // Navigation State: 'users' | 'staff' | 'bookings' | 'attendance' | 'services' | 'account' | 'settings' | 'support' | 'add-admin'
   const [activeTab, setActiveTab] = useState(() => {
-    if (initialSubModule && ['users', 'staff', 'bookings', 'attendance', 'services', 'account', 'support'].includes(initialSubModule)) {
+    if (initialSubModule && ['users', 'staff', 'bookings', 'attendance', 'services', 'account', 'settings', 'support'].includes(initialSubModule)) {
       return initialSubModule;
     }
     return 'services';
@@ -429,6 +430,63 @@ const SuperAdminDashboard = ({
   });
 
   const [copiedPassword, setCopiedPassword] = useState(false);
+
+  // Settings & Change Password States
+  const [settingsPasswordForm, setSettingsPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [settingsPasswordLoading, setSettingsPasswordLoading] = useState(false);
+  const [settingsPasswordError, setSettingsPasswordError] = useState('');
+  const [settingsPasswordSuccess, setSettingsPasswordSuccess] = useState('');
+  const [showPwdFields, setShowPwdFields] = useState({ current: false, new: false, confirm: false });
+
+  const handleSuperAdminChangePassword = async (e) => {
+    e.preventDefault();
+    setSettingsPasswordError('');
+    setSettingsPasswordSuccess('');
+
+    const { currentPassword, newPassword, confirmPassword } = settingsPasswordForm;
+    if (!currentPassword.trim()) {
+      setSettingsPasswordError('Please enter your current password.');
+      return;
+    }
+    if (!newPassword.trim() || newPassword.trim().length < 6) {
+      setSettingsPasswordError('New password must be at least 6 characters long.');
+      return;
+    }
+    if (newPassword.trim() !== confirmPassword.trim()) {
+      setSettingsPasswordError('New password and confirm password do not match.');
+      return;
+    }
+
+    setSettingsPasswordLoading(true);
+    try {
+      const res = await api.post('/api/auth/change-password', {
+        currentPassword: currentPassword.trim(),
+        newPassword: newPassword.trim(),
+        confirmPassword: confirmPassword.trim(),
+        userId: currentUser?._id || currentUser?.id,
+        email: currentUser?.email,
+      });
+
+      if (res?.data?.success !== false) {
+        setSettingsPasswordSuccess(res?.data?.message || 'Super Admin password updated successfully!');
+        setSettingsPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+        if (typeof showNotification === 'function') {
+          showNotification('Super Admin password updated successfully!');
+        }
+      } else {
+        setSettingsPasswordError(res?.data?.message || 'Failed to update password.');
+      }
+    } catch (err) {
+      const msg = err?.response?.data?.message || err?.message || 'Error updating password. Please verify your current password.';
+      setSettingsPasswordError(msg);
+    } finally {
+      setSettingsPasswordLoading(false);
+    }
+  };
 
   // Edit Administrator Modal States
   const [isEditAdminModalOpen, setIsEditAdminModalOpen] = useState(false);
@@ -1203,11 +1261,11 @@ const SuperAdminDashboard = ({
         {/* -------------------------------------------------------------
             LEFT SIDEBAR (ISOLATED WORKSPACE CHIP & MENU ITEMS)
             ------------------------------------------------------------- */}
-        <aside className="pams-white-sidebar">
+        <aside className="pams-white-sidebar" style={{ background: '#0B132B' }}>
           {/* Top Profile Header */}
           <div className="sidebar-profile-card">
             <div className="sidebar-profile-avatar">
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1E2024" strokeWidth="1.8">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.8">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
@@ -1311,6 +1369,22 @@ const SuperAdminDashboard = ({
               <div className="sidebar-item-left">
                 <i className="fa-solid fa-shield-halved sidebar-fa-icon"></i>
                 <span className="sidebar-item-label">Admin Management</span>
+              </div>
+            </button>
+
+            {/* 7. Settings */}
+            <button
+              className={`pams-sidebar-item ${activeTab === 'settings' ? 'active' : ''}`}
+              onClick={() => {
+                setActiveTab('settings');
+                setOpenedService(null);
+                setSettingsPasswordError('');
+                setSettingsPasswordSuccess('');
+              }}
+            >
+              <div className="sidebar-item-left">
+                <i className="fa-solid fa-gear sidebar-fa-icon"></i>
+                <span className="sidebar-item-label">Settings</span>
               </div>
             </button>
 
@@ -1978,6 +2052,268 @@ const SuperAdminDashboard = ({
                     </button>
                   </div>
                 </form>
+              </div>
+            </div>
+          )}
+
+          {/* =========================================================
+              VIEW 5: SETTINGS & SECURITY (CHANGE PASSWORD)
+              ========================================================= */}
+          {activeTab === 'settings' && (
+            <div className="canvas-view-block" style={{ width: '100%' }}>
+              <div className="canvas-header-row" style={{ marginBottom: 24 }}>
+                <div>
+                  <h1 className="canvas-main-title">SUPER ADMIN SETTINGS & SECURITY</h1>
+                  <p className="canvas-sub-desc">
+                    Manage your Super Admin account credentials and update your login password
+                  </p>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(380px, 1.6fr)', gap: 24, alignItems: 'stretch', width: '100%' }}>
+                {/* Account Summary Card */}
+                <div className="pams-modern-table-card" style={{ padding: '28px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
+                      <div
+                        className="table-user-avatar"
+                        style={{
+                          width: 54,
+                          height: 54,
+                          fontSize: '1.25rem',
+                          background: activeCategory === 'sports'
+                            ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)'
+                            : 'linear-gradient(135deg, #FF3278 0%, #E62065 100%)',
+                        }}
+                      >
+                        {(currentUser?.name || 'S').charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: '#0F172A' }}>
+                          {currentUser?.name || 'Super Admin'}
+                        </h3>
+                        <span className="table-role-chip superadmin" style={{ marginTop: 6, display: 'inline-block' }}>
+                          SUPER ADMIN
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, borderTop: '1px solid #F1F5F9', paddingTop: 18 }}>
+                      <div>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Email Address</div>
+                        <div style={{ fontSize: '0.90rem', fontWeight: 600, color: '#0F172A', marginTop: 4 }}>
+                          {currentUser?.email || 'superadmin@pams.in'}
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Access Authority</div>
+                        <div style={{ fontSize: '0.90rem', fontWeight: 600, color: '#059669', marginTop: 4 }}>
+                          Full System Control (Gym & Sports)
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: 24,
+                      padding: '12px 14px',
+                      borderRadius: 10,
+                      background: '#F8FAFC',
+                      border: '1px solid #E2E8F0',
+                      fontSize: '0.78rem',
+                      color: '#64748B',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    <strong style={{ color: '#0F172A', display: 'block', marginBottom: 4 }}>
+                      <i className="fa-solid fa-shield-halved" style={{ marginRight: 6, color: activeCategory === 'sports' ? '#10B981' : '#FF3278' }}></i>
+                      Password Guidelines
+                    </strong>
+                    Use at least 6 characters with a mix of letters and numbers for stronger security.
+                  </div>
+                </div>
+
+                {/* Change Password Card */}
+                <div className="pams-modern-table-card" style={{ padding: '24px 28px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
+                    <div
+                      style={{
+                        width: 38,
+                        height: 38,
+                        borderRadius: 10,
+                        background: activeCategory === 'sports' ? '#ECFDF5' : '#FFF1F2',
+                        color: activeCategory === 'sports' ? '#10B981' : '#FF3278',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '1rem',
+                      }}
+                    >
+                      <i className="fa-solid fa-key"></i>
+                    </div>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>
+                        Change Password
+                      </h3>
+                      <p style={{ margin: 0, fontSize: '0.78rem', color: '#64748B' }}>
+                        Update your password to keep your Super Admin account secure
+                      </p>
+                    </div>
+                  </div>
+
+                  {settingsPasswordError && (
+                    <div
+                      style={{
+                        background: '#FEF2F2',
+                        border: '1px solid #FECACA',
+                        color: '#DC2626',
+                        padding: '10px 14px',
+                        borderRadius: 8,
+                        fontSize: '0.82rem',
+                        fontWeight: 600,
+                        marginBottom: 16,
+                      }}
+                    >
+                      <i className="fa-solid fa-circle-exclamation" style={{ marginRight: 6 }}></i>
+                      {settingsPasswordError}
+                    </div>
+                  )}
+
+                  {settingsPasswordSuccess && (
+                    <div
+                      style={{
+                        background: '#ECFDF5',
+                        border: '1px solid #A7F3D0',
+                        color: '#047857',
+                        padding: '10px 14px',
+                        borderRadius: 8,
+                        fontSize: '0.82rem',
+                        fontWeight: 600,
+                        marginBottom: 16,
+                      }}
+                    >
+                      <i className="fa-solid fa-circle-check" style={{ marginRight: 6 }}></i>
+                      {settingsPasswordSuccess}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSuperAdminChangePassword} className="clean-form-stack">
+                    <div className="clean-form-group">
+                      <label>Current Password *</label>
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          type={showPwdFields.current ? 'text' : 'password'}
+                          placeholder="Enter your current password"
+                          value={settingsPasswordForm.currentPassword}
+                          onChange={(e) => setSettingsPasswordForm({ ...settingsPasswordForm, currentPassword: e.target.value })}
+                          style={{ width: '100%', paddingRight: 40, boxSizing: 'border-box' }}
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPwdFields({ ...showPwdFields, current: !showPwdFields.current })}
+                          style={{
+                            position: 'absolute',
+                            right: 10,
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#64748B',
+                            cursor: 'pointer',
+                          }}
+                          title={showPwdFields.current ? 'Hide' : 'Show'}
+                        >
+                          <i className={`fa-solid ${showPwdFields.current ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="clean-form-group">
+                      <label>New Password *</label>
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          type={showPwdFields.new ? 'text' : 'password'}
+                          placeholder="Minimum 6 characters"
+                          value={settingsPasswordForm.newPassword}
+                          onChange={(e) => setSettingsPasswordForm({ ...settingsPasswordForm, newPassword: e.target.value })}
+                          style={{ width: '100%', paddingRight: 40, boxSizing: 'border-box' }}
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPwdFields({ ...showPwdFields, new: !showPwdFields.new })}
+                          style={{
+                            position: 'absolute',
+                            right: 10,
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#64748B',
+                            cursor: 'pointer',
+                          }}
+                          title={showPwdFields.new ? 'Hide' : 'Show'}
+                        >
+                          <i className={`fa-solid ${showPwdFields.new ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="clean-form-group">
+                      <label>Confirm New Password *</label>
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          type={showPwdFields.confirm ? 'text' : 'password'}
+                          placeholder="Re-enter new password"
+                          value={settingsPasswordForm.confirmPassword}
+                          onChange={(e) => setSettingsPasswordForm({ ...settingsPasswordForm, confirmPassword: e.target.value })}
+                          style={{ width: '100%', paddingRight: 40, boxSizing: 'border-box' }}
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPwdFields({ ...showPwdFields, confirm: !showPwdFields.confirm })}
+                          style={{
+                            position: 'absolute',
+                            right: 10,
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#64748B',
+                            cursor: 'pointer',
+                          }}
+                          title={showPwdFields.confirm ? 'Hide' : 'Show'}
+                        >
+                          <i className={`fa-solid ${showPwdFields.confirm ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div style={{ marginTop: 8 }}>
+                      <button
+                        type="submit"
+                        className="btn-topbar-pink"
+                        disabled={settingsPasswordLoading}
+                        style={{
+                          width: '100%',
+                          padding: '12px 20px',
+                          borderRadius: 8,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          textAlign: 'center',
+                          background: activeCategory === 'sports' ? '#10B981' : undefined,
+                          opacity: settingsPasswordLoading ? 0.7 : 1,
+                        }}
+                      >
+                        {settingsPasswordLoading ? 'Updating Password...' : 'Update Password'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
             </div>
           )}

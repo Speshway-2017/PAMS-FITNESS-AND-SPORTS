@@ -185,103 +185,67 @@ export default function AddStaffPage({
   }
 
   return (
-    <div className="space-y-6 animate-fadeIn max-w-5xl mx-auto pb-16 font-['Outfit',sans-serif]">
-      {/* ============================================================== */}
-      {/* SLEEK LIGHT HERO HEADER (EXACT SAME AS 2nd IMAGE) */}
-      {/* ============================================================== */}
-      <div className="rounded-3xl bg-white border border-slate-100 p-6 sm:p-7 shadow-xs space-y-6 text-slate-800 font-['Outfit',sans-serif]">
-        {/* Top Header Row: Back Button, Avatar, Badges */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={onBack}
-              className="p-1 text-slate-700 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
-              title="Back to Dashboard"
-            >
-              <ArrowLeft size={20} />
-            </button>
+    <div className="w-full space-y-6 animate-fadeIn pb-12 font-['Outfit',sans-serif]">
+      {/* Clean, Compact Header Bar */}
+      <div className="rounded-2xl bg-white border border-[#ECEEF2] px-6 py-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={onBack}
+            className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 border border-[#ECEEF2] text-slate-700 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            title="Back to Staff Roster"
+          >
+            <ArrowLeft size={18} />
+          </button>
 
-            <div className="w-12 h-12 rounded-2xl bg-[#FF3278] text-white flex items-center justify-center font-black text-lg shrink-0 shadow-sm">
-              {formData.name ? formData.name.slice(0, 2).toUpperCase() : "ST"}
+          <div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                Add Staff &amp; Trainer
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FFF0F5] border border-[#FFD0E0] text-[#FF3278] text-[11px] font-bold">
+                Gym &amp; Fitness
+              </span>
             </div>
-
-            <div className="flex flex-col gap-1.5">
-              <div>
-                <span className="px-3 py-0.5 rounded-full bg-[#E8F8F0] border border-[#A7F3D0] text-[#059669] text-[11px] font-semibold inline-flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-                  Admin Only
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-slate-700 text-[11px] font-mono font-medium flex items-center gap-1">
-                  ID: STF-ROOT-ADM-2026
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText("STF-ROOT-ADM-2026");
-                      setCopiedField("admin-id");
-                      setTimeout(() => setCopiedField(null), 2000);
-                    }}
-                    className="cursor-pointer ml-0.5"
-                    title="Copy ID"
-                  >
-                    {copiedField === "admin-id" ? (
-                      <Check size={11} className="text-emerald-600" />
-                    ) : (
-                      <Copy size={11} className="text-slate-400 hover:text-slate-600" />
-                    )}
-                  </button>
-                </span>
-
-                <span className="px-2.5 py-1 rounded-md bg-[#FFF0F5] border border-[#FFD0E0] text-[#FF3278] text-[11px] font-bold flex items-center gap-1">
-                  <ShieldCheck size={12} className="text-[#FF3278]" />
-                  Master Admin Authority
-                </span>
-
-                <span className="px-2.5 py-1 rounded-md bg-[#E0F7FA] border border-[#B2EBF2] text-[#00838F] text-[11px] font-bold flex items-center gap-1">
-                  <Dumbbell size={12} className="text-[#00838F]" />
-                  Gym & Fitness
-                </span>
-              </div>
-            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Create a new coach or front-desk account and automatically dispatch login credentials via SMTP.
+            </p>
           </div>
         </div>
 
-        {/* 4-KPI Metric Strip Inside Light Header (Exact Match to 2nd Image) */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-1">
-          <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-h-[96px] flex flex-col justify-between">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              ACCESS PERMISSION
-            </span>
-            <div className="flex-1" />
-            <span className="text-xs text-slate-500 font-medium block">Root Clearance Required</span>
-          </div>
+        {/* Segmented Role Switcher */}
+        <div className="inline-flex p-1 rounded-xl bg-slate-100/90 border border-slate-200/80 self-start lg:self-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setCategory("trainer");
+              setErrorMsg("");
+            }}
+            className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              category === "trainer"
+                ? "bg-white text-[#FF3278] shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Dumbbell size={15} />
+            <span>Fitness Trainer</span>
+          </button>
 
-          <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-h-[96px] flex flex-col justify-between">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              ACTIVE ROSTER
-            </span>
-            <div className="text-lg font-black text-[#10B981] tracking-tight">2 Coaches</div>
-            <span className="text-xs text-slate-500 font-medium block">Fitness Instructors</span>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-h-[96px] flex flex-col justify-between">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              FRONT DESK
-            </span>
-            <div className="text-lg font-black text-[#F59E0B] tracking-tight">1 Concierge</div>
-            <span className="text-xs text-slate-500 font-medium block">Gate & RFID Access</span>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-h-[96px] flex flex-col justify-between">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              DISPATCH MODE
-            </span>
-            <div className="text-lg font-black text-[#FF3278] tracking-tight">SMTP Instant</div>
-            <span className="text-xs text-slate-500 font-medium block">Auto-Emailed Login</span>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setCategory("receptionist");
+              setErrorMsg("");
+            }}
+            className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              category === "receptionist"
+                ? "bg-white text-[#FF3278] shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <IdCard size={15} />
+            <span>Receptionist</span>
+          </button>
         </div>
       </div>
 
@@ -396,49 +360,6 @@ export default function AddStaffPage({
         </div>
       )}
 
-      {/* ============================================================== */}
-      {/* ROLE SWITCHER TABS (MATCHING 4th IMAGE TAB ROW) */}
-      {/* ============================================================== */}
-      <div className="border-b border-slate-200 flex items-center gap-6 px-1">
-        <button
-          type="button"
-          onClick={() => {
-            setCategory("trainer");
-            setErrorMsg("");
-          }}
-          className={`pb-3 text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer relative ${
-            category === "trainer"
-              ? "text-[#FF3278]"
-              : "text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <Dumbbell size={16} />
-          <span>Fitness Trainer / Coach</span>
-          {category === "trainer" && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF3278] rounded-full" />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setCategory("receptionist");
-            setErrorMsg("");
-          }}
-          className={`pb-3 text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer relative ${
-            category === "receptionist"
-              ? "text-[#FF3278]"
-              : "text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <IdCard size={16} />
-          <span>Front Desk Receptionist</span>
-          {category === "receptionist" && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF3278] rounded-full" />
-          )}
-        </button>
-      </div>
-
       {/* Error Alert */}
       {errorMsg && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2.5 animate-fadeIn font-medium">
@@ -447,221 +368,245 @@ export default function AddStaffPage({
         </div>
       )}
 
-      {/* ============================================================== */}
-      {/* 6 PROFILE OVERVIEW STYLE FORM CARDS (MATCHING 4th IMAGE) */}
-      {/* ============================================================== */}
+      {/* Clean 2-Column Structured Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Card 1: Full Name */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
-              <User size={14} className="text-[#FF3278]" />
-              <span>Full Staff Name <span className="text-[#FF3278]">*</span></span>
-            </div>
-            <input
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              placeholder={category === "trainer" ? "e.g. Arjun Sharma" : "e.g. Priya Patel"}
-              required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-slate-900 text-sm font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all placeholder:font-normal placeholder:text-slate-400"
-            />
-          </div>
-
-          {/* Card 2: Official Email */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <Mail size={14} className="text-[#FF3278]" />
-                <span>Email Address <span className="text-[#FF3278]">*</span></span>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Left Column: Identity & Contact */}
+          <div className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-5">
+            <div className="flex items-center gap-3 pb-4 border-b border-[#ECEEF2]">
+              <div className="w-9 h-9 rounded-xl bg-[#FFF0F5] border border-[#FFD0E0] text-[#FF3278] flex items-center justify-center shrink-0">
+                <User size={17} />
               </div>
-              <span className="text-[10px] text-emerald-600 font-bold">SMTP Verified</span>
-            </div>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder={category === "trainer" ? "arjun.coach@gmail.com" : "priya.desk@gmail.com"}
-              required
-              className={`w-full px-3.5 py-2.5 rounded-xl border text-slate-900 text-sm font-bold outline-none transition-all placeholder:font-normal placeholder:text-slate-400 ${
-                formData.email
-                  ? "bg-[#EBF3FE] border-[#C8DEFF] focus:border-[#FF3278]"
-                  : "bg-slate-50/70 border-slate-200 focus:border-[#FF3278] focus:bg-white"
-              }`}
-            />
-            <span className="text-[11px] text-slate-400 block">Credentials will be sent to this email via SMTP</span>
-          </div>
-
-          {/* Card 3: Contact Phone */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
-              <Phone size={14} className="text-[#FF3278]" />
-              <span>Contact Phone (Optional)</span>
-            </div>
-            <input
-              type="tel"
-              name="phone"
-              value={formData.phone}
-              onChange={handleChange}
-              placeholder="e.g. +91 98765 43210"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-slate-900 text-sm font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all placeholder:font-normal placeholder:text-slate-400"
-            />
-            <span className="text-[11px] text-slate-400 block">Mobile contact for official notifications</span>
-          </div>
-
-          {/* Card 4: Account Password */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <Lock size={14} className="text-[#FF3278]" />
-                <span>Account Password</span>
+              <div>
+                <h3 className="text-sm font-black text-slate-900 tracking-tight">
+                  1. Personal &amp; Contact Information
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Basic profile details for {category === "trainer" ? "the fitness coach" : "front-desk staff"}
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={handleGeneratePassword}
-                className="text-[11px] font-bold text-[#FF3278] hover:text-[#D81B60] flex items-center gap-1 cursor-pointer"
-              >
-                <RefreshCw size={11} /> Auto-Generate
-              </button>
             </div>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="Leave blank for secure auto-generation"
-                className={`w-full pl-3.5 pr-10 py-2.5 rounded-xl border text-slate-900 text-sm font-mono font-bold outline-none transition-all placeholder:font-normal placeholder:text-slate-400 ${
-                  formData.password
-                    ? "bg-[#EBF3FE] border-[#C8DEFF] focus:border-[#FF3278]"
-                    : "bg-slate-50/70 border-slate-200 focus:border-[#FF3278] focus:bg-white"
-                }`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
+
+            <div className="space-y-4">
+              {/* Full Name */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <User size={13} className="text-[#FF3278]" />
+                  <span>Full Name <span className="text-[#FF3278]">*</span></span>
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder={category === "trainer" ? "e.g. Arjun Sharma" : "e.g. Priya Patel"}
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-semibold outline-none focus:border-[#FF3278] focus:bg-white transition-all placeholder:font-normal placeholder:text-slate-400"
+                />
+              </div>
+
+              {/* Email Address */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <Mail size={13} className="text-[#FF3278]" />
+                    <span>Email Address <span className="text-[#FF3278]">*</span></span>
+                  </label>
+                  <span className="text-[10px] text-emerald-600 font-bold">SMTP Verified</span>
+                </div>
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder={category === "trainer" ? "arjun.coach@gmail.com" : "priya.desk@gmail.com"}
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-semibold outline-none focus:border-[#FF3278] focus:bg-white transition-all placeholder:font-normal placeholder:text-slate-400"
+                />
+                <p className="text-[11px] text-slate-400">
+                  Login credentials will be emailed directly to this address.
+                </p>
+              </div>
+
+              {/* Contact Phone */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <Phone size={13} className="text-[#FF3278]" />
+                  <span>Phone Number <span className="text-slate-400 font-normal">(Optional)</span></span>
+                </label>
+                <input
+                  type="tel"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  placeholder="e.g. +91 98765 43210"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-semibold outline-none focus:border-[#FF3278] focus:bg-white transition-all placeholder:font-normal placeholder:text-slate-400"
+                />
+              </div>
             </div>
-            <span className="text-[11px] text-slate-400 block">
-              {formData.password ? "Password set. Will be emailed." : "If empty, a random password will be auto-generated and emailed."}
-            </span>
           </div>
 
-          {/* Card 5: Discipline / Arena or Desk Station */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
-              {category === "trainer" ? <Award size={14} className="text-[#FF3278]" /> : <Building2 size={14} className="text-[#FF3278]" />}
-              <span>{category === "trainer" ? "Coaching Discipline & Specialty" : "Desk Station & Terminal"}</span>
+          {/* Right Column: Role, Shift & Credentials */}
+          <div className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-5">
+            <div className="flex items-center gap-3 pb-4 border-b border-[#ECEEF2]">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+                {category === "trainer" ? <Award size={17} /> : <Building2 size={17} />}
+              </div>
+              <div>
+                <h3 className="text-sm font-black text-slate-900 tracking-tight">
+                  2. Assignment &amp; Login Credentials
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Configure {category === "trainer" ? "coaching specialty" : "desk terminal"}, shift hours, and password
+                </p>
+              </div>
             </div>
-            {category === "trainer" ? (
-              <select
-                name="spec"
-                value={formData.spec}
-                onChange={handleChange}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-slate-900 text-xs font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all cursor-pointer"
-              >
-                <option value="Hypertrophy & Powerlifting">Hypertrophy & Powerlifting</option>
-                <option value="CrossFit & Functional Conditioning">CrossFit & Functional Conditioning</option>
-                <option value="Strength & Olympic Weightlifting">Strength & Olympic Weightlifting</option>
-                <option value="Yoga, Mobility & Flexibility">Yoga, Mobility & Flexibility</option>
-                <option value="Calisthenics & Bodyweight Athlete">Calisthenics & Bodyweight Athlete</option>
-                <option value="Boxing & Combat Conditioning">Boxing & Combat Conditioning</option>
-                <option value="Cardio & Weight Management">Cardio & Weight Management</option>
-                <option value="Rehabilitation & Kinetic Posture">Rehabilitation & Kinetic Posture</option>
-              </select>
-            ) : (
-              <select
-                name="deskStation"
-                value={formData.deskStation}
-                onChange={handleChange}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-slate-900 text-xs font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all cursor-pointer"
-              >
-                <option value="Front Desk Concierge Alpha">Front Desk Concierge Alpha (Main Turnstile)</option>
-                <option value="VIP Express Turnstile Gate A1">VIP Express Turnstile Gate A1</option>
-                <option value="Front Desk Concierge Bravo">Front Desk Concierge Bravo (West Wing)</option>
-                <option value="Night Access & Security Hub">Night Access & Security Hub</option>
-              </select>
-            )}
-            <span className="text-[11px] text-slate-400 block">
-              {category === "trainer" ? "Floor area: Main Strength Arena" : "Gate: Main RFID Biometric Turnstile"}
-            </span>
-          </div>
 
-          {/* Card 6: Operational Shift Timing */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
-              <Clock size={14} className="text-[#FF3278]" />
-              <span>Assigned Shift Timing Window</span>
+            <div className="space-y-4">
+              {/* Specialty or Desk Station */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  {category === "trainer" ? <Award size={13} className="text-[#FF3278]" /> : <Building2 size={13} className="text-[#FF3278]" />}
+                  <span>{category === "trainer" ? "Coaching Specialty" : "Assigned Desk Station"}</span>
+                </label>
+                {category === "trainer" ? (
+                  <select
+                    name="spec"
+                    value={formData.spec}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all cursor-pointer"
+                  >
+                    <option value="Hypertrophy & Powerlifting">Hypertrophy &amp; Powerlifting</option>
+                    <option value="CrossFit & Functional Conditioning">CrossFit &amp; Functional Conditioning</option>
+                    <option value="Strength & Olympic Weightlifting">Strength &amp; Olympic Weightlifting</option>
+                    <option value="Yoga, Mobility & Flexibility">Yoga, Mobility &amp; Flexibility</option>
+                    <option value="Calisthenics & Bodyweight Athlete">Calisthenics &amp; Bodyweight Athlete</option>
+                    <option value="Boxing & Combat Conditioning">Boxing &amp; Combat Conditioning</option>
+                    <option value="Cardio & Weight Management">Cardio &amp; Weight Management</option>
+                    <option value="Rehabilitation & Kinetic Posture">Rehabilitation &amp; Kinetic Posture</option>
+                  </select>
+                ) : (
+                  <select
+                    name="deskStation"
+                    value={formData.deskStation}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all cursor-pointer"
+                  >
+                    <option value="Front Desk Concierge Alpha">Front Desk Concierge Alpha (Main Turnstile)</option>
+                    <option value="VIP Express Turnstile Gate A1">VIP Express Turnstile Gate A1</option>
+                    <option value="Front Desk Concierge Bravo">Front Desk Concierge Bravo (West Wing)</option>
+                    <option value="Night Access & Security Hub">Night Access &amp; Security Hub</option>
+                  </select>
+                )}
+              </div>
+
+              {/* Shift Timing */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <Clock size={13} className="text-[#FF3278]" />
+                  <span>Shift Timing</span>
+                </label>
+                {category === "trainer" ? (
+                  <select
+                    name="trainerShift"
+                    value={formData.trainerShift}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all cursor-pointer"
+                  >
+                    <option value="Morning (06:00 AM - 02:00 PM)">Morning (06:00 AM - 02:00 PM)</option>
+                    <option value="Evening (02:00 PM - 10:00 PM)">Evening (02:00 PM - 10:00 PM)</option>
+                    <option value="General (09:00 AM - 06:00 PM)">General (09:00 AM - 06:00 PM)</option>
+                    <option value="Night (10:00 PM - 06:00 AM)">Night (10:00 PM - 06:00 AM)</option>
+                  </select>
+                ) : (
+                  <select
+                    name="receptionistShift"
+                    value={formData.receptionistShift}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all cursor-pointer"
+                  >
+                    <option value="Morning (08:00 AM - 04:00 PM)">Morning (08:00 AM - 04:00 PM)</option>
+                    <option value="Evening (02:00 PM - 10:00 PM)">Evening (02:00 PM - 10:00 PM)</option>
+                    <option value="General (09:00 AM - 06:00 PM)">General (09:00 AM - 06:00 PM)</option>
+                    <option value="Night (10:00 PM - 06:00 AM)">Night (10:00 PM - 06:00 AM)</option>
+                  </select>
+                )}
+              </div>
+
+              {/* Account Password */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <Lock size={13} className="text-[#FF3278]" />
+                    <span>Account Password</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleGeneratePassword}
+                    className="text-[11px] font-bold text-[#FF3278] hover:text-[#D81B60] flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw size={11} /> Auto-Generate
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    placeholder="Leave blank for secure auto-generation"
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all placeholder:font-normal placeholder:text-slate-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {formData.password ? "Custom password set. Will be encrypted & emailed." : "If left blank, a random password will be generated and emailed."}
+                </p>
+              </div>
             </div>
-            {category === "trainer" ? (
-              <select
-                name="trainerShift"
-                value={formData.trainerShift}
-                onChange={handleChange}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-slate-900 text-xs font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all cursor-pointer"
-              >
-                <option value="Morning (06:00 AM - 02:00 PM)">Morning (06:00 AM - 02:00 PM)</option>
-                <option value="Evening (02:00 PM - 10:00 PM)">Evening (02:00 PM - 10:00 PM)</option>
-                <option value="General (09:00 AM - 06:00 PM)">General (09:00 AM - 06:00 PM)</option>
-                <option value="Night (10:00 PM - 06:00 AM)">Night (10:00 PM - 06:00 AM)</option>
-              </select>
-            ) : (
-              <select
-                name="receptionistShift"
-                value={formData.receptionistShift}
-                onChange={handleChange}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-slate-900 text-xs font-bold outline-none focus:border-[#FF3278] focus:bg-white transition-all cursor-pointer"
-              >
-                <option value="Morning (08:00 AM - 04:00 PM)">Morning (08:00 AM - 04:00 PM)</option>
-                <option value="Evening (02:00 PM - 10:00 PM)">Evening (02:00 PM - 10:00 PM)</option>
-                <option value="General (09:00 AM - 06:00 PM)">General (09:00 AM - 06:00 PM)</option>
-                <option value="Night (10:00 PM - 06:00 AM)">Night (10:00 PM - 06:00 AM)</option>
-              </select>
-            )}
-            <span className="text-[11px] text-slate-400 block">Duty hours synced with turnstile logs</span>
           </div>
         </div>
 
-        {/* Security Notice & Clearance Statement */}
-        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3 text-xs text-slate-600">
-          <ShieldCheck size={20} className="text-emerald-600 shrink-0" />
-          <span>
-            <strong>Master Admin Authority Clearance:</strong> Only verified Gym Administrators have access to add staff and trainers. All passwords are automatically encrypted via bcrypt and dispatched via secure SMTP email.
-          </span>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={onBack}
-            disabled={loading}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-[#FF3278] to-[#E6004C] hover:brightness-110 text-white font-extrabold text-xs shadow-[0_4px_16px_rgba(255,50,120,0.35)] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
-          >
-            {loading ? (
-              <>
-                <RefreshCw size={14} className="animate-spin" />
-                Registering & Dispatching Email...
-              </>
-            ) : (
-              <>
-                <Mail size={15} />
-                Register {category === "trainer" ? "Trainer" : "Receptionist"} & Dispatch Credentials
-              </>
-            )}
-          </button>
+        {/* Action Bar */}
+        <div className="rounded-2xl bg-white border border-[#ECEEF2] px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+          <div className="flex items-center gap-2.5 text-xs text-slate-600">
+            <ShieldCheck size={18} className="text-emerald-600 shrink-0" />
+            <span>Passwords are encrypted with bcrypt and sent automatically via SMTP.</span>
+          </div>
+          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+            <button
+              type="button"
+              onClick={onBack}
+              disabled={loading}
+              className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              style={{ backgroundColor: "#FF3278", color: "#FFFFFF" }}
+              className="px-6 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E6004C] text-white font-bold text-xs shadow-[0_4px_14px_rgba(255,50,120,0.3)] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              {loading ? (
+                <>
+                  <RefreshCw size={14} className="animate-spin" />
+                  Registering...
+                </>
+              ) : (
+                <>
+                  <Mail size={14} />
+                  Register {category === "trainer" ? "Trainer" : "Receptionist"}
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </form>
     </div>

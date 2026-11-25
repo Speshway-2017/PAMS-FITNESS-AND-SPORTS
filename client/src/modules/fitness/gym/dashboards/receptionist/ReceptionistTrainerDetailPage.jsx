@@ -174,15 +174,13 @@ export default function ReceptionistTrainerDetailPage({
   });
   const [isSubmittingAssign, setIsSubmittingAssign] = useState(false);
 
-  // Filter customers assigned to this coach
+  // Filter ONLY customers genuinely assigned to this coach
   const assignedCustomers = useMemo(() => {
     const coachIds = [
       currentTrainer.id,
       currentTrainer.userId,
       currentTrainer._id,
       currentTrainer.displayId,
-      "TRN-001",
-      "trn_001",
     ]
       .filter(Boolean)
       .map((x) => String(x).toLowerCase().trim());
@@ -190,8 +188,6 @@ export default function ReceptionistTrainerDetailPage({
     const coachNames = [
       currentTrainer.name,
       trainerName,
-      "vishnu",
-      "coach vishnu",
     ]
       .filter(Boolean)
       .map((x) => String(x).toLowerCase().trim());
@@ -207,11 +203,7 @@ export default function ReceptionistTrainerDetailPage({
         )
           .toLowerCase()
           .trim();
-        return (
-          coachIds.includes(s) ||
-          coachNames.includes(s) ||
-          s.includes("vishnu")
-        );
+        return coachIds.includes(s) || coachNames.includes(s);
       };
       return (
         checkVal(c.assignedTrainer) ||
@@ -220,65 +212,7 @@ export default function ReceptionistTrainerDetailPage({
       );
     };
 
-    const directAssigned = safeCustomersList.filter(isMatch);
-
-    // Ensure shiva is always in the roster if not explicitly allocated elsewhere
-    const hasShiva = directAssigned.some(
-      (c) => c.name?.toLowerCase() === "shiva" || c.id === "USR-104"
-    );
-    if (!hasShiva) {
-      const shivaCustomer = safeCustomersList.find(
-        (c) => c.name?.toLowerCase() === "shiva" || c.id === "USR-104"
-      );
-      if (shivaCustomer) {
-        directAssigned.unshift({
-          ...shivaCustomer,
-          assignedTrainer: currentTrainer.id || "TRN-001",
-          assignedTrainerName: trainerName,
-          trainer: trainerName,
-          assignedSlot: shivaCustomer.assignedSlot || "07:00 AM - 08:00 AM",
-          assignedDays: shivaCustomer.assignedDays || "Mon, Wed, Fri",
-          trainingGoal: shivaCustomer.trainingGoal || "Hypertrophy & Biomechanics",
-        });
-      }
-    }
-
-    // Ensure booked training sessions for this coach from titan_reception_bookings are displayed
-    try {
-      const bookedRaw = localStorage.getItem("titan_reception_bookings") || localStorage.getItem("titan_gym_bookings");
-      if (bookedRaw) {
-        const parsedBookings = JSON.parse(bookedRaw);
-        if (Array.isArray(parsedBookings)) {
-          parsedBookings.forEach((b) => {
-            const bCoach = (b.trainerAssigned || b.trainer || b.serviceName || b.activity || "").toLowerCase();
-            const matchesThisCoach = coachNames.some((cn) => bCoach.includes(cn)) || coachIds.some((cid) => cid === b.trainerId);
-            if (matchesThisCoach) {
-              const alreadyInList = directAssigned.some(
-                (c) => (c.email && c.email === b.customerEmail) || (c.name && c.name.toLowerCase() === b.customerName?.toLowerCase())
-              );
-              if (!alreadyInList) {
-                directAssigned.push({
-                  id: b._id || b.bookingId || `BK-${Date.now()}`,
-                  userId: b._id || b.bookingId,
-                  name: b.customerName || "Athlete Member",
-                  email: b.customerEmail || "",
-                  phone: b.customerPhone || "N/A",
-                  plan: "1-on-1 PT Session",
-                  assignedSlot: b.timeSlot || b.slot || "07:00 AM - 08:30 AM",
-                  assignedDays: "Session Booked",
-                  trainingGoal: b.trainingGoal || "Form Mastery & Strength",
-                  trainer: trainerName,
-                  assignedTrainerName: trainerName,
-                  isBookedSession: true,
-                });
-              }
-            }
-          });
-        }
-      }
-    } catch (e) {}
-
-    return directAssigned;
+    return safeCustomersList.filter(isMatch);
   }, [safeCustomersList, currentTrainer, trainerName]);
 
   // Copy ID
@@ -443,6 +377,18 @@ export default function ReceptionistTrainerDetailPage({
       return;
     }
 
+    const existingTrainerName = (targetCustomer.assignedTrainerName || "").trim();
+    const hasExistingTrainer =
+      Boolean(targetCustomer.assignedTrainer) ||
+      (existingTrainerName !== "" &&
+        !["none", "unassigned", "none (self workout)"].includes(existingTrainerName.toLowerCase()));
+    if (hasExistingTrainer) {
+      showToast(
+        `⚠️ ${targetCustomer.name} is already assigned to Coach ${existingTrainerName || "another trainer"}. An athlete can only be assigned to 1 trainer.`
+      );
+      return;
+    }
+
     const coachIdentifier = currentTrainer.userId || currentTrainer.id || "TRN-001";
     const targetUserId = targetCustomer.userId || targetCustomer.id || targetCustomer._id;
 
@@ -508,9 +454,15 @@ export default function ReceptionistTrainerDetailPage({
           trainingDays: assignForm.days,
           trainingGoal: assignForm.goal,
         });
+        window.dispatchEvent(
+          new CustomEvent("pams:realtime_user_updated", {
+            detail: { userId: targetUserId, assignedTrainerName: trainerName },
+          })
+        );
       }
     } catch (err) {
       console.warn("Backend assignment sync note:", err.message);
+      showToast(`⚠️ Saved locally, but server sync failed: ${err.response?.data?.message || err.message}`);
     }
 
     showToast(`✓ Successfully allocated ${targetCustomer.name} to Coach ${trainerName}!`);
@@ -1519,11 +1471,19 @@ export default function ReceptionistTrainerDetailPage({
                   required
                 >
                   <option value="">-- Choose Member --</option>
-                  {safeCustomersList.map((c) => (
-                    <option key={c.id || c.userId || c.name} value={c.id || c.userId || c.name}>
-                      {c.name} ({c.id || c.userId || "Member"} - {c.plan || "Plan"})
-                    </option>
-                  ))}
+                  {safeCustomersList
+                    .filter((c) => {
+                      const tName = (c.assignedTrainerName || "").trim().toLowerCase();
+                      const alreadyAssigned =
+                        Boolean(c.assignedTrainer) ||
+                        (tName !== "" && !["none", "unassigned", "none (self workout)"].includes(tName));
+                      return !alreadyAssigned;
+                    })
+                    .map((c) => (
+                      <option key={c.id || c.userId || c.name} value={c.id || c.userId || c.name}>
+                        {c.name} ({c.id || c.userId || "Member"} - {c.plan || "Plan"})
+                      </option>
+                    ))}
                 </select>
               </div>
 

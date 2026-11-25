@@ -3,6 +3,7 @@ import api from '../lib/api';
 
 const TrainerProfilePage = ({ trainer, currentUser, onBackToTrainers, onProceedToLogin, onBookingSuccess }) => {
   const [selectedSlot, setSelectedSlot] = useState(trainer?.slots ? trainer.slots[0] : '06:00 AM - 07:30 AM');
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [trainingGoal, setTrainingGoal] = useState('Technique & Form Mastery');
   const [bookingFormData, setBookingFormData] = useState({
     name: currentUser?.name || currentUser?.fullName || '',
@@ -51,6 +52,7 @@ const TrainerProfilePage = ({ trainer, currentUser, onBackToTrainers, onProceedT
           trainerRole: trainer.role || trainer.spec,
           trainerImage: trainer.image,
           selectedSlot,
+          selectedDate,
           trainingGoal,
           name: bookingFormData.name,
           phone: bookingFormData.phone,
@@ -65,7 +67,11 @@ const TrainerProfilePage = ({ trainer, currentUser, onBackToTrainers, onProceedT
       const effectiveName = bookingFormData.name || currentUser.name || currentUser.fullName || 'Member';
       const effectivePhone = bookingFormData.phone || currentUser.phone || 'N/A';
       const effectiveEmail = currentUser.email || 'member@pamsfitness.in';
-      const effectiveDate = new Date().toISOString().slice(0, 10);
+      const effectiveDate = selectedDate || new Date().toISOString().slice(0, 10);
+
+      const isSportsCoach = String(trainer.category || trainer.discipline || trainer.role || '')
+        .toLowerCase()
+        .match(/sport|badminton|cricket|football|tennis|basketball|swimming/);
 
       const bookingPayload = {
         customerName: effectiveName,
@@ -73,9 +79,9 @@ const TrainerProfilePage = ({ trainer, currentUser, onBackToTrainers, onProceedT
         customerPhone: effectivePhone,
         activity: `1-on-1 Coaching: ${trainer.name}`,
         serviceName: `1-on-1 Coaching: ${trainer.name}`,
-        facilityCourt: trainer.room || 'Gym Strength & Conditioning Floor',
-        category: 'fitness',
-        discipline: 'fitness',
+        facilityCourt: trainer.room || (isSportsCoach ? 'Sports Coaching Arena' : 'Gym Strength & Conditioning Floor'),
+        category: isSportsCoach ? 'sports' : 'fitness',
+        discipline: isSportsCoach ? 'sports' : 'fitness',
         bookingType: 'trainer',
         date: effectiveDate,
         timeSlot: selectedSlot,
@@ -117,6 +123,8 @@ const TrainerProfilePage = ({ trainer, currentUser, onBackToTrainers, onProceedT
 
         // Dispatch sync events across open tabs and dashboards
         window.dispatchEvent(new CustomEvent('titan_booking_created', { detail: finalBooking }));
+        window.dispatchEvent(new Event('pams:gym_data_updated'));
+        window.dispatchEvent(new Event('pams:sports_data_updated'));
         window.dispatchEvent(new Event('storage'));
       } catch (e) {}
 
@@ -297,6 +305,19 @@ const TrainerProfilePage = ({ trainer, currentUser, onBackToTrainers, onProceedT
               </div>
             ) : (
               <form onSubmit={handleBookingSubmit} className="booking-page-form">
+                {/* Session Date Filter */}
+                <div className="form-field-group">
+                  <label>Select Session Date</label>
+                  <input
+                    type="date"
+                    required
+                    value={selectedDate}
+                    min={new Date().toISOString().slice(0, 10)}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="form-input-field"
+                  />
+                </div>
+
                 {/* Training Goal Selector */}
                 <div className="form-field-group">
                   <label>Training Goal</label>

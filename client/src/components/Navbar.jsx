@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import SecondaryNavbar from './SecondaryNavbar';
 
 const Navbar = ({
@@ -17,6 +17,20 @@ const Navbar = ({
   onLogout,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sportsMenuOpen, setSportsMenuOpen] = useState(false);
+  const sportsMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (sportsMenuRef.current && !sportsMenuRef.current.contains(e.target)) {
+        setSportsMenuOpen(false);
+      }
+    };
+    if (sportsMenuOpen) {
+      document.addEventListener('mousedown', handleOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [sportsMenuOpen]);
 
   const isSportsActive =
     currentView === 'pams-sports' ||
@@ -189,27 +203,119 @@ const Navbar = ({
             </nav>
 
             {/* Right Side: User Profile Icon / Join Button */}
-            <div className="main-right-actions">
+            <div className="main-right-actions relative" ref={sportsMenuRef}>
               {currentUser ? (
-                <button
-                  type="button"
-                  className={`pams-profile-circle-btn ${isSportsActive ? 'sports-profile-theme' : ''}`}
-                  onClick={handleProfileRedirect}
-                  aria-label="Open Dashboard"
-                  title={`Open ${isSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : isReceptionist ? 'Receptionist' : isTrainer ? 'Trainer' : 'Customer'} Dashboard (${currentUser.name || 'User'})`}
-                >
-                  {currentUser.avatar && currentUser.avatar.trim() ? (
-                    <img
-                      src={currentUser.avatar}
-                      alt={currentUser.name || 'User'}
-                      className="w-full h-full object-cover rounded-full"
-                    />
-                  ) : (
-                    <span className="user-avatar-badge">
-                      {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
-                    </span>
+                <>
+                  <button
+                    type="button"
+                    className={`pams-profile-circle-btn ${isSportsActive ? 'sports-profile-theme' : ''}`}
+                    onClick={() => {
+                      if (isSportsActive && !isStaff) {
+                        setSportsMenuOpen((prev) => !prev);
+                      } else {
+                        handleProfileRedirect();
+                      }
+                    }}
+                    aria-label="Open Dashboard"
+                    title={`Open ${isSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : isReceptionist ? 'Receptionist' : isTrainer ? 'Trainer' : 'Customer'} Dashboard (${currentUser.name || 'User'})`}
+                  >
+                    {currentUser.avatar && currentUser.avatar.trim() ? (
+                      <img
+                        src={currentUser.avatar}
+                        alt={currentUser.name || 'User'}
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    ) : (
+                      <span className="user-avatar-badge">
+                        {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Sports Side Profile Dropdown Menu (Image 1) */}
+                  {isSportsActive && !isStaff && sportsMenuOpen && (
+                    <div
+                      className="absolute right-0 top-12 w-60 bg-white rounded-2xl border border-slate-900/85 shadow-[0_18px_40px_rgba(15,23,42,0.18)] py-2 z-50 text-left animate-fadeIn"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSportsMenuOpen(false);
+                          if (onOpenDashboard) onOpenDashboard('sports-profile', { tab: 'my-games' });
+                        }}
+                        className="w-full px-5 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+                      >
+                        View Profile
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSportsMenuOpen(false);
+                          if (onOpenDashboard) onOpenDashboard('sports-profile', { tab: 'bookings' });
+                        }}
+                        className="w-full px-5 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+                      >
+                        My Purchases
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSportsMenuOpen(false);
+                          if (onOpenDashboard) onOpenDashboard('sports-profile', { tab: 'passbook' });
+                        }}
+                        className="w-full px-5 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+                      >
+                        Passbook
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSportsMenuOpen(false);
+                          if (onOpenSportsPage) onOpenSportsPage();
+                        }}
+                        className="w-full px-5 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+                      >
+                        Blogs
+                      </button>
+
+                      <div className="my-1.5 mx-4 h-px bg-slate-100" />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSportsMenuOpen(false);
+                          if (onOpenDashboard) onOpenDashboard('sports-customer-dashboard', { tab: 'trainers' });
+                        }}
+                        className="w-full px-5 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+                      >
+                        Trainer Queries
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSportsMenuOpen(false);
+                          if (onOpenDashboard) onOpenDashboard('sports-customer-dashboard', { tab: 'support' });
+                        }}
+                        className="w-full px-5 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+                      >
+                        Help & Support
+                      </button>
+
+                      <div className="my-1.5 mx-4 h-px bg-slate-100" />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSportsMenuOpen(false);
+                          if (onLogout) onLogout();
+                        }}
+                        className="w-full px-5 py-2.5 text-sm font-medium text-slate-900 hover:bg-rose-50 hover:text-rose-600 transition-colors text-left cursor-pointer"
+                      >
+                        Logout
+                      </button>
+                    </div>
                   )}
-                </button>
+                </>
               ) : (
                 <div className="auth-action-group">
                   <button

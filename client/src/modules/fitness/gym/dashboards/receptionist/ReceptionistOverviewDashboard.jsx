@@ -520,77 +520,7 @@ export default function ReceptionistOverviewDashboard({
       )}
 
       {/* ===================================================================
-          1. TOP 4 METRIC KPI CARDS (CLEAN, PLAIN & READABLE FONT STYLE)
-          =================================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {/* CARD 1: TOTAL REGISTERED GYM MEMBERS */}
-        <div
-          onClick={() => onNavigateTab("customers")}
-          className="rounded-2xl bg-white border border-slate-200 hover:border-slate-300 p-5 sm:p-6 shadow-xs flex flex-col justify-between cursor-pointer transition-colors"
-        >
-          <span className="text-sm font-medium text-slate-600 block">
-            Total Registered Members
-          </span>
-          <h3 className="text-3xl sm:text-4xl font-bold text-slate-900 my-1.5 tracking-tight">
-            {customersCount || customers.length || 0}
-          </h3>
-          <span className="text-xs text-slate-500 font-normal block">
-            Enrolled gym members
-          </span>
-        </div>
-
-        {/* CARD 2: ACTIVE CERTIFIED TRAINERS */}
-        <div
-          onClick={() => onNavigateTab("trainers")}
-          className="rounded-2xl bg-white border border-slate-200 hover:border-slate-300 p-5 sm:p-6 shadow-xs flex flex-col justify-between cursor-pointer transition-colors"
-        >
-          <span className="text-sm font-medium text-slate-600 block">
-            Active Certified Trainers
-          </span>
-          <h3 className="text-3xl sm:text-4xl font-bold text-slate-900 my-1.5 tracking-tight">
-            {trainers.length || 0}
-          </h3>
-          <span className="text-xs text-slate-500 font-normal block">
-            Strength, HIIT & Personal Trainers
-          </span>
-        </div>
-
-        {/* CARD 3: TODAY'S WORKOUT FLOOR ENTRIES */}
-        <div
-          onClick={() => setWorkoutEntriesModalOpen(true)}
-          className="rounded-2xl bg-white border border-slate-200 hover:border-slate-300 p-5 sm:p-6 shadow-xs flex flex-col justify-between cursor-pointer transition-colors"
-        >
-          <span className="text-sm font-medium text-slate-600 block">
-            Today's Workout Sessions
-          </span>
-          <h3 className="text-3xl sm:text-4xl font-bold text-slate-900 my-1.5 tracking-tight">
-            {workoutEntries.length || 0}
-          </h3>
-          <span className="text-xs text-slate-500 font-normal block">
-            Gym floor active sessions
-          </span>
-        </div>
-
-        {/* CARD 4: TODAY'S FLOOR CHECK-INS (DESK & PASS VERIFIED) */}
-        <div
-          onClick={() => onNavigateTab("manual-login")}
-          className="rounded-2xl bg-white border border-slate-200 hover:border-slate-300 p-5 sm:p-6 shadow-xs flex flex-col justify-between cursor-pointer transition-colors"
-        >
-          <span className="text-sm font-medium text-slate-600 block">
-            Today's Floor Check-Ins
-          </span>
-          <h3 className="text-3xl sm:text-4xl font-bold text-slate-900 my-1.5 tracking-tight">
-            {activeInsideCount || 0}
-          </h3>
-          <span className="text-xs text-slate-500 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Desk & Pass Verified
-          </span>
-        </div>
-      </div>
-
-      {/* ===================================================================
-          2. QUICK ACTIONS HERO & LAUNCHPAD (EXACT MATCH TO IMAGE 4)
+          QUICK ACTIONS HERO & LAUNCHPAD
           =================================================================== */}
       <div className="space-y-6">
         {/* TOP HERO HEADER BANNER (Deep midnight navy with athlete lifting dumbbell on the right) */}

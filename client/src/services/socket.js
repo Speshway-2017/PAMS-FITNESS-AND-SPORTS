@@ -16,11 +16,11 @@ export const getSocket = () => {
       sessionManager.getAuthToken() ||
       (typeof window !== 'undefined'
         ? sessionStorage.getItem('pams_auth_token') ||
-          localStorage.getItem('pams_auth_token') ||
-          sessionStorage.getItem('titan_token') ||
-          localStorage.getItem('titan_token') ||
-          localStorage.getItem('pams_admin_token') ||
-          localStorage.getItem('token')
+        localStorage.getItem('pams_auth_token') ||
+        sessionStorage.getItem('titan_token') ||
+        localStorage.getItem('titan_token') ||
+        localStorage.getItem('pams_admin_token') ||
+        localStorage.getItem('token')
         : null);
 
     socketInstance = io(SOCKET_SERVER_URL, {
@@ -88,6 +88,18 @@ export const getSocket = () => {
 
     ['staff:created', 'staffCreated', 'staff:updated', 'staffUpdated', 'staff:deleted', 'staffDeleted', 'staff:statusChanged', 'staffStatusChanged'].forEach((evt) => {
       socketInstance.on(evt, (data) => handleStaffChange(evt, data));
+    });
+
+    // 2b. User & Athlete Assignment Synchronization Events
+    const handleUserChange = (eventName, data) => {
+      console.log(`[Socket.IO] Received "${eventName}":`, data);
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['trainers'] });
+      window.dispatchEvent(new CustomEvent('pams:realtime_user_updated', { detail: { event: eventName, ...data } }));
+    };
+
+    ['userCreated', 'userUpdated', 'userDeleted', 'user:updated'].forEach((evt) => {
+      socketInstance.on(evt, (data) => handleUserChange(evt, data));
     });
 
     // 3. Sports & Categories
