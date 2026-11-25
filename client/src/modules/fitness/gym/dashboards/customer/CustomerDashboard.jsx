@@ -58,11 +58,18 @@ import {
   Dumbbell,
   MessageSquare,
   Award,
+  Scale,
+  Utensils,
+  ClipboardList,
+  TrendingUp,
+  ChevronRight,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { useAuth } from "@/context/AuthContext";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
 import api from "@/lib/api";
+import { getSocket } from "@/services/socket";
+import { DEFAULT_WORKOUT_SPLITS } from "../trainer/TrainerDashboard";
 import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/ThermalReceiptPrinter";
 import ToastNotificationStack from "@/components/ui/ToastNotificationStack";
 import WorkoutStreakGraph from "./WorkoutStreakGraph";
@@ -177,6 +184,44 @@ export default function CustomerDashboard({
   const rawTab = propInitialTab || searchParams.get("tab") || "orders";
   const [activeTab, setActiveTab] = useState(normalizeTab(rawTab));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Trainer Workout & Diet Plan Dossier State
+  const [selectedTrainerDossier, setSelectedTrainerDossier] = useState(null);
+  const [dossierSubTab, setDossierSubTab] = useState("workout-plan");
+  const [dossierWorkoutDay, setDossierWorkoutDay] = useState("day1");
+  const [liveMemberProfile, setLiveMemberProfile] = useState(user);
+
+  const fetchMemberDossier = useCallback(async () => {
+    try {
+      const res = await api.get("/api/auth/me");
+      const freshUser = res.data?.data?.user || res.data?.user || res.data?.data;
+      if (freshUser && (freshUser._id || freshUser.id)) {
+        setLiveMemberProfile(freshUser);
+      }
+    } catch (err) {}
+  }, []);
+
+  useEffect(() => {
+    setLiveMemberProfile((prev) => ({ ...prev, ...user }));
+  }, [user]);
+
+  useEffect(() => {
+    fetchMemberDossier();
+    const handleSync = () => fetchMemberDossier();
+    window.addEventListener("pams:realtime_user_updated", handleSync);
+    const socket = getSocket();
+    if (socket) {
+      socket.on("userUpdated", handleSync);
+      socket.on("user:updated", handleSync);
+    }
+    return () => {
+      window.removeEventListener("pams:realtime_user_updated", handleSync);
+      if (socket) {
+        socket.off("userUpdated", handleSync);
+        socket.off("user:updated", handleSync);
+      }
+    };
+  }, [fetchMemberDossier]);
 
   // Expanded Order Details state
   const [selectedBookingDetails, setSelectedBookingDetails] = useState(null);
@@ -1554,49 +1599,122 @@ export default function CustomerDashboard({
 
   return (
     <div className="h-screen w-full bg-[#FAFAFA] text-slate-900 font-sans flex flex-col antialiased overflow-hidden">
-      {/* Mobile Top Bar */}
-      <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-xs shrink-0">
-        <div className="flex items-center gap-2.5">
+      {/* Black Top Navbar (Desktop & Mobile) */}
+      <header className="bg-[#0A0C10] border-b border-white/10 px-4 sm:px-7 h-16 flex items-center justify-between sticky top-0 z-30 shrink-0 text-white">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-lg text-slate-700 hover:bg-slate-100 cursor-pointer"
+            className="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
             aria-label="Toggle Menu"
           >
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <span className="font-bold text-base text-slate-900 tracking-tight truncate max-w-[200px]">
-            {navItems.find((n) => n.id === activeTab)?.label || "Member Portal"}
-          </span>
+          <div
+            onClick={() => {
+              if (onBackToHome) onBackToHome();
+              else navigate("/");
+            }}
+            className="flex items-center gap-2.5 cursor-pointer select-none"
+          >
+            <svg className="w-8 h-8" viewBox="0 0 40 40" fill="none">
+              <path
+                d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
+                stroke={isSportsMode ? "#10B981" : "#F59E0B"}
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M12 20L25 32"
+                stroke={isSportsMode ? "#10B981" : "#F59E0B"}
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+              <circle cx="32" cy="10" r="3" fill={isSportsMode ? "#10B981" : "#F59E0B"} />
+            </svg>
+            <div className="flex flex-col leading-none">
+              <span className="font-black text-base tracking-wider text-white">PAMS</span>
+              <span className={`text-[9px] font-extrabold tracking-[0.2em] ${isSportsMode ? "text-emerald-400" : "text-amber-400"}`}>
+                FITNESS & SPORTS
+              </span>
+            </div>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (onBackToHome) onBackToHome();
-            else navigate("/");
-          }}
-          className="text-xs font-bold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-md bg-slate-100 cursor-pointer"
-        >
-          Home
-        </button>
-      </div>
+
+        {/* Center Pill Switcher */}
+        <div className="hidden sm:inline-flex items-center bg-white/10 border border-white/15 p-1 rounded-full gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              if (isSportsMode) navigate("/customer");
+            }}
+            className={`px-4 py-1.5 rounded-full text-xs font-bold tracking-wide flex items-center gap-1.5 transition-all cursor-pointer ${
+              !isSportsMode ? "bg-white text-slate-900 shadow-xs" : "text-slate-300 hover:text-white"
+            }`}
+          >
+            {!isSportsMode && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />}
+            <span>FITNESS</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!isSportsMode) {
+                if (onOpenSportsPage) onOpenSportsPage();
+                else navigate("/sports-customer");
+              }
+            }}
+            className={`px-4 py-1.5 rounded-full text-xs font-bold tracking-wide flex items-center gap-1.5 transition-all cursor-pointer ${
+              isSportsMode ? "bg-white text-emerald-800 shadow-xs" : "text-slate-300 hover:text-white"
+            }`}
+          >
+            {isSportsMode && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+            <span>SPORTS</span>
+          </button>
+        </div>
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              if (onBackToHome) onBackToHome();
+              else navigate("/");
+            }}
+            className="text-xs font-bold text-slate-200 hover:text-white px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 transition-colors cursor-pointer"
+          >
+            Home
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("account")}
+            title={displayName}
+            className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-sm text-white cursor-pointer border ${
+              isSportsMode ? "bg-emerald-600 border-emerald-400" : "bg-[#FF3278] border-pink-400"
+            }`}
+          >
+            {displayName.charAt(0).toUpperCase()}
+          </button>
+        </div>
+      </header>
 
       <div className="flex-1 flex w-full h-full min-h-0 overflow-hidden">
         {/* ========================================================= */}
         {/* LEFT SIDEBAR (EXACT MATCH TO PAMS SCREENSHOT)          */}
         {/* ========================================================= */}
         <aside
+          style={{ background: '#0B132B' }}
           className={`
-            fixed inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200/90 flex flex-col justify-between transition-transform duration-300 ease-in-out
+            fixed inset-y-0 left-0 z-40 w-72 bg-[#0B132B] border-r border-white/10 flex flex-col justify-between transition-transform duration-300 ease-in-out text-slate-300
             lg:static lg:translate-x-0 lg:h-full lg:min-h-0 shrink-0 select-none overflow-y-auto
             ${mobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"}
           `}
         >
           <div className="flex flex-col h-full py-6">
             {/* Top Profile Header */}
-            <div className="px-6 pb-6 mb-2 flex items-center justify-between gap-3">
+            <div className="px-6 pb-6 mb-2 flex items-center justify-between gap-3 border-b border-white/10">
               <div className="flex items-center gap-4 min-w-0">
-                <div className="w-14 h-14 rounded-full border border-slate-200/90 bg-white flex items-center justify-center text-slate-800 shadow-xs shrink-0 font-bold text-lg">
+                <div className="w-14 h-14 rounded-full border border-white/25 bg-slate-800 flex items-center justify-center text-white shadow-xs shrink-0 font-bold text-lg">
                   {user.avatar && user.avatar.trim() ? (
                     <img src={user.avatar} alt="" className="w-full h-full rounded-full object-cover" />
                   ) : (
@@ -1607,13 +1725,13 @@ export default function CustomerDashboard({
                   )}
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="font-extrabold text-base text-slate-900 truncate tracking-tight">
+                  <span className="font-extrabold text-base text-white truncate tracking-tight">
                     {displayName}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleTabChange("account")}
-                    className={`text-[11px] font-bold ${isSportsMode ? "text-[#059669] hover:text-[#047857]" : "text-[#FF3278] hover:text-[#E02467]"} uppercase tracking-wider text-left transition-colors cursor-pointer mt-0.5 inline-flex items-center gap-1`}
+                    className={`text-[11px] font-bold ${isSportsMode ? "text-[#10B981] hover:text-[#34D399]" : "text-[#FF3278] hover:text-[#FF5C93]"} uppercase tracking-wider text-left transition-colors cursor-pointer mt-0.5 inline-flex items-center gap-1`}
                   >
                     VIEW PROFILE
                   </button>
@@ -1624,7 +1742,7 @@ export default function CustomerDashboard({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-800 cursor-pointer shrink-0"
+                className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer shrink-0"
                 aria-label="Close menu"
               >
                 <X size={20} />
@@ -1639,17 +1757,17 @@ export default function CustomerDashboard({
 
                 if (item.isLogout) {
                   return (
-                    <div key={item.id} className="pt-4 mt-4 border-t border-slate-100">
+                    <div key={item.id} className="pt-4 mt-4 border-t border-white/10">
                       <button
                         type="button"
                         onClick={() => {
                           if (onLogout) onLogout();
                           else logout();
                         }}
-                        className="w-full relative flex items-center justify-between px-4 py-3 text-sm font-semibold text-slate-700 hover:text-red-600 hover:bg-red-50/50 rounded-xl transition-all cursor-pointer group"
+                        className="w-full relative flex items-center justify-between px-4 py-3 text-sm font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl transition-all cursor-pointer group"
                       >
                         <span className="group-hover:translate-x-0.5 transition-transform">{item.label}</span>
-                        <IconComponent size={18} className="text-slate-600 group-hover:text-red-600" />
+                        <IconComponent size={18} className="text-red-400 group-hover:text-red-300" />
                       </button>
                     </div>
                   );
@@ -1660,28 +1778,24 @@ export default function CustomerDashboard({
                     key={item.id}
                     type="button"
                     onClick={() => handleTabChange(item.id)}
-                    className={`w-full relative flex items-center justify-between px-4 py-3.5 text-sm transition-all cursor-pointer ${
+                    className={`w-full relative flex items-center justify-between px-4 py-3.5 text-sm rounded-xl transition-all cursor-pointer ${
                       isActive
-                        ? (isSportsMode ? "text-[#059669] font-bold bg-emerald-50/40" : "text-[#FF3278] font-bold bg-rose-50/20")
-                        : "text-slate-800 font-medium hover:text-slate-950 hover:bg-slate-50/80 rounded-xl"
+                        ? (isSportsMode ? "text-white font-bold bg-[#10B981] shadow-md" : "text-white font-bold bg-[#FF3278] shadow-md")
+                        : "text-slate-400 font-medium hover:text-white hover:bg-white/5"
                     }`}
                   >
                     <span className="truncate pr-2">{item.label}</span>
                     <IconComponent
                       size={18}
-                      className={`${isActive ? (isSportsMode ? "text-[#059669]" : "text-[#FF3278]") : "text-slate-700"}`}
+                      className={`${isActive ? "text-white" : "text-slate-400"}`}
                     />
-                    {/* Vertical Active Bar */}
-                    {isActive && (
-                      <div className={`absolute right-0 top-0 bottom-0 w-1 ${isSportsMode ? "bg-[#059669]" : "bg-[#FF3278]"} rounded-l`} />
-                    )}
                   </button>
                 );
               })}
             </nav>
 
             {/* Bottom Brand Stamp */}
-            <div className="px-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <div className="px-6 pt-4 border-t border-white/10 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => {
@@ -1715,7 +1829,7 @@ export default function CustomerDashboard({
         {/* RIGHT MAIN CONTENT AREA                                   */}
         {/* ========================================================= */}
         <main className="flex-1 h-full min-h-0 p-3.5 sm:p-6 lg:p-8 bg-[#FAFAFA] overflow-y-auto overflow-x-hidden">
-          <div className="max-w-5xl w-full pb-16 overflow-x-hidden">
+          <div className="max-w-6xl mx-auto w-full pb-16 overflow-x-hidden">
           {/* Header Title Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-6 mb-5 sm:mb-8 border-b border-slate-200/70">
             <div>
@@ -1776,7 +1890,7 @@ export default function CustomerDashboard({
           {/* TAB 1: ALL ORDERS                                         */}
           {/* ========================================================= */}
           {activeTab === "orders" && (
-            <div className="space-y-6 max-w-4xl">
+            <div className="space-y-6 w-full">
               {/* Category Filter Tabs for Sports Bookings: All | Upcoming | Completed | Cancelled */}
               {isSportsMode && ordersList.length > 0 && (
                 <div className="flex items-center gap-2 pb-1 overflow-x-auto">
@@ -1803,7 +1917,7 @@ export default function CustomerDashboard({
               )}
 
               {displayOrdersList.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-4xl space-y-4 shadow-xs">
+                <div className="bg-white rounded-2xl border border-slate-200 p-10 sm:p-12 text-center w-full space-y-4 shadow-xs">
                   <div className={`w-16 h-16 rounded-2xl ${isSportsMode ? "bg-emerald-50 border-emerald-100 text-emerald-600" : "bg-slate-50 border-slate-200 text-slate-400"} flex items-center justify-center mx-auto`}>
                     {isSportsMode ? <Trophy size={28} /> : <ShoppingCart size={28} />}
                   </div>
@@ -1845,50 +1959,51 @@ export default function CustomerDashboard({
                   )}
                 </div>
               ) : (
-                displayOrdersList.map((b) => (
-                  <div key={b.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-shadow hover:shadow-md">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+                  {displayOrdersList.map((b) => (
+                  <div key={b.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all hover:shadow-md flex flex-col">
                     {/* 1. TOP HEADER ROW */}
-                    <div className="p-6 flex items-start justify-between gap-4">
-                      <div className="flex items-center gap-4">
-                        <div className={`w-12 h-12 rounded-full border ${isSportsMode ? "border-emerald-200 bg-emerald-50 text-emerald-600" : "border-slate-300/90 bg-white"} flex items-center justify-center shrink-0 shadow-xs`}>
-                          {isSportsMode ? <Trophy size={22} className="text-emerald-600" /> : <SteamBowlIcon />}
+                    <div className="p-4 sm:p-5 flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full border ${isSportsMode ? "border-emerald-200 bg-emerald-50 text-emerald-600" : "border-slate-200 bg-slate-50/60"} flex items-center justify-center shrink-0`}>
+                          {isSportsMode ? <Trophy size={20} className="text-emerald-600" /> : <SteamBowlIcon />}
                         </div>
-                        <div className="flex flex-col">
-                          <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                        <div className="flex flex-col min-w-0">
+                          <h3 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight truncate">
                             {b.title || b.program}
                           </h3>
-                          <span className="text-xs text-slate-500 font-mono font-medium mt-0.5">
+                          <span className="text-[11px] text-slate-500 font-mono font-medium mt-0.5 truncate">
                             {b.id}
                           </span>
                         </div>
                       </div>
 
                       <div className="flex flex-col items-end shrink-0">
-                        <span className={`text-lg sm:text-xl font-black ${isSportsMode ? "text-emerald-600" : "text-slate-900"}`}>
+                        <span className={`text-base sm:text-lg font-black ${isSportsMode ? "text-emerald-600" : "text-slate-900"}`}>
                           {b.paid}
                         </span>
-                        <span className="text-xs text-slate-500 font-medium mt-0.5">
+                        <span className="text-[11px] text-slate-500 font-medium mt-0.5">
                           {b.date}
                         </span>
                       </div>
                     </div>
 
                     {/* 2. MIDDLE NESTED PREVIEW CARD */}
-                    <div className="px-6 pb-4">
-                      <div className="bg-white border border-slate-200/90 rounded-xl p-3 flex items-center gap-4 w-fit max-w-md shadow-xs">
+                    <div className="px-4 sm:px-5 pb-3.5">
+                      <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-2.5 sm:p-3 flex items-center gap-3 w-full">
                         <img
                           src={b.image || (isSportsMode ? cricketActionImg : gymPushupsImg)}
                           alt={b.title}
-                          className="w-16 h-12 sm:w-20 sm:h-14 rounded-lg object-cover shrink-0 border border-slate-100"
+                          className="w-16 h-12 rounded-lg object-cover shrink-0 border border-slate-200/80"
                         />
-                        <div className="flex flex-col min-w-0">
+                        <div className="flex flex-col min-w-0 flex-1">
                           <h4 className="font-bold text-xs sm:text-sm text-slate-900 truncate">
                             {b.title || b.program}
                           </h4>
                           <button
                             type="button"
                             onClick={() => setSelectedBookingDetails(selectedBookingDetails === b.id ? null : b.id)}
-                            className={`text-xs font-bold text-slate-800 ${isSportsMode ? "hover:text-[#059669]" : "hover:text-[#FF3278]"} cursor-pointer inline-flex items-center gap-1 mt-1 transition-colors text-left`}
+                            className={`text-xs font-bold text-slate-700 ${isSportsMode ? "hover:text-[#059669]" : "hover:text-[#FF3278]"} cursor-pointer inline-flex items-center gap-1 mt-1 transition-colors text-left`}
                           >
                             <span>See details</span>
                             <span>›</span>
@@ -1899,7 +2014,7 @@ export default function CustomerDashboard({
 
                     {/* Optional Expanded Details Pane */}
                     {selectedBookingDetails === b.id && (
-                      <div className="mx-6 mb-4 bg-slate-50 border border-slate-200/80 rounded-xl p-4.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700 animate-fadeIn">
+                      <div className="mx-4 sm:mx-5 mb-3.5 bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-700 animate-fadeIn">
                         <div>
                           <strong className="text-slate-900 font-bold">Athlete Name:</strong> {b.athlete}
                         </div>
@@ -1916,22 +2031,22 @@ export default function CustomerDashboard({
                     )}
 
                     {/* 3. DOWNLOAD INVOICE ACTION */}
-                    <div className="px-6 pb-5 flex items-center justify-between flex-wrap gap-3">
+                    <div className="px-4 sm:px-5 pb-4 flex items-center justify-between flex-wrap gap-2.5">
                       <button
                         type="button"
                         onClick={() => handleDownloadInvoice(b)}
-                        className={`inline-flex items-center gap-2.5 ${isSportsMode ? "text-[#059669] hover:text-[#047857]" : "text-[#FF3278] hover:text-[#E02467]"} font-extrabold text-xs uppercase tracking-wider transition-opacity cursor-pointer group`}
+                        className={`inline-flex items-center gap-2 ${isSportsMode ? "text-[#059669] hover:text-[#047857]" : "text-[#FF3278] hover:text-[#E02467]"} font-extrabold text-[11px] uppercase tracking-wider transition-opacity cursor-pointer group`}
                       >
                         <DownloadInvoiceIcon />
                         <span className="group-hover:underline">DOWNLOAD INVOICE</span>
                       </button>
 
                       {isSportsMode && (
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <button
                             type="button"
                             onClick={handleOpenQrPass}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition-colors cursor-pointer"
                           >
                             <QrCode size={13} />
                             <span>RFID GATE PASS</span>
@@ -1942,7 +2057,7 @@ export default function CustomerDashboard({
                               if (onOpenSportsPage) onOpenSportsPage();
                               else navigate("/#pams-sports");
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-emerald-600 cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 hover:text-emerald-600 cursor-pointer transition-colors"
                           >
                             <span>Book Another Slot ›</span>
                           </button>
@@ -1950,7 +2065,7 @@ export default function CustomerDashboard({
                             <button
                               type="button"
                               onClick={() => handleCancelCustomerBooking(b.bookingId || b.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition-colors cursor-pointer"
                               title="Cancel this booking and release court slot"
                             >
                               <XCircle size={13} />
@@ -1962,31 +2077,32 @@ export default function CustomerDashboard({
                     </div>
 
                     {/* 4. BOTTOM PANEL WITH METADATA */}
-                    <div className="bg-[#F9FAFB] border-t border-slate-200/80 p-5 sm:p-6 flex items-start gap-4">
+                    <div className="bg-[#F9FAFB] border-t border-slate-200/80 p-4 sm:p-5 flex items-start gap-3 mt-auto">
                       <div className="mt-0.5 shrink-0">
                         <RupeeRibbonIcon />
                       </div>
-                      <div className="flex-1 flex flex-col gap-2.5">
-                        <div className="flex justify-between items-center text-xs sm:text-sm">
+                      <div className="flex-1 flex flex-col gap-2">
+                        <div className="flex justify-between items-center text-xs">
                           <span className="text-slate-500 font-medium">Payment Mode</span>
                           <span className="text-slate-800 font-bold">{b.paymentMode}</span>
                         </div>
-                        <div className="flex justify-between items-center text-xs sm:text-sm">
+                        <div className="flex justify-between items-center text-xs">
                           <span className="text-slate-500 font-medium">MRP</span>
                           <span className="text-slate-800 font-bold">{b.mrp}</span>
                         </div>
-                        <div className="flex justify-between items-center text-xs sm:text-sm">
+                        <div className="flex justify-between items-center text-xs">
                           <span className="text-slate-500 font-medium">Price Discount</span>
                           <span className={`font-bold ${isSportsMode ? "text-emerald-600" : "text-slate-800"}`}>{b.discount}</span>
                         </div>
-                        <div className="flex justify-between items-center text-xs sm:text-sm pt-1 border-t border-slate-200/60">
+                        <div className="flex justify-between items-center text-xs pt-1.5 border-t border-slate-200/70">
                           <span className="text-slate-600 font-semibold">Base Price</span>
                           <span className="text-slate-900 font-extrabold">{b.basePrice}</span>
                         </div>
                       </div>
                     </div>
                   </div>
-                ))
+                  ))}
+                </div>
               )}
 
               {/* In Sports Mode: Quick Live Arenas Showcase below orders */}
@@ -2064,318 +2180,239 @@ export default function CustomerDashboard({
           {/* TAB 2: ATTENDANCE & CHECK-IN (EXACT IMAGE 2 REDESIGN)      */}
           {/* ========================================================= */}
           {activeTab === "attendance" && (
-            <div className="space-y-6 max-w-4xl">
-              {/* 1. FOUR COMPACT BENTO METRIC CARDS - SIMPLE & NEAT WITHOUT STROKES */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="space-y-6 w-full">
+              {/* 1. FOUR COMPACT METRIC CARDS (IMAGE 3 LAYOUT + LIGHT PALETTE) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Total Check-Ins */}
-                <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                    <CalendarCheck size={18} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[11px] font-semibold text-slate-500 block leading-tight">Total Check-Ins</span>
-                    <div className="flex items-baseline gap-1.5 mt-0.5">
-                      <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono leading-tight">
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex items-center justify-between gap-3 hover:border-slate-300 transition-all">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-full bg-[#FFF0F5] border border-pink-100 flex items-center justify-center text-[#FF3278] shrink-0">
+                      <CheckCircle2 size={20} />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-medium text-slate-500 block">Total Check-Ins</span>
+                      <span className="text-2xl font-black text-slate-900 leading-tight block mt-0.5">
                         {attendanceLogs.length}
                       </span>
-                      <span className="text-[10px] font-bold text-emerald-600">
-                        ↑ --
-                      </span>
                     </div>
-                    <span className="text-[10px] sm:text-[11px] text-slate-400 font-medium block mt-0.5">Verified arena logs</span>
+                  </div>
+                  <div className="w-7 h-7 rounded-full bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-400 shrink-0">
+                    <ChevronRight size={14} />
                   </div>
                 </div>
 
                 {/* Current Streak */}
-                <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-500 shrink-0">
-                    <Flame size={18} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[11px] font-semibold text-slate-500 block leading-tight">Current Streak</span>
-                    <div className="mt-0.5">
-                      <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono leading-tight">
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex items-center justify-between gap-3 hover:border-slate-300 transition-all">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-500 shrink-0">
+                      <Flame size={20} />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-medium text-slate-500 block">Current Streak</span>
+                      <span className="text-2xl font-black text-slate-900 leading-tight block mt-0.5">
                         {attendanceLogs.length > 0 ? `${streakData.length} Days` : "0 Days"}
                       </span>
                     </div>
-                    <span className="text-[10px] sm:text-[11px] text-amber-600 font-medium block mt-0.5 truncate">
-                      {attendanceLogs.length > 0 ? "🔥 Active workout logs" : "No active streak yet"}
-                    </span>
+                  </div>
+                  <div className="w-7 h-7 rounded-full bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-400 shrink-0">
+                    <ChevronRight size={14} />
                   </div>
                 </div>
 
-                {/* Pass Status */}
-                <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-700 shrink-0">
-                    <Activity size={18} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[11px] font-semibold text-slate-500 block leading-tight">Pass Status</span>
-                    <div className="mt-0.5">
-                      <span className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">
+                {/* Active Status */}
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex items-center justify-between gap-3 hover:border-slate-300 transition-all">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                      <Dumbbell size={20} />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-medium text-slate-500 block">Active Status</span>
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mt-1">
                         {(isSportsMode ? (hasActiveSportsPass || hasActiveMembership) : hasActiveMembership) ? "Active" : "Inactive"}
                       </span>
                     </div>
-                    <span className="text-[10px] sm:text-[11px] text-emerald-600 font-semibold flex items-center gap-1 mt-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                      <span className="truncate">RFID Gate Enabled</span>
-                    </span>
+                  </div>
+                  <div className="w-7 h-7 rounded-full bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-400 shrink-0">
+                    <ChevronRight size={14} />
                   </div>
                 </div>
 
                 {/* Arena Visits */}
-                <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-600 shrink-0">
-                    <Clock size={18} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[11px] font-semibold text-slate-500 block leading-tight">Arena Visits</span>
-                    <div className="mt-0.5">
-                      <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono leading-tight">
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex items-center justify-between gap-3 hover:border-slate-300 transition-all">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                      <Clock size={20} />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-medium text-slate-500 block">Arena Visits</span>
+                      <span className="text-2xl font-black text-slate-900 leading-tight block mt-0.5">
                         {attendanceLogs.length}
                       </span>
                     </div>
-                    <span className="text-[10px] sm:text-[11px] text-slate-400 font-medium block mt-0.5 truncate">Recorded sessions</span>
+                  </div>
+                  <div className="w-7 h-7 rounded-full bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-400 shrink-0">
+                    <ChevronRight size={14} />
                   </div>
                 </div>
               </div>
 
-              {/* 2. WORKOUT CONSISTENCY MATRIX (IMAGE 2 EXACT BODY) */}
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-xs space-y-6">
-                {/* Header */}
-                <div className="flex items-center justify-between gap-4 flex-wrap">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs">
-                      <BarChart2 size={20} />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-base sm:text-lg">
-                        {isSportsMode ? "Sports Session Consistency Matrix" : "Workout Consistency Matrix"}
-                      </h3>
-                      <p className="text-xs text-slate-500">Track your daily check-in intensity at a glance.</p>
-                    </div>
+              {/* 2. BOTTOM 2-COLUMN SECTION (IMAGE 3 LAYOUT + LIGHT PALETTE) */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                {/* Left Card: Workout Consistency (5 cols) */}
+                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-5">
+                  <div className="flex items-center gap-2.5">
+                    <BarChart2 size={18} className="text-[#FF3278]" />
+                    <h3 className="font-bold text-slate-900 text-base">
+                      {isSportsMode ? "Sports Consistency" : "Workout Consistency"}
+                    </h3>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={fetchAttendance}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Live Sync</span>
-                    <RefreshCw size={12} className={attendanceLoading ? "animate-spin" : ""} />
-                  </button>
-                </div>
-
-                {/* Horizontal Consistency Matrix Dashboard */}
-                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pt-2">
-                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
+                  {/* Ring + Last 7 Days Bars */}
+                  <div className="flex items-center justify-around gap-4 py-2">
                     {/* Circular Progress Gauge */}
-                    <div className="flex items-center gap-3 shrink-0">
-                      <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center">
-                        <svg className="w-14 h-14 sm:w-16 sm:h-16 -rotate-90 transform" viewBox="0 0 64 64">
-                          <circle
-                            cx="32"
-                            cy="32"
-                            r="26"
-                            stroke="currentColor"
-                            strokeWidth="5"
-                            className="text-slate-100"
-                            fill="transparent"
-                          />
-                          <circle
-                            cx="32"
-                            cy="32"
-                            r="26"
-                            stroke="currentColor"
-                            strokeWidth="5"
-                            strokeDasharray={163.36}
-                            strokeDashoffset={attendanceLogs.length > 0 ? Math.max(0, 163.36 - (163.36 * Math.min(100, streakData.length * 5)) / 100) : 163.36}
-                            strokeLinecap="round"
-                            className="text-emerald-500 transition-all duration-700"
-                            fill="transparent"
-                          />
-                        </svg>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                          <span className="text-xs sm:text-sm font-black text-slate-900 leading-none">
-                            {attendanceLogs.length > 0 ? `${Math.min(100, Math.round((attendanceLogs.length / 30) * 100))}%` : "0%"}
-                          </span>
-                          <span className="text-[7px] sm:text-[8px] font-bold text-slate-400 uppercase tracking-tighter mt-0.5">
-                            Activity Rate
-                          </span>
-                        </div>
+                    <div className="relative w-28 h-28 flex items-center justify-center shrink-0">
+                      <svg className="w-28 h-28 -rotate-90 transform" viewBox="0 0 100 100">
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r="40"
+                          stroke="currentColor"
+                          strokeWidth="8"
+                          className="text-slate-100"
+                          fill="transparent"
+                        />
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r="40"
+                          stroke="currentColor"
+                          strokeWidth="8"
+                          strokeDasharray={251.2}
+                          strokeDashoffset={
+                            attendanceLogs.length > 0
+                              ? Math.max(0, 251.2 - (251.2 * Math.min(100, Math.round((attendanceLogs.length / 30) * 100))) / 100)
+                              : 251.2
+                          }
+                          strokeLinecap="round"
+                          className={`${isSportsMode ? "text-emerald-500" : "text-[#FF3278]"} transition-all duration-700`}
+                          fill="transparent"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span className="text-xl font-black text-slate-900 leading-none">
+                          {attendanceLogs.length > 0 ? `${Math.min(100, Math.round((attendanceLogs.length / 30) * 100))}%` : "0%"}
+                        </span>
+                        <span className="text-[10px] font-semibold text-slate-500 mt-1">
+                          Activity Rate
+                        </span>
                       </div>
                     </div>
 
-                    {/* Legend Pill 1: No Check-In / Rest */}
-                    <div className="flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#F8FAFC] border border-slate-200/70 text-[11px] sm:text-xs font-semibold text-slate-700">
-                      <BedSingle size={16} className="text-slate-400" />
-                      <span>No Check-In / Rest</span>
-                    </div>
-
-                    {/* Legend Pill 2: Intensity Blocks */}
-                    <div className="flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#F8FAFC] border border-slate-200/70 text-[11px] sm:text-xs font-semibold text-slate-700">
-                      <BarChart2 size={15} className="text-slate-400" />
-                      <span>Less</span>
-                      <div className="flex items-center gap-1 mx-0.5">
-                        <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded bg-emerald-950" />
-                        <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded bg-emerald-700" />
-                        <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded bg-emerald-500" />
-                        <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded bg-emerald-300" />
-                        <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded bg-emerald-100" />
+                    {/* Last 7 Days Vertical Bars */}
+                    <div className="flex flex-col items-center gap-2">
+                      <div className="flex items-end gap-1.5 h-20">
+                        {[28, 42, 35, 55, 48, 64, 78].map((h, bIdx) => {
+                          const isActiveBar = attendanceLogs.length > 0 && bIdx >= 7 - Math.min(7, attendanceLogs.length);
+                          return (
+                            <div
+                              key={bIdx}
+                              style={{ height: `${h}%` }}
+                              className={`w-2 rounded-t-sm transition-all ${
+                                isActiveBar
+                                  ? isSportsMode
+                                    ? "bg-emerald-500"
+                                    : "bg-[#FF3278]"
+                                  : "bg-slate-200"
+                              }`}
+                            />
+                          );
+                        })}
                       </div>
-                    </div>
-
-                    {/* Legend Pill 3: More Active */}
-                    <div className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-emerald-50/70 border border-emerald-100 text-[11px] sm:text-xs font-bold text-emerald-800">
-                      <Trophy size={15} className="text-emerald-600" />
-                      <span>More Active</span>
+                      <span className="text-[11px] font-medium text-slate-500">Last 7 Days</span>
                     </div>
                   </div>
 
-                  {/* View Details Button */}
-                  <button
-                    type="button"
-                    onClick={() => setShowDetailedHeatmap(!showDetailedHeatmap)}
-                    className="w-full sm:w-auto px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    <span>{showDetailedHeatmap ? "Hide Details" : "View Details"}</span>
-                    <span>→</span>
-                  </button>
-                </div>
-
-                {/* Expanded Detailed Heatmap when toggled via View Details */}
-                {showDetailedHeatmap && (
-                  <div className="pt-4 border-t border-slate-100 animate-fadeIn">
-                    <WorkoutStreakGraph data={streakData} variant="github" />
-                  </div>
-                )}
-              </div>
-
-              {/* 3. VERIFIED CHECK-IN HISTORY (IMAGE 2 EXACT TABLE & EMPTY STATE) */}
-              <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-                {/* Header */}
-                <div className="p-6 flex items-center justify-between gap-4 flex-wrap">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs">
-                      <Clock size={20} />
+                  {/* Motivation + View Details */}
+                  <div className="space-y-3 pt-2 border-t border-slate-100">
+                    <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
+                      <Trophy size={15} className="text-amber-500 shrink-0" />
+                      <span>
+                        {attendanceLogs.length > 0 ? "Keep going! You're on track." : "Check in to start building your streak!"}
+                      </span>
                     </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-base sm:text-lg">Verified Check-In History</h3>
-                      <p className="text-xs text-slate-500">Chronological turnstile biometric and portal check-in events.</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {activeCheckInLog ? (
-                      <button
-                        type="button"
-                        disabled={isCheckingOut}
-                        onClick={() => handleQuickCheckOut(activeCheckInLog._id || activeCheckInLog.id)}
-                        className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-2xs"
-                      >
-                        <Clock size={13} />
-                        <span>{isCheckingOut ? "Clocking Out..." : "Clock Out"}</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={isCheckingIn}
-                        onClick={handleQuickCheckIn}
-                        className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-2xs"
-                        title="Record 1-Tap Biometric Turnstile Check-In"
-                      >
-                        <Zap size={13} className="text-amber-400" />
-                        <span>{isCheckingIn ? "Checking In..." : "1-Tap Check-In"}</span>
-                      </button>
-                    )}
-
                     <button
                       type="button"
-                      onClick={fetchAttendance}
-                      disabled={attendanceLoading}
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      onClick={() => setShowDetailedHeatmap(!showDetailedHeatmap)}
+                      className={`w-full py-2.5 rounded-xl border ${
+                        isSportsMode
+                          ? "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                          : "border-[#FF3278]/40 text-[#FF3278] hover:bg-[#FFF0F5]"
+                      } text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
                     >
-                      <RefreshCw size={13} className={attendanceLoading ? "animate-spin" : ""} />
-                      <span>Refresh Logs</span>
+                      <span>{showDetailedHeatmap ? "Hide Details" : "View Details"}</span>
+                      <span>→</span>
                     </button>
                   </div>
                 </div>
 
-                {/* Table Header Row Matching Image 2 */}
-                <div className="overflow-x-auto">
-                  <div className="min-w-[680px]">
-                    <div className="bg-[#F8FAFC] border-y border-slate-200/80 px-6 py-3.5 grid grid-cols-7 text-xs font-semibold text-slate-600 gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar size={13} className="text-slate-400" />
-                        <span>Date</span>
+                {/* Right Card: Attendance History (7 cols) */}
+                <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <Clock size={18} className="text-[#FF3278]" />
+                        <h3 className="font-bold text-slate-900 text-base">Attendance History</h3>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <Hash size={13} className="text-slate-400" />
-                        <span>Log ID</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <ArrowRight size={13} className="text-slate-400" />
-                        <span>Time In</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <ArrowLeft size={13} className="text-slate-400" />
-                        <span>Time Out</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <DoorOpen size={13} className="text-slate-400" />
-                        <span>Gate / Terminal</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <ShieldCheck size={13} className="text-slate-400" />
-                        <span>Verification</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                        <span>Status</span>
-                      </div>
+                      <span className="px-3 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600">
+                        Last 30 Days
+                      </span>
                     </div>
 
-                    {/* Table Body */}
-                    {attendanceLogs.length === 0 ? (
-                      <div className="py-14 px-6 text-center flex flex-col items-center justify-center space-y-2">
-                        <div className="w-14 h-14 rounded-2xl bg-slate-100/90 border border-slate-200/60 flex items-center justify-center text-slate-400 mb-1 shadow-2xs">
-                          <ClipboardCheck size={28} className="text-slate-400" />
-                        </div>
-                        <h4 className="text-sm font-bold text-slate-800">No Check-In Records Found</h4>
-                        <p className="text-xs text-slate-400 max-w-sm">
-                          Your check-in history will appear here once available.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-slate-100">
-                        {attendanceLogs.map((log) => (
-                          <div
-                            key={log._id || log.id || log.logId}
-                            className="px-6 py-4 grid grid-cols-7 text-xs items-center hover:bg-slate-50/60 transition-colors gap-2"
-                          >
-                            <div className="font-semibold text-slate-900">{log.date || "Today"}</div>
-                            <div className="font-mono text-slate-500">{log.logId || (log._id ? log._id.slice(-6).toUpperCase() : "--")}</div>
-                            <div className="text-emerald-700 font-semibold">{log.timeIn || "--"}</div>
-                            <div className="text-slate-600">{log.timeOut || "--"}</div>
-                            <div className="text-slate-700 font-medium truncate">{log.terminal || log.gate || "Turnstile Gate Alpha-1"}</div>
-                            <div className="text-slate-600 flex items-center gap-1.5">
-                              <ShieldCheck size={13} className="text-blue-500" />
-                              <span>{log.verification || "Biometric RFID"}</span>
-                            </div>
-                            <div>
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px]">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                <span>{log.status || "Verified Inside"}</span>
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse min-w-[460px]">
+                        <thead>
+                          <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                            <th className="py-2.5 pr-3">Date</th>
+                            <th className="py-2.5 px-3">Check-In Time</th>
+                            <th className="py-2.5 px-3">Check-Out Time</th>
+                            <th className="py-2.5 pl-3 text-right">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-xs">
+                          {attendanceLogs.length === 0 ? (
+                            <tr>
+                              <td colSpan={4} className="py-12 text-center text-slate-400">
+                                No check-in records found yet.
+                              </td>
+                            </tr>
+                          ) : (
+                            attendanceLogs.slice(0, 8).map((log) => (
+                              <tr key={log._id || log.id || log.logId} className="hover:bg-slate-50/70 transition-colors">
+                                <td className="py-3.5 pr-3 font-semibold text-slate-900">{log.date || "Today"}</td>
+                                <td className="py-3.5 px-3 text-slate-700 font-medium">{log.timeIn || "--"}</td>
+                                <td className="py-3.5 px-3 text-slate-600">{log.timeOut || "--"}</td>
+                                <td className="py-3.5 pl-3 text-right">
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px]">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                    <span>{log.status || "Checked In"}</span>
+                                  </span>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
               </div>
+
+              {/* Expanded Detailed Heatmap when toggled via View Details */}
+              {showDetailedHeatmap && (
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs animate-fadeIn">
+                  <WorkoutStreakGraph data={streakData} variant="github" />
+                </div>
+              )}
             </div>
           )}
 
@@ -2383,7 +2420,7 @@ export default function CustomerDashboard({
           {/* TAB 3: PAYMENTS & BILLING                                 */}
           {/* ========================================================= */}
           {activeTab === "payments" && (
-            <div className="space-y-6 max-w-4xl">
+            <div className="space-y-6 w-full">
               {/* TRANSACTION HISTORY & TAX INVOICES */}
               <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2508,7 +2545,7 @@ export default function CustomerDashboard({
           {/* TAB 4: ACTIVE PACKS AND SUBSCRIPTION                      */}
           {/* ========================================================= */}
           {activeTab === "subscriptions" && (
-            <div className="space-y-6 max-w-4xl">
+            <div className="space-y-6 w-full">
               {isSportsMode ? (
                 hasActiveSportsPass && activeSubscriptionItem ? (
                   <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-shadow hover:shadow-md">
@@ -2798,7 +2835,7 @@ export default function CustomerDashboard({
           {/* TAB 4.5: ASSIGNED TRAINERS & COACHING                     */}
           {/* ========================================================= */}
           {activeTab === "trainers" && (
-            <div className="space-y-6 max-w-4xl">
+            <div className="space-y-6 w-full">
               {/* Top Status Header */}
               <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2850,13 +2887,331 @@ export default function CustomerDashboard({
                 </div>
               </div>
 
-              {/* LIST OF ASSIGNED TRAINERS */}
-              {assignedTrainersList.length > 0 ? (
+              {/* LIST OF ASSIGNED TRAINERS OR WORKOUT/DIET DOSSIER VIEW */}
+              {selectedTrainerDossier ? (() => {
+                const activeWorkout = liveMemberProfile?.workoutPlan || {};
+                const activeSplits =
+                  activeWorkout.dailySplits && Object.keys(activeWorkout.dailySplits).length > 0
+                    ? activeWorkout.dailySplits
+                    : DEFAULT_WORKOUT_SPLITS[activeWorkout.split || "Push-Pull-Legs (Hypertrophy)"] ||
+                      DEFAULT_WORKOUT_SPLITS["Push-Pull-Legs (Hypertrophy)"];
+                const splitKeys = Object.keys(activeSplits || {});
+                const currentDayKey = activeSplits[dossierWorkoutDay] ? dossierWorkoutDay : (splitKeys[0] || "day1");
+                const currentDayObj = activeSplits[currentDayKey] || {};
+                const activeDiet = liveMemberProfile?.dietPlan || {};
+                const mealsList =
+                  Array.isArray(activeDiet.meals) && activeDiet.meals.length > 0
+                    ? activeDiet.meals
+                    : [
+                        { id: "m1", type: "Breakfast", desc: "Oats, banana, Greek yogurt", calories: "420 kcal" },
+                        { id: "m2", type: "Lunch", desc: "Chicken or paneer, rice, vegetables", calories: "620 kcal" },
+                        { id: "m3", type: "Pre-workout", desc: "Banana and a handful of nuts", calories: "240 kcal" },
+                        { id: "m4", type: "Dinner", desc: "Protein, roti, mixed vegetables", calories: "560 kcal" },
+                      ];
+                const trainerNotesList = Array.isArray(liveMemberProfile?.trainerNotes) ? liveMemberProfile.trainerNotes : [];
+                const progressObj = liveMemberProfile?.progress || {};
+                const memberDisplayId =
+                  liveMemberProfile?.memberId ||
+                  (liveMemberProfile?._id ? `USR-${String(liveMemberProfile._id).slice(-3).toUpperCase()}` : "USR-101");
+
+                return (
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-fadeIn">
+                    {/* Dark Hero Header Matching Reference Image 3 */}
+                    <div className="bg-[#12141a] text-white p-5 sm:p-7 space-y-5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FF3278] text-white flex items-center justify-center font-black text-xl shrink-0 shadow-md">
+                            {(liveMemberProfile?.name || user?.name || "A").charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                              <h3 className="text-lg sm:text-xl font-black text-white">
+                                {liveMemberProfile?.name || user?.name || "Athlete"}
+                              </h3>
+                              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">
+                                ● Active
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap mt-1.5">
+                              <span className="px-2.5 py-0.5 rounded-lg bg-white/10 border border-white/10 text-slate-200 text-[11px] font-mono">
+                                ID: {memberDisplayId}
+                              </span>
+                              <span className="px-2.5 py-0.5 rounded-lg bg-[#FF3278]/20 border border-[#FF3278]/35 text-pink-200 text-[11px] font-bold">
+                                {liveMemberProfile?.membershipPlan || "PAMS Pass Elite"}
+                              </span>
+                              <span className="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-[11px] font-bold">
+                                Coach: {selectedTrainerDossier.name}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTrainerDossier(null)}
+                          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                        >
+                          <ArrowLeft size={14} />
+                          <span>Back to Trainers</span>
+                        </button>
+                      </div>
+
+                      {/* 4 KPI Chips */}
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Current Weight</div>
+                          <div className="text-lg font-black text-white mt-1">{progressObj.currentWeight || liveMemberProfile?.weight || "--"}</div>
+                          <div className="text-[11px] text-slate-400 mt-0.5">Tracked by coach</div>
+                        </div>
+                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Body Fat</div>
+                          <div className="text-lg font-black text-white mt-1">{progressObj.bodyFat || liveMemberProfile?.bodyFat || "--"}</div>
+                          <div className="text-[11px] text-emerald-400 mt-0.5">On target</div>
+                        </div>
+                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Workout Streak</div>
+                          <div className="text-lg font-black text-white mt-1">{attendanceLogs.length} {attendanceLogs.length === 1 ? "day" : "days"}</div>
+                          <div className="text-[11px] text-slate-400 mt-0.5">Keep it going</div>
+                        </div>
+                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Assigned Slot</div>
+                          <div className="text-sm font-black text-white mt-1 truncate">{selectedTrainerDossier.slot || liveMemberProfile?.assignedSlot || "07:00 AM - 08:00 AM"}</div>
+                          <div className="text-[11px] text-slate-400 mt-0.5 truncate">{selectedTrainerDossier.days || liveMemberProfile?.assignedDays || "Mon, Wed, Fri"}</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Sub-Navigation Tabs Bar */}
+                    <div className="px-4 sm:px-6 border-b border-slate-200 bg-white flex items-center gap-2 overflow-x-auto no-scrollbar">
+                      {[
+                        { id: "workout-plan", label: "Workout Protocol", icon: Dumbbell },
+                        { id: "diet-plan", label: "Diet & Nutrition", icon: Utensils },
+                        { id: "trainer-notes", label: "Trainer Notes", icon: ClipboardList, badge: trainerNotesList.length },
+                        { id: "progress", label: "1RM PRs & Biometrics", icon: TrendingUp },
+                      ].map((tab) => {
+                        const Icon = tab.icon;
+                        const active = dossierSubTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setDossierSubTab(tab.id)}
+                            className={`px-3.5 py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                              active
+                                ? "border-[#FF3278] text-[#FF3278]"
+                                : "border-transparent text-slate-500 hover:text-slate-900"
+                            }`}
+                          >
+                            <Icon size={14} />
+                            <span>{tab.label}</span>
+                            {tab.badge !== undefined && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
+                                {tab.badge}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Dossier Tab Content */}
+                    <div className="p-5 sm:p-7 bg-white space-y-6">
+                      {/* 1. WORKOUT PROTOCOL */}
+                      {dossierSubTab === "workout-plan" && (
+                        <div className="space-y-5 animate-fadeIn">
+                          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#ECEEF2] shadow-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {splitKeys.map((dayKey, dIdx) => {
+                                const isCurrent = currentDayKey === dayKey;
+                                const exCount = (activeSplits[dayKey]?.exercises || []).length;
+                                return (
+                                  <button
+                                    key={dayKey}
+                                    type="button"
+                                    onClick={() => setDossierWorkoutDay(dayKey)}
+                                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
+                                      isCurrent
+                                        ? "bg-[#FF3278] text-white shadow-xs font-bold"
+                                        : "bg-[#F8FAFC] text-slate-600 border border-[#ECEEF2] hover:bg-slate-100"
+                                    }`}
+                                  >
+                                    <span>Day {dIdx + 1} Split</span>
+                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${isCurrent ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"}`}>
+                                      {exCount}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] text-xs font-semibold text-slate-800">
+                              Split: {activeWorkout.split || "Push-Pull-Legs (Hypertrophy)"}
+                            </div>
+                          </div>
+
+                          {/* Day Split Banner */}
+                          <div className="relative overflow-hidden bg-gradient-to-r from-white via-white to-pink-50/50 rounded-2xl border border-[#ECEEF2] p-4 sm:p-5 flex items-center gap-4">
+                            <div className="w-11 h-11 rounded-2xl bg-[#FFE4EE] text-[#FF3278] flex items-center justify-center shrink-0">
+                              <Calendar size={20} />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-[11px] font-semibold text-slate-500">Day Split Title</div>
+                              <div className="text-base sm:text-lg font-bold text-slate-900 truncate">
+                                {currentDayObj.title || "Training Split"}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Exercises Table */}
+                          <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden">
+                            <div className="overflow-x-auto">
+                              <div className="min-w-[640px]">
+                                <div className="grid grid-cols-12 items-center px-5 py-3.5 border-b border-[#ECEEF2] text-xs font-bold text-slate-900 bg-slate-50/70">
+                                  <div className="col-span-5 flex items-center gap-2">
+                                    <Dumbbell size={14} />
+                                    <span>Exercise Movement</span>
+                                  </div>
+                                  <div className="col-span-2 text-center">Sets</div>
+                                  <div className="col-span-2 text-center">Reps</div>
+                                  <div className="col-span-2 text-center">Target Load</div>
+                                  <div className="col-span-1 text-center">Rest</div>
+                                </div>
+                                {(currentDayObj.exercises || []).length === 0 ? (
+                                  <div className="p-8 text-center text-xs text-slate-500">
+                                    No exercises added for this day yet.
+                                  </div>
+                                ) : (
+                                  (currentDayObj.exercises || []).map((ex, exIdx) => (
+                                    <div
+                                      key={ex.id || exIdx}
+                                      className="grid grid-cols-12 items-center px-5 py-3.5 border-b border-slate-100 last:border-b-0 text-xs hover:bg-slate-50/60"
+                                    >
+                                      <div className="col-span-5 flex items-center gap-3 min-w-0">
+                                        <span className="w-6 h-6 rounded-full bg-[#FFF0F5] text-[#FF3278] font-bold text-[11px] flex items-center justify-center shrink-0">
+                                          {exIdx + 1}
+                                        </span>
+                                        <span className="font-bold text-slate-900 truncate">{ex.name}</span>
+                                      </div>
+                                      <div className="col-span-2 text-center font-semibold text-slate-700">{ex.sets || "3 Sets"}</div>
+                                      <div className="col-span-2 text-center font-semibold text-slate-700">{ex.reps || "10 - 12 Reps"}</div>
+                                      <div className="col-span-2 text-center font-bold text-slate-900">{ex.weight || "Bodyweight"}</div>
+                                      <div className="col-span-1 text-center text-slate-500 font-medium">{ex.rest || "60s"}</div>
+                                    </div>
+                                  ))
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 2. DIET & NUTRITION */}
+                      {dossierSubTab === "diet-plan" && (
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-fadeIn">
+                          <div className="lg:col-span-7 rounded-2xl border border-[#ECEEF2] p-5 bg-white space-y-4">
+                            <div className="flex items-center justify-between">
+                              <h4 className="text-base font-bold text-slate-900">Today's Meal Plan</h4>
+                              <span className="px-3 py-1 rounded-full bg-[#FFF0F5] text-[#FF3278] text-[11px] font-bold">
+                                Coach Prescribed
+                              </span>
+                            </div>
+                            <div className="space-y-3">
+                              {mealsList.map((meal, mIdx) => (
+                                <div
+                                  key={meal.id || mIdx}
+                                  className="p-4 rounded-2xl border border-[#ECEEF2] flex items-center justify-between gap-3 bg-white"
+                                >
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 rounded-xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
+                                      <Utensils size={16} />
+                                    </div>
+                                    <div className="min-w-0">
+                                      <div className="text-sm font-bold text-slate-900">{meal.type || meal.title || "Meal"}</div>
+                                      <div className="text-xs text-slate-500 mt-0.5">{meal.desc || meal.items || "Balanced meal"}</div>
+                                    </div>
+                                  </div>
+                                  <span className="text-sm font-bold text-slate-900 shrink-0">{meal.calories || "350 kcal"}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="lg:col-span-5 rounded-2xl border border-[#ECEEF2] p-5 bg-white space-y-4">
+                            <h4 className="text-base font-bold text-slate-900">Daily Nutrition Targets</h4>
+                            <div className="grid grid-cols-1 gap-3">
+                              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200/70 flex items-center justify-between">
+                                <span className="text-xs font-semibold text-slate-600">Target Calories</span>
+                                <span className="text-base font-black text-slate-900">{activeDiet.targetCalories || 2200} kcal</span>
+                              </div>
+                              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200/70 flex items-center justify-between">
+                                <span className="text-xs font-semibold text-slate-600">Daily Protein</span>
+                                <span className="text-base font-black text-[#FF3278]">{activeDiet.targetProtein || 150} g</span>
+                              </div>
+                              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200/70 flex items-center justify-between">
+                                <span className="text-xs font-semibold text-slate-600">Hydration Target</span>
+                                <span className="text-base font-black text-blue-600">{activeDiet.targetWater || 3} Liters</span>
+                              </div>
+                            </div>
+                            {activeDiet.notes && (
+                              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                                <strong>Coach Note:</strong> {activeDiet.notes}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 3. TRAINER NOTES */}
+                      {dossierSubTab === "trainer-notes" && (
+                        <div className="space-y-3 animate-fadeIn">
+                          {trainerNotesList.length === 0 ? (
+                            <div className="p-10 text-center rounded-2xl border border-dashed border-slate-200 text-xs text-slate-500">
+                              No trainer notes recorded yet.
+                            </div>
+                          ) : (
+                            trainerNotesList.map((note, nIdx) => (
+                              <div key={note.id || nIdx} className="p-4 rounded-2xl border border-[#ECEEF2] bg-slate-50/60 space-y-1">
+                                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                                  <span className="font-bold text-[#FF3278]">{note.author || selectedTrainerDossier.name}</span>
+                                  <span>{note.date || "Recent"}</span>
+                                </div>
+                                <p className="text-xs text-slate-800 leading-relaxed">{note.text || note.note}</p>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      )}
+
+                      {/* 4. 1RM PRs & BIOMETRICS */}
+                      {dossierSubTab === "progress" && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-fadeIn">
+                          {[
+                            { label: "Bench Press 1RM PR", value: progressObj.benchPressPR || "--" },
+                            { label: "Squat 1RM PR", value: progressObj.squatPR || "--" },
+                            { label: "Deadlift 1RM PR", value: progressObj.deadliftPR || "--" },
+                            { label: "Current Weight", value: progressObj.currentWeight || liveMemberProfile?.weight || "--" },
+                            { label: "Target Weight", value: progressObj.targetWeight || "--" },
+                            { label: "Body Fat %", value: progressObj.bodyFat || liveMemberProfile?.bodyFat || "--" },
+                          ].map((stat, sIdx) => (
+                            <div key={sIdx} className="p-4 rounded-2xl border border-[#ECEEF2] bg-[#F8FAFC]">
+                              <div className="text-[11px] font-semibold text-slate-500">{stat.label}</div>
+                              <div className="text-xl font-black text-slate-900 mt-1">{stat.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })() : assignedTrainersList.length > 0 ? (
                 <div className="space-y-5">
                   {assignedTrainersList.map((trainer, idx) => (
                     <div
                       key={trainer.id || trainer.bookingId || idx}
-                      className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs hover:border-slate-300 transition-all"
+                      onClick={() => {
+                        setSelectedTrainerDossier(trainer);
+                        setDossierSubTab("workout-plan");
+                      }}
+                      className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs hover:border-[#FF3278]/50 hover:shadow-md transition-all cursor-pointer"
                     >
                       {/* Top Bar of Trainer Card */}
                       <div className="p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-slate-100">
@@ -2898,7 +3253,18 @@ export default function CustomerDashboard({
                         </div>
 
                         {/* Quick Contact & Action Buttons */}
-                        <div className="flex items-center gap-2.5 flex-wrap sm:self-auto self-start">
+                        <div className="flex items-center gap-2.5 flex-wrap sm:self-auto self-start" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedTrainerDossier(trainer);
+                              setDossierSubTab("workout-plan");
+                            }}
+                            className="px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                          >
+                            <Dumbbell size={14} />
+                            <span>Workout & Diet Plan</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -3054,68 +3420,25 @@ export default function CustomerDashboard({
           {/* TAB 5: ACCOUNT & PROFILE SETTINGS                         */}
           {/* ========================================================= */}
           {activeTab === "account" && (
-            <div className="space-y-6 max-w-4xl">
-              {/* TOP HERO HEADER BANNER (Deep midnight navy with athlete lifting dumbbell on the right) */}
-              <div
-                className="quick-actions-hero relative rounded-3xl overflow-hidden shadow-md min-h-[155px] sm:min-h-[175px] flex items-center border border-slate-800/80"
-                style={{ backgroundColor: "#080F20", color: "#FFFFFF" }}
-              >
-                {/* Athlete image on the right with smooth transparent fade to the left */}
-                <div className="absolute right-0 top-0 bottom-0 w-36 sm:w-[380px] md:w-[480px] overflow-hidden z-0 pointer-events-none flex justify-end">
-                  <img
-                    src={quickActionsHeroAthlete}
-                    alt="Athlete Hero"
-                    className="h-full w-full object-cover object-center opacity-30 sm:opacity-90 filter contrast-110"
-                    style={{
-                      maskImage: "linear-gradient(to left, black 50%, transparent 100%)",
-                      WebkitMaskImage: "linear-gradient(to left, black 50%, transparent 100%)",
-                    }}
-                  />
-                </div>
-
-                {/* Left Content Strip */}
-                <div className="relative z-20 px-4 sm:px-9 py-5 sm:py-8 flex flex-col justify-center max-w-2xl">
-                  <div className="flex items-center gap-4 sm:gap-5">
-                    {/* Lightning Squircle Icon */}
-                    <div
-                      className="w-13 h-13 rounded-2xl flex items-center justify-center shadow-md shrink-0"
-                      style={{
-                        backgroundColor: "rgba(255, 255, 255, 0.12)",
-                        border: "1px solid rgba(255, 255, 255, 0.25)",
-                        color: "#FFFFFF",
-                      }}
-                    >
-                      <Zap size={26} style={{ color: "#FFFFFF", fill: "rgba(255, 255, 255, 0.2)", stroke: "#FFFFFF" }} strokeWidth={2.4} />
-                    </div>
-
-                    {/* Vertical separator */}
-                    <div className="h-11 w-px hidden sm:block" style={{ backgroundColor: "rgba(255, 255, 255, 0.2)" }} />
-
-                    {/* Title & Subtitle */}
-                    <div>
-                      <h1
-                        className="hero-title text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight"
-                        style={{ color: "#FFFFFF" }}
-                      >
-                        Quick Actions
-                      </h1>
-                      <p
-                        className="hero-subtitle text-xs sm:text-sm font-normal mt-1"
-                        style={{ color: "#CBD5E1" }}
-                      >
-                        Manage your gym operations with ease and efficiency.
-                      </p>
-                    </div>
+            <div className="space-y-6 w-full">
+              {/* ACCOUNT & SECURITY BANNER (CLEAN LIGHT CARD REPLACING QUICK ACTIONS) */}
+              <div className="bg-gradient-to-r from-white via-white to-pink-50/60 rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${isSportsMode ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-[#FFF0F5] text-[#FF3278] border border-pink-100"}`}>
+                    <ShieldCheck size={24} />
+                  </div>
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+                      Member Account & Security
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                      Update your personal details, emergency contacts, and account password.
+                    </p>
                   </div>
                 </div>
-
-                {/* Tagline on the top right */}
-                <div className="absolute top-5 right-7 z-20 hidden md:block">
-                  <span
-                    className="hero-tagline text-[11px] font-bold tracking-[0.22em] uppercase font-mono"
-                    style={{ color: "#94A3B8" }}
-                  >
-                    STRONGER TOGETHER
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                    ● Verified Member
                   </span>
                 </div>
               </div>
@@ -3389,7 +3712,7 @@ export default function CustomerDashboard({
           {/* TAB 6: MEMBER SUPPORT                                     */}
           {/* ========================================================= */}
           {activeTab === "support" && (
-            <div className="space-y-6 max-w-4xl">
+            <div className="space-y-6 w-full">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
                   <div className={`w-10 h-10 rounded-xl ${isSportsMode ? "bg-emerald-50 text-[#059669]" : "bg-rose-50 text-[#FF3278]"} flex items-center justify-center font-bold`}>

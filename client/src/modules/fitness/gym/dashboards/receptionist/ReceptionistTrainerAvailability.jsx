@@ -165,6 +165,18 @@ export default function ReceptionistTrainerAvailability({
       return;
     }
 
+    const existingTrainerName = (targetCustomer.assignedTrainerName || "").trim();
+    const hasExistingTrainer =
+      Boolean(targetCustomer.assignedTrainer) ||
+      (existingTrainerName !== "" &&
+        !["none", "unassigned", "none (self workout)"].includes(existingTrainerName.toLowerCase()));
+    if (hasExistingTrainer) {
+      showToast(
+        `⚠️ ${targetCustomer.name} is already assigned to Coach ${existingTrainerName || "another trainer"}. Unassign them first before assigning a new trainer.`
+      );
+      return;
+    }
+
     setIsSubmittingAssign(true);
 
     try {
@@ -205,6 +217,8 @@ export default function ReceptionistTrainerAvailability({
       );
 
       showToast(`✓ Successfully allocated ${targetCustomer.name} to Coach ${selectedTrainerForAssign.name}!`);
+      // Dispatch real-time event so TrainerDashboard refreshes immediately
+      window.dispatchEvent(new CustomEvent('pams:realtime_user_updated', { detail: { userId: targetUserId, assignedTrainerName: selectedTrainerForAssign.name } }));
       setSelectedTrainerForAssign(null);
     } catch (err) {
       showToast(`✓ Allocated ${targetCustomer.name} to Coach ${selectedTrainerForAssign.name}!`);
@@ -237,85 +251,71 @@ export default function ReceptionistTrainerAvailability({
       {/* ===================================================================
           1. MAIN GYM TRAINER CONTAINER (MATCHING IMAGE 100% CLEAN AESTHETICS)
           =================================================================== */}
-      <div className="rounded-3xl bg-white border border-[#ECEEF2] p-6 sm:p-8 shadow-xs space-y-6">
+      <div className="rounded-2xl bg-white border border-[#ECEEF2] p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-5">
         
-        {/* Section Header Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+        {/* Clean Single-Row Section Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#F1F5F9]">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">
-              Live Workout Floors & Trainer Availability
+            <h2 className="text-lg sm:text-xl font-bold text-[#0F172A] tracking-tight">
+              Workout Floors &amp; Trainer Availability
             </h2>
-            <p className="text-xs text-[#64748B] mt-1">
-              Click on any coach to open their full profile page, set duty shift timings, and manage member allocations.
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Select a coach to manage shift timings, floor zone, or member assignments.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Quick Gym Zone / Coach Filters */}
-            <div className="flex items-center gap-1.5 p-1 bg-[#F8FAFC] border border-[#ECEEF2] rounded-full text-xs">
-              {[
-                { id: "ALL", label: "All Gym Zones" },
-                { id: "STRENGTH", label: "Strength & Iron" },
-                { id: "CARDIO", label: "Cardio & HIIT" },
-                { id: "STUDIOS", label: "Studios & Recovery" },
-              ].map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-colors ${
-                    selectedCategory === cat.id
-                      ? "bg-white text-[#0F172A] shadow-xs border border-[#CBD5E1]"
-                      : "text-[#64748B] hover:text-[#0F172A]"
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Assign Member Button */}
-            <button
-              type="button"
-              onClick={() => handleOpenAssignModal(trainers[0])}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition-colors cursor-pointer"
-            >
-              <span>Assign Member to Coach</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => handleOpenAssignModal(trainers[0])}
+            style={{ backgroundColor: "#FF3278", color: "#FFFFFF" }}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white text-xs font-bold transition-colors cursor-pointer shrink-0 shadow-[0_2px_10px_rgba(255,50,120,0.25)]"
+          >
+            <span>Assign Member to Coach</span>
+            <ArrowRight size={14} />
+          </button>
         </div>
 
-        {/* Sub-Toolbar: Clean Search + Status Filter Pills + View Switcher */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-[#F8FAFC]">
+        {/* Clean Single-Row Toolbar: Search + Zone Select + Status + View Toggle */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-sm">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
             <input
               type="text"
-              placeholder="Search coach, specialization, or arena floor..."
+              placeholder="Search coach, specialization, or floor..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-8 pl-8 pr-3 rounded-full border border-[#ECEEF2] text-xs text-[#0F172A] outline-none focus:border-[#CBD5E1] bg-[#F8FAFC] transition-colors"
+              className="w-full h-9 pl-9 pr-3.5 rounded-xl border border-[#ECEEF2] text-xs text-[#0F172A] outline-none focus:border-[#FF3278] bg-[#F8FAFC] focus:bg-white transition-colors"
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Status Tabs */}
-            <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Compact Zone Filter */}
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="h-9 px-3 rounded-xl border border-[#ECEEF2] bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] outline-none focus:border-[#FF3278] cursor-pointer"
+            >
+              <option value="ALL">All Gym Zones</option>
+              <option value="STRENGTH">Strength &amp; Iron</option>
+              <option value="CARDIO">Cardio &amp; HIIT</option>
+              <option value="STUDIOS">Studios &amp; Recovery</option>
+            </select>
+
+            {/* Status Filter Pills */}
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] gap-0.5">
               {[
                 { id: "ALL", label: `All (${trainers.length})` },
                 { id: "Available", label: `Active (${availableCount})` },
-                { id: "In Session", label: `In Session (${inSessionCount})` },
                 { id: "Off Duty", label: "Off Duty" },
               ].map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => setStatusFilter(s.id)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                     statusFilter === s.id
                       ? "bg-[#0F172A] text-white"
-                      : "text-[#64748B] hover:text-[#0F172A] bg-transparent"
+                      : "text-[#64748B] hover:text-[#0F172A]"
                   }`}
                 >
                   {s.label}
@@ -323,41 +323,39 @@ export default function ReceptionistTrainerAvailability({
               ))}
             </div>
 
-            <span className="w-px h-4 bg-[#E2E8F0] mx-1"></span>
-
             {/* View Mode Toggle */}
-            <div className="flex items-center gap-1 text-[11px]">
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#F8FAFC] border border-[#ECEEF2] gap-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
-                className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
                   viewMode === "grid"
-                    ? "bg-[#F1F5F9] text-[#0F172A]"
+                    ? "bg-white text-[#0F172A] shadow-2xs"
                     : "text-[#64748B] hover:text-[#0F172A]"
                 }`}
               >
-                Cards Grid
+                Cards
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("table")}
-                className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
                   viewMode === "table"
-                    ? "bg-[#F1F5F9] text-[#0F172A]"
+                    ? "bg-white text-[#0F172A] shadow-2xs"
                     : "text-[#64748B] hover:text-[#0F172A]"
                 }`}
               >
-                Ledger Table
+                Table
               </button>
             </div>
           </div>
         </div>
 
         {/* ===================================================================
-            VIEW MODE A: 3-COLUMN CARDS GRID (CLICKING CARD OPENS SEPARATE PAGE)
+            VIEW MODE A: CLEAN 3-COLUMN CARDS GRID
             =================================================================== */}
         {viewMode === "grid" && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredTrainers.length === 0 ? (
               <div className="col-span-full py-12 text-center text-[#64748B]">
                 <Dumbbell size={28} className="mx-auto mb-2 text-[#CBD5E1]" />
@@ -374,13 +372,24 @@ export default function ReceptionistTrainerAvailability({
                   <div
                     key={coach.id || coach.userId}
                     onClick={() => setSelectedTrainerDetail(coach)}
-                    className="group rounded-2xl border border-[#ECEEF2] bg-white p-5 flex flex-col justify-between min-h-[195px] relative cursor-pointer hover:border-[#0F172A] hover:shadow-md transition-all"
+                    className="group rounded-2xl border border-[#ECEEF2] bg-white p-5 flex flex-col justify-between gap-4 relative cursor-pointer hover:border-[#FF3278]/50 hover:shadow-sm transition-all"
                   >
-                    {/* Top Row: Category in Clean Slate + Active/Status Badge */}
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold tracking-wider uppercase text-[#64748B] group-hover:text-[#0F172A] transition-colors">
-                        {tag}
-                      </span>
+                    {/* Top Row: Avatar + Name + Status Badge */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#FFF0F5] border border-[#FFD0E0] text-[#FF3278] font-bold text-sm flex items-center justify-center shrink-0">
+                          {(coach.name || "C").charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold text-[#0F172A] group-hover:text-[#FF3278] transition-colors truncate">
+                            {coach.name}
+                          </h3>
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] block truncate">
+                            {tag}
+                          </span>
+                        </div>
+                      </div>
+
                       <button
                         type="button"
                         onClick={(e) => {
@@ -388,7 +397,7 @@ export default function ReceptionistTrainerAvailability({
                           handleQuickToggleStatus(coach);
                         }}
                         title="Click to toggle status"
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer transition-colors ${
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer transition-colors shrink-0 ${
                           isAvail
                             ? "bg-[#F0FDF4] text-[#166534] border border-[#DCFCE7]"
                             : isInSession
@@ -400,28 +409,27 @@ export default function ReceptionistTrainerAvailability({
                       </button>
                     </div>
 
-                    {/* Middle: Zone Title / Coach Name & Equipment / Spec Subtitle */}
-                    <div className="my-auto py-2">
-                      <h3 className="text-base sm:text-lg font-bold text-[#0F172A] leading-snug group-hover:text-[#FA2D64] transition-colors flex items-center justify-between">
-                        <span>{coach.name}</span>
-                        <ArrowRight size={14} className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#FA2D64]" />
-                      </h3>
-                      <p className="text-xs text-[#64748B] mt-1 line-clamp-1">
-                        {coach.spec} • {coach.room || "Main Gym Floor"}
+                    {/* Middle: Specialization & Floor */}
+                    <div className="space-y-1 text-xs text-[#475569]">
+                      <p className="font-medium text-[#334155] truncate">
+                        {coach.spec || "General Conditioning"}
+                      </p>
+                      <p className="text-[11px] text-[#64748B] truncate">
+                        Floor: {coach.room || "Main Gym Floor"}
                       </p>
                     </div>
 
-                    {/* Bottom Row: Capacity / Shift + Included with Pass / View Profile */}
-                    <div className="pt-2.5 flex items-center justify-between border-t border-[#F1F5F9] gap-2">
-                      <span className="text-xs text-[#475569] flex items-center gap-1.5 min-w-0">
-                        <Clock size={13} className="text-[#94A3B8] shrink-0" />
-                        <span className="truncate">
-                          Shift: <strong className="text-[#0F172A] font-bold">{coach.shift}</strong>
+                    {/* Bottom Row: Shift + Manage */}
+                    <div className="pt-3 flex items-center justify-between border-t border-[#F1F5F9] gap-2">
+                      <span className="text-[11px] text-[#475569] flex items-center gap-1.5 min-w-0">
+                        <Clock size={12} className="text-[#94A3B8] shrink-0" />
+                        <span className="truncate font-medium text-[#0F172A]">
+                          {coach.shift || "Shift not set"}
                         </span>
                       </span>
-                      <span className="text-xs font-bold text-[#0F172A] group-hover:text-[#FA2D64] inline-flex items-center gap-1 transition-colors shrink-0">
+                      <span className="text-xs font-bold text-[#FF3278] inline-flex items-center gap-0.5 shrink-0">
                         <span>Manage</span>
-                        <ChevronRight size={13} className="text-[#94A3B8] group-hover:text-[#FA2D64]" />
+                        <ChevronRight size={13} />
                       </span>
                     </div>
                   </div>
@@ -594,7 +602,14 @@ export default function ReceptionistTrainerAvailability({
                 >
                   <option value="">-- Choose Member with Active Pass --</option>
                   {customers
-                    .filter((c) => c.status === "Active" || c.membershipStatus === "Active")
+                    .filter((c) => {
+                      const isActive = c.status === "Active" || c.membershipStatus === "Active";
+                      const tName = (c.assignedTrainerName || "").trim().toLowerCase();
+                      const alreadyAssigned =
+                        Boolean(c.assignedTrainer) ||
+                        (tName !== "" && !["none", "unassigned", "none (self workout)"].includes(tName));
+                      return isActive && !alreadyAssigned;
+                    })
                     .map((c) => (
                       <option key={c.id || c.userId} value={c.id || c.userId}>
                         {c.name} ({c.id || c.userId || "USR-104"}) — {c.plan || "12 Month Pass"}

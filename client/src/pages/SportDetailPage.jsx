@@ -53,6 +53,44 @@ const PRESET_DATES = [
   { dayName: 'MON', dayNum: 9, fullDate: 'Mon, 9 Nov 2026' },
 ];
 
+const buildDateObj = (dateInput) => {
+  const d = new Date(dateInput);
+  d.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+
+  const weekday = d.toLocaleDateString('en-US', { weekday: 'short' });
+  const dayNum = d.getDate();
+  const month = d.toLocaleDateString('en-US', { month: 'short' });
+  const year = d.getFullYear();
+
+  let dayName = weekday.toUpperCase();
+  if (d.getTime() === today.getTime()) dayName = 'TODAY';
+  else if (d.getTime() === tomorrow.getTime()) dayName = 'TMRW';
+
+  const isoDate = `${year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+  return {
+    dayName,
+    dayNum,
+    month,
+    year,
+    isoDate,
+    fullDate: `${weekday}, ${dayNum} ${month} ${year}`,
+  };
+};
+
+const generate7DayStrip = (startDate) => {
+  const base = new Date(startDate);
+  base.setHours(0, 0, 0, 0);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(base);
+    d.setDate(base.getDate() + i);
+    return buildDateObj(d);
+  });
+};
+
 const REFERENCE_TIME_SLOTS = [
   '05:00 AM',
   '06:00 AM',
@@ -214,8 +252,32 @@ const SportDetailPage = ({
   // Selected duration
   const [selectedDuration, setSelectedDuration] = useState(DURATION_OPTIONS[0]);
 
-  // Selected date (defaults to THU 5 matching reference image)
-  const [selectedDate, setSelectedDate] = useState(PRESET_DATES[2]);
+  // Dynamic 7-day strip start & selected date
+  const [dateStripStart, setDateStripStart] = useState(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
+  const visibleDates = useMemo(() => generate7DayStrip(dateStripStart), [dateStripStart]);
+  const [selectedDate, setSelectedDate] = useState(() => buildDateObj(new Date()));
+
+  const handleShiftDateStrip = (deltaDays) => {
+    const nextStart = new Date(dateStripStart);
+    nextStart.setDate(nextStart.getDate() + deltaDays);
+    nextStart.setHours(0, 0, 0, 0);
+    setDateStripStart(nextStart);
+    setSelectedDate(buildDateObj(nextStart));
+  };
+
+  const handleFilterDateChange = (isoStr) => {
+    if (!isoStr) return;
+    const [y, m, d] = isoStr.split('-').map(Number);
+    if (!y || !m || !d) return;
+    const picked = new Date(y, m - 1, d);
+    picked.setHours(0, 0, 0, 0);
+    setDateStripStart(picked);
+    setSelectedDate(buildDateObj(picked));
+  };
 
   // Active time slot selection (defaults to 08:00 AM matching reference image)
   const [selectedSlot, setSelectedSlot] = useState('08:00 AM');
@@ -1682,18 +1744,54 @@ const SportDetailPage = ({
 
                   {/* STEP 2: SELECT DATE & PLAYING SLOT */}
                   <div className="console-section">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
                       <div className="console-section-header" style={{ marginBottom: 0 }}>
                         <div className="console-step-num">2</div>
                         <span className="console-step-title">Select Date & Playing Slot</span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.80rem', color: '#059669', fontWeight: 700 }}>
-                        <Calendar size={14} color="#059669" />
-                        <span>{selectedDate.fullDate} • {selectedSlot}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        {/* Date Picker Filter */}
+                        <label
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            background: '#F8FAFC',
+                            border: '1px solid #CBD5E1',
+                            borderRadius: 8,
+                            padding: '5px 10px',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            color: '#0F172A',
+                            cursor: 'pointer',
+                          }}
+                          title="Filter / Jump to any date"
+                        >
+                          <Calendar size={14} color="#10B981" />
+                          <span>Date Filter:</span>
+                          <input
+                            type="date"
+                            value={selectedDate.isoDate || ''}
+                            onChange={(e) => handleFilterDateChange(e.target.value)}
+                            style={{
+                              border: 'none',
+                              background: 'transparent',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              color: '#059669',
+                              outline: 'none',
+                              cursor: 'pointer',
+                              fontFamily: 'inherit',
+                            }}
+                          />
+                        </label>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.80rem', color: '#059669', fontWeight: 700 }}>
+                          <span>{selectedDate.fullDate} • {selectedSlot}</span>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Horizontal Date Selector (TODAY 3 ... MON 9) */}
+                    {/* Horizontal Date Selector */}
                     <div
                       style={{
                         display: 'flex',
@@ -1704,6 +1802,9 @@ const SportDetailPage = ({
                     >
                       <button
                         type="button"
+                        onClick={() => handleShiftDateStrip(-7)}
+                        title="Previous 7 days"
+                        aria-label="Previous dates"
                         style={{
                           background: '#FFFFFF',
                           border: '1px solid #CBD5E1',
@@ -1714,6 +1815,7 @@ const SportDetailPage = ({
                           alignItems: 'center',
                           justifyContent: 'center',
                           cursor: 'pointer',
+                          color: '#0F172A',
                         }}
                       >
                         <ChevronLeft size={16} />
@@ -1727,11 +1829,11 @@ const SportDetailPage = ({
                           flex: 1,
                         }}
                       >
-                        {PRESET_DATES.map((pd) => {
-                          const isSel = selectedDate.dayNum === pd.dayNum;
+                        {visibleDates.map((pd) => {
+                          const isSel = selectedDate.fullDate === pd.fullDate;
                           return (
                             <button
-                              key={pd.dayNum}
+                              key={pd.isoDate || pd.fullDate}
                               type="button"
                               onClick={() => setSelectedDate(pd)}
                               style={{
@@ -1758,6 +1860,9 @@ const SportDetailPage = ({
 
                       <button
                         type="button"
+                        onClick={() => handleShiftDateStrip(7)}
+                        title="Next 7 days"
+                        aria-label="Next dates"
                         style={{
                           background: '#FFFFFF',
                           border: '1px solid #CBD5E1',
@@ -1768,6 +1873,7 @@ const SportDetailPage = ({
                           alignItems: 'center',
                           justifyContent: 'center',
                           cursor: 'pointer',
+                          color: '#0F172A',
                         }}
                       >
                         <ChevronRight size={16} />

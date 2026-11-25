@@ -81,10 +81,12 @@ import {
 import PinnedList from "@/components/ui/smoothui/pinned-list";
 import WhyUsBento from "@/components/landing/sections/WhyUsBento";
 import api from "@/lib/api";
+import { getSocket } from "@/services/socket";
 import { useAuth } from "@/context/AuthContext";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
 import { compressImageFile } from "@/utils/imageCompressor";
 import ExerciseIllustration from "./ExerciseIllustration";
+import trainerHeroBannerImg from "@/assets/trainer_arjun_exact.jpg";
 import "@/components/AthleteMemberProfilePage.css";
 import "./TrainerDashboard.css";
 
@@ -1115,19 +1117,23 @@ export function getSessionPalette(sessionIndexInCell, slotLabel) {
  * Filter and extract ONLY original scheduled sessions for a particular calendar cell.
  * Returns empty array if no original customer or booking exists for this slot.
  */
-export function getOriginalSessionsForCell(dayObj, slotLabel, assignedCustomers = [], bookings = []) {
+export function getOriginalSessionsForCell(dayObj, slotLabel, assignedCustomers = [], bookings = [], currentUser = null) {
   const matched = [];
+  const trainerId = currentUser?.id || currentUser?._id;
+  const trainerName = (currentUser?.name || "").toLowerCase().trim();
 
   // 1. Genuine Assigned Members / Personal Training Clients
   if (Array.isArray(assignedCustomers)) {
-    assignedCustomers.forEach((cust) => {
-      const slot = cust.assignedSlot || cust.nextSessionTime || cust.slot || "07:00 AM - 08:00 AM";
-      const days = cust.assignedDays || cust.days || cust.workDays || "Mon, Wed, Fri";
+    assignedCustomers.forEach((cust, custIdx) => {
+      if (!cust.isAssignedToMe) return;
+      const slot = cust.assignedSlot || cust.nextSessionTime || cust.slot || "";
+      const days = cust.assignedDays || cust.days || cust.workDays || "";
+      if (!slot || !days) return;
       if (matchesAssignedDay(dayObj.day, days) && matchesTimeSlot(slot, slotLabel)) {
         const palette = CALENDAR_SESSION_PALETTES[matched.length % CALENDAR_SESSION_PALETTES.length];
         matched.push({
-          id: `cust-${cust.id || cust.userId || cust.memberId || cust._id}-${dayObj.day}-${slotLabel}`,
-          title: "Push-Pull-Legs (Hypertrophy)",
+          id: `cust-${cust.id || cust.userId || cust.memberId || cust._id}-${dayObj.isoDate}-${slotLabel}-${custIdx}`,
+          title: cust.trainingGoal || cust.workoutPlan?.split || "1-on-1 Coaching Session",
           time: slot,
           attendees: `${cust.name || "Athlete"} (1-on-1 PT)`,
           clientName: cust.name || "Athlete",
@@ -1142,11 +1148,19 @@ export function getOriginalSessionsForCell(dayObj, slotLabel, assignedCustomers 
     });
   }
 
-  // 2. Genuine Database Bookings
+  // 2. Genuine Database Bookings assigned to this trainer
   if (Array.isArray(bookings)) {
-    bookings.forEach((bk) => {
-      const bkTime = bk.timeSlot || bk.selectedSlot || "";
+    bookings.forEach((bk, bkIdx) => {
+      const bkTrainerId = bk.trainerId || bk.assignedTrainer || "";
+      const bkTrainerName = (bk.trainerAssigned || bk.trainer || bk.assignedTrainerName || "").toLowerCase().trim();
+      const isTrainerMatch =
+        (trainerId && bkTrainerId && String(bkTrainerId) === String(trainerId)) ||
+        (trainerName && bkTrainerName && bkTrainerName.includes(trainerName));
+      if (!isTrainerMatch) return;
+
+      const bkTime = bk.timeSlot || bk.selectedSlot || bk.slot || "";
       const bkDate = bk.date || bk.bookingDate || "";
+      if (!bkTime || !bkDate) return;
       const dateMatch =
         bkDate === dayObj.isoDate ||
         (typeof bkDate === "string" && bkDate.toLowerCase().includes(dayObj.full.toLowerCase())) ||
@@ -1155,8 +1169,8 @@ export function getOriginalSessionsForCell(dayObj, slotLabel, assignedCustomers 
       if (dateMatch && matchesTimeSlot(bkTime, slotLabel)) {
         const palette = CALENDAR_SESSION_PALETTES[matched.length % CALENDAR_SESSION_PALETTES.length];
         matched.push({
-          id: `bk-${bk._id || bk.bookingId || bk.id}`,
-          title: "Push-Pull-Legs (Hypertrophy)",
+          id: `bk-${bk._id || bk.bookingId || bk.id}-${dayObj.isoDate}-${slotLabel}-${bkIdx}`,
+          title: bk.activity || bk.serviceName || "1-on-1 Training Session",
           time: bkTime,
           attendees: `${bk.customerName || "Customer"} (1-on-1 PT)`,
           clientName: bk.customerName || "Customer",
@@ -1233,7 +1247,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
   };
 
   // Genuine Customers state fetched from database
-  const [allCustomers, setAllCustomers] = useState(DEFAULT_ASSIGNED_CUSTOMERS);
+  const [allCustomers, setAllCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerFilter, setCustomerFilter] = useState("all"); // 'all' | 'active'
@@ -1413,7 +1427,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
     }
     setPassLoading(true);
     try {
-      const email = (currentUser?.email || user?.email || "trainer@titangym.com").toLowerCase().trim();
+      const email = (user?.email || "trainer@titangym.com").toLowerCase().trim();
       const res = await api.post("/api/auth/change-password", {
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
@@ -1469,12 +1483,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
         // Map genuine data from DB without dummy data injection
         const mapped = customers.map((u, idx) => {
-          const isAssigned =
+          const isAssigned = Boolean(
             (u.assignedTrainer &&
+              currentTrainerId &&
               String(u.assignedTrainer) === String(currentTrainerId)) ||
             (u.assignedTrainerName &&
-              u.assignedTrainerName.toLowerCase() === currentTrainerName) ||
-            true; // In gym coaching, all active athletes are visible in the roster
+              currentTrainerName &&
+              u.assignedTrainerName.toLowerCase().trim() === currentTrainerName.trim())
+          );
 
           return {
             id: u.id || u._id || `CUST-${idx + 1}`,
@@ -1486,11 +1502,11 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
             phone: u.phone && u.phone !== "N/A" ? u.phone : (u.phone || "--"),
             membershipPlan: u.membershipPlan || u.plan || "12 Month PAMS Pass Elite Plus",
             membershipStatus: u.membershipStatus || u.status || "Active",
-            assignedSlot: u.assignedSlot || u.slot || u.sessionSlot || u.nextSessionTime || "07:00 AM - 08:00 AM",
-            assignedDays: u.assignedDays || u.workDays || u.days || "Mon, Wed, Fri",
-            trainingGoal: u.trainingGoal || u.goal || u.nextSessionType || "Hypertrophy & Biomechanics",
-            nextSessionTime: u.nextSessionTime || u.assignedSlot || "07:00 AM - 08:00 AM",
-            nextSessionType: u.nextSessionType || u.trainingGoal || "Hypertrophy & Biomechanics",
+            assignedSlot: u.assignedSlot || u.slot || u.sessionSlot || u.nextSessionTime || "",
+            assignedDays: u.assignedDays || u.workDays || u.days || "",
+            trainingGoal: u.trainingGoal || u.goal || u.nextSessionType || "Personal Training",
+            nextSessionTime: u.nextSessionTime || u.assignedSlot || "",
+            nextSessionType: u.nextSessionType || u.trainingGoal || "Personal Training",
             isAssignedToMe: Boolean(isAssigned),
             height: u.height || "--",
             weight: u.weight || "--",
@@ -1514,102 +1530,11 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           };
         });
 
-        if (mapped.length > 0) {
-          setAllCustomers(mapped);
-        } else {
-          // If server returns empty customer list, check local cache
-          const saved = localStorage.getItem("titan_reception_customers");
-          if (saved) {
-            try {
-              const parsed = JSON.parse(saved);
-              if (Array.isArray(parsed) && parsed.length > 0) {
-                setAllCustomers(parsed.map((c, idx) => ({
-                  id: c.userId || c.id || `CUST-${idx + 1}`,
-                  userId: c.userId || c.id,
-                  _id: c.userId || c.id,
-                  memberId: c.memberId || c.displayId || (c.userId || c.id ? `USR-${String(c.userId || c.id).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase()}` : `USR-${101 + idx}`),
-                  name: c.name || "Member",
-                  email: c.email || "--",
-                  phone: c.phone || "--",
-                  membershipPlan: c.plan || c.membershipPlan || "12 Month PAMS Pass Elite Plus",
-                  membershipStatus: c.status || c.membershipStatus || "Active",
-                  assignedSlot: c.assignedSlot || c.slot || c.sessionSlot || c.nextSessionTime || "07:00 AM - 08:00 AM",
-                  assignedDays: c.assignedDays || c.workDays || c.days || "Mon, Wed, Fri",
-                  trainingGoal: c.trainingGoal || c.goal || c.nextSessionType || "Hypertrophy & Biomechanics",
-                  nextSessionTime: c.nextSessionTime || c.assignedSlot || "07:00 AM - 08:00 AM",
-                  nextSessionType: c.nextSessionType || c.trainingGoal || "Hypertrophy & Biomechanics",
-                  isAssignedToMe: true,
-                  height: c.height || "--",
-                  weight: c.weight || "--",
-                  bodyFat: c.bodyFat || "--",
-                  bloodGroup: c.bloodGroup || "--",
-                  avatar: c.avatar || "",
-                  workoutPlan: c.workoutPlan || null,
-                  dietPlan: c.dietPlan || null,
-                  trainerNotes: c.trainerNotes || [],
-                  progress: c.progress || {
-                    currentWeight: c.weight || "--",
-                    targetWeight: c.targetWeight || "--",
-                    bodyFat: c.bodyFat || "--",
-                    benchPressPR: "--",
-                    squatPR: "--",
-                    deadliftPR: "--",
-                    weeklyAttendanceScore: c.attendanceScore || "--",
-                    lastAuditDate: "",
-                  },
-                  chatMessages: c.chatMessages || [],
-                })));
-              }
-            } catch (e) { }
-          }
-        }
+        setAllCustomers(mapped.filter((c) => c.isAssignedToMe));
       }
     } catch (err) {
       console.warn("Error fetching live customers for trainer:", err);
-      const saved = localStorage.getItem("titan_reception_customers");
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setAllCustomers(parsed.map((c, idx) => ({
-              id: c.userId || c.id || `CUST-${idx + 1}`,
-              userId: c.userId || c.id,
-              _id: c.userId || c.id,
-              memberId: c.memberId || c.displayId || (c.userId || c.id ? `USR-${String(c.userId || c.id).replace(/[^a-zA-Z0-9]/g, "").slice(-3).toUpperCase()}` : `USR-${101 + idx}`),
-              name: c.name || "Member",
-              email: c.email || "--",
-              phone: c.phone || "--",
-              membershipPlan: c.plan || c.membershipPlan || "12 Month PAMS Pass Elite Plus",
-              membershipStatus: c.status || c.membershipStatus || "Active",
-              assignedSlot: c.assignedSlot || c.slot || c.sessionSlot || c.nextSessionTime || "07:00 AM - 08:00 AM",
-              assignedDays: c.assignedDays || c.workDays || c.days || "Mon, Wed, Fri",
-              trainingGoal: c.trainingGoal || c.goal || c.nextSessionType || "Hypertrophy & Biomechanics",
-              nextSessionTime: c.nextSessionTime || c.assignedSlot || "07:00 AM - 08:00 AM",
-              nextSessionType: c.nextSessionType || c.trainingGoal || "Hypertrophy & Biomechanics",
-              isAssignedToMe: true,
-              height: c.height || "--",
-              weight: c.weight || "--",
-              bodyFat: c.bodyFat || "--",
-              bloodGroup: c.bloodGroup || "--",
-              avatar: c.avatar || "",
-              workoutPlan: c.workoutPlan || null,
-              dietPlan: c.dietPlan || null,
-              trainerNotes: c.trainerNotes || [],
-              progress: c.progress || {
-                currentWeight: c.weight || "--",
-                targetWeight: c.targetWeight || "--",
-                bodyFat: c.bodyFat || "--",
-                benchPressPR: "--",
-                squatPR: "--",
-                deadliftPR: "--",
-                weeklyAttendanceScore: c.attendanceScore || "--",
-                lastAuditDate: "",
-              },
-              chatMessages: c.chatMessages || [],
-            })));
-          }
-        } catch (e) { }
-      }
+      setAllCustomers([]);
     } finally {
       setLoading(false);
     }
@@ -1617,6 +1542,28 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
   useEffect(() => {
     fetchLiveCustomers();
+  }, [user]);
+
+  // Real-time socket listener: re-fetch customers when an athlete is assigned/updated
+  useEffect(() => {
+    const handleUserUpdated = () => {
+      fetchLiveCustomers();
+    };
+    // Listen to custom DOM event dispatched by socket.js and receptionist
+    window.addEventListener('pams:realtime_user_updated', handleUserUpdated);
+    // Also listen directly on the socket
+    const socket = getSocket();
+    if (socket) {
+      socket.on('userUpdated', handleUserUpdated);
+      socket.on('user:updated', handleUserUpdated);
+    }
+    return () => {
+      window.removeEventListener('pams:realtime_user_updated', handleUserUpdated);
+      if (socket) {
+        socket.off('userUpdated', handleUserUpdated);
+        socket.off('user:updated', handleUserUpdated);
+      }
+    };
   }, [user]);
 
   // Open customer inspection section and initialize form state
@@ -2237,31 +2184,31 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
       } catch (e) { }
     }
     return {
-      name: user?.name || initialFromStorage?.name || "Coach Vishnu",
+      name: user?.name || initialFromStorage?.name || "",
       spec:
         user?.specialization ||
         initialFromStorage?.spec ||
-        "Strength & Conditioning",
-      experience: user?.experience || initialFromStorage?.experience || "Fitness Specialist",
-      shift: initialFromStorage?.shift || user?.shift || "06:00 AM - 02:00 PM",
-      room: initialFromStorage?.room || user?.assignedRoom || "Main Strength & Conditioning Arena",
+        "",
+      experience: user?.experience || initialFromStorage?.experience || "",
+      shift: user?.shift || initialFromStorage?.shift || "",
+      room: user?.assignedRoom || initialFromStorage?.room || "",
       workingDays:
-        initialFromStorage?.workingDays ||
         user?.workingDays ||
-        ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+        initialFromStorage?.workingDays ||
+        [],
       breakTime:
-        initialFromStorage?.breakTime ||
         user?.breakTime ||
-        "01:00 PM - 01:30 PM",
-      rating: user?.rating || (initialFromStorage?.rating && initialFromStorage.rating !== "4.98" ? initialFromStorage.rating : "5.0"),
+        initialFromStorage?.breakTime ||
+        "",
+      rating: user?.rating || (initialFromStorage?.rating && initialFromStorage.rating !== "4.98" ? initialFromStorage.rating : "0"),
       totalSessions: user?.totalSessions || (initialFromStorage?.totalSessions !== 1420 ? (initialFromStorage?.totalSessions || 0) : 0),
       bio:
         user?.bio ||
         (initialFromStorage?.bio && !initialFromStorage.bio.includes("Former national powerlifting champion") ? initialFromStorage.bio : ""),
       certifications: user?.certifications || initialFromStorage?.certifications || [],
       certificateFiles: user?.certificateFiles || initialFromStorage?.certificateFiles || [],
-      phone: user?.phone && user.phone !== "N/A" ? user.phone : (initialFromStorage?.phone || "+91 98765 43220"),
-      email: user?.email || initialFromStorage?.email || "vishnuvardhanreddy@speshway.com",
+      phone: user?.phone && user.phone !== "N/A" ? user.phone : (initialFromStorage?.phone || ""),
+      email: user?.email || initialFromStorage?.email || "",
       avatar:
         user?.avatar ||
         initialFromStorage?.avatar ||
@@ -2288,14 +2235,16 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
     const todayList = [];
 
     // 1. Genuine Assigned Members
-    allCustomers.forEach((cust) => {
-      const slot = cust.assignedSlot || cust.nextSessionTime || cust.slot || "07:00 AM - 08:00 AM";
-      const days = cust.assignedDays || cust.days || cust.workDays || "Mon, Wed, Fri";
-      if (matchesAssignedDay(todayName, days) && slot) {
+    allCustomers.forEach((cust, custIdx) => {
+      if (!cust.isAssignedToMe) return;
+      const slot = cust.assignedSlot || cust.nextSessionTime || cust.slot || "";
+      const days = cust.assignedDays || cust.days || cust.workDays || "";
+      if (!slot || !days) return;
+      if (matchesAssignedDay(todayName, days)) {
         todayList.push({
-          id: `today-cust-${cust.id || cust.userId || cust.memberId || cust._id}`,
+          id: `today-cust-${cust.id || cust.userId || cust.memberId || cust._id}-${custIdx}`,
           time: slot,
-          title: cust.trainingGoal || cust.workoutPlan?.split || "Hypertrophy & Biomechanics",
+          title: cust.trainingGoal || cust.workoutPlan?.split || "1-on-1 Coaching Session",
           attendees: `${cust.name || "Athlete"} (1 customer)`,
           customer: cust,
           status: "Upcoming",
@@ -2304,22 +2253,27 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
       }
     });
 
-    // 2. Genuine Database Bookings
-    liveBookings.forEach((bk) => {
+    // 2. Genuine Database Bookings assigned to this trainer
+    liveBookings.forEach((bk, bkIdx) => {
       const bkDate = bk.date || bk.bookingDate || "";
+      const bkTime = bk.timeSlot || bk.selectedSlot || bk.slot || "";
+      if (!bkDate || !bkTime) return;
       const isDateMatch =
-        !bkDate ||
         bkDate === todayIso ||
         (typeof bkDate === "string" && bkDate.toLowerCase().includes(todayName.toLowerCase()));
 
+      const trainerId = user?.id || user?._id;
       const coachName = (user?.name || "").toLowerCase().trim();
-      const bkCoach = (bk.trainerAssigned || bk.trainer || bk.activity || bk.serviceName || "").toLowerCase().trim();
-      const isTrainerMatch = !coachName || !bkCoach || bkCoach.includes(coachName) || (user?.id && bk.trainerId === user.id);
+      const bkTrainerId = bk.trainerId || bk.assignedTrainer || "";
+      const bkCoach = (bk.trainerAssigned || bk.trainer || bk.assignedTrainerName || "").toLowerCase().trim();
+      const isTrainerMatch =
+        (trainerId && bkTrainerId && String(bkTrainerId) === String(trainerId)) ||
+        (coachName && bkCoach && bkCoach.includes(coachName));
 
       if (isDateMatch && isTrainerMatch) {
         todayList.push({
-          id: `today-bk-${bk._id || bk.bookingId || bk.id}`,
-          time: bk.timeSlot || bk.selectedSlot || bk.slot || "Scheduled Slot",
+          id: `today-bk-${bk._id || bk.bookingId || bk.id}-${bkIdx}`,
+          time: bkTime,
           title: bk.activity || bk.serviceName || "1-on-1 Training Session",
           attendees: `${bk.customerName || "Customer"} (1-on-1 PT)`,
           booking: bk,
@@ -3156,7 +3110,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2" title="PAMS Trainer Portal">
             <span className="font-extrabold text-xl text-[#FF3278] tracking-tight font-['Outfit',sans-serif]">PAMS</span>
-            <span className="font-bold text-sm text-[#0F172A]">Trainer Portal</span>
+            <span className="font-bold text-sm text-white">Trainer Portal</span>
           </Link>
         </div>
 
@@ -3173,14 +3127,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                 }`}
             />
             <div className="flex flex-col text-left">
-              <span className="text-[11px] font-bold text-[#0F172A] leading-tight">
+              <span className="text-[11px] font-bold text-white leading-tight">
                 {!shiftDutyInfo.isShiftActive
                   ? "Off Duty"
                   : isCoachOnline
                     ? "On Duty"
                     : "Break"}
               </span>
-              <span className="text-[9px] text-[#64748B] font-mono leading-none">
+              <span className="text-[9px] text-slate-300 font-mono leading-none">
                 {shiftDutyInfo.shiftWindowText}
               </span>
             </div>
@@ -3208,7 +3162,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
           <div className="relative">
             <button
               onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
-              className="p-2 rounded-full hover:bg-slate-100 text-[#64748B] hover:text-[#0F172A] transition-colors relative cursor-pointer"
+              className="p-2 rounded-full hover:bg-white/10 text-slate-200 hover:text-white transition-colors relative cursor-pointer"
               title="Notifications"
             >
               <Bell size={18} />
@@ -3441,7 +3395,58 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
             {/* 0. DASHBOARD OVERVIEW HQ                                                                   */}
             {/* ========================================================================================= */}
             {activeTab === "dashboard" && (
-              <div className="pams-athlete-profile-page-root animate-fadeIn">
+              <div className="pams-athlete-profile-page-root animate-fadeIn space-y-5">
+                {/* SLEEK HORIZONTAL TRAINER DASHBOARD BANNER */}
+                <div className="relative w-full rounded-2xl overflow-hidden bg-[#111318] border border-white/10 shadow-[0_10px_30px_rgba(15,23,42,0.18)] min-h-[116px] sm:min-h-[132px] flex items-center justify-between">
+                  {/* Subtle ambient glow */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#0B0D12] via-[#13161E] to-transparent z-0" />
+
+                  {/* Left Content: Icon Badge + Divider + Title & Subtitle */}
+                  <div className="relative z-20 flex items-center gap-4 sm:gap-5 px-5 sm:px-8 py-5 max-w-2xl">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-[#FF6B00] bg-[#1A1D24] flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(255,107,0,0.25)]">
+                      <UserCheck size={22} style={{ color: "#FFFFFF" }} />
+                    </div>
+                    <div className="hidden sm:block w-[1px] h-12 bg-white/15 shrink-0" />
+                    <div className="min-w-0">
+                      <h1 className="text-xl sm:text-3xl font-black tracking-tight leading-tight">
+                        <span style={{ color: "#FFFFFF" }}>Trainer </span>
+                        <span style={{ color: "#FF6B00" }}>Dashboard</span>
+                      </h1>
+                      <p style={{ color: "#CBD5E1" }} className="text-xs sm:text-sm font-medium mt-1 leading-snug">
+                        Track your assigned customers, manage sessions and help them achieve their goals.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Right Visual: Diagonal Orange Stripes + Trainer Photo + Motivation Text */}
+                  <div className="hidden md:flex relative z-10 h-[132px] w-[360px] lg:w-[440px] shrink-0 items-center justify-end overflow-hidden">
+                    {/* Diagonal Orange Accent Bars */}
+                    <div
+                      className="absolute left-4 top-[-20%] w-8 h-[150%] rotate-[24deg] bg-[#FF6B00]/20 z-10 pointer-events-none"
+                    />
+                    <div
+                      className="absolute left-16 top-[-20%] w-4 h-[150%] rotate-[24deg] bg-[#FF6B00]/40 z-10 pointer-events-none"
+                    />
+                    {/* Trainer Image */}
+                    <img
+                      src={trainerHeroBannerImg}
+                      alt="Coach"
+                      className="h-full w-full object-cover object-top opacity-90"
+                    />
+                    {/* Left fade mask into dark banner */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#111318] via-[#111318]/40 to-black/50 z-10" />
+                    {/* Right Motivational Wall Text */}
+                    <div className="relative z-20 pr-6 text-right select-none">
+                      <div style={{ color: "#E2E8F0" }} className="text-[11px] font-black italic tracking-widest leading-tight opacity-85">
+                        TRAIN<br />INSPIRE<br />TRANSFORM
+                      </div>
+                      <div className="w-16 h-0.5 bg-[#FF6B00] ml-auto mt-1 rounded-full" />
+                    </div>
+                    {/* Far-right diagonal orange corner stripe */}
+                    <div className="absolute -right-4 top-[-20%] w-7 h-[150%] rotate-[24deg] bg-[#FF6B00] z-20 pointer-events-none" />
+                  </div>
+                </div>
+
                 {/* MAIN PROFILE DOSSIER CARD */}
                 <div className="profile-page-card">
                   {/* HERO HEADER (DARK CONTAINER) */}
@@ -3483,7 +3488,10 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                           <Quote size={16} className="rotate-180" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs text-slate-200 font-medium italic leading-relaxed line-clamp-2">
+                          <p
+                            style={{ color: "#FFFFFF" }}
+                            className="text-xs text-white font-medium italic leading-relaxed line-clamp-2"
+                          >
                             "{coachProfile.bio && coachProfile.bio.trim()
                               ? coachProfile.bio
                               : "The body achieves what the mind believes. Consistency and daily discipline forge true athletic excellence."}"
@@ -5432,7 +5440,7 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                                     {timeSlot}
                                   </td>
                                   {weekDays.map((d) => {
-                                    const cellSessions = getOriginalSessionsForCell(d, timeSlot, allCustomers, liveBookings);
+                                    const cellSessions = getOriginalSessionsForCell(d, timeSlot, allCustomers, liveBookings, user);
                                     return (
                                       <td key={d.day + d.date} className="p-1.5 align-top border-r border-[#ECEEF2] last:border-r-0">
                                         {cellSessions.length > 0 ? (

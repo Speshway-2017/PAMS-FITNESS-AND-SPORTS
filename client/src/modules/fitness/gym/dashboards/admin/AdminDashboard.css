@@ -7,7 +7,7 @@
 :root {
   --pams-topbar-bg: #15171C;
   --pams-canvas-bg: #F7F8FA;
-  --pams-sidebar-bg: #FFFFFF;
+  --pams-sidebar-bg: #0B132B;
   --pams-card-bg: #FFFFFF;
   --pams-border-subtle: #ECEEF2;
   --pams-border-mid: #E0E3EA;
@@ -259,11 +259,11 @@
   width: 100% !important;
 }
 
-.pams-white-sidebar {
+.admin-portal-wrapper .pams-white-sidebar {
   width: 280px !important;
   min-width: 280px !important;
-  background: var(--pams-sidebar-bg) !important;
-  border-right: 1px solid var(--pams-border-subtle) !important;
+  background: #0B132B !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
   display: flex !important;
   flex-direction: column !important;
   padding: 24px 0 !important;
@@ -272,50 +272,52 @@
   overflow-x: hidden !important;
   flex-shrink: 0 !important;
   box-shadow: none !important;
+  color: #94A3B8 !important;
 }
 
-.pams-white-sidebar::-webkit-scrollbar {
+.admin-portal-wrapper .pams-white-sidebar::-webkit-scrollbar {
   width: 4px !important;
 }
 
-.pams-white-sidebar::-webkit-scrollbar-thumb {
-  background: #E2E4E9 !important;
+.admin-portal-wrapper .pams-white-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14) !important;
   border-radius: 4px !important;
 }
 
 /* Top Profile Header Card */
-.sidebar-profile-card {
+.admin-portal-wrapper .sidebar-profile-card {
   display: flex !important;
   align-items: center !important;
   gap: 16px !important;
   padding: 0 24px 22px 24px !important;
-  border-bottom: 1px solid var(--pams-border-subtle) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
-.sidebar-profile-avatar {
+.admin-portal-wrapper .sidebar-profile-avatar {
   width: 48px !important;
   height: 48px !important;
   border-radius: 50% !important;
-  border: 1.8px solid #2B2F38 !important;
+  border: 1.8px solid rgba(255, 255, 255, 0.25) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  background: #F4F5F7 !important;
+  background: #1E293B !important;
+  color: #FFFFFF !important;
   flex-shrink: 0 !important;
   overflow: hidden !important;
 }
 
-.sidebar-profile-info {
+.admin-portal-wrapper .sidebar-profile-info {
   display: flex !important;
   flex-direction: column !important;
   min-width: 0 !important;
 }
 
-.sidebar-user-name {
+.admin-portal-wrapper .sidebar-user-name {
   margin: 0 !important;
   font-size: 1.15rem !important;
   font-weight: 800 !important;
-  color: var(--pams-text-heading) !important;
+  color: #FFFFFF !important;
   letter-spacing: -0.2px !important;
   text-transform: capitalize !important;
 }
@@ -354,7 +356,7 @@
   background: transparent !important;
   border: none !important;
   border-radius: 10px !important;
-  color: #4B5565 !important;
+  color: #94A3B8 !important;
   font-size: 0.94rem !important;
   font-weight: 600 !important;
   text-align: left !important;
@@ -379,12 +381,12 @@
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0 !important;
-  color: #525866 !important;
+  color: #94A3B8 !important;
   transition: all 0.2s ease !important;
 }
 
 .admin-portal-wrapper .pams-sidebar-item:hover .sidebar-fa-icon {
-  color: var(--pams-pink) !important;
+  color: #FFFFFF !important;
   transform: scale(1.12) !important;
 }
 
@@ -394,50 +396,55 @@
 }
 
 .admin-portal-wrapper .pams-sidebar-item:hover {
-  background: #F4F6F8 !important;
-  color: #1E2024 !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #FFFFFF !important;
   transform: translateX(2px) !important;
 }
 
-/* ACTIVE STATE: Vibrant Soft Pink Pill & Pink Text */
+/* ACTIVE STATE: Solid Pink Pill & White Text */
 .admin-portal-wrapper .pams-sidebar-item.active {
-  color: var(--pams-pink) !important;
+  color: #FFFFFF !important;
   font-weight: 800 !important;
-  background: #FFF0F5 !important;
-  box-shadow: 0 2px 10px rgba(255, 50, 120, 0.08) !important;
+  background: #FF3278 !important;
+  box-shadow: 0 4px 14px rgba(255, 50, 120, 0.35) !important;
 }
 
 .admin-portal-wrapper .pams-sidebar-item.active .sidebar-fa-icon {
-  color: var(--pams-pink) !important;
-  transform: scale(1.1) !important;
-  filter: drop-shadow(0 0 4px rgba(255, 50, 120, 0.35)) !important;
+  color: #FFFFFF !important;
+  transform: scale(1.08) !important;
+  filter: none !important;
 }
 
 .admin-portal-wrapper .pams-sidebar-item.active .sidebar-item-label {
-  color: var(--pams-pink) !important;
+  color: #FFFFFF !important;
   font-weight: 800 !important;
 }
 
 /* Logout Button at bottom */
 .admin-portal-wrapper .pams-sidebar-item.logout-btn {
   margin-top: 14px !important;
-  border-top: 1px solid var(--pams-border-subtle) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
   padding-top: 14px !important;
   border-radius: 0 !important;
   width: 100% !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
   padding-left: 28px !important;
-  color: #64748B !important;
+  color: #F87171 !important;
+}
+
+.admin-portal-wrapper .pams-sidebar-item.logout-btn .sidebar-fa-icon,
+.admin-portal-wrapper .pams-sidebar-item.logout-btn .sidebar-item-label {
+  color: #F87171 !important;
 }
 
 .admin-portal-wrapper .pams-sidebar-item.logout-btn:hover {
-  background: #FFF1F2 !important;
-  color: #E11D48 !important;
+  background: rgba(239, 68, 68, 0.12) !important;
+  color: #FCA5A5 !important;
 }
 
 .admin-portal-wrapper .pams-sidebar-item.logout-btn:hover .sidebar-fa-icon {
-  color: #E11D48 !important;
+  color: #FCA5A5 !important;
 }
 
 /* ==========================================================================
@@ -1590,8 +1597,8 @@
 .admin-white-sidebar {
   width: 250px !important;
   min-width: 250px !important;
-  background: #FFFFFF !important;
-  border-right: 1px solid #ECEEF2 !important;
+  background: #0B132B !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
   display: flex !important;
   flex-direction: column !important;
   padding: 16px 0 20px 0 !important;
@@ -1607,7 +1614,7 @@
 }
 
 .admin-white-sidebar::-webkit-scrollbar-thumb {
-  background: #E2E8F0 !important;
+  background: rgba(255, 255, 255, 0.16) !important;
   border-radius: 4px !important;
 }
 
@@ -1628,7 +1635,7 @@
   background: transparent !important;
   border: none !important;
   border-radius: 12px !important;
-  color: #4B5565 !important;
+  color: #94A3B8 !important;
   font-size: 0.90rem !important;
   font-weight: 500 !important;
   text-align: left !important;
@@ -1639,22 +1646,23 @@
 }
 
 .admin-nav-item-white:hover {
-  background: #F8FAFC !important;
-  color: #0F172A !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #FFFFFF !important;
 }
 
 .admin-nav-item-white:hover .nav-icon {
-  color: #FF3278 !important;
+  color: #FFFFFF !important;
 }
 
 .admin-nav-item-white.active {
-  background: #FFF0F5 !important;
-  color: #FF3278 !important;
+  background: #FF3278 !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(255, 50, 120, 0.3) !important;
 }
 
 .admin-nav-item-white.active .nav-icon {
-  color: #FF3278 !important;
+  color: #FFFFFF !important;
 }
 
 .admin-nav-item-white .nav-icon {
@@ -1662,9 +1670,30 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  color: #64748B !important;
+  color: #94A3B8 !important;
   flex-shrink: 0 !important;
   transition: color 0.18s ease !important;
+}
+
+.admin-nav-item-white.logout-item {
+  color: #F87171 !important;
+  margin-top: 12px !important;
+  padding-top: 12px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 0 0 12px 12px !important;
+}
+
+.admin-nav-item-white.logout-item .nav-icon {
+  color: #F87171 !important;
+}
+
+.admin-nav-item-white.logout-item:hover {
+  background: rgba(244, 63, 94, 0.14) !important;
+  color: #FDA4AF !important;
+}
+
+.admin-nav-item-white.logout-item:hover .nav-icon {
+  color: #FDA4AF !important;
 }
 
 /* Sidebar Promo Banner Card (Image 2) */

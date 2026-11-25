@@ -14,6 +14,13 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 
+const isSportsPaymentItem = (item) => {
+  const cat = String(item?.category || item?.discipline || item?.bookingCategory || "").toLowerCase();
+  if (cat === "sports") return true;
+  const text = `${item?.plan || ""} ${item?.planOrItem || ""} ${item?.desc || ""} ${item?.activity || ""} ${item?.serviceName || ""} ${item?.facilityCourt || ""}`.toLowerCase();
+  return /badminton|cricket|football|soccer|swimming|basketball|pickleball|table tennis|turf|court\s*\d|sports\s*pass/.test(text);
+};
+
 export default function ReceptionistBilling({ onOpenReceipt, showToast = console.log }) {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -26,12 +33,13 @@ export default function ReceptionistBilling({ onOpenReceipt, showToast = console
     try {
       let combinedRecords = [];
 
-      // 1. Fetch server payments
+      // 1. Fetch server payments (Gym / Fitness only)
       try {
-        const res = await api.get("/api/payments");
+        const res = await api.get("/api/payments?category=fitness");
         if (res.data?.status === "success" && Array.isArray(res.data?.data)) {
-          // Exclude dummy test seed names
+          // Exclude dummy test seed names and sports payments
           const genuine = res.data.data.filter((p) => {
+            if (isSportsPaymentItem(p)) return false;
             const name = (p.customer || p.customerName || "").toLowerCase();
             const email = (p.customerEmail || "").toLowerCase();
             return (
@@ -63,16 +71,18 @@ export default function ReceptionistBilling({ onOpenReceipt, showToast = console
         console.warn("Server payments endpoint note:", err.message);
       }
 
-      // 2. Fetch server bookings (e.g. 1-on-1 trainer bookings)
+      // 2. Fetch server bookings (Gym / Fitness only)
       try {
-        const bkgRes = await api.get("/api/admin/bookings");
+        const bkgRes = await api.get("/api/admin/bookings?category=fitness");
         let serverBookings = [];
         if (bkgRes.data) {
           if (Array.isArray(bkgRes.data.data)) serverBookings = bkgRes.data.data;
           else if (Array.isArray(bkgRes.data)) serverBookings = bkgRes.data;
         }
 
-        serverBookings.forEach((b) => {
+        serverBookings
+          .filter((b) => !isSportsPaymentItem(b))
+          .forEach((b) => {
           const invId = b.bookingId?.startsWith("INV-")
             ? b.bookingId
             : `INV-${b.bookingId || String(b._id).slice(-6).toUpperCase()}`;
@@ -119,6 +129,7 @@ export default function ReceptionistBilling({ onOpenReceipt, showToast = console
         const localList = [...localRec, ...localGym];
 
         localList.forEach((b) => {
+          if (isSportsPaymentItem(b)) return;
           const name = (b.customerName || "").toLowerCase();
           if (name.includes("priya patel") || name.includes("deepak chopra") || name.includes("karthik reddy")) return;
 
@@ -162,7 +173,7 @@ export default function ReceptionistBilling({ onOpenReceipt, showToast = console
       // 4. Fallback if empty: fetch active genuine members
       if (combinedRecords.length === 0) {
         try {
-          const userRes = await api.get("/api/users");
+          const userRes = await api.get("/api/users?assignedService=fitness");
           if (userRes.data?.status === "success" && Array.isArray(userRes.data?.data)) {
             const payingAthletes = userRes.data.data
               .filter((u) => {
@@ -196,7 +207,7 @@ export default function ReceptionistBilling({ onOpenReceipt, showToast = console
         } catch (uErr) {}
       }
 
-      setPayments(combinedRecords);
+      setPayments(combinedRecords.filter((rec) => !isSportsPaymentItem(rec)));
     } catch (err) {
       console.warn("Fetch payments error:", err);
     } finally {

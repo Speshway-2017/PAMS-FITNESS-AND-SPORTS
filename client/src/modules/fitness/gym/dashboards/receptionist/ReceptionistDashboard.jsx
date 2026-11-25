@@ -199,6 +199,18 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     };
   });
 
+  // Keep profileForm synced when user data loads from AuthContext (e.g. avatar URL)
+  useEffect(() => {
+    if (!user) return;
+    setProfileForm((prev) => ({
+      ...prev,
+      name: prev.name || user.name || "Front Desk Concierge",
+      email: prev.email || user.email || "",
+      phone: prev.phone || user.phone || "",
+      avatar: prev.avatar || user.avatar || "",
+    }));
+  }, [user?.avatar, user?.name, user?.email, user?.phone]);
+
   const handleAvatarUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -282,13 +294,35 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     showToast("✓ Profile photo removed.");
   };
 
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async (e, overrideData = null) => {
     if (e && e.preventDefault) e.preventDefault();
+    const nextProfile = overrideData ? { ...profileForm, ...overrideData } : profileForm;
+    setProfileForm(nextProfile);
+
     try {
-      localStorage.setItem("titan_reception_profile", JSON.stringify(profileForm));
-      showToast("✓ Profile information updated successfully!");
+      const targetUserId = user?._id || user?.id;
+      if (targetUserId) {
+        await api.put(`/api/users/${targetUserId}`, {
+          name: nextProfile.name,
+          email: nextProfile.email,
+          phone: nextProfile.phone,
+          shift: nextProfile.shift,
+          avatar: nextProfile.avatar,
+        });
+      }
+
+      localStorage.setItem("titan_reception_profile", JSON.stringify(nextProfile));
+      try {
+        const stored = JSON.parse(localStorage.getItem("titan_user") || "{}");
+        localStorage.setItem("titan_user", JSON.stringify({ ...stored, ...nextProfile }));
+        const pamsStored = JSON.parse(localStorage.getItem("pams_current_user") || "{}");
+        localStorage.setItem("pams_current_user", JSON.stringify({ ...pamsStored, ...nextProfile }));
+      } catch (storageErr) {}
+
+      showToast("✓ Profile information updated and saved!");
     } catch (err) {
-      showToast("Failed to save profile changes.");
+      console.error("Save receptionist profile error:", err);
+      showToast(err.response?.data?.message || "Failed to save profile changes.");
     }
   };
 
@@ -735,6 +769,15 @@ export default function ReceptionistDashboard({ user, onLogout }) {
             status: u.membershipStatus || u.status || "Active",
             amountPaid: u.amountPaid || 2499,
             paymentMethod: u.paymentMethod || "UPI / GPay",
+            assignedTrainer: u.assignedTrainer || null,
+            assignedTrainerName: u.assignedTrainerName || "",
+            trainer: u.assignedTrainerName || "",
+            assignedSlot: u.assignedSlot || "",
+            trainingSlot: u.assignedSlot || "",
+            assignedDays: u.assignedDays || "",
+            trainingDays: u.assignedDays || "",
+            trainingGoal: u.trainingGoal || "",
+            avatar: u.avatar || "",
           }));
 
         if (liveCustomers.length > 0) {
@@ -901,7 +944,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
 
     // Live Bookings count fetched from MongoDB
     try {
-      const bRes = await api.get("/api/admin/bookings");
+      const bRes = await api.get("/api/admin/bookings?category=fitness");
       if (bRes.data?.success && Array.isArray(bRes.data?.data)) {
         setBookingsCount(bRes.data.data.length);
       }
@@ -983,6 +1026,8 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     window.addEventListener("titan_ticket_updated", handleSync);
     window.addEventListener("pams:realtime_trainer_updated", handleSync);
     window.addEventListener("pams:realtime_staff_updated", handleSync);
+    window.addEventListener("pams:realtime_user_updated", handleSync);
+    window.addEventListener("titan_customer_sync", handleSync);
     window.addEventListener("pams:realtime_reconnect_sync", handleSync);
     window.addEventListener("pams:sports_data_updated", handleSync);
 
@@ -991,6 +1036,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       socket.on("trainer:created", handleSync);
       socket.on("trainerCreated", handleSync);
       socket.on("trainer:updated", handleSync);
+      socket.on("user:updated", handleSync);
       socket.on("trainerUpdated", handleSync);
       socket.on("trainer:deleted", handleSync);
       socket.on("trainerDeleted", handleSync);
@@ -1015,6 +1061,8 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       window.removeEventListener("titan_ticket_updated", handleSync);
       window.removeEventListener("pams:realtime_trainer_updated", handleSync);
       window.removeEventListener("pams:realtime_staff_updated", handleSync);
+      window.removeEventListener("pams:realtime_user_updated", handleSync);
+      window.removeEventListener("titan_customer_sync", handleSync);
       window.removeEventListener("pams:realtime_reconnect_sync", handleSync);
       window.removeEventListener("pams:sports_data_updated", handleSync);
 
@@ -1022,6 +1070,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
         socket.off("trainer:created", handleSync);
         socket.off("trainerCreated", handleSync);
         socket.off("trainer:updated", handleSync);
+        socket.off("user:updated", handleSync);
         socket.off("trainerUpdated", handleSync);
         socket.off("trainer:deleted", handleSync);
         socket.off("trainerDeleted", handleSync);
@@ -2548,13 +2597,14 @@ export default function ReceptionistDashboard({ user, onLogout }) {
       initial="hidden"
       animate="visible"
       exit="exit"
+      style={{ backgroundColor: isPinned ? "#F8FAFC" : "#FFFFFF" }}
       className={cn(
-        "p-3 rounded-xl transition-all border",
+        "p-3 rounded-xl transition-all border mb-1.5",
         isPinned
-          ? "bg-[#FF2E4C]/5 border-[#FF2E4C]/25 shadow-sm"
+          ? "border-slate-300 shadow-2xs"
           : ntf.unread
-          ? "bg-white/[0.03] border-white/5 hover:border-white/10"
-          : "bg-transparent border-transparent hover:bg-white/[0.02] hover:border-white/5"
+          ? "border-l-[3px] border-l-[#FF3278] border-slate-200"
+          : "border-slate-200/80 hover:border-slate-300"
       )}
     >
       <div className="flex items-start justify-between gap-2 mb-1">
@@ -2562,19 +2612,19 @@ export default function ReceptionistDashboard({ user, onLogout }) {
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${
               isPinned
-                ? "bg-[#FF2E4C]"
+                ? "bg-[#FF3278]"
                 : ntf.unread
                 ? "bg-amber-400"
-                : "bg-transparent border border-white/20"
+                : "bg-slate-300"
             }`}
           />
-          <span className="font-semibold text-xs text-white truncate">
+          <span style={{ color: "#0F172A" }} className="font-bold text-xs text-slate-900 truncate">
             {ntf.title}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] font-mono text-slate-500">
+          <span style={{ color: "#64748B" }} className="text-[10px] font-mono text-slate-500">
             {ntf.time}
           </span>
           <button
@@ -2585,10 +2635,10 @@ export default function ReceptionistDashboard({ user, onLogout }) {
             }}
             aria-label={isPinned ? `Unpin ${ntf.title}` : `Pin ${ntf.title}`}
             className={cn(
-              "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full transition-all cursor-pointer",
+              "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full transition-all cursor-pointer border",
               isPinned
-                ? "bg-[#FF2E4C] text-white hover:bg-[#E50914]"
-                : "bg-white/5 text-slate-400 hover:bg-white/15 hover:text-white"
+                ? "bg-[#FFF0F5] text-[#FF3278] border-[#FFD0E0] hover:bg-[#FFE4EE]"
+                : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200 hover:text-slate-800"
             )}
             title={isPinned ? "Unpin priority" : "Pin to top"}
           >
@@ -2596,19 +2646,19 @@ export default function ReceptionistDashboard({ user, onLogout }) {
               size={10}
               className={cn(
                 "transition-transform duration-200",
-                isPinned && "-rotate-45 text-white"
+                isPinned && "-rotate-45 text-[#FF3278]"
               )}
             />
           </button>
         </div>
       </div>
 
-      <p className="text-[11px] text-slate-400 pl-4 mb-2 leading-relaxed">
+      <p style={{ color: "#475569" }} className="text-[11px] text-slate-600 pl-4 mb-2 leading-relaxed">
         {ntf.desc}
       </p>
 
       <div className="flex items-center justify-between pl-4 pt-1">
-        <span className="text-[10px] font-mono text-slate-500">
+        <span style={{ color: "#64748B" }} className="text-[10px] font-mono text-slate-500">
           {ntf.source || ntf.meta || "Front Desk"}
         </span>
 
@@ -2619,7 +2669,8 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                 handleSelectNotificationAction(ntf);
                 setHeaderNotifDropdownOpen(false);
               }}
-              className="px-2.5 py-1 rounded-lg bg-[#FF2E4C]/15 hover:bg-[#FF2E4C]/25 text-[#FF2E4C] text-[10px] font-semibold transition-all cursor-pointer flex items-center gap-1"
+              style={{ color: "#FF3278", backgroundColor: "#FFF0F5" }}
+              className="px-2.5 py-1 rounded-lg bg-[#FFF0F5] hover:bg-[#FFE4EE] text-[#FF3278] text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1"
             >
               {ntf.actionLabel || "View"} <ArrowRight size={10} />
             </button>
@@ -2697,7 +2748,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                       : "bg-slate-400"
                   }`}
                 />
-                <span className="text-[10px] sm:text-[11px] font-bold text-white tracking-tight">
+                <span style={{ color: "#FFFFFF" }} className="text-[10px] sm:text-[11px] font-bold text-white tracking-tight">
                   {!shiftDutyInfo.isShiftActive
                     ? "Off Duty"
                     : isReceptionOnline
@@ -2705,7 +2756,7 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                     : "Break"}
                 </span>
               </div>
-              <span className="text-[9px] text-slate-300 font-mono leading-none mt-0.5 max-w-[110px] sm:max-w-none truncate hidden sm:block">
+              <span style={{ color: "#FFFFFF", opacity: 1 }} className="shift-timing-subtext text-[9px] text-white font-mono leading-none mt-0.5 max-w-[140px] sm:max-w-none truncate hidden sm:block">
                 {!shiftDutyInfo.isShiftActive
                   ? shiftDutyInfo.nextShiftMessage || shiftDutyInfo.shiftWindowText
                   : shiftDutyInfo.shiftWindowText}
@@ -2875,11 +2926,19 @@ export default function ReceptionistDashboard({ user, onLogout }) {
 
           {/* User Profile Avatar */}
           <div
-            className="topbar-user-avatar"
+            className="topbar-user-avatar overflow-hidden"
             title={user?.email || "Receptionist"}
             onClick={() => setActiveTab("settings")}
           >
-            <i className="fa-solid fa-user" style={{ fontSize: "1rem", color: "#FFFFFF" }}></i>
+            {profileForm?.avatar || user?.avatar ? (
+              <img
+                src={profileForm?.avatar || user?.avatar}
+                alt={profileForm?.name || user?.name || "Profile"}
+                className="w-full h-full object-cover rounded-full"
+              />
+            ) : (
+              <i className="fa-solid fa-user" style={{ fontSize: "1rem", color: "#FFFFFF" }}></i>
+            )}
           </div>
         </div>
       </header>
@@ -2900,11 +2959,19 @@ export default function ReceptionistDashboard({ user, onLogout }) {
         <aside className={`pams-white-sidebar ${mobileSidebarOpen ? "mobile-open" : ""}`} data-lenis-prevent="true">
           {/* Top Profile Header matching Image 2 */}
           <div className="sidebar-profile-card">
-            <div className="sidebar-profile-avatar">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1E2024" strokeWidth="1.8">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
+            <div className="sidebar-profile-avatar overflow-hidden">
+              {profileForm?.avatar || user?.avatar ? (
+                <img
+                  src={profileForm?.avatar || user?.avatar}
+                  alt={profileForm?.name || user?.name || "Profile"}
+                  className="w-full h-full object-cover rounded-full"
+                />
+              ) : (
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.8">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              )}
             </div>
             <div className="sidebar-profile-info flex-1 min-w-0">
               <h3 className="sidebar-user-name truncate">
@@ -3638,7 +3705,15 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                     await api.put(`/api/users/${targetUserId}`, {
                       assignedTrainer: selectedCoach?.userId || selectedCoach?.id,
                       assignedTrainerName: selectedCoach?.name,
+                      trainingSlot: newClientAssign.slot,
+                      trainingDays: newClientAssign.days,
+                      trainingGoal: newClientAssign.goal,
                     });
+                    window.dispatchEvent(
+                      new CustomEvent("pams:realtime_user_updated", {
+                        detail: { userId: targetUserId, assignedTrainerName: selectedCoach?.name },
+                      })
+                    );
                   }
                 } catch (err) {
                   console.warn("Assign trainer to user err:", err);
@@ -3735,12 +3810,17 @@ export default function ReceptionistDashboard({ user, onLogout }) {
                 >
                   <option value="">-- Choose Member with Active Pass --</option>
                   {customers
-                    .filter(
-                      (c) =>
+                    .filter((c) => {
+                      const hasPlan =
                         c.plan &&
                         c.plan !== "No Active Plan" &&
-                        c.status !== "No Membership"
-                    )
+                        c.status !== "No Membership";
+                      const tName = (c.assignedTrainerName || "").trim().toLowerCase();
+                      const alreadyAssigned =
+                        Boolean(c.assignedTrainer) ||
+                        (tName !== "" && !["none", "unassigned", "none (self workout)"].includes(tName));
+                      return hasPlan && !alreadyAssigned;
+                    })
                     .map((c) => (
                       <option key={c.id} value={c.name}>
                         {c.name} ({c.id}) — {c.plan} [{c.status}]

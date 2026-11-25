@@ -53,6 +53,7 @@ const FAQ_DATA = [
 
 const FAQSection = ({ onExplorePass }) => {
   const [openFaqId, setOpenFaqId] = useState('faq-1'); // First FAQ open by default
+  const [showSupportModal, setShowSupportModal] = useState(false);
 
   const toggleFaq = (id) => {
     setOpenFaqId((prev) => (prev === id ? null : id));
@@ -154,15 +155,203 @@ const FAQSection = ({ onExplorePass }) => {
                 View Pass Plans
               </button>
             )}
-            <a
-              href="mailto:support@pamsfitness.com"
+            <button
+              type="button"
               className="btn-faq-support"
+              onClick={() => setShowSupportModal(true)}
             >
               Contact Support
-            </a>
+            </button>
           </div>
         </div>
       </div>
+
+      {/* Contact Support Dialog Box */}
+      {showSupportModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 6, 23, 0.78)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+          onClick={() => setShowSupportModal(false)}
+        >
+          <div
+            style={{
+              background: '#0F172A',
+              border: '1px solid rgba(245, 158, 11, 0.35)',
+              borderRadius: 18,
+              maxWidth: 460,
+              width: '100%',
+              padding: '26px 28px',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.55)',
+              color: '#F8FAFC',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 12,
+                    background: 'rgba(245, 158, 11, 0.15)',
+                    border: '1px solid rgba(245, 158, 11, 0.3)',
+                    color: '#F59E0B',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '1.1rem',
+                  }}
+                >
+                  <i className="fa-solid fa-headset"></i>
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#FFFFFF' }}>
+                    Contact Member Support
+                  </h3>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: '#94A3B8', marginTop: 2 }}>
+                    24/7 PAMS Concierge & Front Desk Assistance
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSupportModal(false)}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: 'none',
+                  color: '#CBD5E1',
+                  width: 32,
+                  height: 32,
+                  borderRadius: 8,
+                  cursor: 'pointer',
+                  fontSize: '1rem',
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
+              <a
+                href="tel:+919876543210"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  background: '#1E293B',
+                  border: '1px solid #334155',
+                  textDecoration: 'none',
+                  color: '#F8FAFC',
+                }}
+              >
+                <i className="fa-solid fa-phone" style={{ color: '#10B981', fontSize: '1rem' }}></i>
+                <div>
+                  <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
+                    24/7 Helpline Phone
+                  </div>
+                  <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF' }}>+91 98765 43210</div>
+                </div>
+              </a>
+
+              <a
+                href="mailto:support@pamsfitness.com"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  background: '#1E293B',
+                  border: '1px solid #334155',
+                  textDecoration: 'none',
+                  color: '#F8FAFC',
+                }}
+              >
+                <i className="fa-solid fa-envelope" style={{ color: '#F59E0B', fontSize: '1rem' }}></i>
+                <div>
+                  <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
+                    Support Email
+                  </div>
+                  <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF' }}>support@pamsfitness.com</div>
+                </div>
+              </a>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  background: '#1E293B',
+                  border: '1px solid #334155',
+                }}
+              >
+                <i className="fa-solid fa-clock" style={{ color: '#38BDF8', fontSize: '1rem' }}></i>
+                <div>
+                  <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
+                    Arena & Front Desk Hours
+                  </div>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#E2E8F0' }}>
+                    Mon – Sun: 05:30 AM – 11:00 PM
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  background: '#1E293B',
+                  border: '1px solid #334155',
+                }}
+              >
+                <i className="fa-solid fa-location-dot" style={{ color: '#F43F5E', fontSize: '1rem' }}></i>
+                <div>
+                  <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>
+                    Club Location
+                  </div>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#E2E8F0' }}>
+                    PAMS Fitness & Sports Arena, Main Complex
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowSupportModal(false)}
+              style={{
+                width: '100%',
+                padding: '11px 16px',
+                borderRadius: 10,
+                border: 'none',
+                background: '#F59E0B',
+                color: '#0F172A',
+                fontWeight: 800,
+                fontSize: '0.90rem',
+                cursor: 'pointer',
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

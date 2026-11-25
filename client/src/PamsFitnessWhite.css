@@ -17,13 +17,13 @@
    1. NAVBAR IN FITNESS MODE (.navbar-fitness-theme)
    ============================================================ */
 .navbar-fitness-theme {
-  background: #FFFFFF !important;
-  box-shadow: 0 2px 16px rgba(15, 23, 42, 0.04) !important;
+  background: #0A0C10 !important;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25) !important;
 }
 
 .navbar-fitness-theme .main-navbar-bar {
-  background: #FFFFFF !important;
-  border-bottom: 1px solid #F1F5F9 !important;
+  background: #0A0C10 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   height: 68px !important;
@@ -45,11 +45,11 @@
 }
 
 .navbar-fitness-theme .pams-logo-main {
-  color: #0F172A !important;
+  color: #FFFFFF !important;
 }
 
 .navbar-fitness-theme .pams-logo-sub {
-  color: #D97706 !important;
+  color: #F59E0B !important;
   font-weight: 800 !important;
 }
 
@@ -57,18 +57,18 @@
 .navbar-fitness-theme .main-center-nav {
   display: inline-flex !important;
   align-items: center !important;
-  background: #F1F5F9 !important;
-  border: 1px solid #E2E8F0 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
   padding: 3.5px !important;
   border-radius: 9999px !important;
   gap: 3px !important;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+  box-shadow: none !important;
 }
 
 .navbar-fitness-theme .main-nav-tab {
   border: none !important;
   background: transparent !important;
-  color: #64748B !important;
+  color: #CBD5E1 !important;
   font-family: inherit !important;
   font-size: 13px !important;
   font-weight: 700 !important;
@@ -85,7 +85,7 @@
 }
 
 .navbar-fitness-theme .main-nav-tab:hover {
-  color: #0F172A !important;
+  color: #FFFFFF !important;
 }
 
 .navbar-fitness-theme .main-nav-tab.active {
@@ -156,7 +156,7 @@
 }
 
 .navbar-fitness-theme .pams-mobile-menu-btn {
-  color: #0F172A !important;
+  color: #FFFFFF !important;
 }
 
 /* ============================================================
@@ -2640,6 +2640,18 @@
   color: #0F172A !important;
 }
 
+.btn-transform-switch-pill .switch-pill-name {
+  color: #0F172A !important;
+}
+
+.btn-transform-switch-pill .switch-pill-duration {
+  color: #059669 !important;
+}
+
+.btn-transform-switch-pill .switch-pill-price {
+  color: #D97706 !important;
+}
+
 .btn-transform-switch-pill:hover {
   background: #F1F5F9 !important;
   border-color: #CBD5E1 !important;
@@ -2653,6 +2665,14 @@
 
 .btn-transform-switch-pill.active .switch-pill-name {
   color: #FFFFFF !important;
+}
+
+.btn-transform-switch-pill.active .switch-pill-duration {
+  color: #34D399 !important;
+}
+
+.btn-transform-switch-pill.active .switch-pill-price {
+  color: #FBBF24 !important;
 }
 
 .transform-selected-plan-card,

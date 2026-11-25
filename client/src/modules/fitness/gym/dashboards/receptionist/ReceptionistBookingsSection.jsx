@@ -27,6 +27,13 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 
+const isSportsBookingEntry = (b) => {
+  const cat = String(b?.category || b?.discipline || b?.bookingCategory || "").toLowerCase();
+  if (cat === "sports") return true;
+  const text = `${b?.activity || ""} ${b?.serviceName || ""} ${b?.facilityCourt || ""}`.toLowerCase();
+  return /badminton|cricket|football|soccer|swimming|basketball|pickleball|table tennis|turf|court\s*\d|sports\s*pass/.test(text);
+};
+
 export default function ReceptionistBookingsSection({
   onOpenReceipt,
   showToast = console.log,
@@ -42,6 +49,7 @@ export default function ReceptionistBookingsSection({
       const unique = [];
       const seen = new Set();
       combined.forEach((b) => {
+        if (isSportsBookingEntry(b)) return;
         const id = b.bookingId || b._id || b.id;
         if (id && !seen.has(id)) {
           seen.add(id);
@@ -110,11 +118,11 @@ export default function ReceptionistBookingsSection({
     };
   };
 
-  // Fetch verified genuine bookings from MongoDB
+  // Fetch verified genuine Gym/Fitness bookings from MongoDB
   const fetchLiveBookings = async () => {
     setLoading(true);
     try {
-      const res = await api.get("/api/admin/bookings");
+      const res = await api.get("/api/admin/bookings?category=fitness");
       let serverBookings = [];
       if (res.data?.success && Array.isArray(res.data?.data)) {
         serverBookings = res.data.data;
@@ -132,14 +140,15 @@ export default function ReceptionistBookingsSection({
         }
       });
 
-      // Filter dummy test seed accounts to ensure ONLY original live data
+      // Filter dummy test seed accounts and exclude sports bookings
       const dummyNames = ["Priya Patel", "Deepak Chopra", "Karthik Reddy", "Vikramaditya"];
       const cleaned = combined.filter((b) => {
+        if (isSportsBookingEntry(b)) return false;
         const cName = b.customerName || b.name || "";
         return !dummyNames.includes(cName);
       });
 
-      const normalized = cleaned.map(normalizeBooking);
+      const normalized = cleaned.map(normalizeBooking).filter((b) => b.bookingType !== "sports");
       setBookings(normalized);
 
       try {
@@ -151,8 +160,8 @@ export default function ReceptionistBookingsSection({
       try {
         const localRec = JSON.parse(localStorage.getItem("titan_reception_bookings") || "[]");
         const localGym = JSON.parse(localStorage.getItem("titan_gym_bookings") || "[]");
-        const combined = [...localRec, ...localGym];
-        const normalized = combined.map(normalizeBooking);
+        const combined = [...localRec, ...localGym].filter((b) => !isSportsBookingEntry(b));
+        const normalized = combined.map(normalizeBooking).filter((b) => b.bookingType !== "sports");
         setBookings(normalized);
       } catch (e) {}
     } finally {

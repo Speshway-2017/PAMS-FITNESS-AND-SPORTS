@@ -521,30 +521,35 @@
   to { transform: translateY(0) scale(1); opacity: 1; }
 }
 
-.modal-header-pink {
+.modal-header-pink,
+.modal-header-banner {
   background: linear-gradient(135deg, #1E2024 0%, #15171C 100%);
   padding: 18px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   border-bottom: 2px solid #FF3278;
   color: #FFFFFF;
 }
 
-.modal-title-box {
+.modal-title-box,
+.modal-header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  min-width: 0;
 }
 
 .modal-avatar-circle {
   width: 42px;
   height: 42px;
+  min-width: 42px;
   border-radius: 50%;
   background: linear-gradient(135deg, #FF3278 0%, #E62065 100%);
   color: #FFFFFF;
   font-weight: 900;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -555,11 +560,14 @@
   font-size: 1.5rem;
 }
 
-.modal-title-box h3 {
+.modal-title-box h3,
+.modal-header-left h3,
+.modal-user-name {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   font-weight: 800;
-  color: #FFFFFF;
+  color: #FFFFFF !important;
+  line-height: 1.25;
 }
 
 .modal-user-sub {
@@ -629,6 +637,9 @@
 
 .form-group-custom input,
 .form-group-custom select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   background: #F8FAFC;
   border: 1px solid #CBD5E1;
   border-radius: 8px;
@@ -651,6 +662,45 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+
+.form-row-2 > * {
+  min-width: 0;
+}
+
+.att-filter-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-att-chip {
+  background: #F1F5F9;
+  color: #475569;
+  border: 1px solid #E2E8F0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-att-chip:hover {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+.btn-att-chip.active {
+  background: #FF3278;
+  color: #FFFFFF;
+  border-color: #FF3278;
+}
+
+.discipline-manager-wrapper.sports .btn-att-chip.active {
+  background: #10B981;
+  border-color: #10B981;
 }
 
 .modal-actions-footer {

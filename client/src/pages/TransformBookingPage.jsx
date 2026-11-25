@@ -26,8 +26,21 @@ const TransformBookingPage = ({
   const [selectedPlanId, setSelectedPlanId] = useState(defaultPlan.id);
   const activePlan = TRANSFORM_PLANS.find((p) => p.id === selectedPlanId) || defaultPlan;
 
-  const [consultationMode, setConsultationMode] = useState('online'); // 'online' | 'in-centre'
-  const [selectedDate, setSelectedDate] = useState('Tomorrow');
+  const [consultationMode] = useState('in-centre');
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const tomorrowIso = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().slice(0, 10);
+  })();
+  const saturdayIso = (() => {
+    const d = new Date();
+    const day = d.getDay();
+    const diff = (6 - day + 7) % 7 || 7;
+    d.setDate(d.getDate() + diff);
+    return d.toISOString().slice(0, 10);
+  })();
+  const [selectedDate, setSelectedDate] = useState(tomorrowIso);
   const [selectedSlot, setSelectedSlot] = useState(CONSULTATION_SLOTS[1]);
   const [clientGoal, setClientGoal] = useState('Fat Loss & Recomposition');
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
@@ -198,32 +211,27 @@ const TransformBookingPage = ({
             {/* RIGHT COLUMN: Slot Picker & Confirm Action */}
             <div className="transform-booking-col-right">
               <div className="transform-booking-form-card">
-                <h3 className="form-card-title">Consultation Slot &amp; Details</h3>
-
-                {/* 1. Mode Selector */}
-                <div className="form-group-block">
-                  <label className="form-label">Consultation Mode</label>
-                  <div className="mode-toggle-group">
-                    <button
-                      type="button"
-                      className={`btn-mode-toggle ${consultationMode === 'online' ? 'active' : ''}`}
-                      onClick={() => setConsultationMode('online')}
-                    >
-                      <span className="mode-icon">🌐</span>
-                      <span>Online Video Call</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn-mode-toggle ${consultationMode === 'in-centre' ? 'active' : ''}`}
-                      onClick={() => setConsultationMode('in-centre')}
-                    >
-                      <span className="mode-icon">🏢</span>
-                      <span>In-Centre Lounge</span>
-                    </button>
-                  </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, flexWrap: 'wrap', gap: 8 }}>
+                  <h3 className="form-card-title" style={{ margin: 0 }}>Consultation Slot &amp; Details</h3>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      background: 'rgba(16, 185, 129, 0.14)',
+                      border: '1px solid rgba(16, 185, 129, 0.35)',
+                      color: '#34D399',
+                      padding: '5px 11px',
+                      borderRadius: 999,
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    🏢 In-Centre Lounge
+                  </span>
                 </div>
 
-                {/* 2. Primary Goal */}
+                {/* 1. Primary Goal */}
                 <div className="form-group-block">
                   <label className="form-label">Primary Fitness Goal</label>
                   <select
@@ -238,21 +246,47 @@ const TransformBookingPage = ({
                   </select>
                 </div>
 
-                {/* 3. Preferred Date */}
+                {/* 2. Preferred Date & Date Filter */}
                 <div className="form-group-block">
-                  <label className="form-label">Preferred Date</label>
-                  <div className="date-pills-row">
-                    {['Today', 'Tomorrow', 'This Saturday'].map((d) => (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <label className="form-label" style={{ marginBottom: 0 }}>Preferred Date</label>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#FBBF24' }}>{selectedDate}</span>
+                  </div>
+                  <div className="date-pills-row" style={{ marginBottom: 10 }}>
+                    {[
+                      { label: 'Today', value: todayIso },
+                      { label: 'Tomorrow', value: tomorrowIso },
+                      { label: 'This Saturday', value: saturdayIso },
+                    ].map((d) => (
                       <button
-                        key={d}
+                        key={d.label}
                         type="button"
-                        className={`btn-date-pill ${selectedDate === d ? 'active' : ''}`}
-                        onClick={() => setSelectedDate(d)}
+                        className={`btn-date-pill ${selectedDate === d.value ? 'active' : ''}`}
+                        onClick={() => setSelectedDate(d.value)}
                       >
-                        {d}
+                        {d.label}
                       </button>
                     ))}
                   </div>
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    min={todayIso}
+                    onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(255, 255, 255, 0.14)',
+                      borderRadius: 12,
+                      padding: '10px 14px',
+                      color: '#FFFFFF',
+                      fontSize: '0.86rem',
+                      fontWeight: 600,
+                      outline: 'none',
+                      cursor: 'pointer',
+                    }}
+                  />
                 </div>
 
                 {/* 4. Preferred Time Slot */}

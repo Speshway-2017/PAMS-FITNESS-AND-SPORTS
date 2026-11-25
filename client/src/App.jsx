@@ -24,6 +24,7 @@ import PackDetailPage, { ALL_PACKS } from './pages/PackDetailPage';
 import PamsProPage from './pages/PamsProPage';
 import PamsTransformPage from './pages/PamsTransformPage';
 import PamsSportsPage from './pages/PamsSportsPage';
+import SportsProfilePage from './pages/SportsProfilePage';
 import SportDetailPage from './pages/SportDetailPage';
 import { DEFAULT_SPORTS_ARENAS, fetchSportsArenas, fetchAdminSportsCatalog, isDummySport } from './services/sportsConfigService';
 import TransformBookingPage from './pages/TransformBookingPage';
@@ -439,17 +440,23 @@ function App() {
 
   const handleOpenDashboard = (dashboardKey, initialTab = null, initialSub = null) => {
     const key = (dashboardKey || '').toLowerCase();
-    if (key === 'sports-customer-dashboard' || key === 'sports-profile' || key === 'sports-customer') {
-      setCustomerInitialNav({ tab: initialTab || 'orders', sub: initialSub });
+    const resolvedTab = typeof initialTab === 'object' && initialTab !== null ? initialTab.tab : initialTab;
+    if (key === 'sports-profile') {
+      setCustomerInitialNav({ tab: resolvedTab || 'my-games', sub: initialSub });
+      navigateToView('sports-profile');
+      return;
+    }
+    if (key === 'sports-customer-dashboard' || key === 'sports-customer') {
+      setCustomerInitialNav({ tab: resolvedTab || 'orders', sub: initialSub });
       navigateToView('sports-customer-dashboard');
       return;
     }
     if (key === 'customer-dashboard' || key === 'customer' || key === 'athlete' || key === 'member') {
-      setCustomerInitialNav({ tab: initialTab, sub: initialSub });
+      setCustomerInitialNav({ tab: resolvedTab, sub: initialSub });
       navigateToView('customer-dashboard');
       return;
     }
-    handleSwitchDashboard(dashboardKey, initialTab);
+    handleSwitchDashboard(dashboardKey, resolvedTab);
   };
 
   const handleSwitchDashboard = (dashboardKey, subModule = null) => {
@@ -505,6 +512,11 @@ function App() {
   };
 
   const handleBookItem = (item) => {
+    const token = localStorage.getItem('titan_token') || localStorage.getItem('pams_token');
+    if (!currentUser || (!token && !currentUser._id && !currentUser.id && !currentUser.email)) {
+      handleOpenAuth('login', item);
+      return;
+    }
     setSelectedBookingService(item);
     setIsBookingPreConfirmed(false);
     navigateToView('booking-page');
@@ -926,11 +938,10 @@ function App() {
         currentView !== 'sports-trainer' &&
         currentView !== 'trainer-dashboard' &&
         currentView !== 'customer-dashboard' &&
-        currentView !== 'sports-customer-dashboard' &&
-        currentView !== 'sports-profile' && (
+        currentView !== 'sports-customer-dashboard' && (
           <Navbar
             currentView={currentView}
-            activeTab={currentView === 'pams-sports' ? 'sports' : activeTab}
+            activeTab={currentView === 'pams-sports' || currentView === 'sports-profile' ? 'sports' : activeTab}
             setActiveTab={handleNavClick}
             onOpenJoin={handleOpenJoin}
             onOpenLogin={(opts) => {
@@ -1045,7 +1056,17 @@ function App() {
             initialSubTab={customerInitialNav.sub}
           />
         </main>
-      ) : (currentView === 'sports-customer-dashboard' || currentView === 'sports-profile') ? (
+      ) : currentView === 'sports-profile' ? (
+        <main>
+          <SportsProfilePage
+            user={currentUser}
+            initialSubTab={customerInitialNav.tab || 'my-games'}
+            onBackToSports={handleOpenSportsPage}
+            onOpenFullDashboard={() => navigateToView('sports-customer-dashboard')}
+            onUpdateUser={(updated) => setCurrentUser(updated)}
+          />
+        </main>
+      ) : currentView === 'sports-customer-dashboard' ? (
         <main>
           <CustomerDashboard
             dashboardMode="sports"
@@ -1175,7 +1196,9 @@ function App() {
         <main>
           <ClassDetailPage
             classData={selectedGroupClass}
+            currentUser={currentUser}
             onBackToHome={handleBackFromClassDetail}
+            onRequireLogin={(item) => handleOpenAuth('login', item)}
             onBookClass={(item) => {
               if (!currentUser) {
                 handleOpenAuth('login', {
@@ -1185,6 +1208,7 @@ function App() {
                   activity: item.activity,
                   selectedSlot: item.selectedSlot,
                   selectedDay: item.selectedDay,
+                  date: item.date,
                   price: item.pricePerHour || 499,
                   amount: item.pricePerHour || 499,
                 });

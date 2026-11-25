@@ -92,9 +92,9 @@ const getAllUsers = async (req, res) => {
       paymentMethod: u.paymentMethod || '',
       assignedTrainer: u.assignedTrainer ? String(u.assignedTrainer) : null,
       assignedTrainerName: u.assignedTrainerName || '',
-      assignedSlot: u.assignedSlot || '07:00 AM - 08:00 AM',
-      assignedDays: u.assignedDays || 'Mon, Wed, Fri',
-      trainingGoal: u.trainingGoal || 'Hypertrophy & Biomechanics',
+      assignedSlot: u.assignedSlot || '',
+      assignedDays: u.assignedDays || '',
+      trainingGoal: u.trainingGoal || '',
       memberId: u.memberId || `USR-${String(u._id).replace(/[^a-zA-Z0-9]/g, '').slice(-3).toUpperCase()}`,
       height: u.height || '',
       weight: u.weight || '',
@@ -494,8 +494,9 @@ const updateUser = async (req, res) => {
     const callerRole = req.user ? normalizeRole(req.user.role) : null;
     const isSuperAdmin = callerRole === ROLES.SUPER_ADMIN;
     const isAdmin = callerRole === ROLES.SUPER_ADMIN || callerRole === ROLES.ADMIN;
+    const isReceptionist = callerRole === ROLES.RECEPTIONIST;
 
-    if (!isSelf && !isAdmin) {
+    if (!isSelf && !isAdmin && !isReceptionist) {
       return res.status(403).json({ status: 'error', message: 'Forbidden: You can only update your own profile.' });
     }
 
@@ -517,6 +518,13 @@ const updateUser = async (req, res) => {
       role,
       activities,
       branchId,
+      assignedTrainer,
+      assignedTrainerName,
+      assignedSlot,
+      assignedDays,
+      trainingSlot,
+      trainingDays,
+      trainingGoal,
       ...otherFields
     } = req.body;
 
@@ -544,6 +552,22 @@ const updateUser = async (req, res) => {
     if (bodyFat !== undefined) updateFields.bodyFat = bodyFat;
     if (bloodGroup !== undefined) updateFields.bloodGroup = bloodGroup;
 
+    // Admin, Super Admin, and Receptionist can assign trainers and coaching slots
+    if (isAdmin || isReceptionist) {
+      if (assignedTrainer !== undefined) {
+        updateFields.assignedTrainer =
+          assignedTrainer && mongoose.Types.ObjectId.isValid(assignedTrainer) ? assignedTrainer : null;
+      }
+      if (assignedTrainerName !== undefined) updateFields.assignedTrainerName = assignedTrainerName;
+      if (assignedSlot !== undefined || trainingSlot !== undefined) {
+        updateFields.assignedSlot = assignedSlot !== undefined ? assignedSlot : trainingSlot;
+      }
+      if (assignedDays !== undefined || trainingDays !== undefined) {
+        updateFields.assignedDays = assignedDays !== undefined ? assignedDays : trainingDays;
+      }
+      if (trainingGoal !== undefined) updateFields.trainingGoal = trainingGoal;
+    }
+
     // Only Admin/Super Admin can update operational fields
     if (isAdmin) {
       if (specialization) updateFields.specialization = specialization;
@@ -569,6 +593,39 @@ const updateUser = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(404).json({ status: 'error', message: 'User not found (Invalid ID format)' });
+    }
+
+    // Enforce 1-trainer-per-athlete: prevent assigning a new trainer if already assigned to another trainer
+    if (isAdmin || isReceptionist) {
+      const incomingTrainerId =
+        assignedTrainer && mongoose.Types.ObjectId.isValid(assignedTrainer) ? String(assignedTrainer) : '';
+      const incomingTrainerName = (assignedTrainerName || '').trim();
+      const isAssigningTrainer =
+        Boolean(incomingTrainerId) ||
+        (incomingTrainerName !== '' &&
+          !['none', 'unassigned', 'none (self workout)'].includes(incomingTrainerName.toLowerCase()));
+
+      if (isAssigningTrainer) {
+        const existingUser = await User.findById(id).select('assignedTrainer assignedTrainerName name').lean();
+        if (existingUser) {
+          const curId = existingUser.assignedTrainer ? String(existingUser.assignedTrainer) : '';
+          const curName = (existingUser.assignedTrainerName || '').trim();
+          const hasExisting =
+            Boolean(curId) ||
+            (curName !== '' && !['none', 'unassigned', 'none (self workout)'].includes(curName.toLowerCase()));
+
+          const sameTrainer =
+            (curId && incomingTrainerId && curId === incomingTrainerId) ||
+            (curName && incomingTrainerName && curName.toLowerCase() === incomingTrainerName.toLowerCase());
+
+          if (hasExisting && !sameTrainer) {
+            return res.status(409).json({
+              status: 'error',
+              message: `${existingUser.name || 'Athlete'} is already assigned to Coach ${curName || 'another trainer'}. Unassign them first before assigning a new trainer.`,
+            });
+          }
+        }
+      }
     }
 
     const updated = await User.findByIdAndUpdate(
