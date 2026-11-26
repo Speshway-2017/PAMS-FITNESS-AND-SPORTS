@@ -437,6 +437,41 @@ function App() {
 
   const [adminInitialNav, setAdminInitialNav] = useState({ serviceKey: null, subModule: null });
   const [customerInitialNav, setCustomerInitialNav] = useState({ tab: null, sub: null });
+  const [sportsSectionMode, setSportsSectionMode] = useState('overview');
+  const [sportsHelpOpen, setSportsHelpOpen] = useState(false);
+  const [sportsHelpQuery, setSportsHelpQuery] = useState('');
+  const [sportsHelpSubmitting, setSportsHelpSubmitting] = useState(false);
+  const [sportsHelpToast, setSportsHelpToast] = useState('');
+
+  const handleSubmitSportsHelp = async (e) => {
+    e.preventDefault();
+    if (!sportsHelpQuery.trim()) return;
+    setSportsHelpSubmitting(true);
+    try {
+      const res = await api.post('/api/tickets', {
+        subject: 'Sports Support Query',
+        category: 'sports',
+        assignedService: 'sports',
+        description: sportsHelpQuery.trim(),
+        customerName: currentUser?.name || 'Athlete',
+        customerEmail: currentUser?.email || '',
+        customerPhone: currentUser?.phone || '',
+        priority: 'Normal',
+      });
+      window.dispatchEvent(new CustomEvent('titan_ticket_created', { detail: res.data?.data || res.data }));
+      setSportsHelpQuery('');
+      setSportsHelpToast('Ticket submitted successfully!');
+      setTimeout(() => {
+        setSportsHelpToast('');
+        setSportsHelpOpen(false);
+      }, 1800);
+    } catch (err) {
+      setSportsHelpToast('Could not submit ticket.');
+      setTimeout(() => setSportsHelpToast(''), 2500);
+    } finally {
+      setSportsHelpSubmitting(false);
+    }
+  };
 
   const handleOpenDashboard = (dashboardKey, initialTab = null, initialSub = null) => {
     const key = (dashboardKey || '').toLowerCase();
@@ -794,8 +829,10 @@ function App() {
     navigateToView('pams-transform');
   };
 
-  const handleOpenSportsPage = () => {
+  const handleOpenSportsPage = (mode = 'overview') => {
+    setSportsSectionMode(typeof mode === 'string' ? mode : 'overview');
     navigateToView('pams-sports');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenArenaDetail = (arena) => {
@@ -954,6 +991,8 @@ function App() {
             onOpenProPage={handleOpenProPage}
             onOpenTransformPage={handleOpenTransformPage}
             onOpenSportsPage={handleOpenSportsPage}
+            onOpenSportsHelp={() => setSportsHelpOpen(true)}
+            sportsSectionMode={sportsSectionMode}
             currentUser={currentUser}
             onLogout={handleLogout}
           />
@@ -1267,6 +1306,7 @@ function App() {
       ) : currentView === 'pams-sports' ? (
         <main>
           <PamsSportsPage
+            sectionMode={sportsSectionMode}
             currentUser={currentUser}
             onBackToHome={handleBackToHome}
             onOpenLogin={(bookingData) => handleOpenAuth('login', bookingData)}
@@ -1453,6 +1493,63 @@ function App() {
         onClose={() => setIsModalOpen(false)}
         initialData={modalProgramData}
       />
+
+      {/* Sports Floating "Need help?" Support Widget (Image 3) */}
+      {sportsHelpOpen && (
+        <div className="fixed bottom-5 right-5 z-50 w-80 sm:w-[340px] bg-white rounded-xl border border-[#00B562] shadow-2xl overflow-hidden font-sans animate-fadeIn">
+          <div className="bg-[#00B562] text-white px-4 py-3 flex items-center justify-between">
+            <span className="font-bold text-sm tracking-tight">Need help?</span>
+            <button
+              type="button"
+              onClick={() => setSportsHelpOpen(false)}
+              className="text-white hover:bg-white/20 w-7 h-7 rounded-md flex items-center justify-center font-bold text-lg leading-none cursor-pointer"
+              aria-label="Minimize Help Widget"
+            >
+              −
+            </button>
+          </div>
+          <form onSubmit={handleSubmitSportsHelp} className="p-4 bg-[#F5FBF7] space-y-3 text-xs">
+            {sportsHelpToast && (
+              <div className="px-3 py-2 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-center">
+                {sportsHelpToast}
+              </div>
+            )}
+            <input
+              type="text"
+              readOnly
+              value={currentUser?.name || 'Athlete'}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-900 font-semibold outline-none"
+            />
+            <input
+              type="text"
+              readOnly
+              value={currentUser?.phone && currentUser.phone !== 'N/A' ? currentUser.phone : 'Not provided'}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-900 font-semibold outline-none"
+            />
+            <input
+              type="email"
+              readOnly
+              value={currentUser?.email || 'athlete@pams.in'}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-900 font-semibold outline-none"
+            />
+            <textarea
+              rows={3}
+              required
+              placeholder="Query*"
+              value={sportsHelpQuery}
+              onChange={(e) => setSportsHelpQuery(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#00B562] resize-none"
+            />
+            <button
+              type="submit"
+              disabled={sportsHelpSubmitting}
+              className="w-full py-2.5 rounded-lg bg-[#00B562] hover:bg-[#009952] text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {sportsHelpSubmitting ? 'Submitting...' : 'Submit Ticket'}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

@@ -771,8 +771,62 @@ const resendCredentials = async (req, res) => {
   }
 };
 
+const getPublicTrainers = async (req, res) => {
+  try {
+    const { assignedService } = req.query;
+    const query = { role: ROLES.TRAINER };
+
+    const dummyEmails = ['trainer@titangym.com'];
+    const dummyNames = [
+      'marcus vance', 'vikram singh', 'vikram rajput', 'ananya roy',
+      'rohit sharma', 'priya nair', 'kabir mehta', 'sneha verma',
+      'arjun kapoor', 'david miller', 'elena rostova', 'rahul sharma',
+    ];
+
+    if (assignedService === 'sports') {
+      query.$or = [
+        { assignedService: { $regex: /sport|badminton|cricket|football|tennis|swim|pickleball|basketball/i } },
+        { adminDomain: 'sports' },
+        { department: { $regex: /sport/i } },
+        { specialization: { $regex: /badminton|cricket|football|tennis|swim|basketball|pickleball|bwf|bcci|uefa|sport/i } },
+      ];
+    }
+
+    const rawTrainers = await User.find(query)
+      .select('name email specialization shift avatar assignedService adminDomain activities createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const trainers = rawTrainers
+      .filter((t) => {
+        const em = (t.email || '').toLowerCase().trim();
+        const nm = (t.name || '').toLowerCase().trim();
+        return !dummyEmails.includes(em) && !dummyNames.includes(nm);
+      })
+      .map((t, idx) => ({
+        id: String(t._id),
+        _id: String(t._id),
+        displayId: `TRN-${501 + idx}`,
+        name: t.name,
+        email: t.email,
+        specialization: t.specialization || 'Certified Sports Coach',
+        spec: t.specialization || 'Certified Sports Coach',
+        shift: t.shift || '06:00 AM - 02:00 PM',
+        avatar: t.avatar || '',
+        assignedService: t.assignedService || 'sports',
+        activities: Array.isArray(t.activities) ? t.activities : [],
+      }));
+
+    return res.status(200).json({ status: 'success', data: trainers });
+  } catch (error) {
+    console.error('Get public trainers error:', error);
+    return res.status(500).json({ status: 'error', message: error.message });
+  }
+};
+
 module.exports = {
   getAllUsers,
+  getPublicTrainers,
   getUserById,
   createUser,
   updateUser,

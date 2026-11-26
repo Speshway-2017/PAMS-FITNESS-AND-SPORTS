@@ -190,6 +190,7 @@ export default function CustomerDashboard({
   const [dossierSubTab, setDossierSubTab] = useState("workout-plan");
   const [dossierWorkoutDay, setDossierWorkoutDay] = useState("day1");
   const [liveMemberProfile, setLiveMemberProfile] = useState(user);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const fetchMemberDossier = useCallback(async () => {
     try {
@@ -1599,17 +1600,9 @@ export default function CustomerDashboard({
 
   return (
     <div className="h-screen w-full bg-[#FAFAFA] text-slate-900 font-sans flex flex-col antialiased overflow-hidden">
-      {/* Black Top Navbar (Desktop & Mobile) */}
-      <header className="bg-[#0A0C10] border-b border-white/10 px-4 sm:px-7 h-16 flex items-center justify-between sticky top-0 z-30 shrink-0 text-white">
+      {/* White Top Navbar (Desktop & Mobile) */}
+      <header className="bg-white border-b border-slate-200 px-4 sm:px-7 h-16 flex items-center justify-between sticky top-0 z-30 shrink-0 text-slate-900">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
-            aria-label="Toggle Menu"
-          >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
           <div
             onClick={() => {
               if (onBackToHome) onBackToHome();
@@ -1620,22 +1613,22 @@ export default function CustomerDashboard({
             <svg className="w-8 h-8" viewBox="0 0 40 40" fill="none">
               <path
                 d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
-                stroke={isSportsMode ? "#10B981" : "#F59E0B"}
+                stroke={isSportsMode ? "#10B981" : "#FF3278"}
                 strokeWidth="4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <path
                 d="M12 20L25 32"
-                stroke={isSportsMode ? "#10B981" : "#F59E0B"}
+                stroke={isSportsMode ? "#10B981" : "#FF3278"}
                 strokeWidth="4"
                 strokeLinecap="round"
               />
-              <circle cx="32" cy="10" r="3" fill={isSportsMode ? "#10B981" : "#F59E0B"} />
+              <circle cx="32" cy="10" r="3" fill={isSportsMode ? "#10B981" : "#FF3278"} />
             </svg>
             <div className="flex flex-col leading-none">
-              <span className="font-black text-base tracking-wider text-white">PAMS</span>
-              <span className={`text-[9px] font-extrabold tracking-[0.2em] ${isSportsMode ? "text-emerald-400" : "text-amber-400"}`}>
+              <span className="font-black text-base tracking-wider text-slate-900">PAMS</span>
+              <span className={`text-[9px] font-extrabold tracking-[0.2em] ${isSportsMode ? "text-emerald-600" : "text-[#FF3278]"}`}>
                 FITNESS & SPORTS
               </span>
             </div>
@@ -1643,17 +1636,17 @@ export default function CustomerDashboard({
         </div>
 
         {/* Center Pill Switcher */}
-        <div className="hidden sm:inline-flex items-center bg-white/10 border border-white/15 p-1 rounded-full gap-1">
+        <div className="hidden sm:inline-flex items-center bg-slate-100 border border-slate-200 p-1 rounded-full gap-1">
           <button
             type="button"
             onClick={() => {
               if (isSportsMode) navigate("/customer");
             }}
             className={`px-4 py-1.5 rounded-full text-xs font-bold tracking-wide flex items-center gap-1.5 transition-all cursor-pointer ${
-              !isSportsMode ? "bg-white text-slate-900 shadow-xs" : "text-slate-300 hover:text-white"
+              !isSportsMode ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            {!isSportsMode && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />}
+            {!isSportsMode && <span className="w-1.5 h-1.5 rounded-full bg-[#FF3278]" />}
             <span>FITNESS</span>
           </button>
           <button
@@ -1665,7 +1658,7 @@ export default function CustomerDashboard({
               }
             }}
             className={`px-4 py-1.5 rounded-full text-xs font-bold tracking-wide flex items-center gap-1.5 transition-all cursor-pointer ${
-              isSportsMode ? "bg-white text-emerald-800 shadow-xs" : "text-slate-300 hover:text-white"
+              isSportsMode ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
             }`}
           >
             {isSportsMode && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
@@ -1681,210 +1674,169 @@ export default function CustomerDashboard({
               if (onBackToHome) onBackToHome();
               else navigate("/");
             }}
-            className="text-xs font-bold text-slate-200 hover:text-white px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 transition-colors cursor-pointer"
+            className="text-xs font-bold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
           >
             Home
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("account")}
-            title={displayName}
-            className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-sm text-white cursor-pointer border ${
-              isSportsMode ? "bg-emerald-600 border-emerald-400" : "bg-[#FF3278] border-pink-400"
-            }`}
-          >
-            {displayName.charAt(0).toUpperCase()}
-          </button>
-        </div>
-      </header>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen((prev) => !prev)}
+              title={displayName}
+              className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-sm text-white cursor-pointer border ${
+                isSportsMode ? "bg-emerald-600 border-emerald-400" : "bg-[#FF3278] border-pink-400"
+              }`}
+            >
+              {displayName.charAt(0).toUpperCase()}
+            </button>
 
-      <div className="flex-1 flex w-full h-full min-h-0 overflow-hidden">
-        {/* ========================================================= */}
-        {/* LEFT SIDEBAR (EXACT MATCH TO PAMS SCREENSHOT)          */}
-        {/* ========================================================= */}
-        <aside
-          style={{ background: '#0B132B' }}
-          className={`
-            fixed inset-y-0 left-0 z-40 w-72 bg-[#0B132B] border-r border-white/10 flex flex-col justify-between transition-transform duration-300 ease-in-out text-slate-300
-            lg:static lg:translate-x-0 lg:h-full lg:min-h-0 shrink-0 select-none overflow-y-auto
-            ${mobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"}
-          `}
-        >
-          <div className="flex flex-col h-full py-6">
-            {/* Top Profile Header */}
-            <div className="px-6 pb-6 mb-2 flex items-center justify-between gap-3 border-b border-white/10">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="w-14 h-14 rounded-full border border-white/25 bg-slate-800 flex items-center justify-center text-white shadow-xs shrink-0 font-bold text-lg">
-                  {user.avatar && user.avatar.trim() ? (
-                    <img src={user.avatar} alt="" className="w-full h-full rounded-full object-cover" />
-                  ) : (
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                      <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
-                  )}
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="font-extrabold text-base text-white truncate tracking-tight">
-                    {displayName}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleTabChange("account")}
-                    className={`text-[11px] font-bold ${isSportsMode ? "text-[#10B981] hover:text-[#34D399]" : "text-[#FF3278] hover:text-[#FF5C93]"} uppercase tracking-wider text-left transition-colors cursor-pointer mt-0.5 inline-flex items-center gap-1`}
-                  >
-                    VIEW PROFILE
-                  </button>
-                </div>
-              </div>
-
-              {/* Close Button on Mobile Drawer */}
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer shrink-0"
-                aria-label="Close menu"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Navigation Menu Links */}
-            <nav className="flex-1 px-3 space-y-1" aria-label="Member Portal Navigation">
-              {navItems.map((item) => {
-                const IconComponent = item.icon;
-                const isActive = activeTab === item.id;
-
-                if (item.isLogout) {
-                  return (
-                    <div key={item.id} className="pt-4 mt-4 border-t border-white/10">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (onLogout) onLogout();
-                          else logout();
-                        }}
-                        className="w-full relative flex items-center justify-between px-4 py-3 text-sm font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl transition-all cursor-pointer group"
-                      >
-                        <span className="group-hover:translate-x-0.5 transition-transform">{item.label}</span>
-                        <IconComponent size={18} className="text-red-400 group-hover:text-red-300" />
-                      </button>
-                    </div>
-                  );
-                }
-
-                return (
+            {profileMenuOpen && (
+              <div className="absolute right-0 top-12 w-64 bg-white rounded-2xl border border-slate-900/85 shadow-[0_18px_40px_rgba(15,23,42,0.18)] py-2 z-50 text-left animate-fadeIn">
+                {navItems.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => handleTabChange(item.id)}
-                    className={`w-full relative flex items-center justify-between px-4 py-3.5 text-sm rounded-xl transition-all cursor-pointer ${
-                      isActive
-                        ? (isSportsMode ? "text-white font-bold bg-[#10B981] shadow-md" : "text-white font-bold bg-[#FF3278] shadow-md")
-                        : "text-slate-400 font-medium hover:text-white hover:bg-white/5"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      if (item.isLogout) {
+                        handleLogoutClick();
+                      } else {
+                        setActiveTab(item.id);
+                      }
+                    }}
+                    className={`w-full px-5 py-2.5 text-sm font-medium text-left transition-colors cursor-pointer ${
+                      item.isLogout
+                        ? "text-rose-600 hover:bg-rose-50 border-t border-slate-100 mt-1 pt-3"
+                        : activeTab === item.id
+                        ? "bg-slate-100 font-bold text-slate-900"
+                        : "text-slate-900 hover:bg-slate-100"
                     }`}
                   >
-                    <span className="truncate pr-2">{item.label}</span>
-                    <IconComponent
-                      size={18}
-                      className={`${isActive ? "text-white" : "text-slate-400"}`}
-                    />
+                    {item.label}
                   </button>
-                );
-              })}
-            </nav>
-
-            {/* Bottom Brand Stamp */}
-            <div className="px-6 pt-4 border-t border-white/10 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  if (isSportsMode) {
-                    if (onOpenSportsPage) onOpenSportsPage();
-                    else if (onBackToHome) onBackToHome();
-                    else navigate("/#pams-sports");
-                  } else {
-                    if (onBackToHome) onBackToHome();
-                    else navigate("/");
-                  }
-                }}
-                className={`text-xs font-semibold ${isSportsMode ? "text-emerald-700 hover:text-emerald-900" : "text-slate-500 hover:text-slate-900"} transition-colors flex items-center gap-1.5 cursor-pointer`}
-              >
-                <span>{isSportsMode ? "← Back to Sports" : "← Back to Website"}</span>
-              </button>
-              <span className="text-[10px] font-mono text-slate-400">PAMS v2.4</span>
-            </div>
+                ))}
+              </div>
+            )}
           </div>
-        </aside>
+        </div>
+      </header>
 
-        {/* Mobile Backdrop */}
-        {mobileMenuOpen && (
-          <div
-            className="fixed inset-0 bg-black/40 z-30 lg:hidden backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-        )}
-
+      <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-hidden">
         {/* ========================================================= */}
-        {/* RIGHT MAIN CONTENT AREA                                   */}
+        {/* MAIN CONTENT AREA (MATCHING SPORTS PROFILE LAYOUT)        */}
         {/* ========================================================= */}
-        <main className="flex-1 h-full min-h-0 p-3.5 sm:p-6 lg:p-8 bg-[#FAFAFA] overflow-y-auto overflow-x-hidden">
-          <div className="max-w-6xl mx-auto w-full pb-16 overflow-x-hidden">
-          {/* Header Title Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-6 mb-5 sm:mb-8 border-b border-slate-200/70">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                {activeTab === "orders" && (isSportsMode ? "Sports Orders & Court Bookings" : "All Orders")}
-                {activeTab === "attendance" && (isSportsMode ? "Arena Check-In & Game Streak" : "Attendance & Check-In")}
-                {activeTab === "payments" && (isSportsMode ? "Sports Payments & Billing History" : "Payment & Billing History")}
-                {activeTab === "subscriptions" && (isSportsMode ? "Active Sports Passes" : "Active Packs & Subscriptions")}
-                {activeTab === "trainers" && (isSportsMode ? "Assigned Coaches & Mentors" : "Assigned Trainers & Coaching")}
-                {activeTab === "account" && "Account & Profile Settings"}
-                {activeTab === "support" && (isSportsMode ? "Sports Arena Desk & Support" : "Member Support & Concierge")}
-              </h1>
-              <p className="text-xs text-slate-500 mt-1">
-                {activeTab === "orders" && (isSportsMode ? "View your reserved court slots, match schedules, sports passes, and play history." : "View all your active fitness pass receipts, payment summaries, and tax invoices.")}
-                {activeTab === "attendance" && (isSportsMode ? "Live sports turnstile entry, court session check-in, game attendance log, and activity streak." : "Live turnstile check-in status, RFID scan gate entry, workout streak matrix, and attendance logs.")}
-                {activeTab === "payments" && (isSportsMode ? "Track verified sports court receipts, tax breakdown invoices, and pass statements." : "Track verified pass payment receipts, tax breakdown invoices, and renewal statements.")}
-                {activeTab === "subscriptions" && (isSportsMode ? "Your active sports passes, court reservation rights & RFID turnstile access." : "Your active arena access passes, turnstile biometric RFID gate access & QR scanner.")}
-                {activeTab === "trainers" && (isSportsMode ? "View your designated sports coaches, training schedules, drills, and court mentoring." : "Your dedicated personal trainer, 1-on-1 coaching schedule, workout regimen, and training logs.")}
-                {activeTab === "account" && "Manage your personal profile details, password, and contact preferences."}
-                {activeTab === "support" && (isSportsMode ? "Connect with PAMS sports front desk, arena coaches, or report court maintenance." : "Connect with PAMS front desk, trainers, or raise an immediate assistance request.")}
-              </p>
-            </div>
+        <main className="flex-1 h-full min-h-0 bg-[#F5F7F9] text-[#0F172A] py-5 px-4 sm:px-6 font-sans overflow-y-auto overflow-x-hidden">
+          <div className="max-w-6xl mx-auto w-full pb-12">
+            {/* 2-Column Layout Matching SportsProfilePage */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* LEFT COLUMN (4 cols): Profile Summary + My Fitness Stats */}
+              <div className="lg:col-span-4 space-y-4">
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-14 h-14 rounded-full border-2 border-slate-200 bg-[#FFF0F5] flex items-center justify-center overflow-hidden shrink-0">
+                      {user?.avatar && user.avatar.trim() ? (
+                        <img
+                          src={user.avatar}
+                          alt={displayName}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xl font-black text-[#FF3278]">
+                          {displayName.charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-base font-extrabold text-slate-900 leading-snug break-words">
+                        {displayName}
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {user?.membershipPlan || "PAMS Fitness Member"}
+                      </p>
+                    </div>
+                  </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-              {isSportsMode && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (onOpenSportsPage) onOpenSportsPage();
-                    else navigate("/#pams-sports");
-                  }}
-                  className="px-3.5 sm:px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-xs font-bold text-white shadow-sm transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer"
-                >
-                  <Plus size={15} />
-                  <span>Reserve Court Slot</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  if (isSportsMode) {
-                    if (onOpenSportsPage) onOpenSportsPage();
-                    else if (onBackToHome) onBackToHome();
-                    else navigate("/#pams-sports");
-                  } else {
-                    if (onBackToHome) onBackToHome();
-                    else navigate("/");
-                  }
-                }}
-                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>{isSportsMode ? "Back to Sports" : "Back to Home"}</span>
-              </button>
-            </div>
-          </div>
+                  <div className="divide-y divide-slate-100 text-xs sm:text-sm">
+                    <div className="py-2.5 flex items-center justify-between">
+                      <span className="text-slate-600 font-medium">Total Orders</span>
+                      <span className="font-bold text-slate-900">{displayOrdersList.length}</span>
+                    </div>
+                    <div className="py-2.5 flex items-center justify-between">
+                      <span className="text-slate-600 font-medium">Check-Ins</span>
+                      <span className="font-bold text-slate-900">{attendanceLogs.length}</span>
+                    </div>
+                    <div className="py-2.5 flex items-center justify-between">
+                      <span className="text-slate-600 font-medium">Assigned Coaches</span>
+                      <span className="font-bold text-slate-900">{assignedTrainersList.length}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("account");
+                      setIsEditingProfile(true);
+                    }}
+                    className="w-full pt-1 flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#FF3278] hover:text-[#E02467] cursor-pointer transition-colors"
+                  >
+                    <span>UPDATE PERSONAL INFO</span>
+                    <Edit2 size={13} />
+                  </button>
+                </div>
+
+                {/* My Fitness Stats Card */}
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-2.5">
+                  <h3 className="text-sm font-extrabold text-slate-900">My Fitness Stats</h3>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
+                    <span className="text-slate-600 font-medium">Membership Status</span>
+                    <span className={`font-bold ${hasActiveMembership ? "text-[#FF3278]" : "text-slate-500"}`}>
+                      {hasActiveMembership ? "Active" : "Inactive"}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
+                    <span className="text-slate-600 font-medium">Active Arena</span>
+                    <span className="font-bold text-slate-900 truncate max-w-[150px]">
+                      PAMS Fitness Arena
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT COLUMN (8 cols): Tabbed Content Card */}
+              <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs min-h-[420px] flex flex-col overflow-hidden">
+                {/* Clean Card Top Header Matching SportsProfilePage */}
+                <div className="px-5 pt-3.5 pb-3 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
+                    {[
+                      { id: "orders", label: "Orders" },
+                      { id: "attendance", label: "Attendance" },
+                      { id: "payments", label: "Payments" },
+                      { id: "subscriptions", label: "Subscriptions" },
+                      { id: "trainers", label: "Trainers" },
+                      { id: "account", label: "Account" },
+                      { id: "support", label: "Support" },
+                    ].map((t) => {
+                      const isActive = activeTab === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => handleTabChange(t.id)}
+                          className={`pb-2.5 text-sm font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+                            isActive
+                              ? "border-slate-900 text-slate-900"
+                              : "border-transparent text-slate-500 hover:text-slate-800"
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Card Body */}
+                <div className="p-5 flex-1">
 
           {/* ========================================================= */}
           {/* TAB 1: ALL ORDERS                                         */}
@@ -3421,28 +3373,6 @@ export default function CustomerDashboard({
           {/* ========================================================= */}
           {activeTab === "account" && (
             <div className="space-y-6 w-full">
-              {/* ACCOUNT & SECURITY BANNER (CLEAN LIGHT CARD REPLACING QUICK ACTIONS) */}
-              <div className="bg-gradient-to-r from-white via-white to-pink-50/60 rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${isSportsMode ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-[#FFF0F5] text-[#FF3278] border border-pink-100"}`}>
-                    <ShieldCheck size={24} />
-                  </div>
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-                      Member Account & Security
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                      Update your personal details, emergency contacts, and account password.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
-                    ● Verified Member
-                  </span>
-                </div>
-              </div>
-
               {/* PERSONAL PROFILE DETAILS (VIEW MODE OR INLINE EDIT MODE) */}
               {!isEditingProfile ? (
                 <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-6">
@@ -3786,6 +3716,9 @@ export default function CustomerDashboard({
               </div>
             </div>
           )}
+                </div>
+              </div>
+            </div>
           </div>
         </main>
       </div>
