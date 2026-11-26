@@ -540,6 +540,31 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
     return loadOriginalBookings();
   });
 
+  // Customer Sports Queries / Tickets State
+  const [sportsQueries, setSportsQueries] = useState([]);
+  const [queryReplyDrafts, setQueryReplyDrafts] = useState({});
+
+  const fetchSportsQueries = async () => {
+    try {
+      const res = await api.get('/api/tickets');
+      const list = res.data?.data || res.data?.tickets || [];
+      const sportsOnly = Array.isArray(list)
+        ? list.filter((t) => {
+            const str = `${t.category || ''} ${t.assignedService || ''} ${t.subject || ''} ${t.description || ''}`.toLowerCase();
+            return str.includes('sport') || str.includes('badminton') || str.includes('cricket') || str.includes('court') || str.includes('turf') || str.includes('tennis') || str.includes('swim');
+          })
+        : [];
+      setSportsQueries(sportsOnly);
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    fetchSportsQueries();
+    const handleNewTicket = () => fetchSportsQueries();
+    window.addEventListener('titan_ticket_created', handleNewTicket);
+    return () => window.removeEventListener('titan_ticket_created', handleNewTicket);
+  }, []);
+
   // Trainers Management State (Strictly Authentic Sports Coaches, 0 Gym Trainers, 0 Dummy Data)
   const [trainersList, setTrainersList] = useState(() => {
     const list = fetchSportsTrainers();
@@ -2218,6 +2243,41 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
             >
               <CalendarCheck size={18} />
               <span>My Bookings</span>
+            </button>
+
+            {/* 6b. Customer Queries */}
+            <button
+              onClick={() => {
+                setActiveTab('queries');
+                setSelectedCourt(null);
+                fetchSportsQueries();
+              }}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '11px 16px',
+                borderRadius: 10,
+                border: 'none',
+                cursor: 'pointer',
+                textAlign: 'left',
+                fontSize: '0.90rem',
+                fontWeight: activeTab === 'queries' ? 700 : 500,
+                background: activeTab === 'queries' ? '#10B981' : 'transparent',
+                color: activeTab === 'queries' ? '#FFFFFF' : '#94A3B8',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <HelpCircle size={18} />
+                <span>Customer Queries</span>
+              </span>
+              {sportsQueries.filter((q) => (q.status || '').toLowerCase() !== 'resolved').length > 0 && (
+                <span style={{ background: '#F43F5E', color: '#FFFFFF', fontSize: '0.70rem', fontWeight: 800, padding: '2px 7px', borderRadius: 999 }}>
+                  {sportsQueries.filter((q) => (q.status || '').toLowerCase() !== 'resolved').length}
+                </span>
+              )}
             </button>
 
             {/* 5. My Profile */}
@@ -6516,6 +6576,92 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
           {/* ============================================================== */}
           {/* VIEW 5: PROFILE                                                */}
           {/* ============================================================== */}
+          {/* ============================================================== */}
+          {/* TAB 6b: CUSTOMER QUERIES / SUPPORT TICKETS                     */}
+          {/* ============================================================== */}
+          {activeTab === 'queries' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div style={{ background: '#FFFFFF', borderRadius: 16, border: '1px solid #ECEEF2', padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 900, color: '#0F172A' }}>
+                    Sports Customer Queries & Support Tickets
+                  </h2>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '0.82rem', color: '#64748B' }}>
+                    Queries submitted by customers from the Sports Help & Support widget appear here in real time.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={fetchSportsQueries}
+                  style={{ padding: '8px 14px', borderRadius: 10, border: '1px solid #E2E8F0', background: '#F8FAFC', color: '#0F172A', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}
+                >
+                  Refresh Queries
+                </button>
+              </div>
+
+              {sportsQueries.length === 0 ? (
+                <div style={{ background: '#FFFFFF', borderRadius: 16, border: '1px solid #ECEEF2', padding: '48px 24px', textAlign: 'center', color: '#64748B', fontSize: '0.88rem' }}>
+                  No sports customer queries submitted yet.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {sportsQueries.map((q) => {
+                    const qId = q._id || q.id;
+                    const isResolved = (q.status || '').toLowerCase() === 'resolved';
+                    return (
+                      <div key={qId} style={{ background: '#FFFFFF', borderRadius: 16, border: '1px solid #ECEEF2', padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                          <div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0F172A' }}>
+                              {q.customerName || 'Customer'} <span style={{ fontWeight: 500, color: '#64748B', fontSize: '0.80rem' }}>({q.customerEmail || q.customerPhone || 'Member'})</span>
+                            </div>
+                            <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: 2 }}>
+                              {q.subject || 'Sports Support Query'} • {q.createdAt ? new Date(q.createdAt).toLocaleString() : 'Just now'}
+                            </div>
+                          </div>
+                          <span style={{ padding: '4px 12px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 800, background: isResolved ? '#ECFDF5' : '#FEF3C7', color: isResolved ? '#059669' : '#D97706' }}>
+                            {q.status || 'Open'}
+                          </span>
+                        </div>
+
+                        <div style={{ background: '#F8FAFC', borderRadius: 10, padding: '12px 14px', fontSize: '0.84rem', color: '#1E293B', border: '1px solid #E2E8F0' }}>
+                          {q.description || q.message || 'No query text'}
+                        </div>
+
+                        {!isResolved && (
+                          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                            <input
+                              type="text"
+                              placeholder="Write a reply for the customer..."
+                              value={queryReplyDrafts[qId] || ''}
+                              onChange={(e) => setQueryReplyDrafts((prev) => ({ ...prev, [qId]: e.target.value }))}
+                              style={{ flex: 1, minWidth: 200, padding: '8px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: '0.82rem', outline: 'none' }}
+                            />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await api.put(`/api/tickets/${qId}`, {
+                                    status: 'Resolved',
+                                    reply: queryReplyDrafts[qId] || 'Resolved by Sports Front Desk.',
+                                  });
+                                  fetchSportsQueries();
+                                } catch (err) {}
+                              }}
+                              style={{ padding: '8px 16px', borderRadius: 10, border: 'none', background: '#10B981', color: '#FFFFFF', fontWeight: 700, fontSize: '0.80rem', cursor: 'pointer' }}
+                            >
+                              Mark Resolved
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {activeTab === 'profile' && (
             <div>
               <div style={{ marginBottom: 24 }}>

@@ -6,6 +6,7 @@ const { authenticateToken, authorizeRoles } = require('../../middleware/authMidd
 const { ROLES } = require('../../constants/roles');
 
 router.get('/', authenticateToken, authorizeRoles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RECEPTIONIST, ROLES.TRAINER), userController.getAllUsers);
+router.get('/public/trainers', userController.getPublicTrainers);
 router.post('/', authenticateToken, authorizeRoles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RECEPTIONIST), userController.createUser);
 router.get('/:id', authenticateToken, userController.getUserById);
 router.put('/:id', authenticateToken, userController.updateUser);

@@ -17,6 +17,7 @@ export default function SportsProfilePage({
       : "my-games"
   );
   const [gameFilter, setGameFilter] = useState("upcoming");
+  const [bookingFilter, setBookingFilter] = useState("upcoming");
   const [bookings, setBookings] = useState([]);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -50,26 +51,15 @@ export default function SportsProfilePage({
       setLoading(true);
       try {
         const [bRes, pRes] = await Promise.allSettled([
-          api.get("/api/bookings?category=sports"),
-          api.get("/api/payments/my"),
+          api.get("/api/bookings/my-bookings"),
+          api.get("/api/payments"),
         ]);
         if (bRes.status === "fulfilled") {
           const list = bRes.value?.data?.data || bRes.value?.data?.bookings || [];
           const sportsOnly = Array.isArray(list)
             ? list.filter((b) => {
-                const cat = `${b.category || ""} ${b.sport || ""} ${b.arenaName || ""} ${b.title || ""}`.toLowerCase();
-                return (
-                  cat.includes("sport") ||
-                  cat.includes("badminton") ||
-                  cat.includes("cricket") ||
-                  cat.includes("football") ||
-                  cat.includes("tennis") ||
-                  cat.includes("swim") ||
-                  cat.includes("pickleball") ||
-                  cat.includes("basketball") ||
-                  cat.includes("court") ||
-                  cat.includes("turf")
-                );
+                const cat = `${b.category || ""} ${b.sport || ""} ${b.activity || ""} ${b.courtName || ""} ${b.arenaName || ""} ${b.title || ""}`.toLowerCase();
+                return !cat.includes("gym") && !cat.includes("coaching");
               })
             : [];
           setBookings(sportsOnly);
@@ -121,6 +111,26 @@ export default function SportsProfilePage({
     });
   }, [bookings, gameFilter]);
 
+  const filteredBookings = useMemo(() => {
+    const now = new Date();
+    return bookings.filter((b) => {
+      const status = (b.status || "").toLowerCase();
+      if (bookingFilter === "cancelled") return status === "cancelled";
+      if (bookingFilter === "gift-cards") return (b.type || b.passType || "").toLowerCase().includes("gift");
+      if (bookingFilter === "past") {
+        if (status === "completed") return true;
+        if (b.date) {
+          const d = new Date(b.date);
+          if (!isNaN(d.getTime()) && d < new Date(now.toDateString())) return true;
+        }
+        return false;
+      }
+      // upcoming
+      if (status === "completed" || status === "cancelled") return false;
+      return true;
+    });
+  }, [bookings, bookingFilter]);
+
   const lastPlayedText = useMemo(() => {
     if (bookings.length > 0 && bookings[0].date) {
       return `Last played ${bookings[0].date}`;
@@ -155,7 +165,7 @@ export default function SportsProfilePage({
   };
 
   return (
-    <div className="min-h-[calc(100vh-68px)] bg-[#F5F7F9] text-[#0F172A] py-6 sm:py-8 px-4 sm:px-8 font-sans">
+    <div className="min-h-[calc(100vh-112px)] bg-[#F5F7F9] text-[#0F172A] py-5 px-4 sm:px-6 font-sans">
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg flex items-center gap-2">
           <Check size={14} className="text-emerald-400" />
@@ -163,35 +173,15 @@ export default function SportsProfilePage({
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto space-y-4">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onBackToSports}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#059669] transition-colors cursor-pointer"
-          >
-            <ArrowLeft size={14} />
-            <span>Back to Sports</span>
-          </button>
-          {onOpenFullDashboard && (
-            <button
-              type="button"
-              onClick={onOpenFullDashboard}
-              className="text-xs font-bold text-[#059669] hover:underline cursor-pointer"
-            >
-              Open Full Sports Dashboard →
-            </button>
-          )}
-        </div>
-
-        {/* 2-Column Layout Matching Reference Image 2 */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="max-w-6xl mx-auto space-y-3.5">
+        {/* 2-Column Layout Matching Reference Image 2 & 3 neatly */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* LEFT COLUMN (4 cols) */}
-          <div className="lg:col-span-4 space-y-5">
+          <div className="lg:col-span-4 space-y-4">
             {/* Profile Summary Card */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full border-2 border-slate-200 bg-emerald-50 flex items-center justify-center overflow-hidden shrink-0">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-14 h-14 rounded-full border-2 border-slate-200 bg-emerald-50 flex items-center justify-center overflow-hidden shrink-0">
                   {user?.avatar && user.avatar.trim() ? (
                     <img
                       src={user.avatar}
@@ -199,29 +189,29 @@ export default function SportsProfilePage({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-2xl font-black text-[#059669]">
+                    <span className="text-xl font-black text-[#059669]">
                       {(user?.name || "A").charAt(0).toUpperCase()}
                     </span>
                   )}
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-lg font-extrabold text-slate-900 leading-snug break-words">
+                  <h2 className="text-base font-extrabold text-slate-900 leading-snug break-words">
                     {user?.name || "Sports Athlete"}
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">{lastPlayedText}</p>
                 </div>
               </div>
 
-              <div className="divide-y divide-slate-100 text-sm">
-                <div className="py-3 flex items-center justify-between">
+              <div className="divide-y divide-slate-100 text-xs sm:text-sm">
+                <div className="py-2.5 flex items-center justify-between">
                   <span className="text-slate-600 font-medium">Games played</span>
                   <span className="font-bold text-slate-900">{bookings.length}</span>
                 </div>
-                <div className="py-3 flex items-center justify-between">
+                <div className="py-2.5 flex items-center justify-between">
                   <span className="text-slate-600 font-medium">Karma Points</span>
                   <span className="font-bold text-slate-900">{karmaPoints}</span>
                 </div>
-                <div className="py-3 flex items-center justify-between">
+                <div className="py-2.5 flex items-center justify-between">
                   <span className="text-slate-600 font-medium">Playpals</span>
                   <span className="font-bold text-slate-900">0</span>
                 </div>
@@ -230,7 +220,7 @@ export default function SportsProfilePage({
               <button
                 type="button"
                 onClick={() => setShowEditModal(true)}
-                className="w-full pt-2 flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#059669] hover:text-[#047857] cursor-pointer transition-colors"
+                className="w-full pt-1 flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#059669] hover:text-[#047857] cursor-pointer transition-colors"
               >
                 <span>UPDATE PERSONAL INFO</span>
                 <Edit2 size={13} />
@@ -238,27 +228,27 @@ export default function SportsProfilePage({
             </div>
 
             {/* My Sports Stats Card */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-3">
-              <h3 className="text-base font-extrabold text-slate-900">My Sports Stats</h3>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-2.5">
+              <h3 className="text-sm font-extrabold text-slate-900">My Sports Stats</h3>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
                 <span className="text-slate-600 font-medium">Active Bookings</span>
                 <span className="font-bold text-[#059669]">
                   {bookings.filter((b) => (b.status || "").toLowerCase() !== "cancelled").length}
                 </span>
               </div>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
                 <span className="text-slate-600 font-medium">Favorite Arena</span>
                 <span className="font-bold text-slate-900 truncate max-w-[150px]">
-                  {bookings[0]?.arenaName || bookings[0]?.facility || "PAMS Sports Arena"}
+                  {bookings[0]?.courtName || bookings[0]?.arenaName || "PAMS Sports Arena"}
                 </span>
               </div>
             </div>
           </div>
 
           {/* RIGHT COLUMN (8 cols) */}
-          <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs min-h-[460px] flex flex-col">
+          <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs min-h-[400px] flex flex-col">
             {/* Top Tabs */}
-            <div className="px-6 pt-4 border-b border-slate-100 flex items-center gap-8">
+            <div className="px-5 pt-3.5 border-b border-slate-100 flex items-center gap-7">
               {[
                 { id: "my-games", label: "My Games" },
                 { id: "bookings", label: "Bookings" },
@@ -270,7 +260,7 @@ export default function SportsProfilePage({
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTab(t.id)}
-                    className={`pb-3.5 text-sm font-bold border-b-2 transition-all cursor-pointer ${
+                    className={`pb-3 text-sm font-bold border-b-2 transition-all cursor-pointer ${
                       isActive
                         ? "border-slate-900 text-slate-900"
                         : "border-transparent text-slate-500 hover:text-slate-800"
@@ -283,15 +273,15 @@ export default function SportsProfilePage({
             </div>
 
             {/* Tab Body */}
-            <div className="p-6 flex-1 flex flex-col">
+            <div className="p-5 flex-1 flex flex-col">
               {/* TAB 1: MY GAMES */}
               {activeTab === "my-games" && (
                 <div className="flex-1 flex flex-col">
-                  <div className="flex items-center gap-3 mb-6">
+                  <div className="flex items-center gap-2.5 mb-5 flex-wrap">
                     <button
                       type="button"
                       onClick={() => setGameFilter("upcoming")}
-                      className={`px-5 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+                      className={`px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
                         gameFilter === "upcoming"
                           ? "bg-[#10B981] text-white shadow-xs"
                           : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
@@ -302,7 +292,7 @@ export default function SportsProfilePage({
                     <button
                       type="button"
                       onClick={() => setGameFilter("past")}
-                      className={`px-5 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+                      className={`px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
                         gameFilter === "past"
                           ? "bg-[#10B981] text-white shadow-xs"
                           : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
@@ -317,9 +307,9 @@ export default function SportsProfilePage({
                       Loading games...
                     </div>
                   ) : filteredGames.length === 0 ? (
-                    <div className="flex-1 flex flex-col items-center justify-center py-16 text-center space-y-3">
-                      <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-                        <Trophy size={28} />
+                    <div className="flex-1 flex flex-col items-center justify-center py-10 text-center space-y-2.5">
+                      <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                        <Trophy size={24} />
                       </div>
                       <p className="text-sm font-semibold text-slate-500">
                         {gameFilter === "upcoming" ? "No Upcoming Games Found" : "No Past Games Found"}
@@ -330,7 +320,7 @@ export default function SportsProfilePage({
                       {filteredGames.map((g, i) => (
                         <div
                           key={g._id || g.id || i}
-                          className="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-3 hover:border-emerald-300 transition-colors"
+                          className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3 hover:border-emerald-300 transition-colors"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -338,10 +328,10 @@ export default function SportsProfilePage({
                             </div>
                             <div className="min-w-0">
                               <div className="text-sm font-bold text-slate-900 truncate">
-                                {g.arenaName || g.sport || g.title || "Court Session"}
+                                {g.sport || g.activity || g.courtName || "Court Session"}
                               </div>
-                              <div className="text-xs text-slate-500 mt-0.5">
-                                {g.date || "Scheduled"} • {g.slot || g.time || "Slot"}
+                              <div className="text-xs text-slate-500 mt-0.5 truncate">
+                                {g.courtName || "Main Arena"} • {g.date || "Scheduled"} • {g.timeSlot || g.startTime || g.slot || "Slot"}
                               </div>
                             </div>
                           </div>
@@ -357,27 +347,56 @@ export default function SportsProfilePage({
 
               {/* TAB 2: BOOKINGS */}
               {activeTab === "bookings" && (
-                <div className="flex-1">
-                  {bookings.length === 0 ? (
-                    <div className="py-16 text-center text-sm font-semibold text-slate-500">
-                      No Sports Bookings Found
+                <div className="flex-1 flex flex-col">
+                  <div className="flex items-center gap-2.5 mb-5 flex-wrap">
+                    {[
+                      { id: "upcoming", label: "UPCOMING" },
+                      { id: "past", label: "PAST" },
+                      { id: "cancelled", label: "CANCELLED" },
+                      { id: "gift-cards", label: "GIFT CARDS" },
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setBookingFilter(f.id)}
+                        className={`px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+                          bookingFilter === f.id
+                            ? "bg-[#10B981] text-white shadow-xs"
+                            : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {loading ? (
+                    <div className="flex-1 flex items-center justify-center text-xs text-slate-400">
+                      Loading bookings...
+                    </div>
+                  ) : filteredBookings.length === 0 ? (
+                    <div className="flex-1 flex flex-col items-center justify-center py-10 text-center space-y-2.5">
+                      <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                        <Calendar size={24} />
+                      </div>
+                      <p className="text-sm font-semibold text-slate-500">No Results Found</p>
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {bookings.map((b, i) => (
+                      {filteredBookings.map((b, i) => (
                         <div
                           key={b._id || b.id || i}
-                          className="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-3"
+                          className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3 hover:border-emerald-300 transition-colors"
                         >
-                          <div>
-                            <div className="text-sm font-bold text-slate-900">
-                              {b.arenaName || b.sport || b.title || "Sports Booking"}
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-slate-900 truncate">
+                              {b.sport || b.activity || b.title || "Sports Booking"} — {b.courtName || "Court"}
                             </div>
                             <div className="text-xs text-slate-500 mt-0.5">
-                              {b.date || "--"} • {b.slot || b.time || "--"}
+                              {b.date || "--"} • {b.timeSlot || b.startTime || b.slot || "--"}
                             </div>
                           </div>
-                          <div className="text-right">
+                          <div className="text-right shrink-0">
                             <div className="text-sm font-extrabold text-slate-900">
                               {b.amount ? `₹${b.amount}` : "Paid"}
                             </div>
@@ -394,7 +413,7 @@ export default function SportsProfilePage({
               {activeTab === "passbook" && (
                 <div className="flex-1">
                   {payments.length === 0 ? (
-                    <div className="py-16 text-center text-sm font-semibold text-slate-500">
+                    <div className="py-12 text-center text-sm font-semibold text-slate-500">
                       No Sports Passbook Transactions Yet
                     </div>
                   ) : (
@@ -402,14 +421,14 @@ export default function SportsProfilePage({
                       {payments.map((p, i) => (
                         <div
                           key={p._id || p.id || i}
-                          className="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-3"
+                          className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3"
                         >
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
                             <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                               <CreditCard size={16} />
                             </div>
-                            <div>
-                              <div className="text-sm font-bold text-slate-900">
+                            <div className="min-w-0">
+                              <div className="text-sm font-bold text-slate-900 truncate">
                                 {p.description || p.plan || "Sports Payment"}
                               </div>
                               <div className="text-xs text-slate-500">
@@ -417,7 +436,7 @@ export default function SportsProfilePage({
                               </div>
                             </div>
                           </div>
-                          <span className="text-sm font-black text-emerald-600">
+                          <span className="text-sm font-black text-emerald-600 shrink-0">
                             ₹{p.amount || 0}
                           </span>
                         </div>
@@ -488,4 +507,3 @@ export default function SportsProfilePage({
     </div>
   );
 }
-
