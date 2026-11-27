@@ -209,14 +209,29 @@ const PackDetailPage = ({
     return `${day} ${month}`;
   };
 
+  const toLocalIso = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
   const today = new Date();
+  const todayIso = toLocalIso(today);
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const nextWeek = new Date(today);
   nextWeek.setDate(nextWeek.getDate() + 7);
 
   const [selectedStartDate, setSelectedStartDate] = useState(formatDateDisplay(today));
-  const [customDateValue, setCustomDateValue] = useState('');
+  const [customDateValue, setCustomDateValue] = useState(todayIso);
+
+  const handleSelectCustomDate = (val) => {
+    if (!val) return;
+    const [y, m, day] = val.split('-').map(Number);
+    const chosen = new Date(y, m - 1, day);
+    if (!isNaN(chosen.getTime())) {
+      setCustomDateValue(val);
+      setSelectedStartDate(formatDateDisplay(chosen));
+      setShowDateDropdown(false);
+    }
+  };
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -615,12 +630,34 @@ const PackDetailPage = ({
                       className={`slot-select-btn ${selectedStartDate === formatDateDisplay(nextWeek) ? 'active' : ''}`}
                       onClick={() => {
                         setSelectedStartDate(formatDateDisplay(nextWeek));
+                        setCustomDateValue(toLocalIso(nextWeek));
                         setShowDateDropdown(false);
                       }}
                       style={{ padding: '8px 12px', fontSize: '12px' }}
                     >
                       Next Week ({formatDateDisplay(nextWeek)})
                     </button>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '4px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                      <label style={{ fontSize: '11px', color: '#94A3B8', fontWeight: 700 }}>
+                        Choose Custom Start Date
+                      </label>
+                      <input
+                        type="date"
+                        min={todayIso}
+                        value={customDateValue}
+                        onChange={(e) => handleSelectCustomDate(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: '1px solid rgba(255,255,255,0.16)',
+                          background: '#161A29',
+                          color: '#F8FAFC',
+                          fontSize: '12px',
+                          colorScheme: 'dark',
+                        }}
+                      />
+                    </div>
                   </div>
                 )}
               </div>
@@ -785,12 +822,34 @@ const PackDetailPage = ({
                       className={`pack-date-opt-pill ${selectedStartDate === formatDateDisplay(nextWeek) ? 'active' : ''}`}
                       onClick={() => {
                         setSelectedStartDate(formatDateDisplay(nextWeek));
+                        setCustomDateValue(toLocalIso(nextWeek));
                         setShowDateDropdown(false);
                       }}
                     >
                       <span>Next Week ({formatDateDisplay(nextWeek)})</span>
                       {selectedStartDate === formatDateDisplay(nextWeek) && <span>✓</span>}
                     </button>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '6px 4px 2px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                      <label style={{ fontSize: '11px', color: '#94A3B8', fontWeight: 700 }}>
+                        Choose Custom Start Date
+                      </label>
+                      <input
+                        type="date"
+                        min={todayIso}
+                        value={customDateValue}
+                        onChange={(e) => handleSelectCustomDate(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: '1px solid rgba(255,255,255,0.16)',
+                          background: '#161A29',
+                          color: '#F8FAFC',
+                          fontSize: '12px',
+                          colorScheme: 'dark',
+                        }}
+                      />
+                    </div>
                   </div>
                 )}
 

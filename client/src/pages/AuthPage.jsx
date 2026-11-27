@@ -6,6 +6,7 @@ import authHeroGymImg from '../assets/auth_hero_gym.jpg';
 import authHeroBadmintonImg from '../assets/auth_hero_badminton.jpg';
 import authHeroFootballImg from '../assets/auth_hero_football.jpg';
 import authHeroPowerImg from '../assets/auth_hero_power.jpg';
+import FitnessLoginIllustration from '../components/auth/FitnessLoginIllustration';
 
 const motivationSlides = [
   {
@@ -326,79 +327,11 @@ const AuthPage = ({
         )}
 
         {/* Main Split Screen Container */}
-        <div className={`auth-split-container ${isSportsMode ? 'sports-theme' : ''}`}>
-        {/* LEFT COLUMN: Motivational Multi-Image Hero Banner Carousel */}
-        <div className="auth-hero-banner">
-          {/* Layered Cross-Fading Background Images */}
-          {currentSlides.map((slide, idx) => (
-            <img
-              key={slide.id}
-              src={slide.image}
-              alt="PAMS Motivation"
-              className={`auth-hero-bg-img ${activeSlide === idx ? 'active-slide-img' : 'hidden-slide-img'}`}
-            />
-          ))}
-
-          <div className="auth-hero-overlay" />
-
-          {/* Top Brand Logo */}
-          <div className="auth-brand-header">
-            <div className="auth-brand-logo-wrap">
-              <svg className="auth-brand-logo-icon" width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path
-                  d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
-                  stroke={isSportsMode ? "#10B981" : "#F59E0B"}
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M12 20L25 32"
-                  stroke={isSportsMode ? "#10B981" : "#F59E0B"}
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <circle cx="32" cy="10" r="3" fill={isSportsMode ? "#10B981" : "#F59E0B"} />
-              </svg>
-              <div className="auth-brand-name-group">
-                <span className="auth-brand-pams">PAMS</span>
-                <span className={`auth-brand-sub ${isSportsMode ? 'sports-mode' : ''}`}>FITNESS & SPORTS</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Dynamic Hero Motivational Typography */}
-          <div className="auth-hero-text-content" key={activeSlide}>
-            <span className={`auth-hero-pill-tag ${isSportsMode ? 'sports-pill' : ''}`}>{currentMotivation.tag}</span>
-            <h1 className="auth-hero-main-title">
-              {currentMotivation.title.split('\n').map((line, i) => (
-                <React.Fragment key={i}>
-                  {line}
-                  {i === 0 && <br />}
-                </React.Fragment>
-              ))}
-            </h1>
-            <p className="auth-hero-sub-text">{currentMotivation.subtitle}</p>
-
-            {/* Indicator Dots */}
-            <div className="auth-carousel-dots-row">
-              {currentSlides.map((_, i) => (
-                <button
-                  type="button"
-                  key={i}
-                  className={`auth-carousel-dot ${activeSlide === i ? 'active' : ''} ${isSportsMode ? 'sports-dot' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveSlide(i);
-                  }}
-                  aria-label={`Go to slide ${i + 1}`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT COLUMN: Auth Card (Login / Signup) */}
+        <div
+          className={`auth-split-container ${isSportsMode ? 'sports-theme' : ''}`}
+          style={{ gridTemplateColumns: '1fr 1.05fr' }}
+        >
+        {/* AUTH CARD (Left Column) */}
         <div className="auth-form-card-wrapper">
           <div className="auth-form-card">
             {/* Top Login vs Signup Switcher Pills */}
@@ -616,6 +549,10 @@ const AuthPage = ({
               </div>
             </form>
           </div>
+        </div>
+
+        <div className="hidden md:flex items-center justify-center bg-[#FAFAFA] border-l border-slate-100 h-full overflow-hidden">
+          <FitnessLoginIllustration isSportsMode={isSportsMode} />
         </div>
       </div>
     </div>

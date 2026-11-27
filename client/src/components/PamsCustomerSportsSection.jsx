@@ -45,16 +45,18 @@ const DURATION_OPTIONS = [
   { id: 'fullday', hours: 8, label: 'Full Day', sub: 'Save 25%', multiplier: 6.0 },
 ];
 
-// Preset dates matching reference image (TODAY 3, TMRW 4, THU 5, FRI 6, SAT 7, SUN 8, MON 9)
-const PRESET_DATES = [
-  { dayName: 'TODAY', dayNum: 3, fullText: 'Tue, 3 Nov 2026' },
-  { dayName: 'TMRW', dayNum: 4, fullText: 'Wed, 4 Nov 2026' },
-  { dayName: 'THU', dayNum: 5, fullText: 'Thu, 5 Nov 2026' },
-  { dayName: 'FRI', dayNum: 6, fullText: 'Fri, 6 Nov 2026' },
-  { dayName: 'SAT', dayNum: 7, fullText: 'Sat, 7 Nov 2026' },
-  { dayName: 'SUN', dayNum: 8, fullText: 'Sun, 8 Nov 2026' },
-  { dayName: 'MON', dayNum: 9, fullText: 'Mon, 9 Nov 2026' },
-];
+// Dynamic 7-day dates starting from today (never allow previous dates)
+const PRESET_DATES = Array.from({ length: 7 }, (_, i) => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + i);
+  const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  return {
+    dayName: i === 0 ? 'TODAY' : i === 1 ? 'TMRW' : dayNames[d.getDay()],
+    dayNum: d.getDate(),
+    fullText: d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+  };
+});
 
 // Slots matching reference image (8 standard slots)
 const REFERENCE_TIME_SLOTS = [
@@ -73,6 +75,7 @@ const PamsCustomerSportsSection = ({
   onBookCourtSlot,
   currentUser,
   onOpenLogin,
+  hideSectionTitle = false,
 }) => {
   // Live Sports Catalog & Courts from MongoDB via TanStack Query and Socket.IO
   const {
@@ -358,15 +361,13 @@ const PamsCustomerSportsSection = ({
             ============================================================ */}
         {!selectedSportForCourt ? (
           <>
-            <div className="sports-section-title-wrap">
-              <span className="sports-sub-pill">LIVE COURT INVENTORY</span>
-              <h2 className="sports-section-title">
-                EXPLORE PRO <span className="sports-highlight-emerald">SPORTS ARENAS</span>
-              </h2>
-              <p className="sports-section-description">
-                Click on any sport below to open its dedicated booking console, check live slots, and reserve your court instantly.
-              </p>
-            </div>
+            {!hideSectionTitle && (
+              <div className="sports-section-title-wrap">
+                <h2 className="sports-section-title">
+                  EXPLORE PRO <span className="sports-highlight-emerald">SPORTS ARENAS</span>
+                </h2>
+              </div>
+            )}
 
             {sportsLoading && sportsList.length === 0 ? (
               <div className="no-arenas-found-box" style={{ padding: '60px 20px', border: '1px dashed rgba(16, 185, 129, 0.3)' }}>

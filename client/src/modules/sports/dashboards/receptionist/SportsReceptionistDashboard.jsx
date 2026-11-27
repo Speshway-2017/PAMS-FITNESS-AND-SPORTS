@@ -43,6 +43,7 @@ import {
   Dumbbell,
   UserCheck,
   UserPlus,
+  HelpCircle,
   Trash2,
   CalendarPlus,
 } from 'lucide-react';
@@ -550,12 +551,12 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
       const list = res.data?.data || res.data?.tickets || [];
       const sportsOnly = Array.isArray(list)
         ? list.filter((t) => {
-            const str = `${t.category || ''} ${t.assignedService || ''} ${t.subject || ''} ${t.description || ''}`.toLowerCase();
-            return str.includes('sport') || str.includes('badminton') || str.includes('cricket') || str.includes('court') || str.includes('turf') || str.includes('tennis') || str.includes('swim');
-          })
+          const str = `${t.category || ''} ${t.assignedService || ''} ${t.subject || ''} ${t.description || ''}`.toLowerCase();
+          return str.includes('sport') || str.includes('badminton') || str.includes('cricket') || str.includes('court') || str.includes('turf') || str.includes('tennis') || str.includes('swim');
+        })
         : [];
       setSportsQueries(sportsOnly);
-    } catch (e) {}
+    } catch (e) { }
   };
 
   useEffect(() => {
@@ -593,14 +594,14 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
           });
         }
       }
-    } catch (e) {}
+    } catch (e) { }
     return [];
   });
 
   useEffect(() => {
     try {
       localStorage.setItem('pams_sports_assigned_athletes', JSON.stringify(customAssignedCustomers));
-    } catch (e) {}
+    } catch (e) { }
   }, [customAssignedCustomers]);
 
   const allAssignedAthletes = useMemo(() => {
@@ -641,7 +642,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
         const bTrainer = String(b.trainerAssigned || b.trainerName || '').toLowerCase().trim();
         const bTrainerId = String(b.trainerId || '').trim();
         const matchesTrainer = (bTrainerId && tId && bTrainerId === tId) ||
-                               (bTrainer && tName && (bTrainer.includes(tName) || tName.includes(bTrainer)));
+          (bTrainer && tName && (bTrainer.includes(tName) || tName.includes(bTrainer)));
 
         if (matchesTrainer && b.customerName) {
           const cName = b.customerName.trim();
@@ -851,7 +852,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
           });
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     try {
       const userBookings = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
@@ -879,7 +880,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
           }
         });
       }
-    } catch (e) {}
+    } catch (e) { }
 
     return list;
   });
@@ -1252,7 +1253,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
             }
           });
         }
-      } catch (e) {}
+      } catch (e) { }
 
       ORIGINAL_MEMBERS.forEach((om) => {
         const omKey = (om.email || om.name).toLowerCase();
@@ -1654,7 +1655,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
           }
         });
       }
-    } catch (e) {}
+    } catch (e) { }
 
     // 3. CRITICAL: Every customer from bookingsList (online bookings, walk-ins, API bookings) is an authentic member!
     (bookingsList || []).forEach((b) => {
@@ -1712,7 +1713,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
           }
         });
       }
-    } catch (e) {}
+    } catch (e) { }
 
     // 5. Guarantee ORIGINAL_MEMBERS (nani)
     ORIGINAL_MEMBERS.forEach((om) => {
@@ -1769,7 +1770,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
       const existing = JSON.parse(localStorage.getItem('pams_sports_members') || '[]');
       localStorage.setItem('pams_sports_members', JSON.stringify([newMem, ...existing]));
       window.dispatchEvent(new Event('pams:sports_data_updated'));
-    } catch (err) {}
+    } catch (err) { }
     setShowAddMemberModal(false);
     setNewMemberForm({
       name: '',
@@ -1791,7 +1792,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
       const filtered = existing.filter((m) => (m.id || m._id) !== targetId);
       localStorage.setItem('pams_sports_members', JSON.stringify(filtered));
       window.dispatchEvent(new Event('pams:sports_data_updated'));
-    } catch (err) {}
+    } catch (err) { }
     showToast(`Member "${member.name}" removed.`);
   };
 
@@ -1861,7 +1862,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
       if (!exists) {
         localStorage.setItem('pams_sports_members', JSON.stringify([memberEntry, ...existingMems]));
       }
-    } catch (e) {}
+    } catch (e) { }
     setAthletesList((prev) => {
       const key = (email && email !== 'athlete@pams.in' ? email : name).toLowerCase().trim();
       const exists = prev.some((m) => ((m.email && m.email !== '--' && m.email !== 'athlete@pams.in' ? m.email : m.name) || '').toLowerCase().trim() === key);
@@ -6646,7 +6647,7 @@ export default function SportsReceptionistDashboard({ user, onLogout }) {
                                     reply: queryReplyDrafts[qId] || 'Resolved by Sports Front Desk.',
                                   });
                                   fetchSportsQueries();
-                                } catch (err) {}
+                                } catch (err) { }
                               }}
                               style={{ padding: '8px 16px', borderRadius: 10, border: 'none', background: '#10B981', color: '#FFFFFF', fontWeight: 700, fontSize: '0.80rem', cursor: 'pointer' }}
                             >

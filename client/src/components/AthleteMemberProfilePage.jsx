@@ -105,18 +105,40 @@ export default function AthleteMemberProfilePage({
             }))
           : []);
 
-  // Live bookings from database records
+  // Live bookings from database records (strictly separated by Gym vs Sports)
+  const isSportsBookingRecord = (b) => {
+    const id = String(b.bookingId || b.id || b._id || '').toUpperCase();
+    const cat = String(b.category || '').toLowerCase();
+    const text = `${b.activity || ''} ${b.courtName || ''} ${b.arenaName || ''} ${b.service || ''} ${b.sport || ''} ${b.title || ''} ${b.plan || ''}`.toLowerCase();
+    if (id.startsWith('BKG-SP') || id.startsWith('PAMS-SPT') || cat === 'sports') return true;
+    if (cat === 'gym' || cat === 'fitness') return false;
+    return (
+      text.includes('badminton') ||
+      text.includes('cricket') ||
+      text.includes('football') ||
+      text.includes('swimming') ||
+      text.includes('tennis') ||
+      text.includes('pickleball') ||
+      text.includes('basketball') ||
+      text.includes('turf') ||
+      text.includes('court') ||
+      text.includes('sports')
+    );
+  };
+
   const bookingsHistory = Array.isArray(user.bookings) && user.bookings.length > 0
-    ? user.bookings.map((b, idx) => ({
-        id: b.bookingId || b.id || b._id || `BK-${idx + 1}`,
-        activity: b.activity || b.courtName || b.service || (isSports ? 'Arena Session' : 'Gym Training'),
-        date: b.date || (b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : 'Recent'),
-        slot: b.slot || b.timeSlot || '06:00 AM - 07:00 AM',
-        status: b.status || 'Confirmed',
-        amount: b.amount
-          ? (String(b.amount).includes('₹') ? b.amount : `₹ ${Number(b.amount).toLocaleString('en-IN')}`)
-          : '₹ 0.00',
-      }))
+    ? user.bookings
+        .filter((b) => (isSports ? isSportsBookingRecord(b) : !isSportsBookingRecord(b)))
+        .map((b, idx) => ({
+          id: b.bookingId || b.id || b._id || `BK-${idx + 1}`,
+          activity: b.activity || b.courtName || b.service || (isSports ? 'Arena Session' : 'Gym Training'),
+          date: b.date || (b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : 'Recent'),
+          slot: b.slot || b.timeSlot || '06:00 AM - 07:00 AM',
+          status: b.status || 'Confirmed',
+          amount: b.amount
+            ? (String(b.amount).includes('₹') ? b.amount : `₹ ${Number(b.amount).toLocaleString('en-IN')}`)
+            : '₹ 0.00',
+        }))
     : [];
 
   const handleCopyId = () => {

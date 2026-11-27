@@ -252,7 +252,20 @@ const SportDetailPage = ({
   // Selected duration
   const [selectedDuration, setSelectedDuration] = useState(DURATION_OPTIONS[0]);
 
-  // Dynamic 7-day strip start & selected date
+  // Dynamic 7-day strip start & selected date (never allow previous dates)
+  const todayStart = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
+  const todayIso = useMemo(
+    () =>
+      `${todayStart.getFullYear()}-${String(todayStart.getMonth() + 1).padStart(2, '0')}-${String(
+        todayStart.getDate()
+      ).padStart(2, '0')}`,
+    [todayStart]
+  );
+
   const [dateStripStart, setDateStripStart] = useState(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -265,6 +278,11 @@ const SportDetailPage = ({
     const nextStart = new Date(dateStripStart);
     nextStart.setDate(nextStart.getDate() + deltaDays);
     nextStart.setHours(0, 0, 0, 0);
+    if (nextStart < todayStart) {
+      setDateStripStart(new Date(todayStart));
+      setSelectedDate(buildDateObj(todayStart));
+      return;
+    }
     setDateStripStart(nextStart);
     setSelectedDate(buildDateObj(nextStart));
   };
@@ -275,12 +293,34 @@ const SportDetailPage = ({
     if (!y || !m || !d) return;
     const picked = new Date(y, m - 1, d);
     picked.setHours(0, 0, 0, 0);
-    setDateStripStart(picked);
-    setSelectedDate(buildDateObj(picked));
+    const clamped = picked < todayStart ? new Date(todayStart) : picked;
+    setDateStripStart(clamped);
+    setSelectedDate(buildDateObj(clamped));
   };
 
-  // Active time slot selection (defaults to 08:00 AM matching reference image)
+  const isSlotPast = (slot) => {
+    if (!selectedDate?.isoDate || selectedDate.isoDate !== todayIso) return false;
+    const m = String(slot || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+    if (!m) return false;
+    let hours = parseInt(m[1], 10);
+    const mins = parseInt(m[2], 10);
+    const mer = (m[3] || '').toUpperCase();
+    if (mer === 'PM' && hours < 12) hours += 12;
+    if (mer === 'AM' && hours === 12) hours = 0;
+    const now = new Date();
+    const slotTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, mins);
+    return slotTime <= now;
+  };
+
+  // Active time slot selection (defaults to first non-past slot)
   const [selectedSlot, setSelectedSlot] = useState('08:00 AM');
+
+  useEffect(() => {
+    if (isSlotPast(selectedSlot)) {
+      const nextAvailable = REFERENCE_TIME_SLOTS.find((s) => !isSlotPast(s));
+      if (nextAvailable) setSelectedSlot(nextAvailable);
+    }
+  }, [selectedDate?.isoDate]);
 
   // Contact inputs
   const [userName, setUserName] = useState(() => authenticatedUser?.name || '');
@@ -1771,7 +1811,8 @@ const SportDetailPage = ({
                           <span>Date Filter:</span>
                           <input
                             type="date"
-                            value={selectedDate.isoDate || ''}
+                            min={todayIso}
+                            value={selectedDate.isoDate || todayIso}
                             onChange={(e) => handleFilterDateChange(e.target.value)}
                             style={{
                               border: 'none',
@@ -1802,6 +1843,7 @@ const SportDetailPage = ({
                     >
                       <button
                         type="button"
+                        disabled={dateStripStart <= todayStart}
                         onClick={() => handleShiftDateStrip(-7)}
                         title="Previous 7 days"
                         aria-label="Previous dates"
@@ -1814,7 +1856,8 @@ const SportDetailPage = ({
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          cursor: 'pointer',
+                          cursor: dateStripStart <= todayStart ? 'not-allowed' : 'pointer',
+                          opacity: dateStripStart <= todayStart ? 0.4 : 1,
                           color: '#0F172A',
                         }}
                       >
@@ -1890,31 +1933,51 @@ const SportDetailPage = ({
                     >
                       {REFERENCE_TIME_SLOTS.map((slot) => {
                         const booked = isSlotBooked(slot);
-                        const isSelected = !booked && selectedSlot === slot;
+                        const pastSlot = isSlotPast(slot);
+                        const unavailable = booked || pastSlot;
+                        const isSelected = !unavailable && selectedSlot === slot;
 
                         return (
                           <button
                             key={slot}
                             type="button"
-                            disabled={booked}
-                            onClick={() => !booked && setSelectedSlot(slot)}
+                            disabled={unavailable}
+                            onClick={() => !unavailable && setSelectedSlot(slot)}
                             style={{
-                              background: booked ? '#FEF2F2' : isSelected ? '#F0FDF4' : '#FFFFFF',
-                              border: booked ? '1px solid #FECACA' : isSelected ? '2px solid #10B981' : '1px solid #E2E8F0',
+                              background: booked
+                                ? '#FEF2F2'
+                                : pastSlot
+                                ? '#F8FAFC'
+                                : isSelected
+                                ? '#F0FDF4'
+                                : '#FFFFFF',
+                              border: booked
+                                ? '1px solid #FECACA'
+                                : pastSlot
+                                ? '1px solid #E2E8F0'
+                                : isSelected
+                                ? '2px solid #10B981'
+                                : '1px solid #E2E8F0',
                               borderRadius: 10,
                               padding: '12px 8px',
                               textAlign: 'center',
-                              cursor: booked ? 'not-allowed' : 'pointer',
+                              cursor: unavailable ? 'not-allowed' : 'pointer',
                               position: 'relative',
                               transition: 'all 0.15s ease',
-                              opacity: booked ? 0.7 : 1,
+                              opacity: unavailable ? 0.6 : 1,
                             }}
                           >
                             <div
                               style={{
                                 fontSize: '0.88rem',
                                 fontWeight: 800,
-                                color: booked ? '#991B1B' : isSelected ? '#059669' : '#0F172A',
+                                color: booked
+                                  ? '#991B1B'
+                                  : pastSlot
+                                  ? '#94A3B8'
+                                  : isSelected
+                                  ? '#059669'
+                                  : '#0F172A',
                               }}
                             >
                               {slot}
@@ -1924,7 +1987,13 @@ const SportDetailPage = ({
                                 fontSize: '0.70rem',
                                 fontWeight: 700,
                                 marginTop: 4,
-                                color: booked ? '#DC2626' : isSelected ? '#059669' : '#64748B',
+                                color: booked
+                                  ? '#DC2626'
+                                  : pastSlot
+                                  ? '#94A3B8'
+                                  : isSelected
+                                  ? '#059669'
+                                  : '#64748B',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -1936,6 +2005,8 @@ const SportDetailPage = ({
                                   <XCircle size={12} color="#DC2626" />
                                   <span>Booked</span>
                                 </>
+                              ) : pastSlot ? (
+                                <span>Unavailable</span>
                               ) : isSelected ? (
                                 <>
                                   <CheckCircle2 size={12} color="#10B981" />

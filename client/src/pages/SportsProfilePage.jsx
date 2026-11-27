@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Edit2, ArrowLeft, Calendar, Trophy, CreditCard, X, Check } from "lucide-react";
 import api from "../lib/api";
+import Footer from "../components/Footer";
 
 export default function SportsProfilePage({
   user,
@@ -9,17 +10,23 @@ export default function SportsProfilePage({
   onOpenFullDashboard,
   onUpdateUser,
 }) {
-  const [activeTab, setActiveTab] = useState(
-    initialSubTab === "bookings"
+  const resolveTab = (t) =>
+    t === "bookings"
       ? "bookings"
-      : initialSubTab === "passbook"
+      : t === "passbook"
       ? "passbook"
-      : "my-games"
-  );
+      : t === "trainer-queries"
+      ? "trainer-queries"
+      : "my-games";
+
+  const [activeTab, setActiveTab] = useState(resolveTab(initialSubTab));
   const [gameFilter, setGameFilter] = useState("upcoming");
   const [bookingFilter, setBookingFilter] = useState("upcoming");
   const [bookings, setBookings] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [trainerQueries, setTrainerQueries] = useState([]);
+  const [trainerQueryText, setTrainerQueryText] = useState("");
+  const [submittingQuery, setSubmittingQuery] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -30,13 +37,7 @@ export default function SportsProfilePage({
   const [toast, setToast] = useState("");
 
   useEffect(() => {
-    setActiveTab(
-      initialSubTab === "bookings"
-        ? "bookings"
-        : initialSubTab === "passbook"
-        ? "passbook"
-        : "my-games"
-    );
+    setActiveTab(resolveTab(initialSubTab));
   }, [initialSubTab]);
 
   useEffect(() => {
@@ -50,16 +51,38 @@ export default function SportsProfilePage({
     const fetchSportsData = async () => {
       setLoading(true);
       try {
-        const [bRes, pRes] = await Promise.allSettled([
+        const [bRes, pRes, tRes] = await Promise.allSettled([
           api.get("/api/bookings/my-bookings"),
           api.get("/api/payments"),
+          api.get("/api/tickets/my"),
         ]);
+        if (tRes.status === "fulfilled") {
+          const tList = tRes.value?.data?.data || tRes.value?.data?.tickets || [];
+          const sportsTickets = Array.isArray(tList)
+            ? tList.filter((t) => `${t.category || ""} ${t.assignedService || ""} ${t.subject || ""}`.toLowerCase().includes("sport"))
+            : [];
+          setTrainerQueries(sportsTickets);
+        }
         if (bRes.status === "fulfilled") {
           const list = bRes.value?.data?.data || bRes.value?.data?.bookings || [];
           const sportsOnly = Array.isArray(list)
             ? list.filter((b) => {
+                const bId = String(b.bookingId || b.id || b._id || "").toUpperCase();
+                if (bId.startsWith("BKG-SP") || bId.startsWith("PAMS-SPT")) return true;
                 const cat = `${b.category || ""} ${b.sport || ""} ${b.activity || ""} ${b.courtName || ""} ${b.arenaName || ""} ${b.title || ""}`.toLowerCase();
-                return !cat.includes("gym") && !cat.includes("coaching");
+                if (cat.includes("gym") || cat.includes("fitness")) return false;
+                return (
+                  cat.includes("sport") ||
+                  cat.includes("badminton") ||
+                  cat.includes("cricket") ||
+                  cat.includes("football") ||
+                  cat.includes("swim") ||
+                  cat.includes("tennis") ||
+                  cat.includes("pickleball") ||
+                  cat.includes("basketball") ||
+                  cat.includes("turf") ||
+                  cat.includes("court")
+                );
               })
             : [];
           setBookings(sportsOnly);
@@ -89,44 +112,89 @@ export default function SportsProfilePage({
     fetchSportsData();
   }, []);
 
-  const filteredGames = useMemo(() => {
+  const isBookingPast = (b) => {
+    const status = (b.status || "").toLowerCase();
+    if (status === "completed") return true;
+
+    const rawDate = b.date || b.bookingDate || b.slotDate || b.createdAt;
+    if (!rawDate) return false;
+
     const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    let parsedDate = null;
+    if (typeof rawDate === "string") {
+      const isoMatch = rawDate.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        parsedDate = new Date(
+          Number(isoMatch[1]),
+          Number(isoMatch[2]) - 1,
+          Number(isoMatch[3])
+        );
+      }
+    }
+    if (!parsedDate || isNaN(parsedDate.getTime())) {
+      const fallback = new Date(rawDate);
+      if (isNaN(fallback.getTime())) return false;
+      parsedDate = new Date(
+        fallback.getFullYear(),
+        fallback.getMonth(),
+        fallback.getDate()
+      );
+    }
+
+    if (parsedDate < todayStart) return true;
+    if (parsedDate > todayStart) return false;
+
+    // Same calendar day: check if slot time has already passed
+    const slotStr = String(b.timeSlot || b.slot || "").trim();
+    const timeMatch = slotStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+    if (timeMatch) {
+      let hours = parseInt(timeMatch[1], 10);
+      const minutes = parseInt(timeMatch[2], 10);
+      const meridiem = (timeMatch[3] || "").toUpperCase();
+      if (meridiem === "PM" && hours < 12) hours += 12;
+      if (meridiem === "AM" && hours === 12) hours = 0;
+      const slotDateTime = new Date(
+        parsedDate.getFullYear(),
+        parsedDate.getMonth(),
+        parsedDate.getDate(),
+        hours,
+        minutes
+      );
+      if (slotDateTime < now) return true;
+    }
+
+    return false;
+  };
+
+  const filteredGames = useMemo(() => {
     return bookings.filter((b) => {
       const status = (b.status || "").toLowerCase();
+      const past = isBookingPast(b);
       if (gameFilter === "upcoming") {
-        if (status === "completed" || status === "cancelled") return false;
-        if (b.date) {
-          const d = new Date(b.date);
-          if (!isNaN(d.getTime()) && d < new Date(now.toDateString())) return false;
-        }
+        if (status === "cancelled" || past) return false;
         return true;
-      } else {
-        if (status === "completed") return true;
-        if (b.date) {
-          const d = new Date(b.date);
-          if (!isNaN(d.getTime()) && d < new Date(now.toDateString())) return true;
-        }
-        return false;
       }
+      if (status === "cancelled") return false;
+      return past;
     });
   }, [bookings, gameFilter]);
 
   const filteredBookings = useMemo(() => {
-    const now = new Date();
     return bookings.filter((b) => {
       const status = (b.status || "").toLowerCase();
       if (bookingFilter === "cancelled") return status === "cancelled";
-      if (bookingFilter === "gift-cards") return (b.type || b.passType || "").toLowerCase().includes("gift");
+      if (bookingFilter === "gift-cards") {
+        return (b.type || b.passType || "").toLowerCase().includes("gift");
+      }
+      const past = isBookingPast(b);
       if (bookingFilter === "past") {
-        if (status === "completed") return true;
-        if (b.date) {
-          const d = new Date(b.date);
-          if (!isNaN(d.getTime()) && d < new Date(now.toDateString())) return true;
-        }
-        return false;
+        if (status === "cancelled") return false;
+        return past;
       }
       // upcoming
-      if (status === "completed" || status === "cancelled") return false;
+      if (status === "cancelled" || past) return false;
       return true;
     });
   }, [bookings, bookingFilter]);
@@ -177,7 +245,7 @@ export default function SportsProfilePage({
         {/* 2-Column Layout Matching Reference Image 2 & 3 neatly */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* LEFT COLUMN (4 cols) */}
-          <div className="lg:col-span-4 space-y-4">
+          <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-5 lg:self-start">
             {/* Profile Summary Card */}
             <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
               <div className="flex items-center gap-3.5">
@@ -248,11 +316,12 @@ export default function SportsProfilePage({
           {/* RIGHT COLUMN (8 cols) */}
           <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs min-h-[400px] flex flex-col">
             {/* Top Tabs */}
-            <div className="px-5 pt-3.5 border-b border-slate-100 flex items-center gap-7">
+            <div className="px-5 pt-3.5 border-b border-slate-100 flex items-center gap-7 overflow-x-auto no-scrollbar">
               {[
                 { id: "my-games", label: "My Games" },
                 { id: "bookings", label: "Bookings" },
                 { id: "passbook", label: "Passbook" },
+                { id: "trainer-queries", label: "Trainer Queries" },
               ].map((t) => {
                 const isActive = activeTab === t.id;
                 return (
@@ -445,10 +514,90 @@ export default function SportsProfilePage({
                   )}
                 </div>
               )}
+
+              {/* TAB 4: TRAINER QUERIES */}
+              {activeTab === "trainer-queries" && (
+                <div className="flex-1 space-y-5">
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!trainerQueryText.trim()) return;
+                      setSubmittingQuery(true);
+                      try {
+                        const res = await api.post("/api/tickets", {
+                          subject: "Sports Trainer Query",
+                          category: "sports",
+                          assignedService: "sports",
+                          description: trainerQueryText.trim(),
+                          customerName: user?.name || "Athlete",
+                          customerEmail: user?.email || "",
+                          customerPhone: user?.phone || "",
+                        });
+                        const created = res.data?.data || res.data;
+                        if (created) setTrainerQueries((prev) => [created, ...prev]);
+                        window.dispatchEvent(new CustomEvent("titan_ticket_created", { detail: created }));
+                        setTrainerQueryText("");
+                        setToast("Trainer query sent to Sports Front Desk!");
+                        setTimeout(() => setToast(""), 3000);
+                      } catch (err) {
+                        setToast("Failed to send query.");
+                        setTimeout(() => setToast(""), 3000);
+                      } finally {
+                        setSubmittingQuery(false);
+                      }
+                    }}
+                    className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3 text-xs"
+                  >
+                    <label className="block font-bold text-slate-800">Ask a Sports Coach / Trainer</label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={trainerQueryText}
+                      onChange={(e) => setTrainerQueryText(e.target.value)}
+                      placeholder="Write your training, coaching slot, or sports query..."
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#10B981] resize-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={submittingQuery}
+                      className="px-5 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      {submittingQuery ? "Sending..." : "Send Trainer Query"}
+                    </button>
+                  </form>
+
+                  {trainerQueries.length === 0 ? (
+                    <div className="py-10 text-center text-sm font-semibold text-slate-500">
+                      No Sports Trainer Queries Sent Yet
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {trainerQueries.map((q, idx) => (
+                        <div key={q._id || q.id || idx} className="p-4 rounded-xl border border-slate-200 space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-slate-900">{q.subject || "Sports Trainer Query"}</span>
+                            <span className={`px-2.5 py-0.5 rounded-full font-bold text-[11px] ${(q.status || "").toLowerCase() === "resolved" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+                              {q.status || "Open"}
+                            </span>
+                          </div>
+                          <p className="text-slate-600">{q.description}</p>
+                          {q.reply && (
+                            <div className="mt-2 p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200 text-emerald-900">
+                              <strong>Reply:</strong> {q.reply}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
+
+      <Footer theme="sports" />
 
       {/* Edit Personal Info Modal */}
       {showEditModal && (

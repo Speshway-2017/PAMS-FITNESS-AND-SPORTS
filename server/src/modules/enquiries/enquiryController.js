@@ -4,7 +4,20 @@ const Enquiry = require('../../models/Enquiry');
 // POST /api/enquiries - Capture new prospect lead
 const createEnquiry = async (req, res) => {
   try {
-    const { name, phone, email, goal, source, notes, capturedBy } = req.body;
+    const {
+      name,
+      phone,
+      email,
+      goal,
+      source,
+      notes,
+      capturedBy,
+      category,
+      trainerId,
+      trainerName,
+      trainerEmail,
+      sport,
+    } = req.body;
 
     if (!name || !phone) {
       return res.status(400).json({
@@ -28,6 +41,11 @@ const createEnquiry = async (req, res) => {
       status: 'New Lead',
       notes: notes || '',
       capturedBy: capturedBy || 'Front Desk Receptionist',
+      category: category || 'general',
+      trainerId: trainerId ? String(trainerId).trim() : '',
+      trainerName: trainerName ? String(trainerName).trim() : '',
+      trainerEmail: trainerEmail ? String(trainerEmail).trim() : '',
+      sport: sport ? String(sport).trim() : '',
       date: new Date().toISOString().split('T')[0],
     });
 
@@ -71,7 +89,7 @@ const getAllEnquiries = async (req, res) => {
 const updateEnquiry = async (req, res) => {
   try {
     const targetId = req.params.id;
-    const { status, notes, goal, phone, email } = req.body;
+    const { status, notes, goal, phone, email, reply } = req.body;
 
     const updateFields = {};
     if (status) updateFields.status = status;
@@ -79,6 +97,7 @@ const updateEnquiry = async (req, res) => {
     if (goal) updateFields.goal = goal;
     if (phone) updateFields.phone = phone;
     if (email) updateFields.email = email;
+    if (reply !== undefined) updateFields.reply = reply;
 
     const updated = await Enquiry.findOneAndUpdate(
       {
@@ -143,9 +162,50 @@ const deleteEnquiry = async (req, res) => {
   }
 };
 
+// GET /api/enquiries/trainer - Fetch direct connect messages for logged-in trainer
+const getTrainerConnectMessages = async (req, res) => {
+  try {
+    const userId = String(req.user?.id || req.user?._id || '').trim();
+    const userEmail = String(req.user?.email || '').trim();
+    const userName = String(req.user?.name || '').trim();
+
+    const orClauses = [];
+    if (userId) orClauses.push({ trainerId: userId });
+    if (userEmail) {
+      orClauses.push({
+        trainerEmail: { $regex: `^${userEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' },
+      });
+    }
+    if (userName) {
+      orClauses.push({
+        trainerName: { $regex: `^${userName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' },
+      });
+    }
+
+    const filter = { category: 'sports-trainer-connect' };
+    if (orClauses.length > 0) {
+      filter.$or = orClauses;
+    }
+
+    const messages = await Enquiry.find(filter).sort({ createdAt: -1 });
+    return res.status(200).json({
+      status: 'success',
+      count: messages.length,
+      data: messages,
+    });
+  } catch (error) {
+    console.error('Error fetching trainer connect messages:', error);
+    return res.status(500).json({
+      status: 'error',
+      message: 'Failed to retrieve trainer connect messages: ' + (error.message || 'Server error'),
+    });
+  }
+};
+
 module.exports = {
   createEnquiry,
   getAllEnquiries,
+  getTrainerConnectMessages,
   updateEnquiry,
   deleteEnquiry,
 };

@@ -41,6 +41,60 @@ const PamsSportsPage = ({
   const [liveSportsTrainers, setLiveSportsTrainers] = useState([]);
   const [loadingTrainers, setLoadingTrainers] = useState(false);
   const [connectToast, setConnectToast] = useState('');
+  const [connectModalTrainer, setConnectModalTrainer] = useState(null);
+  const [connectForm, setConnectForm] = useState({ name: '', phone: '', email: '', message: '' });
+  const [sendingConnect, setSendingConnect] = useState(false);
+
+  const openInstantConnectModal = (trainer) => {
+    setConnectForm({
+      name: currentUser?.name || '',
+      phone: currentUser?.phone || '',
+      email: currentUser?.email || '',
+      message: '',
+    });
+    setConnectModalTrainer(trainer);
+  };
+
+  const handleSendInstantConnect = async (e) => {
+    e.preventDefault();
+    if (!connectModalTrainer || !connectForm.name.trim() || !connectForm.phone.trim() || !connectForm.message.trim()) {
+      return;
+    }
+    setSendingConnect(true);
+    try {
+      const rawName = (connectModalTrainer.name || 'Trainer').trim();
+      const titled = rawName.replace(/\b\w/g, (c) => c.toUpperCase());
+      const displayCoach = /^coach\b/i.test(titled) ? titled : `Coach ${titled}`;
+
+      await api.post('/api/enquiries', {
+        name: connectForm.name.trim(),
+        phone: connectForm.phone.trim(),
+        email: connectForm.email.trim() || 'N/A',
+        goal: `${selectedTrainerCategory?.label || connectModalTrainer.specialization || 'Sports'} Coaching`,
+        source: 'Instant Connect',
+        notes: connectForm.message.trim(),
+        capturedBy: 'Sports Landing Page',
+        category: 'sports-trainer-connect',
+        trainerId: String(connectModalTrainer._id || connectModalTrainer.id || ''),
+        trainerName: connectModalTrainer.name || '',
+        trainerEmail: connectModalTrainer.email || '',
+        sport:
+          connectModalTrainer.specialization ||
+          connectModalTrainer.spec ||
+          selectedTrainerCategory?.label ||
+          '',
+      });
+
+      setConnectModalTrainer(null);
+      setConnectToast(`✓ Direct message sent to ${displayCoach}!`);
+      setTimeout(() => setConnectToast(''), 3500);
+    } catch (err) {
+      setConnectToast(err?.response?.data?.message || 'Could not send message. Please try again.');
+      setTimeout(() => setConnectToast(''), 3500);
+    } finally {
+      setSendingConnect(false);
+    }
+  };
 
   useEffect(() => {
     setSelectedTrainerCategory(null);
@@ -76,19 +130,63 @@ const PamsSportsPage = ({
     { id: 'fitness', label: 'FITNESS', bg: 'bg-orange-100', img: gymPushupsImg },
   ];
 
-  const SportsEssentialsBanner = () => (
-    <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-6">
+  const SportsEssentialsBanner = ({
+    headline = 'Find Your',
+    highlight = 'Game!',
+    subtitle = 'Play • Train • Achieve',
+    ctaLabel = 'Book Now',
+    targetId = 'sports-arenas-grid',
+  }) => (
+    <div className="w-full px-3 sm:px-6 pt-4">
       <div
-        onClick={() => scrollToSection('sports-arenas-grid')}
+        onClick={() => scrollToSection(targetId)}
         role="button"
         tabIndex={0}
-        className="w-full rounded-2xl overflow-hidden shadow-sm border border-slate-200/80 cursor-pointer hover:shadow-md transition-shadow bg-white"
+        className="relative w-full rounded-2xl overflow-hidden border border-emerald-200/90 shadow-sm hover:shadow-md transition-all cursor-pointer bg-gradient-to-r from-[#064E3B] via-[#059669] to-[#F8FAFC]"
       >
-        <img
-          src={findYourGameBannerImg}
-          alt="Find Your Game! Play, Train, Achieve - Book Now"
-          className="w-full h-auto max-h-40 object-cover block"
-        />
+        <div className="relative flex flex-col md:flex-row items-stretch justify-between min-h-[132px]">
+          {/* Left Diagonal Sports Showcase Strip */}
+          <div className="hidden md:flex flex-1 items-center justify-evenly gap-3.5 pl-6 pr-8 py-3.5 relative z-10">
+            {[
+              { label: 'Badminton', icon: '🏸', bg: 'from-emerald-500/90 to-teal-600/90' },
+              { label: 'Football', icon: '⚽', bg: 'from-green-500/90 to-emerald-600/90' },
+              { label: 'Tennis', icon: '🎾', bg: 'from-lime-500/90 to-green-600/90' },
+              { label: 'Basketball', icon: '🏀', bg: 'from-teal-500/90 to-emerald-700/90' },
+              { label: 'Cricket', icon: '🏏', bg: 'from-emerald-600/90 to-green-700/90' },
+              { label: 'Swimming', icon: '🏊', bg: 'from-cyan-500/90 to-teal-600/90' },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className={`flex-1 max-w-[138px] h-24 -skew-x-12 rounded-xl bg-gradient-to-br ${item.bg} border border-white/25 shadow-md flex flex-col items-center justify-center text-white transition-transform hover:-translate-y-0.5`}
+              >
+                <div className="skew-x-12 flex flex-col items-center gap-1 px-2">
+                  <span className="text-2xl drop-shadow-xs">{item.icon}</span>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-white/95">
+                    {item.label}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Right White Slanted CTA Panel */}
+          <div className="w-full md:w-auto md:min-w-[360px] bg-white/95 md:bg-white px-6 py-4 md:py-5 md:pl-12 md:pr-10 flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-3 md:gap-2 relative z-10 md:[clip-path:polygon(8%_0,100%_0,100%_100%,0%_100%)]">
+            <div className="text-left md:text-right">
+              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 leading-none">
+                {headline} <span className="text-[#059669]">{highlight}</span>
+              </h2>
+              <p className="text-xs sm:text-sm font-semibold text-slate-500 mt-1">
+                {subtitle}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold tracking-wide shadow-xs transition-colors shrink-0">
+              <span className="w-4 h-4 rounded-full bg-white text-[#059669] flex items-center justify-center text-[10px] font-black">
+                →
+              </span>
+              <span>{ctaLabel}</span>
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -294,11 +392,115 @@ const PamsSportsPage = ({
         </div>
       )}
 
+      {connectModalTrainer && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider">
+                  INSTANT CONNECT
+                </span>
+                <h3 className="text-base font-extrabold text-slate-900 mt-1">
+                  Message{' '}
+                  {(() => {
+                    const raw = (connectModalTrainer.name || 'Trainer').trim();
+                    const titled = raw.replace(/\b\w/g, (c) => c.toUpperCase());
+                    return /^coach\b/i.test(titled) ? titled : `Coach ${titled}`;
+                  })()}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {connectModalTrainer.specialization || connectModalTrainer.spec || selectedTrainerCategory?.label || 'Sports Coach'} •{' '}
+                  {connectModalTrainer.shift || 'PAMS Sports Arena'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConnectModalTrainer(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer text-sm font-bold"
+                aria-label="Close dialog"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSendInstantConnect} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Your Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={connectForm.name}
+                  onChange={(e) => setConnectForm({ ...connectForm, name: e.target.value })}
+                  placeholder="Enter your name"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Phone Number *</label>
+                  <input
+                    type="text"
+                    required
+                    value={connectForm.phone}
+                    onChange={(e) => setConnectForm({ ...connectForm, phone: e.target.value })}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Email (Optional)</label>
+                  <input
+                    type="email"
+                    value={connectForm.email}
+                    onChange={(e) => setConnectForm({ ...connectForm, email: e.target.value })}
+                    placeholder="you@example.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Direct Message to Coach *</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={connectForm.message}
+                  onChange={(e) => setConnectForm({ ...connectForm, message: e.target.value })}
+                  placeholder="Ask about coaching slots, skill level, trial session, or timings..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none focus:border-emerald-500 resize-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setConnectModalTrainer(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={sendingConnect}
+                  className="px-5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {sendingConnect ? 'Sending...' : 'Send Message'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {sectionMode === 'games' ? (
-        /* SEPARATE GAMES SECTION: BANNER + EXPLORE PRO SPORTS ARENAS */
+        /* SEPARATE GAMES SECTION: HEADING ON TOP OF BANNER + ARENAS */
         <div>
+          <div className="pt-6 pb-1 text-center px-4">
+            <h2 className="sports-section-title">
+              EXPLORE PRO <span className="sports-highlight-emerald">SPORTS ARENAS</span>
+            </h2>
+          </div>
           <SportsEssentialsBanner />
           <PamsCustomerSportsSection
+            hideSectionTitle
             onSelectArena={onSelectArena}
             onBookCourtSlot={onBookCourtSlot}
             currentUser={currentUser}
@@ -310,17 +512,6 @@ const PamsSportsPage = ({
         <div>
           <SportsEssentialsBanner />
           <section className="py-8 px-4 sm:px-8 max-w-6xl mx-auto space-y-6">
-            <div className="text-center space-y-2">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold uppercase tracking-wider">
-                LIVE COURTS & VENUES
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                AVAILABLE <span className="text-[#059669]">COURTS & TURFS</span>
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto">
-                Select any court below to view live availability and reserve your slot.
-              </p>
-            </div>
 
             {liveCourts.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -471,7 +662,13 @@ const PamsSportsPage = ({
                           </div>
 
                           <div>
-                            <h3 className="text-base font-extrabold text-slate-900 truncate">{t.name}</h3>
+                            <h3 className="text-base font-extrabold text-slate-900 truncate">
+                              {(() => {
+                                const raw = (t.name || 'Trainer').trim();
+                                const titled = raw.replace(/\b\w/g, (c) => c.toUpperCase());
+                                return /^coach\b/i.test(titled) ? titled : `Coach ${titled}`;
+                              })()}
+                            </h3>
                             <p className="text-xs text-slate-500 truncate mt-0.5">
                               {t.specialization || t.spec || `${selectedTrainerCategory.label} Specialist`} • {t.shift || 'PAMS Sports Arena'}
                             </p>
@@ -485,16 +682,13 @@ const PamsSportsPage = ({
                         <div className="space-y-2">
                           <button
                             type="button"
-                            onClick={() => {
-                              setConnectToast(`✓ Instant Connect request sent to Coach ${t.name}!`);
-                              setTimeout(() => setConnectToast(''), 3000);
-                            }}
+                            onClick={() => openInstantConnectModal(t)}
                             className="w-full py-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 text-xs font-extrabold text-slate-900 tracking-wide transition-all cursor-pointer"
                           >
                             INSTANT CONNECT 🚀
                           </button>
                           <div className="text-center text-[11px] text-slate-400 font-medium">
-                            {t.email || 'PAMS Verified Coach'}
+                            Verified PAMS Coach
                           </div>
                         </div>
                       </div>

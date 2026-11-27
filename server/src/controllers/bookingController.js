@@ -199,9 +199,7 @@ const findCourtByIdOrName = async (identifier) => {
     } catch (e) {}
   }
 
-  const courtById = await Court.findOne({
-    $or: [{ _id: strId }, { id: strId }],
-  });
+  const courtById = await Court.findOne({ id: strId });
   if (courtById) return courtById;
 
   const escaped = strId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -298,7 +296,7 @@ const getSlotAvailability = async (req, res) => {
           { courtId: court._id },
           {
             $and: [
-              { courtId: { $in: [null, undefined, ''] } },
+              { $or: [{ courtId: null }, { courtId: { $exists: false } }] },
               {
                 $or: [
                   { courtName: { $regex: new RegExp(`^${escapeRegex(court.name)}$`, 'i') } },
@@ -327,10 +325,11 @@ const getSlotAvailability = async (req, res) => {
 
       activeBookingFilter.$and.push(courtCondition);
     } else if (courtId) {
+      const mongoose = require('mongoose');
       const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       activeBookingFilter.$and.push({
         $or: [
-          { courtId: courtId },
+          ...(mongoose.Types.ObjectId.isValid(courtId) ? [{ courtId: courtId }] : []),
           { courtName: { $regex: new RegExp(`^${escapeRegex(courtId)}$`, 'i') } },
           { facilityCourt: { $regex: new RegExp(`^${escapeRegex(courtId)}$`, 'i') } },
         ],
@@ -446,6 +445,28 @@ const reserveBooking = async (req, res) => {
     const cleanSlot = (slot || timeSlot).trim();
     const cleanDate = (date || bookingDate).trim();
 
+    // Prevent reserving any previous calendar date
+    {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let parsedDate = null;
+      const iso = cleanDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) {
+        parsedDate = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+      } else {
+        const fb = new Date(cleanDate);
+        if (!isNaN(fb.getTime())) {
+          parsedDate = new Date(fb.getFullYear(), fb.getMonth(), fb.getDate());
+        }
+      }
+      if (parsedDate && !isNaN(parsedDate.getTime()) && parsedDate < todayStart) {
+        return res.status(400).json({
+          success: false,
+          message: 'Previous dates cannot be booked. Please select today or a future date.',
+        });
+      }
+    }
+
     const user = req.user || null;
     const effCustomerName = (customerName || user?.name || user?.fullName || '').trim();
     const effCustomerEmail = (customerEmail || user?.email || '').trim().toLowerCase();
@@ -500,7 +521,7 @@ const reserveBooking = async (req, res) => {
           { courtId: court._id },
           {
             $and: [
-              { courtId: { $in: [null, undefined, ''] } },
+              { $or: [{ courtId: null }, { courtId: { $exists: false } }] },
               {
                 $or: [
                   { courtName: court.name },
@@ -977,7 +998,7 @@ const getMyBookings = async (req, res) => {
     const query = {
       $and: [
         { $or: userFilters },
-        { category: 'sports' },
+        ...(req.query.all === 'true' ? [] : [{ category: 'sports' }]),
       ],
     };
 

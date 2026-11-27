@@ -328,7 +328,7 @@ const Navbar = ({
                         type="button"
                         onClick={() => {
                           setSportsMenuOpen(false);
-                          if (onOpenDashboard) onOpenDashboard('sports-customer-dashboard', { tab: 'trainers' });
+                          if (onOpenDashboard) onOpenDashboard('sports-profile', { tab: 'trainer-queries' });
                         }}
                         className="w-full px-5 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
                       >
