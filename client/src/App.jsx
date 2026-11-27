@@ -103,9 +103,12 @@ function App() {
         );
       };
 
-      // Pasting protected URL into a new tab without active session: REDIRECT TO LOGIN (Requirement 3)
-      if (hashView && isProtectedViewName(hashView) && !parsedUser) {
-        return 'auth-page';
+      // Pasting protected URL (hash or pathname) into a new tab without active session: REDIRECT TO LOGIN
+      const cleanPathView = pathname ? pathname.replace(/^\/+|\/+$/g, '') : '';
+      if ((hashView && isProtectedViewName(hashView)) || (cleanPathView && isProtectedViewName(cleanPathView))) {
+        if (!parsedUser) {
+          return 'auth-page';
+        }
       }
 
       // If a view was previously active and saved
@@ -357,7 +360,18 @@ function App() {
       const stateView = event.state?.view;
       const hashView = window.location.hash ? window.location.hash.replace('#', '') : null;
       let targetView = stateView || hashView || 'home';
-      if (targetView === 'login' || targetView === 'auth' || targetView === 'signup' || targetView === 'auth-page') {
+      const cleanTarget = (targetView || '').toLowerCase().trim();
+      const isProtectedTarget =
+        cleanTarget.includes('admin') ||
+        cleanTarget.includes('dashboard') ||
+        cleanTarget.includes('trainer') ||
+        cleanTarget.includes('receptionist') ||
+        cleanTarget.includes('customer') ||
+        cleanTarget === 'sports-profile';
+
+      if (isProtectedTarget && !parsedUser) {
+        targetView = 'auth-page';
+      } else if (targetView === 'login' || targetView === 'auth' || targetView === 'signup' || targetView === 'auth-page') {
         if (parsedUser) {
           const savedActive = localStorage.getItem('pams_current_view');
           targetView = (savedActive && savedActive !== 'auth-page' && savedActive !== 'login') ? savedActive : 'home';
@@ -1083,71 +1097,83 @@ function App() {
         </main>
       ) : currentView === 'customer-dashboard' ? (
         <main>
-          <CustomerDashboard
-            dashboardMode="fitness"
-            user={currentUser}
-            onLogout={handleLogout}
-            onBackToHome={handleBackToHome}
-            onOpenSportsPage={handleOpenSportsPage}
-            onOpenArenaDetail={handleOpenArenaDetail}
-            onOpenBookingMembership={(category, tier) => handleOpenBookingMembership(category || 'gym', tier || 'Pro')}
-            initialTab={customerInitialNav.tab}
-            initialSubTab={customerInitialNav.sub}
-          />
+          <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN', 'SUPER_ADMIN']}>
+            <CustomerDashboard
+              dashboardMode="fitness"
+              user={currentUser}
+              onLogout={handleLogout}
+              onBackToHome={handleBackToHome}
+              onOpenSportsPage={handleOpenSportsPage}
+              onOpenArenaDetail={handleOpenArenaDetail}
+              onOpenBookingMembership={(category, tier) => handleOpenBookingMembership(category || 'gym', tier || 'Pro')}
+              initialTab={customerInitialNav.tab}
+              initialSubTab={customerInitialNav.sub}
+            />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'sports-profile' ? (
         <main>
-          <SportsProfilePage
-            user={currentUser}
-            initialSubTab={customerInitialNav.tab || 'my-games'}
-            onBackToSports={handleOpenSportsPage}
-            onOpenFullDashboard={() => navigateToView('sports-customer-dashboard')}
-            onUpdateUser={(updated) => setCurrentUser(updated)}
-          />
+          <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN', 'SUPER_ADMIN']}>
+            <SportsProfilePage
+              user={currentUser}
+              initialSubTab={customerInitialNav.tab || 'my-games'}
+              onBackToSports={handleOpenSportsPage}
+              onOpenFullDashboard={() => navigateToView('sports-customer-dashboard')}
+              onUpdateUser={(updated) => setCurrentUser(updated)}
+            />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'sports-customer-dashboard' ? (
         <main>
-          <CustomerDashboard
-            dashboardMode="sports"
-            user={currentUser}
-            onLogout={handleLogout}
-            onBackToHome={handleOpenSportsPage}
-            onOpenSportsPage={handleOpenSportsPage}
-            onOpenArenaDetail={handleOpenArenaDetail}
-            onOpenBookingMembership={(category, tier) => handleOpenBookingMembership(category || 'sports', tier || 'Pro')}
-            initialTab={customerInitialNav.tab || 'orders'}
-            initialSubTab={customerInitialNav.sub}
-          />
+          <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN', 'SUPER_ADMIN']}>
+            <CustomerDashboard
+              dashboardMode="sports"
+              user={currentUser}
+              onLogout={handleLogout}
+              onBackToHome={handleOpenSportsPage}
+              onOpenSportsPage={handleOpenSportsPage}
+              onOpenArenaDetail={handleOpenArenaDetail}
+              onOpenBookingMembership={(category, tier) => handleOpenBookingMembership(category || 'sports', tier || 'Pro')}
+              initialTab={customerInitialNav.tab || 'orders'}
+              initialSubTab={customerInitialNav.sub}
+            />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'fitness-dashboard' ? (
         <main>
-          <FitnessDashboard
-            currentUser={currentUser}
-            onBackToHome={handleBackToHome}
-            onLogout={handleLogout}
-            onSwitchDashboard={handleSwitchDashboard}
-            initialDiscipline={adminInitialNav.subModule || 'gym'}
-          />
+          <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
+            <FitnessDashboard
+              currentUser={currentUser}
+              onBackToHome={handleBackToHome}
+              onLogout={handleLogout}
+              onSwitchDashboard={handleSwitchDashboard}
+              initialDiscipline={adminInitialNav.subModule || 'gym'}
+            />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'landing-dashboard' ? (
         <main>
-          <LandingDashboard
-            currentUser={currentUser}
-            onBackToHome={handleBackToHome}
-            onLogout={handleLogout}
-            onSwitchDashboard={handleSwitchDashboard}
-            initialTab={adminInitialNav.subModule || 'landing'}
-          />
+          <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
+            <LandingDashboard
+              currentUser={currentUser}
+              onBackToHome={handleBackToHome}
+              onLogout={handleLogout}
+              onSwitchDashboard={handleSwitchDashboard}
+              initialTab={adminInitialNav.subModule || 'landing'}
+            />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'sports-dashboard' ? (
         <main>
-          <SportsDashboard
-            currentUser={currentUser}
-            onBackToHome={handleBackToHome}
-            onLogout={handleLogout}
-            onSwitchDashboard={handleSwitchDashboard}
-            initialTab={adminInitialNav.subModule || 'bookings'}
-          />
+          <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
+            <SportsDashboard
+              currentUser={currentUser}
+              onBackToHome={handleBackToHome}
+              onLogout={handleLogout}
+              onSwitchDashboard={handleSwitchDashboard}
+              initialTab={adminInitialNav.subModule || 'bookings'}
+            />
+          </ProtectedRoute>
         </main>
       ) : currentView === 'superadmin-dashboard' ? (
         <main>
@@ -1484,7 +1510,20 @@ function App() {
         currentView !== 'customer-dashboard' &&
         currentView !== 'sports-customer-dashboard' &&
         currentView !== 'sports-profile' && (
-          <Footer onNavigate={handleNavClick} />
+          <Footer
+            onNavigate={handleNavClick}
+            theme={
+              currentView === 'pams-sports' || currentView === 'sport-detail' || activeTab === 'sports'
+                ? 'sports'
+                : currentView === 'pams-pro' ||
+                  currentView === 'pams-transform' ||
+                  currentView === 'pams-elite' ||
+                  currentView === 'class-detail' ||
+                  activeTab === 'fitness'
+                ? 'gym'
+                : 'default'
+            }
+          />
         )}
 
       {/* Interactive Reservation / Join Modal */}

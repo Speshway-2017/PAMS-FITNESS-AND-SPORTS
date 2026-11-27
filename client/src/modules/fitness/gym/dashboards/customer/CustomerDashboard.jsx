@@ -73,6 +73,7 @@ import { DEFAULT_WORKOUT_SPLITS } from "../trainer/TrainerDashboard";
 import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/ThermalReceiptPrinter";
 import ToastNotificationStack from "@/components/ui/ToastNotificationStack";
 import WorkoutStreakGraph from "./WorkoutStreakGraph";
+import Footer from "@/components/Footer";
 import gymPushupsImg from "@/assets/gym_pushups.jpg";
 import cricketActionImg from "@/assets/cricket_action.jpg";
 import badmintonActionImg from "@/assets/badminton_smash_exact.jpg";
@@ -647,6 +648,8 @@ export default function CustomerDashboard({
     };
 
     const isTrainerOrFitness = (b) => {
+      const bId = String(b.bookingId || b._id || b.id || "").toUpperCase();
+      if (bId.startsWith("BKG-SP") || bId.startsWith("PAMS-SPT")) return false;
       const act = (b.activity || b.serviceName || b.plan || b.title || "").toLowerCase();
       const cat = (b.category || "").toLowerCase();
       const isSports = isSportsItem(act, cat);
@@ -679,9 +682,9 @@ export default function CustomerDashboard({
       });
     } catch (e) {}
 
-    // 2. From backend API
+    // 2. From backend API (customer-safe endpoint)
     try {
-      const res = await api.get("/api/admin/bookings");
+      const res = await api.get("/api/bookings/my-bookings?all=true");
       if (res.data?.data && Array.isArray(res.data.data)) {
         res.data.data.forEach((b) => {
           const id = b.bookingId || b._id || b.id;
@@ -1038,9 +1041,9 @@ export default function CustomerDashboard({
       }
     } catch (e) {}
 
-    // 2b. Fallback to /api/admin/bookings
+    // 2b. Fallback to customer-safe /api/bookings/my-bookings
     try {
-      const res = await api.get("/api/admin/bookings");
+      const res = await api.get("/api/bookings/my-bookings");
       if (res.data?.data && Array.isArray(res.data.data)) {
         const uEmail = (user.email || "").toLowerCase().trim();
         const uPhone = (user.phone || "").trim();
@@ -1667,7 +1670,23 @@ export default function CustomerDashboard({
         </div>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (selectedTrainerDossier) {
+                setSelectedTrainerDossier(null);
+              } else if (onBackToHome) {
+                onBackToHome();
+              } else {
+                navigate(-1);
+              }
+            }}
+            className="text-xs font-bold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer inline-flex items-center gap-1"
+          >
+            <ArrowLeft size={13} />
+            <span>Back</span>
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -1729,8 +1748,8 @@ export default function CustomerDashboard({
           <div className="max-w-6xl mx-auto w-full pb-12">
             {/* 2-Column Layout Matching SportsProfilePage */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* LEFT COLUMN (4 cols): Profile Summary + My Fitness Stats */}
-              <div className="lg:col-span-4 space-y-4">
+              {/* LEFT COLUMN (4 cols): Fixed/Sticky Profile Summary + My Fitness Stats */}
+              <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-0 lg:self-start">
                 <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
                   <div className="flex items-center gap-3.5">
                     <div className="w-14 h-14 rounded-full border-2 border-slate-200 bg-[#FFF0F5] flex items-center justify-center overflow-hidden shrink-0">
@@ -3155,7 +3174,7 @@ export default function CustomerDashboard({
                   </div>
                 );
               })() : assignedTrainersList.length > 0 ? (
-                <div className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {assignedTrainersList.map((trainer, idx) => (
                     <div
                       key={trainer.id || trainer.bookingId || idx}
@@ -3163,133 +3182,32 @@ export default function CustomerDashboard({
                         setSelectedTrainerDossier(trainer);
                         setDossierSubTab("workout-plan");
                       }}
-                      className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs hover:border-[#FF3278]/50 hover:shadow-md transition-all cursor-pointer"
+                      className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs hover:border-[#FF3278]/50 hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3"
                     >
-                      {/* Top Bar of Trainer Card */}
-                      <div className="p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-slate-100">
-                        <div className="flex items-center gap-4">
-                          <div className="relative shrink-0">
-                            <img
-                              src={trainer.image || trainerRohitImg}
-                              alt={trainer.name}
-                              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-slate-100 shadow-xs"
-                            />
-                            <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white" title="Active On-Duty Coach" />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                                {trainer.name}
-                              </h3>
-                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-mono font-bold">
-                                {trainer.displayId || `TRN-00${idx + 1}`}
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
-                                <ShieldCheck size={12} />
-                                <span>Verified Master Coach</span>
-                              </span>
-                            </div>
-                            <p className="text-xs font-semibold text-slate-600 mt-1">
-                              {trainer.role || trainer.specialization}
-                            </p>
-                            <div className="flex items-center gap-3 text-[11px] text-slate-500 mt-1.5 flex-wrap">
-                              <span className="font-medium">{trainer.experience || "6+ Years Exp"}</span>
-                              <span>•</span>
-                              <span className="text-amber-600 font-bold flex items-center gap-1">
-                                ★ {trainer.rating || "4.9"} ({trainer.reviews || "120+"} reviews)
-                              </span>
-                              <span>•</span>
-                              <span className="text-emerald-700 font-semibold">{trainer.type || "Personal Coach"}</span>
-                            </div>
-                          </div>
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="relative shrink-0">
+                          <img
+                            src={trainer.image || trainerRohitImg}
+                            alt={trainer.name}
+                            className="w-12 h-12 rounded-xl object-cover border border-slate-200"
+                          />
+                          <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" />
                         </div>
-
-                        {/* Quick Contact & Action Buttons */}
-                        <div className="flex items-center gap-2.5 flex-wrap sm:self-auto self-start" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedTrainerDossier(trainer);
-                              setDossierSubTab("workout-plan");
-                            }}
-                            className="px-4 py-2 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
-                          >
-                            <Dumbbell size={14} />
-                            <span>Workout & Diet Plan</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              showToast(`Connecting with ${trainer.name} on concierge desk...`);
-                            }}
-                            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
-                          >
-                            <MessageSquare size={14} />
-                            <span>Message Coach</span>
-                          </button>
-                          <a
-                            href={`tel:${trainer.phone || "+919876543210"}`}
-                            className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors flex items-center gap-1.5"
-                          >
-                            <Phone size={14} />
-                            <span>Call</span>
-                          </a>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold text-slate-900 truncate">
+                            {trainer.name}
+                          </h3>
+                          <p className="text-xs text-slate-500 truncate mt-0.5">
+                            {trainer.specialization || trainer.role || "Personal Trainer"}
+                          </p>
+                          <p className="text-[11px] font-semibold text-[#FF3278] mt-1 truncate">
+                            {trainer.slot || "07:00 AM - 08:00 AM"}
+                          </p>
                         </div>
                       </div>
-
-                      {/* Middle Details Grid */}
-                      <div className="p-6 bg-slate-50/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-                        <div className="bg-white rounded-xl border border-slate-200/70 p-3.5 space-y-1">
-                          <span className="text-slate-400 font-medium text-[11px] flex items-center gap-1">
-                            <Clock size={12} />
-                            <span>Assigned Shift / Slot</span>
-                          </span>
-                          <div className="text-slate-900 font-bold text-xs">{trainer.slot || "07:00 AM - 08:00 AM"}</div>
-                          <div className="text-[11px] text-slate-500 font-medium">{trainer.days || "Mon, Wed, Fri"}</div>
-                        </div>
-
-                        <div className="bg-white rounded-xl border border-slate-200/70 p-3.5 space-y-1">
-                          <span className="text-slate-400 font-medium text-[11px] flex items-center gap-1">
-                            <Activity size={12} />
-                            <span>Training Focus & Goal</span>
-                          </span>
-                          <div className="text-slate-900 font-bold text-xs">{trainer.goal || "Hypertrophy & Biomechanics"}</div>
-                          <div className="text-[11px] text-emerald-600 font-semibold">1-on-1 Personalized Plan</div>
-                        </div>
-
-                        <div className="bg-white rounded-xl border border-slate-200/70 p-3.5 space-y-1">
-                          <span className="text-slate-400 font-medium text-[11px] flex items-center gap-1">
-                            <MapPin size={12} />
-                            <span>Designated Arena Floor</span>
-                          </span>
-                          <div className="text-slate-900 font-bold text-xs truncate">{trainer.room || "Main Strength Floor"}</div>
-                          <div className="text-[11px] text-slate-500 font-medium">Level 1 - Alpha Bay</div>
-                        </div>
-
-                        <div className="bg-white rounded-xl border border-slate-200/70 p-3.5 space-y-1">
-                          <span className="text-slate-400 font-medium text-[11px] flex items-center gap-1">
-                            <Mail size={12} />
-                            <span>Official Contact</span>
-                          </span>
-                          <div className="text-slate-900 font-bold text-xs truncate">{trainer.email || "coaching@pamsfitness.com"}</div>
-                          <div className="text-[11px] text-slate-500 font-mono font-medium">{trainer.phone || "+91 98765 43210"}</div>
-                        </div>
-                      </div>
-
-                      {/* Bio & Certifications Footer */}
-                      <div className="px-6 py-4 bg-white border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-slate-500 font-semibold text-[11px]">Certifications:</span>
-                          {(trainer.certifications || ["NSCA-CSCS Specialist", "ACE Master Trainer", "CPR & First Aid"]).map((c, cIdx) => (
-                            <span key={cIdx} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">
-                              {c}
-                            </span>
-                          ))}
-                        </div>
-
-                        <div className="text-slate-500 text-[11px]">
-                          Assignment Status: <strong className="text-emerald-600">Active & Confirmed</strong>
-                        </div>
+                      <div className="shrink-0 flex items-center gap-1 text-xs font-bold text-slate-600">
+                        <span>Details</span>
+                        <ChevronRight size={15} />
                       </div>
                     </div>
                   ))}
@@ -3720,6 +3638,7 @@ export default function CustomerDashboard({
               </div>
             </div>
           </div>
+          <Footer theme={isSportsMode ? "sports" : "gym"} />
         </main>
       </div>
 

@@ -1014,6 +1014,32 @@ const createBooking = async (req, res) => {
       notes,
     } = req.body;
 
+    // Prevent booking any previous calendar date
+    const requestedDateRaw = date || bookingDate;
+    if (requestedDateRaw) {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let parsedDate = null;
+      if (typeof requestedDateRaw === 'string') {
+        const iso = requestedDateRaw.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (iso) {
+          parsedDate = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+        }
+      }
+      if (!parsedDate || isNaN(parsedDate.getTime())) {
+        const fb = new Date(requestedDateRaw);
+        if (!isNaN(fb.getTime())) {
+          parsedDate = new Date(fb.getFullYear(), fb.getMonth(), fb.getDate());
+        }
+      }
+      if (parsedDate && !isNaN(parsedDate.getTime()) && parsedDate < todayStart) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Previous dates cannot be booked. Please select today or a future date.',
+        });
+      }
+    }
+
     const isTrainerBooking =
       (activity || '').toLowerCase().includes('coaching') ||
       (activity || '').toLowerCase().includes('trainer') ||

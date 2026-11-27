@@ -219,8 +219,8 @@ export default function WorkoutStreakGraph({
       const cellRect = element.getBoundingClientRect();
       const placement = cellRect.top > 56 ? "above" : "below";
       const left = Math.min(
-        Math.max(cellRect.left + cellRect.width / 2, 130),
-        window.innerWidth - 130,
+        Math.max(cellRect.left + cellRect.width / 2, 175),
+        window.innerWidth - 175,
       );
       setHoveredContribution({
         contribution,
@@ -285,17 +285,14 @@ export default function WorkoutStreakGraph({
           style={{
             backgroundColor:
               contribution.level === 0
-                ? "rgba(255,255,255,0.04)"
+                ? "#F1F5F9"
                 : colors[contribution.level] || colors[1],
             borderRadius: resolvedCellRadius,
             border:
               contribution.level === 0
-                ? "1px solid rgba(255,255,255,0.06)"
-                : "1px solid rgba(255,255,255,0.15)",
-            boxShadow:
-              contribution.level === 0
-                ? "none"
-                : `0 0 6px ${colors[contribution.level]}40`,
+                ? "1px solid #E2E8F0"
+                : "1px solid rgba(15,23,42,0.08)",
+            boxShadow: "none",
           }}
         />
       </motion.button>
@@ -371,7 +368,7 @@ export default function WorkoutStreakGraph({
               {hoveredContribution && showTooltips && (
                 <motion.div
                   role="tooltip"
-                  className="pointer-events-none fixed z-[999] whitespace-nowrap rounded-2xl bg-[#090C0E] px-3.5 py-2.5 text-xs font-semibold text-white shadow-2xl border border-white/20 ring-1 ring-white/10 backdrop-blur-xl"
+                  className="pointer-events-none fixed z-[999] whitespace-nowrap rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-lg border border-slate-700"
                   initial={{
                     opacity: 0,
                     scale: 0.92,
@@ -429,7 +426,7 @@ export default function WorkoutStreakGraph({
 
       {/* Legend Bar */}
       {showLegend && (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-white/[0.06] text-xs text-slate-400">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-slate-200 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-5">
             {/* Rest / Inactive Indicator */}
             <div className="flex items-center gap-2">
@@ -437,19 +434,19 @@ export default function WorkoutStreakGraph({
                 style={{
                   width: 13,
                   height: 13,
-                  backgroundColor: "rgba(255,255,255,0.05)",
+                  backgroundColor: "#F1F5F9",
                   borderRadius: 3,
-                  border: "1px solid rgba(255, 255, 255, 0.1)",
+                  border: "1px solid #E2E8F0",
                 }}
               />
-              <span className="text-slate-400 text-xs">
+              <span className="text-slate-500 text-xs font-medium">
                 No Check-In / Rest
               </span>
             </div>
 
             {/* Present Activity Volume Scale */}
             <div className="flex items-center gap-2">
-              <span className="text-slate-400 text-xs">Less</span>
+              <span className="text-slate-500 text-xs font-medium">Less</span>
               <div className="flex gap-1 items-center">
                 {colors.slice(1).map((color, idx) => (
                   <span
@@ -459,19 +456,19 @@ export default function WorkoutStreakGraph({
                       height: 13,
                       backgroundColor: color,
                       borderRadius: 3,
-                      border: "1px solid rgba(255,255,255,0.1)",
+                      border: "1px solid rgba(15,23,42,0.08)",
                     }}
                     title={`Session Intensity Level ${idx + 1}`}
                   />
                 ))}
               </div>
-              <span className="text-emerald-400 font-bold text-xs">
+              <span className="text-emerald-600 font-bold text-xs">
                 More Active
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400">
+          <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500">
             <span>✓ Verified Attendance Stream</span>
           </div>
         </div>

@@ -37,6 +37,7 @@ import {
   UserPlus,
   Building2,
   ChevronLeft,
+  MessageSquare,
 } from 'lucide-react';
 import api from '@/lib/api';
 import { getSocket } from '@/services/socket';
@@ -114,10 +115,56 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
     };
   }, [user]);
 
-  // Active navigation tab: 'dashboard' | 'sessions' | 'profile'
+  // Active navigation tab: 'dashboard' | 'sessions' | 'connect' | 'profile'
   const [activeTab, setActiveTab] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
+  const [connectMessages, setConnectMessages] = useState([]);
+  const [loadingConnect, setLoadingConnect] = useState(false);
+  const [connectReplyDraft, setConnectReplyDraft] = useState({});
+  const [updatingConnectId, setUpdatingConnectId] = useState(null);
+
+  const fetchConnectMessages = async () => {
+    setLoadingConnect(true);
+    try {
+      const res = await api.get('/api/enquiries/trainer');
+      const list = res.data?.data || [];
+      setConnectMessages(Array.isArray(list) ? list : []);
+    } catch (err) {
+      console.error('Failed to load trainer connect messages:', err);
+    } finally {
+      setLoadingConnect(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchConnectMessages();
+  }, []);
+
+  const handleUpdateConnectMessage = async (msg, nextStatus, replyText) => {
+    const targetId = msg.enquiryId || msg._id;
+    if (!targetId) return;
+    setUpdatingConnectId(targetId);
+    try {
+      const payload = {};
+      if (nextStatus) payload.status = nextStatus;
+      if (replyText !== undefined) payload.reply = replyText;
+      const res = await api.put(`/api/enquiries/${targetId}`, payload);
+      const updated = res.data?.data;
+      if (updated) {
+        setConnectMessages((prev) =>
+          prev.map((m) => ((m.enquiryId || m._id) === targetId ? updated : m))
+        );
+      }
+      setToastMessage('Connect message updated!');
+      setTimeout(() => setToastMessage(null), 3000);
+    } catch (err) {
+      setToastMessage('Failed to update message.');
+      setTimeout(() => setToastMessage(null), 3000);
+    } finally {
+      setUpdatingConnectId(null);
+    }
+  };
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [viewCustomersModalOpen, setViewCustomersModalOpen] = useState(false);
   const [viewSportsModalOpen, setViewSportsModalOpen] = useState(false);
@@ -637,6 +684,48 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
             >
               <CalendarDays size={19} />
               <span>My Sessions</span>
+            </button>
+
+            {/* 2.5. Connect */}
+            <button
+              onClick={() => setActiveTab('connect')}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                padding: '12px 18px',
+                borderRadius: 12,
+                border: 'none',
+                cursor: 'pointer',
+                textAlign: 'left',
+                fontSize: '0.92rem',
+                fontWeight: activeTab === 'connect' ? 700 : 500,
+                background: activeTab === 'connect' ? '#10B981' : 'transparent',
+                color: activeTab === 'connect' ? '#FFFFFF' : '#94A3B8',
+                boxShadow: activeTab === 'connect' ? '0 4px 14px rgba(16, 185, 129, 0.3)' : 'none',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <MessageSquare size={19} />
+                <span>Connect</span>
+              </span>
+              {connectMessages.filter((m) => m.status === 'New Lead').length > 0 && (
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    background: activeTab === 'connect' ? '#FFFFFF' : '#10B981',
+                    color: activeTab === 'connect' ? '#059669' : '#FFFFFF',
+                  }}
+                >
+                  {connectMessages.filter((m) => m.status === 'New Lead').length}
+                </span>
+              )}
             </button>
 
             {/* 3. My Profile */}
@@ -2831,6 +2920,248 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
                   </div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {activeTab === 'connect' && (
+            <div style={{ maxWidth: 1080, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '1.55rem', fontWeight: 800, color: '#0F172A' }}>
+                    Customer Connect
+                  </h2>
+                  <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: '#64748B' }}>
+                    Direct messages sent by customers from Instant Connect on the Sports landing page.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={fetchConnectMessages}
+                  disabled={loadingConnect}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '10px 16px',
+                    borderRadius: 12,
+                    border: '1px solid #E2E8F0',
+                    background: '#FFFFFF',
+                    color: '#0F172A',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <RefreshCw size={15} />
+                  <span>{loadingConnect ? 'Refreshing...' : 'Refresh'}</span>
+                </button>
+              </div>
+
+              {loadingConnect && connectMessages.length === 0 ? (
+                <div
+                  style={{
+                    background: '#FFFFFF',
+                    borderRadius: 18,
+                    border: '1px solid #E2E8F0',
+                    padding: 40,
+                    textAlign: 'center',
+                    color: '#64748B',
+                    fontSize: '0.9rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  Loading customer connect messages...
+                </div>
+              ) : connectMessages.length === 0 ? (
+                <div
+                  style={{
+                    background: '#FFFFFF',
+                    borderRadius: 18,
+                    border: '1px solid #E2E8F0',
+                    padding: 48,
+                    textAlign: 'center',
+                    color: '#64748B',
+                    fontSize: '0.92rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  No customer connect messages yet. When a customer clicks Instant Connect on your profile, their message will appear here.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {connectMessages.map((msg) => {
+                    const msgKey = msg.enquiryId || msg._id;
+                    const draft = connectReplyDraft[msgKey] !== undefined ? connectReplyDraft[msgKey] : msg.reply || '';
+                    const isNew = msg.status === 'New Lead';
+                    const isClosed = msg.status === 'Closed';
+                    return (
+                      <div
+                        key={msgKey}
+                        style={{
+                          background: '#FFFFFF',
+                          borderRadius: 18,
+                          border: isNew ? '1px solid #A7F3D0' : '1px solid #E2E8F0',
+                          padding: 20,
+                          boxShadow: '0 2px 10px rgba(15, 23, 42, 0.03)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 12,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: 10,
+                          }}
+                        >
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                              <span style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A' }}>
+                                {msg.name}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  padding: '3px 10px',
+                                  borderRadius: 999,
+                                  background: isClosed ? '#F1F5F9' : isNew ? '#ECFDF5' : '#EFF6FF',
+                                  color: isClosed ? '#475569' : isNew ? '#059669' : '#2563EB',
+                                }}
+                              >
+                                {msg.status || 'New Lead'}
+                              </span>
+                              {msg.sport && (
+                                <span
+                                  style={{
+                                    fontSize: '0.72rem',
+                                    fontWeight: 700,
+                                    padding: '3px 10px',
+                                    borderRadius: 999,
+                                    background: '#F8FAFC',
+                                    border: '1px solid #E2E8F0',
+                                    color: '#334155',
+                                  }}
+                                >
+                                  {msg.sport}
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748B', marginTop: 4 }}>
+                              📞 {msg.phone}
+                              {msg.email && msg.email !== 'N/A' ? `  •  ✉️ ${msg.email}` : ''}
+                              {msg.date ? `  •  📅 ${msg.date}` : ''}
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            {msg.status !== 'Followed Up' && (
+                              <button
+                                type="button"
+                                disabled={updatingConnectId === msgKey}
+                                onClick={() => handleUpdateConnectMessage(msg, 'Followed Up')}
+                                style={{
+                                  padding: '6px 12px',
+                                  borderRadius: 10,
+                                  border: '1px solid #BFDBFE',
+                                  background: '#EFF6FF',
+                                  color: '#1D4ED8',
+                                  fontSize: '0.76rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                Mark Followed Up
+                              </button>
+                            )}
+                            {msg.status !== 'Closed' && (
+                              <button
+                                type="button"
+                                disabled={updatingConnectId === msgKey}
+                                onClick={() => handleUpdateConnectMessage(msg, 'Closed')}
+                                style={{
+                                  padding: '6px 12px',
+                                  borderRadius: 10,
+                                  border: '1px solid #A7F3D0',
+                                  background: '#ECFDF5',
+                                  color: '#047857',
+                                  fontSize: '0.76rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                Mark Resolved
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            padding: '12px 14px',
+                            borderRadius: 12,
+                            background: '#F8FAFC',
+                            border: '1px solid #E2E8F0',
+                            fontSize: '0.88rem',
+                            color: '#1E293B',
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {msg.notes || 'No message body provided.'}
+                        </div>
+
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          <input
+                            type="text"
+                            value={draft}
+                            onChange={(e) =>
+                              setConnectReplyDraft((prev) => ({ ...prev, [msgKey]: e.target.value }))
+                            }
+                            placeholder="Add a follow-up note or reply..."
+                            style={{
+                              flex: 1,
+                              padding: '9px 12px',
+                              borderRadius: 10,
+                              border: '1px solid #E2E8F0',
+                              fontSize: '0.82rem',
+                              color: '#0F172A',
+                              outline: 'none',
+                            }}
+                          />
+                          <button
+                            type="button"
+                            disabled={updatingConnectId === msgKey}
+                            onClick={() => handleUpdateConnectMessage(msg, msg.status === 'New Lead' ? 'Followed Up' : msg.status, draft)}
+                            style={{
+                              padding: '9px 16px',
+                              borderRadius: 10,
+                              border: 'none',
+                              background: '#10B981',
+                              color: '#FFFFFF',
+                              fontSize: '0.82rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {updatingConnectId === msgKey ? 'Saving...' : 'Save Note'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </main>

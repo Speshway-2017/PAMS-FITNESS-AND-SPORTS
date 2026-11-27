@@ -1,6 +1,13 @@
 import React from 'react';
 
-const Footer = ({ onNavigate }) => {
+const Footer = ({ onNavigate, theme = 'default' }) => {
+  const logoColor =
+    theme === 'gym' || theme === 'fitness'
+      ? '#FF3278'
+      : theme === 'sports'
+      ? '#10B981'
+      : '#F59E0B';
+
   const handleLinkClick = (e, targetId) => {
     e.preventDefault();
     if (onNavigate) {
@@ -26,23 +33,23 @@ const Footer = ({ onNavigate }) => {
                 <svg className="pams-logo-svg" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path
                     d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
-                    stroke="#F59E0B"
+                    stroke={logoColor}
                     strokeWidth="4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <path
                     d="M12 20L25 32"
-                    stroke="#F59E0B"
+                    stroke={logoColor}
                     strokeWidth="4"
                     strokeLinecap="round"
                   />
-                  <circle cx="32" cy="10" r="3" fill="#F59E0B" />
+                  <circle cx="32" cy="10" r="3" fill={logoColor} />
                 </svg>
               </div>
               <div className="pams-logo-text">
                 <span className="pams-logo-main">PAMS</span>
-                <span className="pams-logo-sub">FITNESS & SPORTS</span>
+                <span className="pams-logo-sub" style={{ color: logoColor }}>FITNESS & SPORTS</span>
               </div>
             </div>
 

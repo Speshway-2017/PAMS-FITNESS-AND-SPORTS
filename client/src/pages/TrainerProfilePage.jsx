@@ -312,7 +312,10 @@ const TrainerProfilePage = ({ trainer, currentUser, onBackToTrainers, onProceedT
                     type="date"
                     required
                     value={selectedDate}
-                    min={new Date().toISOString().slice(0, 10)}
+                    min={(() => {
+                      const d = new Date();
+                      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    })()}
                     onChange={(e) => setSelectedDate(e.target.value)}
                     className="form-input-field"
                   />

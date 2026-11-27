@@ -46,6 +46,35 @@ const enquirySchema = new mongoose.Schema(
       type: String,
       default: 'Front Desk Receptionist',
     },
+    category: {
+      type: String,
+      default: 'general',
+      trim: true,
+    },
+    trainerId: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    trainerName: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    trainerEmail: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    sport: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    reply: {
+      type: String,
+      default: '',
+    },
     date: {
       type: String,
       default: () => new Date().toISOString().split('T')[0],
