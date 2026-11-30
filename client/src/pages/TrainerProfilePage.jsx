@@ -306,54 +306,125 @@ const TrainerProfilePage = ({ trainer, currentUser, onBackToTrainers, onProceedT
             ) : (
               <form onSubmit={handleBookingSubmit} className="booking-page-form">
                 {/* Session Date Filter */}
-                <div className="form-field-group">
-                  <label>Select Session Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={selectedDate}
-                    min={(() => {
-                      const d = new Date();
-                      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                    })()}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="form-input-field"
-                  />
-                </div>
+                {(() => {
+                  const toIso = (d) =>
+                    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                  const todayD = new Date();
+                  const todayIso = toIso(todayD);
+                  const quickDates = [0, 1, 2, 3].map((offset) => {
+                    const d = new Date();
+                    d.setDate(d.getDate() + offset);
+                    return {
+                      iso: toIso(d),
+                      label:
+                        offset === 0
+                          ? `Today (${d.getDate()} ${d.toLocaleString('en-US', { month: 'short' })})`
+                          : offset === 1
+                          ? `Tomorrow (${d.getDate()} ${d.toLocaleString('en-US', { month: 'short' })})`
+                          : `${d.toLocaleString('en-US', { weekday: 'short' })} ${d.getDate()}`,
+                    };
+                  });
 
-                {/* Training Goal Selector */}
-                <div className="form-field-group">
-                  <label>Training Goal</label>
-                  <select 
-                    value={trainingGoal} 
-                    onChange={(e) => setTrainingGoal(e.target.value)}
-                    className="form-input-field"
-                  >
-                    <option value="Technique & Form">Technique & Form Mastery</option>
-                    <option value="Competitive Match Prep">Competitive Prep</option>
-                    <option value="Stamina & Conditioning">Stamina & Conditioning</option>
-                    <option value="Private 1-on-1 Coaching">Private 1-on-1 Coaching</option>
-                  </select>
-                </div>
+                  const isBatchPast = (slotStr) => {
+                    if (selectedDate !== todayIso) return false;
+                    const m = String(slotStr || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+                    if (!m) return false;
+                    let hours = parseInt(m[1], 10);
+                    const mins = parseInt(m[2], 10);
+                    const mer = (m[3] || '').toUpperCase();
+                    if (mer === 'PM' && hours < 12) hours += 12;
+                    if (mer === 'AM' && hours === 12) hours = 0;
+                    const now = new Date();
+                    const slotTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, mins);
+                    return slotTime <= now;
+                  };
 
-                {/* Slot Selector */}
-                {trainer.slots && (
-                  <div className="form-field-group">
-                    <label>Preferred Batch</label>
-                    <div className="slots-selector-grid">
-                      {trainer.slots.map((slot, idx) => (
-                        <button
-                          type="button"
-                          key={idx}
-                          className={`slot-select-btn ${selectedSlot === slot ? 'active' : ''}`}
-                          onClick={() => setSelectedSlot(slot)}
+                  return (
+                    <>
+                      <div className="form-field-group">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                          <label style={{ marginBottom: 0 }}>Date Filter (Session Date)</label>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#F59E0B' }}>{selectedDate}</span>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, marginBottom: 10 }}>
+                          {quickDates.map((qd) => (
+                            <button
+                              key={qd.iso}
+                              type="button"
+                              className={`slot-select-btn ${selectedDate === qd.iso ? 'active' : ''}`}
+                              style={{ padding: '8px 10px', fontSize: '0.76rem', textAlign: 'center' }}
+                              onClick={() => {
+                                setSelectedDate(qd.iso);
+                                if (qd.iso === todayIso && trainer.slots) {
+                                  const firstOpen = trainer.slots.find((s) => !isBatchPast(s));
+                                  if (firstOpen) setSelectedSlot(firstOpen);
+                                }
+                              }}
+                            >
+                              {qd.label}
+                            </button>
+                          ))}
+                        </div>
+                        <input
+                          type="date"
+                          required
+                          value={selectedDate}
+                          min={todayIso}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (!val) return;
+                            setSelectedDate(val);
+                            if (val === todayIso && trainer.slots) {
+                              const firstOpen = trainer.slots.find((s) => !isBatchPast(s));
+                              if (firstOpen) setSelectedSlot(firstOpen);
+                            }
+                          }}
+                          className="form-input-field"
+                          style={{ colorScheme: 'dark', cursor: 'pointer' }}
+                        />
+                      </div>
+
+                      {/* Training Goal Selector */}
+                      <div className="form-field-group">
+                        <label>Training Goal</label>
+                        <select 
+                          value={trainingGoal} 
+                          onChange={(e) => setTrainingGoal(e.target.value)}
+                          className="form-input-field"
                         >
-                          {slot}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                          <option value="Technique & Form">Technique & Form Mastery</option>
+                          <option value="Competitive Match Prep">Competitive Prep</option>
+                          <option value="Stamina & Conditioning">Stamina & Conditioning</option>
+                          <option value="Private 1-on-1 Coaching">Private 1-on-1 Coaching</option>
+                        </select>
+                      </div>
+
+                      {/* Slot Selector */}
+                      {trainer.slots && (
+                        <div className="form-field-group">
+                          <label>Preferred Batch</label>
+                          <div className="slots-selector-grid">
+                            {trainer.slots.map((slot, idx) => {
+                              const past = isBatchPast(slot);
+                              return (
+                                <button
+                                  type="button"
+                                  key={idx}
+                                  disabled={past}
+                                  className={`slot-select-btn ${!past && selectedSlot === slot ? 'active' : ''}`}
+                                  style={past ? { opacity: 0.4, cursor: 'not-allowed', textDecoration: 'line-through' } : undefined}
+                                  onClick={() => !past && setSelectedSlot(slot)}
+                                >
+                                  {slot}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
 
                 {/* Name */}
                 <div className="form-field-group">

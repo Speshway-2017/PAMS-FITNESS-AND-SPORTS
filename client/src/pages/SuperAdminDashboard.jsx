@@ -356,6 +356,7 @@ const SuperAdminDashboard = ({
   // -------------------------------------------------------------
   // ACTIVE CATEGORY STATE: 'fitness' | 'sports'
   // -------------------------------------------------------------
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeCategory, setActiveCategory] = useState(() => {
     if (initialServiceKey === 'sports') return 'sports';
     if (initialServiceKey === 'fitness') return 'fitness';
@@ -593,20 +594,8 @@ const SuperAdminDashboard = ({
         fetchAdminUsers(token, { assignedService: cat }),
       ]);
 
-      if (servicesRes?.data && servicesRes.data.length > 0) {
-        let activeData = [...servicesRes.data];
-        if (cat === 'fitness' && activeData.length < 5) {
-          const defaultFit = DEFAULT_INITIAL_SERVICES.filter(s => s.category === 'fitness');
-          const existingNames = new Set(activeData.map(s => (s.name || '').toUpperCase().trim()));
-          defaultFit.forEach(def => {
-            if (!existingNames.has((def.name || '').toUpperCase().trim())) {
-              activeData.push(def);
-            }
-          });
-          try {
-            localStorage.setItem('pams_fitness_services', JSON.stringify(activeData));
-          } catch (e) {}
-        }
+      if (servicesRes?.data && Array.isArray(servicesRes.data)) {
+        const activeData = [...servicesRes.data];
         setServices(activeData);
         setExpandedServices((prev) => {
           const nextExpanded = { ...prev };
@@ -618,19 +607,8 @@ const SuperAdminDashboard = ({
           return nextExpanded;
         });
       } else {
-        const defaultForCat = DEFAULT_INITIAL_SERVICES.filter(s => cat === 'sports' ? s.category === 'sports' : s.category === 'fitness');
-        setServices(defaultForCat);
-        setExpandedServices({
-          default_gym: true,
-          default_zumba: false,
-          default_cardio: false,
-          default_crossfit: false,
-          default_yoga: false,
-          default_badminton: true,
-          default_cricket: false,
-          default_football: false,
-          default_swimming: false,
-        });
+        setServices([]);
+        setExpandedServices({});
       }
 
       if (usersRes?.data) {
@@ -1199,7 +1177,32 @@ const SuperAdminDashboard = ({
           1. TOP NAVIGATION BAR (SLEEK DARK BAR WITH CATEGORY SWITCHER)
           =================================================================== */}
       <header className="pams-modern-topbar">
-        <div className="topbar-brand-section">
+        <div className="topbar-brand-section" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((prev) => !prev)}
+            title={sidebarOpen ? 'Hide Sidebar' : 'Open Sidebar'}
+            aria-label={sidebarOpen ? 'Hide Sidebar' : 'Open Sidebar'}
+            style={{
+              background: 'rgba(255,255,255,0.08)',
+              border: '1px solid rgba(255,255,255,0.14)',
+              borderRadius: 8,
+              width: 34,
+              height: 34,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
           <div className="pams-brand-badge" onClick={onBackToHome}>
             <div className="brand-gem-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={activeCategory === 'sports' ? '#10B981' : '#FF3278'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1261,7 +1264,7 @@ const SuperAdminDashboard = ({
         {/* -------------------------------------------------------------
             LEFT SIDEBAR (ISOLATED WORKSPACE CHIP & MENU ITEMS)
             ------------------------------------------------------------- */}
-        <aside className="pams-white-sidebar" style={{ background: '#0B132B' }}>
+        <aside className="pams-white-sidebar" style={{ background: '#0B132B', display: sidebarOpen ? undefined : 'none' }}>
           {/* Top Profile Header */}
           <div className="sidebar-profile-card">
             <div className="sidebar-profile-avatar">

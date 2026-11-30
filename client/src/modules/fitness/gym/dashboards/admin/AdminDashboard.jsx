@@ -3823,7 +3823,28 @@ export default function AdminDashboard({
           1. TOP NAVIGATION BAR (EXACT SUPER ADMIN SLEEK DARK BAR)
           =================================================================== */}
       <header className="pams-modern-topbar">
-        <div className="topbar-brand-section">
+        <div className="topbar-brand-section" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((prev) => !prev)}
+            title={sidebarOpen ? "Hide Sidebar" : "Open Sidebar"}
+            aria-label={sidebarOpen ? "Hide Sidebar" : "Open Sidebar"}
+            style={{
+              background: "rgba(255,255,255,0.08)",
+              border: "1px solid rgba(255,255,255,0.14)",
+              borderRadius: 8,
+              width: 34,
+              height: 34,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#FFFFFF",
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            <Menu size={18} />
+          </button>
           <div
             className="pams-brand-badge"
             onClick={() => {
@@ -3839,8 +3860,8 @@ export default function AdminDashboard({
               </svg>
             </div>
             <div className="brand-text-block">
-              <span className="brand-name">PAMS<span className="brand-accent-dot">.</span>ARENA</span>
-              <span className="brand-role-tag">FITNESS MANAGEMENT</span>
+              <span className="brand-name">PAMS<span className="brand-accent-dot" style={{ color: '#FF3278' }}>.</span>ARENA</span>
+              <span className="brand-role-tag" style={{ color: '#FF3278' }}>FITNESS MANAGEMENT</span>
             </div>
           </div>
         </div>
@@ -3970,6 +3991,7 @@ export default function AdminDashboard({
           =================================================================== */}
       <div className="pams-modern-layout">
         {/* LEFT SIDEBAR - SUPER ADMIN STYLED DARK NAVY SIDEBAR */}
+        {sidebarOpen && (
         <aside className="admin-white-sidebar">
           {/* Profile Header Card */}
           <div className="admin-sidebar-profile-header">
@@ -4095,6 +4117,7 @@ export default function AdminDashboard({
             </button>
           </nav>
         </aside>
+        )}
 
         {/* -------------------------------------------------------------
             MAIN CONTENT CANVAS

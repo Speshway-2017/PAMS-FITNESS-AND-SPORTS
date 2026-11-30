@@ -158,7 +158,7 @@ export const fetchOriginalCourts = () => {
       }
     }
   } catch (e) {}
-  return ORIGINAL_SPORTS_COURTS;
+  return [];
 };
 
 // Canonical Authentic Sports Members (Strictly genuine - 0 mock records, only authentic customer nani and live bookings)
@@ -251,6 +251,7 @@ export default function SportsSuperAdminDashboard({
   token,
   showToast,
 }) {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeNav, setActiveNav] = useState('dashboard');
   const [sportsSubmenuOpen, setSportsSubmenuOpen] = useState(true);
   const [sportsSubView, setSportsSubView] = useState('all'); // 'all' | 'categories'
@@ -762,11 +763,6 @@ export default function SportsSuperAdminDashboard({
           }
         } catch (e) {}
 
-        // Ensure genuine default Sports Administrator (Jayanth sai Chikkala) is ALWAYS present
-        if (adminsFromDb.length === 0) {
-          adminsFromDb = [DEFAULT_SPORTS_ADMIN];
-        }
-
         setAdminUsers(adminsFromDb);
         try {
           localStorage.setItem('pams_sports_admin_users', JSON.stringify(adminsFromDb));
@@ -853,21 +849,13 @@ export default function SportsSuperAdminDashboard({
           shift: u.shift || u.dutyShift || '06:00 AM - 02:00 PM (Morning)',
           status: u.status ? (u.status.charAt(0).toUpperCase() + u.status.slice(1).toLowerCase()) : 'Active',
         }));
-        if (!receptionistsFromDb.some((r) => (r.email || '').toLowerCase() === 'preethi@gmail.com')) {
-          receptionistsFromDb.unshift(ORIGINAL_PREETHI_RECEPTIONIST);
-        }
         setReceptionistsList(receptionistsFromDb);
         try {
           localStorage.setItem('pams_sports_receptionists', JSON.stringify(receptionistsFromDb));
         } catch (e) {}
 
-        // 4. ENROLLED SPORTS ATHLETES & MEMBERS (Purge mock Nani Turf Cricket 1400, keep original data)
+        // 4. ENROLLED SPORTS ATHLETES & MEMBERS (Strictly real DB users, 0 dummy data)
         const athletesMap = new Map();
-
-        // 4a. Seed authentic baseline members from Admin Dashboard (Rahul Sharma, Sneha Patel, Amit Verma, nani)
-        ORIGINAL_SPORTS_MEMBERS.forEach((m) => {
-          athletesMap.set(m.email.toLowerCase(), m);
-        });
 
         // 4b. Check registered users who have sports passes / activity
         allUsers.filter((u) => {
@@ -1155,13 +1143,38 @@ export default function SportsSuperAdminDashboard({
   }, [bookingsList, searchQuery]);
 
   return (
-    <div className="sports-dashboard-outer">
+    <div className="sports-dashboard-outer pams-modern-superadmin sports-mode">
       {/* ===================================================================
           1. TOP NAVIGATION BAR (SLEEK DARK BAR WITH CATEGORY SWITCHER)
           =================================================================== */}
       <header className="pams-modern-topbar">
-        {/* Brand Section (Left): PAMS.ARENA / SPORTS ARENA STUDIO */}
-        <div className="topbar-brand-section">
+        {/* Brand Section (Left): Toggle + PAMS.ARENA / SPORTS ARENA STUDIO */}
+        <div className="topbar-brand-section" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((prev) => !prev)}
+            title={sidebarOpen ? 'Hide Sidebar' : 'Open Sidebar'}
+            aria-label={sidebarOpen ? 'Hide Sidebar' : 'Open Sidebar'}
+            style={{
+              background: 'rgba(255,255,255,0.08)',
+              border: '1px solid rgba(255,255,255,0.14)',
+              borderRadius: 8,
+              width: 34,
+              height: 34,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
           <div className="pams-brand-badge" onClick={onBackToHome}>
             <div className="brand-gem-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1252,7 +1265,7 @@ export default function SportsSuperAdminDashboard({
       {/* ====================================================================
           1. LEFT DARK SIDEBAR (#0B132B)
           ==================================================================== */}
-      <aside className="sports-sidebar">
+      <aside className="sports-sidebar" style={{ display: sidebarOpen ? undefined : 'none' }}>
         {/* Brand Header */}
         <div className="sports-sidebar-header" onClick={onBackToHome} style={{ cursor: 'pointer' }}>
           <div className="sports-logo-icon">
@@ -1530,7 +1543,14 @@ export default function SportsSuperAdminDashboard({
                       <span style={{ fontSize: '1.4rem', fontWeight: 800 }}>₹</span>
                     </div>
                     <div className="sports-metric-data">
-                      <span className="sports-metric-value">₹8,24,500</span>
+                      <span className="sports-metric-value">
+                        ₹{bookingsList
+                          .reduce(
+                            (acc, b) => acc + (Number(String(b.amount || 0).replace(/[^0-9.]/g, '')) || 0),
+                            0
+                          )
+                          .toLocaleString('en-IN')}
+                      </span>
                       <span className="sports-metric-label">Total Revenue</span>
                     </div>
                   </div>

@@ -641,24 +641,15 @@ const PamsSportsPage = ({
                         className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4"
                       >
                         <div className="space-y-3">
-                          <div className="grid grid-cols-2 gap-2.5 h-32">
-                            <div className="relative rounded-xl overflow-hidden bg-slate-100">
-                              <img
-                                src={t.avatar || selectedTrainerCategory.img}
-                                alt={t.name}
-                                className="w-full h-full object-cover"
-                              />
-                              <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-white/95 text-[10px] font-extrabold text-slate-900 shadow-xs">
-                                TRAINER
-                              </span>
-                            </div>
-                            <div className="rounded-xl overflow-hidden bg-slate-100">
-                              <img
-                                src={selectedTrainerCategory.img}
-                                alt={selectedTrainerCategory.label}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
+                          <div className="relative h-44 rounded-xl overflow-hidden bg-slate-100">
+                            <img
+                              src={t.avatar || selectedTrainerCategory.img}
+                              alt={t.name}
+                              className="w-full h-full object-cover"
+                            />
+                            <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded bg-white/95 text-[10px] font-extrabold text-slate-900 shadow-xs">
+                              TRAINER
+                            </span>
                           </div>
 
                           <div>
