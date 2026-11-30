@@ -1,0 +1,2882 @@
+/* ============================================================
+   PAMS FITNESS & GYM - CLEAN, ULTRA-PREMIUM WHITE THEME
+   Inspired by Sports Section Reference (Simple, Neat & Clean)
+   ============================================================ */
+
+/* --- App Root & Global Light Theme Base --- */
+.app-root {
+  background-color: #FFFFFF !important;
+  background-image: 
+    radial-gradient(circle at 85% 10%, rgba(245, 158, 11, 0.04) 0%, transparent 45%),
+    radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.03) 0%, transparent 40%),
+    radial-gradient(circle at 75% 85%, rgba(16, 185, 129, 0.03) 0%, transparent 50%) !important;
+  color: #0F172A !important;
+}
+
+/* ============================================================
+   1. NAVBAR IN FITNESS MODE (.navbar-fitness-theme)
+   ============================================================ */
+.navbar-fitness-theme {
+  background: #FFFFFF !important;
+  box-shadow: 0 2px 16px rgba(15, 23, 42, 0.04) !important;
+}
+
+.navbar-fitness-theme .main-navbar-bar {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  height: 68px !important;
+  min-height: 68px !important;
+  display: flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}
+
+.navbar-fitness-theme .main-navbar-container {
+  height: 68px !important;
+  min-height: 68px !important;
+  padding: 0 28px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+}
+
+.navbar-fitness-theme .pams-logo-main {
+  color: #0F172A !important;
+}
+
+.navbar-fitness-theme .pams-logo-sub {
+  color: #D97706 !important;
+  font-weight: 800 !important;
+}
+
+/* Neat Segmented Switcher for Center Navigation */
+.navbar-fitness-theme .main-center-nav {
+  display: inline-flex !important;
+  align-items: center !important;
+  background: #F1F5F9 !important;
+  border: 1px solid #E2E8F0 !important;
+  padding: 3.5px !important;
+  border-radius: 9999px !important;
+  gap: 3px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+.navbar-fitness-theme .main-nav-tab {
+  border: none !important;
+  background: transparent !important;
+  color: #64748B !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.6px !important;
+  padding: 6.5px 20px !important;
+  border-radius: 9999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  cursor: pointer !important;
+  position: relative !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  line-height: 1 !important;
+}
+
+.navbar-fitness-theme .main-nav-tab:hover {
+  color: #0F172A !important;
+}
+
+.navbar-fitness-theme .main-nav-tab.active {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.nav-tab-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.nav-tab-dot.fitness-dot {
+  background: #F59E0B;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+}
+
+.nav-tab-dot.sports-dot {
+  background: #10B981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+
+.navbar-fitness-theme .tab-active-glow {
+  display: none !important;
+}
+
+.navbar-fitness-theme .pams-profile-circle-btn {
+  background: #FEF3C7 !important;
+  border: 1.5px solid #FCD34D !important;
+  color: #D97706 !important;
+}
+
+.navbar-fitness-theme .pams-profile-circle-btn .user-avatar-badge {
+  background: #F59E0B !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+}
+
+.navbar-fitness-theme .pams-btn-user-icon {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #334155 !important;
+}
+
+.navbar-fitness-theme .pams-btn-user-icon:hover {
+  background: #FEF3C7 !important;
+  border-color: #F59E0B !important;
+  color: #D97706 !important;
+}
+
+.navbar-fitness-theme .pams-btn-join-primary {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3) !important;
+}
+
+.navbar-fitness-theme .pams-btn-join-primary:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%) !important;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45) !important;
+  transform: translateY(-1px) !important;
+}
+
+.navbar-fitness-theme .pams-mobile-menu-btn {
+  color: #0F172A !important;
+}
+
+/* ============================================================
+   SECONDARY NAVBAR - Exact Reference Image 2 Style (Venues, Coaching...)
+   ============================================================ */
+.secondary-navbar {
+  background: #FFFFFF !important;
+  border-bottom: 2px solid #F1F5F9 !important;
+  padding: 0 !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02) !important;
+}
+
+.secondary-navbar-container {
+  max-width: 1400px !important;
+  margin: 0 auto !important;
+  padding: 0 28px !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+/* Category Tabs Bar (PAMS Elite, PAMS Pro, Programs, Trainers, PAMS Transform) */
+.secondary-category-tabs-bar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 32px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  padding: 0 !important;
+  height: 100% !important;
+}
+
+.secondary-category-tabs-bar::-webkit-scrollbar {
+  display: none !important;
+}
+
+.secondary-cat-tab-btn {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  color: #475569 !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  padding: 0 2px !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  transition: color 0.2s ease !important;
+}
+
+.secondary-cat-tab-btn:hover {
+  color: #B45309 !important;
+}
+
+.secondary-cat-tab-btn.active {
+  color: #B45309 !important;
+  font-weight: 800 !important;
+}
+
+.secondary-cat-tab-btn.active::after {
+  content: '' !important;
+  position: absolute !important;
+  bottom: -2px !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 3.5px !important;
+  background: #F59E0B !important;
+  border-radius: 9999px !important;
+}
+
+.cat-tab-count {
+  color: #64748B !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+}
+
+.secondary-cat-tab-btn.active .cat-tab-count {
+  color: #B45309 !important;
+  font-weight: 700 !important;
+}
+
+/* ============================================================
+   3. HERO SPLIT SCREEN BANNER (Clean White & Amber)
+   ============================================================ */
+.pams-main-hero-banner {
+  background: #FFFFFF !important;
+  padding: 16px 0 32px !important;
+}
+
+.fitness-panoramic-banner {
+  margin-top: 0 !important;
+}
+
+.hero-pass-toggle-bar {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+.pass-toggle-tab {
+  color: #64748B !important;
+}
+
+.pass-toggle-tab:hover {
+  color: #0F172A !important;
+}
+
+.pass-toggle-tab.active {
+  background: #F59E0B !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.3) !important;
+}
+
+.hero-split-screen-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 24px !important;
+  box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.06), 0 2px 8px -2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.hero-left-pass-col {
+  background: #FFFFFF !important;
+  border-right: 1px solid #F1F5F9 !important;
+}
+
+.pass-prefix-text {
+  color: #0F172A !important;
+}
+
+.pass-tier-text {
+  color: #D97706 !important;
+  text-shadow: none !important;
+}
+
+.benefit-check-icon {
+  background: #FEF3C7 !important;
+  border: 1px solid #FCD34D !important;
+  color: #D97706 !important;
+}
+
+.benefit-text {
+  color: #334155 !important;
+}
+
+.price-label {
+  color: #64748B !important;
+}
+
+.price-amount {
+  color: #0F172A !important;
+}
+
+.price-period {
+  color: #64748B !important;
+}
+
+.btn-try-free {
+  background: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+.btn-try-free:hover {
+  background: #F8FAFC !important;
+  border-color: #F59E0B !important;
+  color: #D97706 !important;
+}
+
+.btn-buy-now {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  border: none !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35) !important;
+}
+
+.btn-buy-now:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%) !important;
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.5) !important;
+  transform: translateY(-2px) !important;
+}
+
+.hero-disclaimer-note {
+  color: #94A3B8 !important;
+}
+
+.promo-overlay-gradient {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.15) 100%) !important;
+}
+
+/* ============================================================
+   4. PAMS FEATURE BENTO GRID (Dark Luxury Cards on White Base)
+   ============================================================ */
+.pams-feature-bento-section {
+  background: #FFFFFF !important;
+  border-top: 1px solid #E2E8F0 !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+  padding: 60px 0 80px !important;
+}
+
+.pams-feature-bento-section .bento-card {
+  background: #0D111A !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.22), 0 4px 14px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.28s ease,
+              box-shadow 0.28s ease !important;
+}
+
+.pams-feature-bento-section .bento-card:hover {
+  transform: translateY(-4px) !important;
+  border-color: rgba(245, 158, 11, 0.5) !important;
+  box-shadow: 0 24px 48px -4px rgba(15, 23, 42, 0.35), 0 0 25px rgba(245, 158, 11, 0.2) !important;
+}
+
+/* Card 1: Top-Left (300+ Gym Access) */
+.card-gym-access {
+  background: radial-gradient(circle at 50% 35%, #182030 0%, #0D111A 100%) !important;
+}
+
+.access-lead-text {
+  color: #94A3B8 !important;
+  font-weight: 700 !important;
+  font-size: 20px !important;
+}
+
+.access-big-number {
+  background: linear-gradient(180deg, #FDE68A 0%, #F59E0B 55%, #D97706 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: drop-shadow(0 4px 16px rgba(245, 158, 11, 0.35)) !important;
+  font-weight: 900 !important;
+  font-size: 80px !important;
+}
+
+.access-sub-label {
+  color: #E2E8F0 !important;
+  letter-spacing: 2px !important;
+  font-weight: 800 !important;
+  font-size: 13.5px !important;
+}
+
+.card-subtle-glow {
+  background: radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.16) 0%, transparent 70%) !important;
+}
+
+/* Card 2: Bottom-Left (At center Group Classes) */
+.card-group-classes {
+  background: #080A10 !important;
+}
+
+.group-classes-overlay-grad {
+  background: linear-gradient(0deg, rgba(8, 10, 16, 0.95) 0%, rgba(8, 10, 16, 0.45) 50%, rgba(8, 10, 16, 0.1) 100%) !important;
+}
+
+.group-classes-title {
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  font-size: 24px !important;
+}
+
+/* Card 3: Middle Tall Card (Multiple workout formats) */
+.card-workout-formats {
+  background: radial-gradient(circle at 50% 25%, #182030 0%, #0D111A 100%) !important;
+}
+
+.formats-title {
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  font-size: 26px !important;
+}
+
+.formats-bubbles-field {
+  background: rgba(10, 14, 23, 0.6) !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.bubble-ambient-halo {
+  background: #F59E0B !important;
+  opacity: 0.12 !important;
+}
+
+.workout-bubble-pill {
+  background: radial-gradient(circle at 35% 30%, #2A241C 0%, #1A1610 60%, #120E08 100%) !important;
+  border: 1.5px solid rgba(245, 158, 11, 0.35) !important;
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.1), 0 8px 18px rgba(0, 0, 0, 0.5) !important;
+  color: #F59E0B !important;
+}
+
+.workout-bubble-pill .bubble-label {
+  color: #F59E0B !important;
+  font-weight: 800 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.8px !important;
+}
+
+.workout-bubble-pill .bubble-icon-wrap {
+  color: #F59E0B !important;
+}
+
+.workout-bubble-pill.main-bubble {
+  background: radial-gradient(circle at 35% 30%, #523719 0%, #3D260E 60%, #221406 100%) !important;
+  border: 2px solid #F59E0B !important;
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.2), 0 10px 26px rgba(245, 158, 11, 0.35) !important;
+}
+
+.workout-bubble-pill:hover,
+.workout-bubble-pill.active {
+  background: radial-gradient(circle at 35% 30%, #D97706 0%, #B45309 60%, #78350F 100%) !important;
+  border-color: #FDE68A !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.3), 0 12px 30px rgba(245, 158, 11, 0.5), 0 0 0 2px #F59E0B !important;
+}
+
+.workout-bubble-pill:hover .bubble-label,
+.workout-bubble-pill.active .bubble-label,
+.workout-bubble-pill.main-bubble .bubble-label {
+  color: #FFFFFF !important;
+  font-weight: 900 !important;
+}
+
+.workout-bubble-pill:hover .bubble-icon-wrap,
+.workout-bubble-pill.active .bubble-icon-wrap,
+.workout-bubble-pill.main-bubble .bubble-icon-wrap {
+  color: #FFFFFF !important;
+}
+
+/* Card 4: Top-Right (AT HOME LIVE WORKOUTS) */
+.card-at-home {
+  background: radial-gradient(circle at 50% 35%, #182030 0%, #0D111A 100%) !important;
+}
+
+.at-home-badge-icon {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5) !important;
+}
+
+.at-home-headline {
+  color: #FFFFFF !important;
+  font-weight: 900 !important;
+  font-size: 28px !important;
+  letter-spacing: 1.2px !important;
+}
+
+.at-home-sublabel {
+  color: #F59E0B !important;
+  font-weight: 800 !important;
+  font-size: 13.5px !important;
+  letter-spacing: 2px !important;
+}
+
+/* Card 5: Bottom-Right (SMART Workout plans) */
+.card-smart-plans {
+  background: radial-gradient(circle at 50% 35%, #182030 0%, #0D111A 100%) !important;
+}
+
+.smart-pill-tag {
+  background: rgba(245, 158, 11, 0.15) !important;
+  color: #F59E0B !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  font-weight: 800 !important;
+  font-size: 13.5px !important;
+  letter-spacing: 2px !important;
+}
+
+.smart-plans-headline {
+  color: #FFFFFF !important;
+  font-weight: 900 !important;
+  font-size: 26px !important;
+}
+
+.wave-bar {
+  background-color: #F59E0B !important;
+}
+
+.card-smart-plans:hover .wave-bar {
+  background-color: #F59E0B !important;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.7) !important;
+}
+
+.coach-avatar-photo {
+  border: 2px solid #F59E0B !important;
+}
+
+.coach-avatar-circle {
+  border: 2.5px solid #F59E0B !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.45) !important;
+}
+
+/* ============================================================
+   5. GROUP CLASSES SECTION (Clean White Theme)
+   ============================================================ */
+.pams-group-classes-section {
+  background: #FFFFFF !important;
+  padding: 70px 0 90px !important;
+}
+
+.group-classes-main-title {
+  color: #0F172A !important;
+}
+
+.group-classes-subhead {
+  color: #475569 !important;
+}
+
+.group-class-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05) !important;
+}
+
+.group-class-card:hover {
+  border-color: #F59E0B !important;
+  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.09) !important;
+}
+
+.class-card-body {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+}
+
+.class-title-text {
+  color: #0F172A !important;
+}
+
+.class-subtitle-text {
+  color: #D97706 !important;
+}
+
+.class-spec-pill {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #334155 !important;
+}
+
+.group-classes-carousel-wrapper .carousel-arrow-btn {
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+.group-classes-carousel-wrapper .carousel-arrow-btn:hover {
+  background: #FEF3C7 !important;
+  border-color: #F59E0B !important;
+  color: #D97706 !important;
+}
+
+/* ============================================================
+   6. TRAINERS LINEUP SECTION (High-Impact Cinematic Portrait Cards Ref: Image 17)
+   ============================================================ */
+.pams-trainers-lineup-section {
+  background: #FFFFFF !important;
+  border-top: 1px solid #E2E8F0 !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+  padding: 70px 0 90px !important;
+}
+
+.trainers-lineup-pill {
+  background: #FEF3C7 !important;
+  border: 1px solid #FCD34D !important;
+  color: #D97706 !important;
+}
+
+.trainers-lineup-title {
+  color: #0F172A !important;
+}
+
+.trainers-lineup-title .title-highlight {
+  color: #D97706 !important;
+}
+
+.trainers-lineup-subhead {
+  color: #475569 !important;
+}
+
+.trainers-lineup-grid {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: stretch !important;
+  gap: 18px !important;
+  margin-bottom: 42px !important;
+}
+
+.trainer-lineup-card {
+  flex: 1 !important;
+  min-width: 215px !important;
+  max-width: 255px !important;
+  height: 460px !important;
+  border-radius: 20px !important;
+  position: relative !important;
+  overflow: hidden !important;
+  background: #090A0E !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 0 !important;
+  display: block !important;
+  cursor: pointer !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.3s ease,
+              box-shadow 0.35s ease !important;
+  user-select: none !important;
+}
+
+.trainer-lineup-card:hover,
+.trainer-lineup-card.hovered {
+  transform: translateY(-8px) scale(1.02) !important;
+  border-color: rgba(245, 158, 11, 0.65) !important;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65), 0 0 26px rgba(245, 158, 11, 0.22) !important;
+  z-index: 2 !important;
+}
+
+/* Featured card (Card 3: Divya with golden border matching screenshot) */
+.trainer-lineup-card.featured {
+  border: 2px solid #F59E0B !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5), 0 0 22px rgba(245, 158, 11, 0.2) !important;
+}
+
+/* Full Bleed Image */
+.trainer-card-bg-img {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: top center !important;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.trainer-lineup-card:hover .trainer-card-bg-img {
+  transform: scale(1.08) !important;
+}
+
+/* Multi-stage Dark Gradient Scrim */
+.trainer-card-gradient-overlay {
+  position: absolute !important;
+  inset: 0 !important;
+  background: linear-gradient(
+    0deg,
+    #090A0E 0%,
+    rgba(9, 10, 14, 0.94) 30%,
+    rgba(9, 10, 14, 0.35) 60%,
+    rgba(9, 10, 14, 0.3) 100%
+  ) !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+
+/* Top Floating Meta Chips */
+.trainer-card-top-chips {
+  position: absolute !important;
+  top: 14px !important;
+  left: 14px !important;
+  right: 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  z-index: 4 !important;
+}
+
+.trainer-card-top-chips.before-after-row {
+  justify-content: space-between !important;
+}
+
+.trainer-chip-tag {
+  background: rgba(14, 15, 20, 0.78) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 9999px !important;
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #E4E4E7 !important;
+  letter-spacing: 0.5px !important;
+}
+
+.trainer-chip-tag.before-tag,
+.trainer-chip-tag.after-tag {
+  background: rgba(14, 15, 20, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  color: #FFFFFF !important;
+  letter-spacing: 1.5px !important;
+  font-size: 10px !important;
+  text-transform: uppercase !important;
+}
+
+.trainer-chip-tag.after-tag {
+  border-color: rgba(245, 158, 11, 0.5) !important;
+  color: #FBBF24 !important;
+}
+
+/* Bottom Content Block */
+.trainer-card-content {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  padding: 22px 14px 18px !important;
+  z-index: 4 !important;
+  text-align: center !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+}
+
+.trainer-role-prefix {
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  color: #D4D4D8 !important;
+  letter-spacing: 1.5px !important;
+  text-transform: lowercase !important;
+  margin-bottom: 2px !important;
+}
+
+.trainer-hero-name {
+  font-size: 26px !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+  color: #FFFFFF !important;
+  letter-spacing: 0.8px !important;
+  text-transform: uppercase !important;
+  margin: 0 0 4px 0 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9) !important;
+}
+
+.trainer-discipline-sub {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #A1A1AA !important;
+  letter-spacing: 1.5px !important;
+  text-transform: uppercase !important;
+  margin: 0 0 16px 0 !important;
+}
+
+/* Action Button Wrap */
+.trainer-action-wrap {
+  width: 100% !important;
+  display: flex !important;
+  justify-content: center !important;
+}
+
+.btn-explore-trainer-pill {
+  background: rgba(28, 30, 38, 0.92) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #FFFFFF !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  letter-spacing: 1.5px !important;
+  padding: 9px 24px !important;
+  border-radius: 8px !important;
+  cursor: pointer !important;
+  transition: all 0.25s ease !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+}
+
+.btn-explore-trainer-pill .explore-pill-dots {
+  color: #F59E0B !important;
+  font-size: 13px !important;
+  letter-spacing: 0 !important;
+  transition: color 0.2s ease !important;
+}
+
+/* Hover or Featured Card highlight matching screenshot */
+.btn-explore-trainer-pill:hover,
+.trainer-lineup-card:hover .btn-explore-trainer-pill,
+.trainer-lineup-card.hovered .btn-explore-trainer-pill,
+.trainer-lineup-card.featured .btn-explore-trainer-pill {
+  background: #F59E0B !important;
+  color: #000000 !important;
+  border-color: #F59E0B !important;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.5) !important;
+  transform: translateY(-2px) !important;
+}
+
+.btn-explore-trainer-pill:hover .explore-pill-dots,
+.trainer-lineup-card:hover .btn-explore-trainer-pill .explore-pill-dots,
+.trainer-lineup-card.hovered .btn-explore-trainer-pill .explore-pill-dots,
+.trainer-lineup-card.featured .btn-explore-trainer-pill .explore-pill-dots {
+  color: #000000 !important;
+}
+
+.trainers-guarantee-badges {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+}
+
+.trainers-guarantee-badges .badge-item {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+.trainers-guarantee-badges .badge-item svg {
+  color: #F59E0B !important;
+}
+
+/* ============================================================
+   7. PASS DURATION & PRICING SECTION (Clean White & Amber)
+   ============================================================ */
+.pams-pass-pricing-section {
+  background: #FFFFFF !important;
+  padding: 70px 0 100px !important;
+}
+
+.pams-pass-pricing-section .pams-badge-pill {
+  background: #FEF3C7 !important;
+  border: 1px solid #FCD34D !important;
+  color: #D97706 !important;
+}
+
+.pass-pricing-main-title {
+  color: #0F172A !important;
+}
+
+.pass-pricing-main-title .title-highlight {
+  color: #D97706 !important;
+}
+
+.pass-pricing-subhead {
+  color: #475569 !important;
+}
+
+/* Pricing Cards */
+.pricing-plan-card,
+.plan-pricing-card,
+.pricing-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.05) !important;
+}
+
+.pricing-plan-card:hover,
+.plan-pricing-card:hover,
+.pricing-card:hover {
+  border-color: #F59E0B !important;
+  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.09) !important;
+}
+
+.pricing-plan-card.popular,
+.plan-pricing-card.popular,
+.pricing-card.popular {
+  border: 2px solid #F59E0B !important;
+  box-shadow: 0 16px 40px -4px rgba(245, 158, 11, 0.16) !important;
+}
+
+.plan-title-heading {
+  color: #0F172A !important;
+}
+
+.price-main-number {
+  color: #0F172A !important;
+}
+
+.perk-bullet-item {
+  color: #334155 !important;
+}
+
+.perk-bullet-item .check-icon {
+  color: #F59E0B !important;
+}
+
+.btn-plan-buy-now {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3) !important;
+}
+
+.btn-plan-buy-now:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%) !important;
+}
+
+/* ============================================================
+   8. FAQ SECTION (Light Accordion)
+   ============================================================ */
+.pams-faq-section {
+  background: #FFFFFF !important;
+  border-top: 1px solid #F1F5F9 !important;
+  padding: 70px 0 100px !important;
+}
+
+.faq-section-header {
+  text-align: center !important;
+  max-width: 820px !important;
+  margin: 0 auto 44px auto !important;
+}
+
+.faq-badge-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 6px 16px !important;
+  background: rgba(245, 158, 11, 0.1) !important;
+  border: 1px solid rgba(245, 158, 11, 0.3) !important;
+  border-radius: 999px !important;
+  color: #B45309 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.2px !important;
+  text-transform: uppercase !important;
+  margin-bottom: 14px !important;
+}
+
+.faq-badge-dot {
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 50% !important;
+  background: #F59E0B !important;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.8) !important;
+}
+
+.faq-section-title {
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: clamp(28px, 4vw, 42px) !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.5px !important;
+  color: #0F172A !important;
+  line-height: 1.25 !important;
+  margin: 0 0 12px 0 !important;
+  text-transform: none !important;
+}
+
+.faq-title-highlight {
+  background: linear-gradient(135deg, #D97706 0%, #B45309 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+.faq-section-subtitle {
+  font-size: 16px !important;
+  line-height: 1.6 !important;
+  color: #64748B !important;
+  max-width: 660px !important;
+  margin: 0 auto !important;
+}
+
+.faq-toolbar-container {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 16px !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 0 auto !important;
+}
+
+.faq-search-wrapper {
+  position: relative !important;
+  width: 100% !important;
+}
+
+.faq-search-icon {
+  position: absolute !important;
+  left: 18px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  color: #94A3B8 !important;
+  pointer-events: none !important;
+}
+
+.faq-search-input {
+  width: 100% !important;
+  padding: 14px 44px 14px 48px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  border-radius: 999px !important;
+  font-size: 14.5px !important;
+  color: #0F172A !important;
+  outline: none !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+  transition: all 0.2s ease !important;
+  box-sizing: border-box !important;
+}
+
+.faq-search-input:focus {
+  border-color: #F59E0B !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15) !important;
+}
+
+.faq-search-clear {
+  position: absolute !important;
+  right: 16px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  background: #F1F5F9 !important;
+  border: none !important;
+  border-radius: 50% !important;
+  width: 22px !important;
+  height: 22px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #64748B !important;
+  font-size: 11px !important;
+  cursor: pointer !important;
+}
+
+.faq-search-clear:hover {
+  background: #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+.faq-category-pills {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+
+.faq-cat-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 18px !important;
+  border-radius: 999px !important;
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #475569 !important;
+  font-size: 13.5px !important;
+  font-weight: 650 !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.faq-cat-pill:hover {
+  background: #F1F5F9 !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+.faq-cat-pill.active {
+  background: #0F172A !important;
+  border-color: #0F172A !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15) !important;
+}
+
+.faq-cat-count {
+  font-size: 11px !important;
+  padding: 2px 7px !important;
+  border-radius: 999px !important;
+  background: rgba(0, 0, 0, 0.06) !important;
+  color: inherit !important;
+}
+
+.faq-cat-pill.active .faq-cat-count {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #FFFFFF !important;
+}
+
+.faq-accordion-container {
+  max-width: 860px !important;
+  margin: 0 auto 48px auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+
+.faq-accordion-item {
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+}
+
+.faq-accordion-item:hover {
+  border-color: #CBD5E1 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.06) !important;
+}
+
+.faq-accordion-item.open {
+  border-color: #F59E0B !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 10px 25px -4px rgba(245, 158, 11, 0.12), 0 0 0 1px rgba(245, 158, 11, 0.25) !important;
+}
+
+.faq-question-btn {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  padding: 20px 24px !important;
+  background: transparent !important;
+  border: none !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  color: #0F172A !important;
+  outline: none !important;
+}
+
+.faq-question-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  flex: 1 !important;
+}
+
+.faq-question-index {
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #B45309 !important;
+  background: rgba(245, 158, 11, 0.12) !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  line-height: 1 !important;
+  flex-shrink: 0 !important;
+}
+
+.faq-question-text {
+  flex: 1 !important;
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 16.5px !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.2px !important;
+  color: #0F172A !important;
+  line-height: 1.4 !important;
+  transition: color 0.2s ease !important;
+}
+
+.faq-accordion-item:hover .faq-question-text {
+  color: #B45309 !important;
+}
+
+.faq-accordion-item.open .faq-question-text {
+  color: #0F172A !important;
+  font-weight: 800 !important;
+}
+
+.faq-toggle-icon-wrap {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  border-radius: 50% !important;
+  background: #F1F5F9 !important;
+  border: 1px solid #E2E8F0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #475569 !important;
+  transition: all 0.25s ease !important;
+}
+
+.faq-accordion-item:hover .faq-toggle-icon-wrap {
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+.faq-accordion-item.open .faq-toggle-icon-wrap {
+  background: #F59E0B !important;
+  border-color: #F59E0B !important;
+  color: #000000 !important;
+  transform: rotate(180deg) !important;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35) !important;
+}
+
+.faq-answer-collapse {
+  transition: max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease !important;
+  overflow: hidden !important;
+}
+
+.faq-answer-inner {
+  padding: 0 24px 22px 24px !important;
+  border-top: 1px solid #F1F5F9 !important;
+  margin-top: 2px !important;
+  padding-top: 18px !important;
+  display: flex !important;
+  gap: 16px !important;
+}
+
+.faq-answer-bar {
+  width: 3.5px !important;
+  min-width: 3.5px !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%) !important;
+}
+
+.faq-answer-inner p {
+  margin: 0 !important;
+  font-size: 15px !important;
+  line-height: 1.68 !important;
+  color: #334155 !important;
+  font-weight: 450 !important;
+}
+
+.faq-no-results {
+  text-align: center !important;
+  padding: 48px 20px !important;
+  background: #FFFFFF !important;
+  border: 1.5px dashed #CBD5E1 !important;
+  border-radius: 16px !important;
+}
+
+.faq-no-results-icon {
+  font-size: 32px !important;
+  margin-bottom: 12px !important;
+}
+
+.faq-no-results-title {
+  font-size: 18px !important;
+  font-weight: 750 !important;
+  color: #0F172A !important;
+  margin: 0 0 6px 0 !important;
+}
+
+.faq-no-results-desc {
+  font-size: 14px !important;
+  color: #64748B !important;
+  margin: 0 0 16px 0 !important;
+}
+
+.btn-faq-reset {
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 8px !important;
+  padding: 9px 20px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-faq-reset:hover {
+  background: #1E293B !important;
+}
+
+.faq-support-help-card {
+  max-width: 860px !important;
+  margin: 0 auto !important;
+  background: #0D111A !important;
+  border: 1px solid rgba(245, 158, 11, 0.25) !important;
+  border-radius: 20px !important;
+  padding: 26px 32px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 24px !important;
+  flex-wrap: wrap !important;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12) !important;
+}
+
+.help-icon-bubble {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  border-radius: 14px !important;
+  background: rgba(245, 158, 11, 0.15) !important;
+  border: 1px solid rgba(245, 158, 11, 0.4) !important;
+  color: #F59E0B !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.help-card-title {
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: #FFFFFF !important;
+  margin: 0 0 4px 0 !important;
+}
+
+.help-card-desc {
+  font-size: 14px !important;
+  color: #94A3B8 !important;
+  margin: 0 !important;
+  line-height: 1.5 !important;
+}
+
+.help-card-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+
+.btn-faq-explore {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  padding: 12px 22px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-faq-explore:hover {
+  background: rgba(255, 255, 255, 0.15) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+.btn-faq-support {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  color: #000000 !important;
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 13.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.5px !important;
+  padding: 12px 24px !important;
+  border-radius: 10px !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  transition: all 0.2s ease !important;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35) !important;
+  border: none !important;
+}
+
+.btn-faq-support:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.5) !important;
+}
+
+@media (max-width: 768px) {
+  .faq-question-btn {
+    padding: 16px 18px !important;
+    gap: 12px !important;
+  }
+  .faq-question-text {
+    font-size: 15px !important;
+  }
+  .faq-question-index {
+    font-size: 12px !important;
+    padding: 3px 8px !important;
+  }
+  .faq-answer-inner {
+    padding: 0 18px 18px 18px !important;
+  }
+  .faq-support-help-card {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    padding: 22px 20px !important;
+  }
+  .help-card-actions {
+    width: 100% !important;
+    flex-direction: column !important;
+  }
+  .btn-faq-explore,
+  .btn-faq-support {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+}
+
+/* ============================================================
+   9. PAMS PRO PAGE (Dedicated Gym View)
+   ============================================================ */
+.pams-pro-page {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+}
+
+/* ============================================================
+   9. TRAINER PROFILE PAGE (Dark Cards on White Background)
+   ============================================================ */
+.trainer-profile-page {
+  background: #FFFFFF !important;
+  min-height: 100vh !important;
+  color: #0F172A !important;
+  padding-bottom: 90px !important;
+}
+
+.trainer-page-top-nav {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+  padding: 18px 0 16px !important;
+}
+
+.btn-back-nav {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  padding: 9px 20px !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+  transition: all 0.25s ease !important;
+  cursor: pointer !important;
+}
+
+.btn-back-nav:hover {
+  background: #FEF3C7 !important;
+  border-color: #F59E0B !important;
+  color: #B45309 !important;
+  transform: translateX(-3px) !important;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2) !important;
+}
+
+.trainer-breadcrumb {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 13.5px !important;
+  color: #64748B !important;
+}
+
+.trainer-breadcrumb .sep {
+  color: #CBD5E1 !important;
+}
+
+.trainer-breadcrumb .current {
+  color: #D97706 !important;
+  font-weight: 700 !important;
+}
+
+/* Hero Showcase Banner Card (Dark Luxury Card matching Bento reference) */
+.trainer-page-hero {
+  padding: 36px 0 32px !important;
+}
+
+.trainer-page-hero-card {
+  background: #0D111A !important;
+  background: linear-gradient(135deg, #131622 0%, #0B0D14 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 24px !important;
+  padding: 36px 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 36px !important;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16) !important;
+}
+
+.trainer-hero-img-box {
+  position: relative !important;
+  width: 155px !important;
+  height: 155px !important;
+  min-width: 155px !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  border: 2px solid rgba(245, 158, 11, 0.45) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+  background: #181A24 !important;
+}
+
+.trainer-hero-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: top center !important;
+}
+
+.trainer-hero-verified {
+  position: absolute !important;
+  bottom: 8px !important;
+  right: 8px !important;
+  width: 24px !important;
+  height: 24px !important;
+  background: #10B981 !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.5) !important;
+  border: 2px solid #0D0E14 !important;
+}
+
+.trainer-hero-content {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  flex: 1 !important;
+}
+
+.trainer-hero-tag-wrap {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+
+.trainer-hero-badge {
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.2px !important;
+  color: #F59E0B !important;
+  background: rgba(245, 158, 11, 0.14) !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  padding: 4px 12px !important;
+  border-radius: 9999px !important;
+  text-transform: uppercase !important;
+}
+
+.trainer-hero-avail-badge {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: #10B981 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.trainer-hero-name {
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: clamp(28px, 3.5vw, 40px) !important;
+  font-weight: 900 !important;
+  color: #FFFFFF !important;
+  letter-spacing: -0.5px !important;
+  line-height: 1.15 !important;
+  margin: 4px 0 0 !important;
+}
+
+.trainer-hero-role {
+  font-size: 15.5px !important;
+  color: #94A3B8 !important;
+  margin-bottom: 12px !important;
+}
+
+.trainer-hero-stats {
+  display: flex !important;
+  align-items: center !important;
+  gap: 20px !important;
+  background: rgba(0, 0, 0, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 10px 20px !important;
+  border-radius: 14px !important;
+  width: fit-content !important;
+}
+
+.hero-stat-box {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+.stat-val-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+}
+
+.stat-star {
+  color: #F59E0B !important;
+  font-size: 15px !important;
+}
+
+.stat-val {
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  font-size: 15px !important;
+}
+
+.stat-label {
+  font-size: 12px !important;
+  color: #94A3B8 !important;
+}
+
+.stat-divider-line {
+  width: 1px !important;
+  height: 28px !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Two-Column Layout */
+.trainer-page-body-grid {
+  display: grid !important;
+  grid-template-columns: 1.65fr 1.15fr !important;
+  gap: 28px !important;
+  align-items: start !important;
+  padding-bottom: 60px !important;
+}
+
+.trainer-page-main-col {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 24px !important;
+}
+
+/* Left Column Cards: Dark luxury card */
+.trainer-details-card {
+  background: #0D111A !important;
+  background: linear-gradient(135deg, #131622 0%, #0B0D14 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 24px !important;
+  padding: 30px 34px !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12) !important;
+}
+
+.section-subtitle-amber {
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.5px !important;
+  color: #F59E0B !important;
+  margin-bottom: 6px !important;
+  text-transform: uppercase !important;
+}
+
+.section-title-white {
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  color: #FFFFFF !important;
+  margin-bottom: 16px !important;
+}
+
+.trainer-full-bio {
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+  color: #CBD5E1 !important;
+  margin-bottom: 10px !important;
+}
+
+.trainer-bio-sub {
+  font-size: 14px !important;
+  line-height: 1.65 !important;
+  color: #94A3B8 !important;
+}
+
+/* Specialties Pills */
+.specialties-pills-wrap {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+
+.spec-pill-item {
+  background: #181C28 !important;
+  border: 1px solid rgba(245, 158, 11, 0.3) !important;
+  border-radius: 9999px !important;
+  padding: 8px 16px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #FFFFFF !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  transition: all 0.25s ease !important;
+}
+
+.spec-pill-item:hover {
+  background: #F59E0B !important;
+  border-color: #F59E0B !important;
+  color: #000000 !important;
+  font-weight: 800 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35) !important;
+}
+
+.pill-dot {
+  color: #F59E0B !important;
+  font-size: 12px !important;
+}
+
+.spec-pill-item:hover .pill-dot {
+  color: #000000 !important;
+}
+
+/* Certifications */
+.certs-list-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.cert-row-box {
+  background: #151824 !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 12px !important;
+  padding: 12px 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.cert-icon-circle {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #10B981 !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+}
+
+.cert-name {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: #E2E8F0 !important;
+}
+
+/* Right Column: Sticky Booking Card (Dark luxury card) */
+.trainer-page-sidebar-col {
+  position: sticky !important;
+  top: 90px !important;
+}
+
+.trainer-booking-card-sticky {
+  background: #0D111A !important;
+  background: linear-gradient(135deg, #141724 0%, #0A0C13 100%) !important;
+  border: 1.5px solid rgba(245, 158, 11, 0.35) !important;
+  border-radius: 24px !important;
+  padding: 30px 28px !important;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18), 0 0 30px rgba(245, 158, 11, 0.08) !important;
+}
+
+.booking-card-header {
+  margin-bottom: 18px !important;
+}
+
+.booking-mini-tag {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.5px !important;
+  color: #F59E0B !important;
+  text-transform: uppercase !important;
+}
+
+.booking-title {
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  color: #FFFFFF !important;
+  margin-top: 5px !important;
+  margin-bottom: 4px !important;
+}
+
+.booking-desc {
+  font-size: 13px !important;
+  color: #94A3B8 !important;
+}
+
+.booking-page-form {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 13px !important;
+}
+
+.form-field-group {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+}
+
+.form-field-group label {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #CBD5E1 !important;
+}
+
+.form-input-field {
+  background: #080A10 !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 12px !important;
+  padding: 11px 14px !important;
+  color: #FFFFFF !important;
+  font-size: 13.5px !important;
+  outline: none !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+  box-sizing: border-box !important;
+}
+
+.form-input-field:focus {
+  border-color: #F59E0B !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2) !important;
+}
+
+.slots-selector-grid {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 7px !important;
+}
+
+.slot-select-btn {
+  background: #080A10 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #94A3B8 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  padding: 10px 14px !important;
+  border-radius: 10px !important;
+  text-align: left !important;
+  transition: all 0.2s ease !important;
+  cursor: pointer !important;
+}
+
+.slot-select-btn:hover {
+  background: rgba(245, 158, 11, 0.08) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+
+.slot-select-btn.active {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #F59E0B !important;
+  border-color: #F59E0B !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.18) !important;
+}
+
+.btn-confirm-page-booking {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  color: #000000 !important;
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 14.5px !important;
+  font-weight: 900 !important;
+  padding: 13px 20px !important;
+  border-radius: 9999px !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin-top: 6px !important;
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.4) !important;
+  cursor: pointer !important;
+  transition: all 0.25s ease !important;
+  border: none !important;
+}
+
+.btn-confirm-page-booking:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 28px rgba(245, 158, 11, 0.55) !important;
+}
+
+.booking-page-success {
+  text-align: center !important;
+  padding: 24px 12px !important;
+}
+
+.booking-success-circle {
+  width: 48px !important;
+  height: 48px !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+  border: 2px solid #10B981 !important;
+  color: #10B981 !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 20px !important;
+  margin: 0 auto 14px !important;
+}
+
+.booking-page-success h3 {
+  color: #FFFFFF !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  margin-bottom: 6px !important;
+}
+
+.booking-page-success p {
+  color: #CBD5E1 !important;
+  font-size: 14px !important;
+  margin: 0 0 6px !important;
+}
+
+.booking-page-success .sub-msg {
+  color: #94A3B8 !important;
+  font-size: 12.5px !important;
+}
+
+/* Sidebar Price Showcase Box */
+.pack-sidebar-price-card {
+  background: rgba(8, 10, 16, 0.8) !important;
+  border: 1px solid rgba(245, 158, 11, 0.25) !important;
+  border-radius: 14px !important;
+  padding: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin: 6px 0 !important;
+}
+
+.pack-sidebar-price-card .price-row-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 12px !important;
+  color: #94A3B8 !important;
+}
+
+.pack-sidebar-price-card .original-strike {
+  text-decoration: line-through !important;
+  color: #64748B !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+
+.pack-sidebar-price-card .price-row-main {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 10px !important;
+}
+
+.pack-sidebar-price-card .final-price {
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 28px !important;
+  font-weight: 900 !important;
+  color: #F59E0B !important;
+  line-height: 1 !important;
+}
+
+.pack-sidebar-price-card .save-badge {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  color: #10B981 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  padding: 2px 8px !important;
+  border-radius: 9999px !important;
+  text-transform: uppercase !important;
+}
+
+.pack-sidebar-price-card .per-month-text {
+  font-size: 12px !important;
+  color: #94A3B8 !important;
+}
+
+.booking-trust-perks {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  margin-top: 14px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.booking-trust-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 12px !important;
+  color: #94A3B8 !important;
+}
+
+.booking-trust-item svg {
+  color: #10B981 !important;
+  flex-shrink: 0 !important;
+}
+
+@media (max-width: 900px) {
+  .trainer-page-hero-card {
+    flex-direction: column !important;
+    text-align: center !important;
+    padding: 28px 24px !important;
+    gap: 22px !important;
+  }
+  .trainer-hero-tag-wrap,
+  .trainer-hero-stats {
+    justify-content: center !important;
+    margin: 0 auto !important;
+  }
+  .trainer-page-body-grid {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+  }
+  .trainer-page-sidebar-col {
+    position: static !important;
+  }
+}
+
+/* ============================================================
+   10. CLASS DETAIL PAGE (Dark Cards on White Background)
+   ============================================================ */
+.class-clean-page-root {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  min-height: 100vh !important;
+  color: #0F172A !important;
+  padding-bottom: 90px !important;
+}
+
+.class-clean-nav-bar {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+  padding: 16px 0 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+}
+
+.btn-clean-back {
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  padding: 9px 20px !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+  transition: all 0.25s ease !important;
+  cursor: pointer !important;
+}
+
+.btn-clean-back:hover {
+  background: #FEF3C7 !important;
+  border-color: #F59E0B !important;
+  color: #B45309 !important;
+  transform: translateX(-3px) !important;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2) !important;
+}
+
+.class-clean-breadcrumb {
+  font-size: 13.5px !important;
+  color: #64748B !important;
+}
+
+.class-clean-breadcrumb .bc-sep {
+  color: #CBD5E1 !important;
+}
+
+.class-clean-breadcrumb .bc-active {
+  color: #D97706 !important;
+  font-weight: 700 !important;
+}
+
+/* Photo Card Banner (Hero Card with Vignette) */
+.class-clean-photo-card {
+  position: relative !important;
+  height: 340px !important;
+  border-radius: 24px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16) !important;
+}
+
+.class-clean-photo-overlay {
+  position: absolute !important;
+  inset: 0 !important;
+  background: linear-gradient(
+    0deg,
+    rgba(8, 10, 16, 0.65) 0%,
+    rgba(8, 10, 16, 0.25) 28%,
+    rgba(8, 10, 16, 0.0) 50%,
+    rgba(8, 10, 16, 0.15) 100%
+  ) !important;
+  pointer-events: none !important;
+}
+
+.class-clean-photo-img {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 25% !important;
+  filter: contrast(1.05) brightness(1.02) !important;
+}
+
+.clean-pill-badge.category {
+  background: rgba(245, 158, 11, 0.25) !important;
+  border: 1px solid rgba(245, 158, 11, 0.5) !important;
+  color: #F59E0B !important;
+  font-weight: 800 !important;
+}
+
+.clean-pill-badge.stat {
+  background: rgba(13, 17, 26, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+
+.class-clean-prefix {
+  color: #E2E8F0 !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.5px !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8) !important;
+}
+
+.class-clean-title {
+  color: #FFFFFF !important;
+  font-weight: 900 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Left Column Content Boxes: Dark luxury cards matching bento reference */
+.class-clean-content-box {
+  background: #0D111A !important;
+  background: linear-gradient(135deg, #131622 0%, #0B0D14 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 24px !important;
+  padding: 30px 34px !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12) !important;
+}
+
+.clean-box-heading {
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  color: #FFFFFF !important;
+  margin: 0 0 14px 0 !important;
+}
+
+.clean-box-desc {
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+  color: #CBD5E1 !important;
+}
+
+.clean-benefit-item {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 12px !important;
+  padding: 14px 16px !important;
+}
+
+.clean-check-icon {
+  color: #10B981 !important;
+  font-weight: 900 !important;
+}
+
+.clean-benefit-text {
+  color: #E2E8F0 !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+
+/* Master Coach Box */
+.class-clean-coach-box {
+  background: #0D111A !important;
+  background: linear-gradient(135deg, #131622 0%, #0B0D14 100%) !important;
+  border: 1px solid rgba(245, 158, 11, 0.28) !important;
+  border-radius: 24px !important;
+  padding: 24px 30px !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12) !important;
+}
+
+.clean-coach-avatar {
+  border: 2px solid #F59E0B !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.35) !important;
+}
+
+.clean-coach-tag {
+  color: #F59E0B !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.5px !important;
+}
+
+.clean-coach-name {
+  color: #FFFFFF !important;
+  font-size: 19px !important;
+  font-weight: 800 !important;
+}
+
+.clean-coach-creds {
+  color: #94A3B8 !important;
+  font-size: 13px !important;
+}
+
+/* Right Column: Sticky Reservation Card */
+.class-clean-right-col {
+  position: sticky !important;
+  top: 90px !important;
+}
+
+.class-clean-booking-card {
+  background: #0D111A !important;
+  background: linear-gradient(135deg, #141724 0%, #0A0C13 100%) !important;
+  border: 1.5px solid rgba(245, 158, 11, 0.35) !important;
+  border-radius: 24px !important;
+  padding: 30px 28px !important;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18), 0 0 30px rgba(245, 158, 11, 0.08) !important;
+}
+
+.clean-booking-lead {
+  color: #F59E0B !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.6px !important;
+}
+
+.clean-booking-title {
+  color: #FFFFFF !important;
+  font-size: 26px !important;
+  font-weight: 900 !important;
+}
+
+.clean-price-line {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.clean-price-num {
+  color: #F59E0B !important;
+}
+
+.clean-price-note {
+  color: #94A3B8 !important;
+}
+
+.clean-step-title {
+  color: #CBD5E1 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.8px !important;
+}
+
+.clean-day-btn {
+  background: #080A10 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #94A3B8 !important;
+  padding: 10px 0 !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  font-size: 12.5px !important;
+  transition: all 0.2s ease !important;
+}
+
+.clean-day-btn:hover {
+  background: rgba(245, 158, 11, 0.08) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+
+.clean-day-btn.active {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border-color: #F59E0B !important;
+  color: #F59E0B !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.2) !important;
+}
+
+.clean-slot-btn {
+  background: #080A10 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  transition: all 0.2s ease !important;
+}
+
+.clean-slot-btn:hover {
+  background: rgba(245, 158, 11, 0.08) !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+
+.clean-slot-btn.selected {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border-color: #F59E0B !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.2) !important;
+}
+
+.clean-slot-time {
+  color: #FFFFFF !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+}
+
+.clean-slot-batch {
+  color: #94A3B8 !important;
+  font-size: 11px !important;
+}
+
+.btn-clean-book-now {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+  color: #000000 !important;
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 14.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.8px !important;
+  padding: 14px 20px !important;
+  border-radius: 9999px !important;
+  border: none !important;
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.4) !important;
+  cursor: pointer !important;
+  transition: all 0.25s ease !important;
+}
+
+.btn-clean-book-now:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 28px rgba(245, 158, 11, 0.55) !important;
+}
+
+.btn-clean-trial {
+  background: rgba(245, 158, 11, 0.1) !important;
+  border: 1.5px solid rgba(245, 158, 11, 0.4) !important;
+  color: #F59E0B !important;
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  padding: 11px 16px !important;
+  border-radius: 9999px !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-clean-trial:hover {
+  background: rgba(245, 158, 11, 0.2) !important;
+  border-color: #F59E0B !important;
+  color: #FBBF24 !important;
+  transform: translateY(-1px) !important;
+}
+
+.clean-cancel-note {
+  color: #94A3B8 !important;
+  font-size: 11.5px !important;
+}
+
+@media (max-width: 900px) {
+  .class-clean-main-grid {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+  }
+  .class-clean-right-col {
+    position: static !important;
+  }
+}
+
+/* ============================================================
+   11. PAMS TRANSFORM PAGE (Dark Cards on White Background)
+   ============================================================ */
+.pams-transform-page {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  min-height: 100vh !important;
+  padding-bottom: 90px !important;
+}
+
+.transform-page-content-wrap {
+  background: #FFFFFF !important;
+}
+
+.transform-hero-showcase-section {
+  padding: 30px 0 60px 0 !important;
+  background: #FFFFFF !important;
+}
+
+.transform-eyebrow-title {
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: clamp(28px, 4vw, 40px) !important;
+  font-weight: 900 !important;
+  color: #0F172A !important;
+  letter-spacing: -0.5px !important;
+}
+
+.transform-hero-banner-card {
+  border-radius: 32px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16) !important;
+}
+
+.btn-transform-cta-secondary {
+  background: #0F172A !important;
+  border: 1.5px solid #0F172A !important;
+  color: #FFFFFF !important;
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12) !important;
+}
+
+.btn-transform-cta-secondary:hover {
+  background: #1E293B !important;
+  border-color: #1E293B !important;
+  color: #FBBF24 !important;
+  transform: translateY(-2px) !important;
+}
+
+/* Four Stat Pillar Cards: Dark luxury cards on white background */
+.transform-four-stats-grid {
+  margin-top: 36px !important;
+}
+
+.transform-stat-card {
+  background: #0D111A !important;
+  border-radius: 24px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12) !important;
+}
+
+.transform-stat-card:hover {
+  transform: translateY(-6px) !important;
+  border-color: rgba(52, 211, 153, 0.5) !important;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.18) !important;
+}
+
+.stat-giant-number {
+  color: #FFFFFF !important;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* How It Works Section */
+.transform-how-it-works-section {
+  background: #FFFFFF !important;
+  padding: 80px 0 !important;
+  border-top: 1px solid #F1F5F9 !important;
+}
+
+.transform-how-it-works-section .pass-pricing-main-title {
+  color: #0F172A !important;
+}
+
+.transform-how-it-works-section .pass-pricing-subhead {
+  color: #64748B !important;
+}
+
+/* Bento Cards: Dark luxury cards matching reference */
+.bento-card {
+  background: #0D111A !important;
+  background: linear-gradient(155deg, #131722 0%, #0B0E15 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12) !important;
+}
+
+.bento-card:hover {
+  transform: translateY(-4px) !important;
+  box-shadow: 0 24px 50px rgba(15, 23, 42, 0.18) !important;
+}
+
+.bento-gold-title {
+  color: #FBBF24 !important;
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+}
+
+.bento-body-desc {
+  color: #CBD5E1 !important;
+}
+
+.bento-card-audit-qr {
+  background: linear-gradient(155deg, #101622 0%, #0A0D15 100%) !important;
+  border: 1px solid rgba(16, 185, 129, 0.3) !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12) !important;
+}
+
+.bento-audit-title {
+  color: #FFFFFF !important;
+}
+
+.bento-audit-desc {
+  color: #94A3B8 !important;
+}
+
+/* Transformation Stories Section */
+.transform-stories-section {
+  background: #FFFFFF !important;
+  padding: 80px 0 !important;
+  border-top: 1px solid #F1F5F9 !important;
+}
+
+.transform-stories-section .pass-pricing-main-title {
+  color: #0F172A !important;
+}
+
+.transform-stories-section .pass-pricing-subhead {
+  color: #64748B !important;
+}
+
+.btn-story-tab {
+  background: #F8FAFC !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+}
+
+.btn-story-tab:hover {
+  background: #F1F5F9 !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+.btn-story-tab.active {
+  background: #0F172A !important;
+  border-color: #0F172A !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15) !important;
+}
+
+.transform-active-story-card {
+  background: linear-gradient(160deg, #131722 0%, #0B0E15 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 28px !important;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.14) !important;
+}
+
+.story-person-name {
+  color: #FFFFFF !important;
+}
+
+.story-quote-block {
+  color: #E2E8F0 !important;
+}
+
+/* Pricing Section */
+.transform-pricing-section {
+  background: #FFFFFF !important;
+  padding: 80px 0 100px 0 !important;
+  border-top: 1px solid #F1F5F9 !important;
+}
+
+.transform-pricing-section .pass-pricing-main-title {
+  color: #0F172A !important;
+}
+
+.transform-pricing-section .pass-pricing-subhead {
+  color: #64748B !important;
+}
+
+.transform-pricing-card {
+  background: linear-gradient(155deg, #131724 0%, #0A0D15 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12) !important;
+}
+
+.transform-pricing-card.popular-card {
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  box-shadow: 0 20px 48px rgba(16, 185, 129, 0.15), 0 0 24px rgba(16, 185, 129, 0.12) !important;
+}
+
+.transform-pricing-card:hover {
+  transform: translateY(-6px) !important;
+  box-shadow: 0 24px 50px rgba(15, 23, 42, 0.18) !important;
+}
+
+.plan-name-title {
+  color: #FFFFFF !important;
+}
+
+.plan-final-price {
+  color: #FFFFFF !important;
+}
+
+.plan-perk-item {
+  color: #E2E8F0 !important;
+}
+
+/* Transform Booking Page */
+.pams-transform-booking-page {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  min-height: 100vh !important;
+}
+
+.transform-booking-content-wrap {
+  background: #FFFFFF !important;
+}
+
+.transform-booking-title {
+  color: #0F172A !important;
+}
+
+.transform-booking-subhead {
+  color: #64748B !important;
+}
+
+.btn-transform-switch-pill {
+  background: #F8FAFC !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+.btn-transform-switch-pill .switch-pill-name {
+  color: #0F172A !important;
+}
+
+.btn-transform-switch-pill .switch-pill-duration {
+  color: #059669 !important;
+}
+
+.btn-transform-switch-pill .switch-pill-price {
+  color: #D97706 !important;
+}
+
+.btn-transform-switch-pill:hover {
+  background: #F1F5F9 !important;
+  border-color: #CBD5E1 !important;
+}
+
+.btn-transform-switch-pill.active {
+  background: #0F172A !important;
+  border-color: #0F172A !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15) !important;
+}
+
+.btn-transform-switch-pill.active .switch-pill-name {
+  color: #FFFFFF !important;
+}
+
+.btn-transform-switch-pill.active .switch-pill-duration {
+  color: #34D399 !important;
+}
+
+.btn-transform-switch-pill.active .switch-pill-price {
+  color: #FBBF24 !important;
+}
+
+.transform-selected-plan-card,
+.transform-booking-form-card {
+  background: #0D111A !important;
+  background: linear-gradient(155deg, #131724 0%, #0A0D15 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.14) !important;
+}
+
+.transform-booking-form-card .form-input-field {
+  background: #080A10 !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.12) !important;
+  color: #FFFFFF !important;
+}
+
+.pro-page-hero .hero-split-screen-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.06) !important;
+}
+
+.pro-tier-text {
+  color: #D97706 !important;
+}
+
+/* ============================================================
+   12. DARK LUXURY FOOTER SECTION
+   ============================================================ */
+.pams-footer-section {
+  background: #08090D !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+  padding: 70px 0 30px !important;
+}
+
+.pams-footer-tagline {
+  color: #94A3B8 !important;
+  font-size: 13.5px !important;
+  line-height: 1.6 !important;
+}
+
+.pams-footer-links-col h4,
+.footer-col-title {
+  color: #FFFFFF !important;
+  font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.5px !important;
+  margin-bottom: 18px !important;
+}
+
+.pams-footer-links-col a,
+.footer-links-list li a,
+.footer-nav-link {
+  color: #94A3B8 !important;
+  font-size: 13.5px !important;
+  transition: all 0.2s ease !important;
+  display: inline-block !important;
+}
+
+.pams-footer-links-col a:hover,
+.footer-links-list li a:hover,
+.footer-nav-link:hover {
+  color: #F59E0B !important;
+  transform: translateX(3px) !important;
+}
+
+.footer-contact-details p {
+  color: #94A3B8 !important;
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+}
+
+.pams-footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #64748B !important;
+  padding-top: 24px !important;
+}
+
+.footer-copyright {
+  color: #64748B !important;
+}
+
+.footer-bottom-links a {
+  color: #94A3B8 !important;
+  transition: color 0.2s ease !important;
+}
+
+.footer-bottom-links a:hover {
+  color: #F59E0B !important;
+}
+
+/* ============================================================
+   SOCIAL ICONS (Clean Dark Theme - NO GOLD HOVER GLITCH)
+   ============================================================ */
+.pams-social-wrapper {
+  margin-top: 18px !important;
+}
+
+.pams-social-icons-list {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  list-style: none !important;
+}
+
+.pams-social-icons-list li {
+  list-style: none !important;
+}
+
+/* Disable pseudo-element animation that caused gold/unwanted background flash */
+.pams-social-icons-list li a:before,
+.social-item a:before {
+  display: none !important;
+  content: none !important;
+}
+
+.pams-social-icons-list li a,
+.social-item a {
+  width: 44px !important;
+  height: 44px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #E2E8F0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 50% !important;
+  position: relative !important;
+  overflow: hidden !important;
+  text-decoration: none !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.pams-social-icons-list li a .icon,
+.social-item a .icon {
+  font-size: 16px !important;
+  color: #E2E8F0 !important;
+  transition: transform 0.35s ease, color 0.25s ease !important;
+}
+
+/* Direct, authentic brand color on hover without any gold intermediate flash */
+.social-item.facebook a:hover,
+.pams-social-icons-list li.facebook a:hover {
+  background: #1877F2 !important;
+  border-color: #1877F2 !important;
+  color: #FFFFFF !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 6px 18px rgba(24, 119, 242, 0.45) !important;
+}
+
+.social-item.twitter a:hover,
+.pams-social-icons-list li.twitter a:hover {
+  background: #1DA1F2 !important;
+  border-color: #1DA1F2 !important;
+  color: #FFFFFF !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 6px 18px rgba(29, 161, 242, 0.45) !important;
+}
+
+.social-item.linkedin a:hover,
+.pams-social-icons-list li.linkedin a:hover {
+  background: #0A66C2 !important;
+  border-color: #0A66C2 !important;
+  color: #FFFFFF !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 6px 18px rgba(10, 102, 194, 0.45) !important;
+}
+
+.social-item.instagram a:hover,
+.pams-social-icons-list li.instagram a:hover {
+  background: linear-gradient(45deg, #833AB4 0%, #FD1D1D 50%, #F56040 100%) !important;
+  border-color: #FD1D1D !important;
+  color: #FFFFFF !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 6px 18px rgba(253, 29, 29, 0.45) !important;
+}
+
+.social-item.youtube a:hover,
+.pams-social-icons-list li.youtube a:hover {
+  background: #FF0000 !important;
+  border-color: #FF0000 !important;
+  color: #FFFFFF !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 6px 18px rgba(255, 0, 0, 0.45) !important;
+}
+
+.social-item.google-plus a:hover,
+.pams-social-icons-list li.google-plus a:hover {
+  background: #EA4335 !important;
+  border-color: #EA4335 !important;
+  color: #FFFFFF !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 6px 18px rgba(234, 67, 53, 0.45) !important;
+}
+
+.social-item a:hover .icon,
+.pams-social-icons-list li a:hover .icon {
+  color: #FFFFFF !important;
+  transform: scale(1.1) !important;
+}

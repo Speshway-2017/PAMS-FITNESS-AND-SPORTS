@@ -1,106 +1,163 @@
-import React from 'react';
-import bannerSoccerImg from '../assets/sports_banner_soccer.jpg';
-import footballSlideImg from '../assets/football_slide_exact.jpg';
-import badmintonSmashImg from '../assets/badminton_smash_exact.jpg';
-import cricketActionImg from '../assets/cricket_action.jpg';
-import basketballActionImg from '../assets/basketball_action.jpg';
-import swimmingActionImg from '../assets/swimming_action.jpg';
-import pickleballActionImg from '../assets/pickleball_action.jpg';
+import React, { useState } from 'react';
+import basketballImg from '../assets/basketball_action.jpg';
+import badmintonImg from '../assets/badminton_smash_exact.jpg';
+import swimmingImg from '../assets/swimming_action.jpg';
+import pickleballImg from '../assets/pickleball_action.jpg';
 
-const sportsGridData = [
-  {
-    id: 'football',
-    name: 'Football',
-    type: 'Outdoor',
-    image: footballSlideImg,
-  },
-  {
-    id: 'badminton',
-    name: 'Badminton',
-    type: 'Indoor',
-    image: badmintonSmashImg,
-  },
-  {
-    id: 'cricket',
-    name: 'Cricket',
-    type: 'Outdoor',
-    image: cricketActionImg,
-  },
+const SPORTS_ACADEMY_DATA = [
   {
     id: 'basketball',
-    name: 'Basketball',
-    type: 'Indoor',
-    image: basketballActionImg,
+    name: 'BASKETBALL',
+    tagline: 'Train. Compete. Improve.',
+    description: 'FIBA regulation hardwood indoor court with electronic scoreboards, shooting mechanics clinics, competitive 3v3 / 5v5 leagues, and youth development programs.',
+    image: basketballImg,
+    badge: 'FIBA Hardwood Court',
+    trainingInfo: 'Daily Skill Batches • Shooting & Defense • Coach Arjun Rao (FIBA)',
+    specs: ['2 Regulation Courts', 'Hardwood Cushioning', 'Electronic Scoreboards', 'Tournament Lighting'],
+    pricePerHour: 800,
+  },
+  {
+    id: 'shuttle',
+    name: 'SHUTTLE / BADMINTON',
+    tagline: 'Build speed, precision and consistency.',
+    description: 'BWF certified wooden synthetic courts engineered with glare-free LED pro lighting, multi-shuttle footwork agility drills, and deceptive tactical coaching.',
+    image: badmintonImg,
+    badge: 'BWF Certified Arena',
+    trainingInfo: 'Beginner to Pro Academy • BWF Level 2 Coach Priya Sen',
+    specs: ['6 Synthetic Courts', 'Anti-Glare Arena Lights', 'Racquet & Gear Hub', 'Multi-Shuttle Drills'],
+    pricePerHour: 500,
   },
   {
     id: 'swimming',
-    name: 'Swimming',
-    type: 'Indoor',
-    image: swimmingActionImg,
+    name: 'SWIMMING',
+    tagline: 'Train your technique. Build endurance.',
+    description: 'Olympic 50m temperature-controlled 8-lane aquatic facility with underwater camera stroke analysis, master endurance conditioning, and beginner water confidence coaching.',
+    image: swimmingImg,
+    badge: 'Olympic 50m Pool',
+    trainingInfo: 'Technique, Stamina & Squads • FINA Coach Ryan D\'Souza',
+    specs: ['50m 8-Lane Pool', 'Temperature Controlled', 'Lifeguards on Duty', 'Ozone Water Purified'],
+    pricePerHour: 400,
   },
   {
     id: 'pickleball',
-    name: 'Pickleball',
-    type: 'Indoor',
-    image: pickleballActionImg,
+    name: 'PICKLEBALL',
+    tagline: 'Fast-paced, addictive and athletic.',
+    description: 'Ultra-responsive cushioned indoor pickleball courts with tournament-grade non-slip surface and open social match play.',
+    image: pickleballImg,
+    badge: 'Pro Pickleball Court',
+    trainingInfo: 'Social Mixers & Skill Clinics • Coach Tina',
+    specs: ['3 Indoor Courts', 'Paddles Provided', 'Weekly Tournaments', 'All Skill Levels'],
+    pricePerHour: 600,
   },
 ];
 
 const SportsSection = ({ onBookSport }) => {
+  const [selectedCategory, setSelectedCategory] = useState('all');
+
+  const handleBook = (sport) => {
+    if (onBookSport) {
+      onBookSport({
+        id: sport.id,
+        name: sport.name,
+        title: `${sport.name} Court & Academy`,
+        activity: `Sports: ${sport.name}`,
+        category: 'sports',
+        pricePerHour: sport.pricePerHour,
+        image: sport.image,
+      });
+    }
+  };
+
+  const displayedSports = selectedCategory === 'spotlight'
+    ? SPORTS_ACADEMY_DATA.slice(0, 3)
+    : SPORTS_ACADEMY_DATA;
+
   return (
-    <section className="sports-showcase-section" id="sports">
-      <div className="sports-showcase-container">
-        {/* Top Sports Feature Header Banner */}
-        <div className="sports-banner-card">
-          <div className="sports-banner-left">
-            <h2 className="sports-banner-title">SPORTS</h2>
-            <p className="sports-banner-subtitle">Play. Compete. Grow.</p>
+    <section className="pams-section sports-academy-section" id="sports">
+      <div className="pams-section-container">
+        {/* Section Header */}
+        <div className="pams-section-header">
+          <div className="header-badge-wrap">
+            <span className="pams-badge-pill">SPORTS ACADEMY & ARENAS</span>
           </div>
+          <h2 className="pams-section-title">
+            PRO SPORTS <span className="title-highlight">ARENAS & ACADEMY</span>
+          </h2>
+          <p className="pams-section-subtitle">
+            Train in tournament-certified sports facilities under former national athletes and master coaches.
+          </p>
 
-          {/* Dynamic Red Speed Streak Lines */}
-          <div className="sports-banner-streaks">
-            <span className="streak streak-1"></span>
-            <span className="streak streak-2"></span>
-            <span className="streak streak-3"></span>
-          </div>
-
-          {/* Right Action Player Visual in Banner */}
-          <div className="sports-banner-right">
-            <img
-              src={bannerSoccerImg}
-              alt="Soccer Player Action"
-              className="sports-banner-hero-img"
-            />
-            <div className="banner-gradient-overlay" />
+          <div className="sports-filter-pills">
+            <button
+              type="button"
+              className={`filter-pill-btn ${selectedCategory === 'all' ? 'active' : ''}`}
+              onClick={() => setSelectedCategory('all')}
+            >
+              All Arenas ({SPORTS_ACADEMY_DATA.length})
+            </button>
+            <button
+              type="button"
+              className={`filter-pill-btn ${selectedCategory === 'spotlight' ? 'active' : ''}`}
+              onClick={() => setSelectedCategory('spotlight')}
+            >
+              ⭐ Spotlight Academies (Basketball, Badminton, Swimming)
+            </button>
           </div>
         </div>
 
-        {/* 6 Sports Cards Grid (3x2 layout) */}
-        <div className="sports-showcase-grid">
-          {sportsGridData.map((sport) => (
-            <div key={sport.id} className="sport-showcase-card">
-              {/* Background Action Photography */}
-              <img
-                src={sport.image}
-                alt={sport.name}
-                className="sport-card-bg-img"
-                loading="lazy"
-              />
-              <div className="sport-card-dark-scrim" />
+        {/* Featured Big Sports Cards Grid */}
+        <div className="sports-academy-cards-grid">
+          {displayedSports.map((sport) => (
+            <div key={sport.id} className="sport-academy-card">
+              <div className="sport-card-visual-header">
+                <img
+                  src={sport.image}
+                  alt={sport.name}
+                  className="sport-card-hero-img"
+                  loading="lazy"
+                />
+                <div className="sport-visual-overlay" />
+                <span className="sport-cert-badge">{sport.badge}</span>
+                <span className="sport-pricing-tag">From ₹{sport.pricePerHour}/hr</span>
+              </div>
 
-              {/* Card Foreground Content */}
-              <div className="sport-card-content">
-                <div className="sport-card-header">
-                  <h3 className="sport-card-name">{sport.name}</h3>
-                  <span className="sport-card-type">{sport.type}</span>
+              <div className="sport-card-main-content">
+                <div className="sport-identity-block">
+                  <h3 className="sport-title-name">{sport.name}</h3>
+                  <p className="sport-tagline-quote">"{sport.tagline}"</p>
                 </div>
 
-                <button
-                  className="btn-sport-book-now"
-                  onClick={() => onBookSport(sport)}
-                >
-                  Book Now
-                </button>
+                <p className="sport-description-text">{sport.description}</p>
+
+                {/* Training Information Bar */}
+                <div className="sport-training-info-box">
+                  <div className="info-icon">👨‍🏫</div>
+                  <div className="info-content">
+                    <span className="info-label">Academy & Coaching:</span>
+                    <strong className="info-text">{sport.trainingInfo}</strong>
+                  </div>
+                </div>
+
+                {/* Specifications Checklist */}
+                <div className="sport-specs-matrix">
+                  {sport.specs.map((spec, i) => (
+                    <span key={i} className="spec-chip">
+                      <span className="check-dot">✓</span> {spec}
+                    </span>
+                  ))}
+                </div>
+
+                {/* CTA Button */}
+                <div className="sport-card-cta-row">
+                  <button
+                    type="button"
+                    className="btn-sport-book-court"
+                    onClick={() => handleBook(sport)}
+                  >
+                    <span>Book Court & Training</span>
+                    <span className="btn-arrow">→</span>
+                  </button>
+                </div>
               </div>
             </div>
           ))}

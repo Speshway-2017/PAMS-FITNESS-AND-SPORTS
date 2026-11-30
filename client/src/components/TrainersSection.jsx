@@ -1,195 +1,159 @@
-import React, { useState } from 'react';
-import trainersBgImg from '../assets/trainers_bg_gym.jpg';
+import React, { useState, useEffect } from 'react';
+import api from '../lib/api';
+import { isGymOnlyTrainer } from './PamsTrainersLineupSection';
 import trainerRohitImg from '../assets/trainer_rohit_exact.jpg';
 import trainerSnehaImg from '../assets/trainer_sneha_exact.jpg';
 import coachShuttleImg from '../assets/coach_shuttle.jpg';
 import coachSwimmingImg from '../assets/coach_swimming.jpg';
 import coachBasketballImg from '../assets/coach_basketball.jpg';
 
-const trainerCategories = [
-  { id: 'all', label: 'All' },
-  { id: 'gym', label: 'Gym' },
-  { id: 'yoga', label: 'Yoga' },
-  { id: 'sports', label: 'Sports' },
-];
+// Strictly genuine trainers only - zero dummy data
+export const trainersData = [];
 
-export const trainersData = [
-  {
-    id: 'rohit-sharma',
-    name: 'Rohit Sharma',
-    role: 'Strength & Conditioning',
-    tag: 'ELITE STRENGTH & HYPERTROPHY',
-    category: 'gym',
-    experience: '8+ Years Experience',
-    rating: '4.9',
-    reviews: '124',
-    image: trainerRohitImg,
-    badgeType: 'left-ribbon',
-    bio: 'NSCA certified strength & conditioning specialist. Master in compound lifting mechanics, progressive overload programming, powerbuilding, and injury resilience for performance athletes.',
-    specialties: ['Hypertrophy & Muscle Gain', 'Olympic Power Cleans', 'Squat & Deadlift Mechanics', 'Metabolic Conditioning'],
-    certifications: ['NSCA-CSCS Certified Specialist', 'ACE Master Personal Trainer', 'ISSA Sports Nutrition Specialist'],
-    slots: ['06:00 AM - 07:30 AM', '08:00 AM - 09:30 AM', '05:30 PM - 07:00 PM', '07:30 PM - 09:00 PM'],
-  },
-  {
-    id: 'sneha-verma',
-    name: 'Sneha Verma',
-    role: 'Yoga & Mindfulness Trainer',
-    tag: 'HOLISTIC WELLNESS MASTER',
-    category: 'yoga',
-    experience: '6+ Years Experience',
-    rating: '4.8',
-    reviews: '98',
-    image: trainerSnehaImg,
-    badgeType: null,
-    bio: '500-hour Registered Yoga Teacher (RYT). Specializes in Vinyasa flow, Ashtanga alignment, mobility recovery for athletes, and breathwork (Pranayama) for deep stress reduction and mental focus.',
-    specialties: ['Vinyasa Dynamic Flow', 'Athletic Flexibility & Mobility', 'Pranayama & Meditation', 'Postural Correction'],
-    certifications: ['500-Hour RYT Certified Yoga Master', 'Yin Yoga & Sound Healing', 'Prenatal & Postnatal Mobility'],
-    slots: ['06:00 AM - 07:15 AM', '07:30 AM - 08:45 AM', '05:00 PM - 06:15 PM', '06:30 PM - 07:45 PM'],
-  },
-  {
-    id: 'coach-shuttle',
-    name: 'Priya Sen',
-    role: 'Shuttle & Badminton Coach',
-    tag: 'BADMINTON HEAD COACH',
-    category: 'sports',
-    sportType: 'shuttle',
-    experience: '7+ Years Experience',
-    rating: '4.9',
-    reviews: '132',
-    image: coachShuttleImg,
-    badgeType: 'left-ribbon',
-    bio: 'Former National Badminton circuit athlete and BWF Level 2 certified coach. Specializes in advanced footwork, explosive smash mechanics, deceptive net play, and tactical match strategy.',
-    specialties: ['Smash Power & Placement', 'Court Speed & Multi-shuttle Drills', 'Deceptive Net Play', 'Tournament Match Tactics'],
-    certifications: ['BWF Level 2 Certified Coach', 'Former State Badminton Champion', 'Sports Biomechanics & Agility Specialist'],
-    slots: ['06:00 AM - 07:30 AM', '08:00 AM - 09:30 AM', '04:30 PM - 06:00 PM', '06:30 PM - 08:00 PM'],
-  },
-  {
-    id: 'coach-swimming',
-    name: "Ryan D'Souza",
-    role: 'Olympic Swimming Coach',
-    tag: 'AQUATICS & STAMINA COACH',
-    category: 'sports',
-    sportType: 'swimming',
-    experience: '10+ Years Experience',
-    rating: '4.8',
-    reviews: '108',
-    image: coachSwimmingImg,
-    badgeType: null,
-    bio: 'FINA certified aquatic coach with international training pedigree. Expert in freestyle stroke biomechanics, breath control, aerobic capacity conditioning, and competitive race pacing.',
-    specialties: ['Stroke Biomechanics & Efficiency', 'Aerobic Capacity & Stamina', 'Flip Turns & Race Starts', 'Hydrodynamic Posture'],
-    certifications: ['FINA Certified Head Swimming Coach', 'Master Lifeguard & CPR Specialist', 'Sports Nutrition for Endurance Athletes'],
-    slots: ['05:30 AM - 07:00 AM', '07:30 AM - 09:00 AM', '05:00 PM - 06:30 PM', '07:00 PM - 08:30 PM'],
-  },
-  {
-    id: 'coach-basketball',
-    name: 'Arjun Rao',
-    role: 'Basketball & Agility Coach',
-    tag: 'HOOPS & PLAYMAKING COACH',
-    category: 'sports',
-    sportType: 'basketball',
-    experience: '9+ Years Experience',
-    rating: '4.9',
-    reviews: '145',
-    image: coachBasketballImg,
-    badgeType: 'right-accent',
-    bio: 'FIBA level coach and former national league point guard. Focuses on explosive first-step quickness, shooting form consistency, high-intensity defense drills, and court vision execution.',
-    specialties: ['Shooting Consistency & Mechanics', 'Explosive First-Step Agility', 'Defensive Footwork & Positioning', 'Pick & Roll Execution'],
-    certifications: ['FIBA Certified Basketball Coach', 'CSCS Strength & Conditioning Coach', 'Youth Athletic Development Specialist'],
-    slots: ['06:30 AM - 08:00 AM', '08:30 AM - 10:00 AM', '05:00 PM - 06:30 PM', '07:00 PM - 08:30 PM'],
-  },
-];
+const DEFAULT_AVATARS = [trainerRohitImg, trainerSnehaImg, coachShuttleImg, coachSwimmingImg, coachBasketballImg];
 
 const TrainersSection = ({ onSelectTrainer }) => {
-  const [selectedFilter, setSelectedFilter] = useState('all');
+  const [trainers, setTrainers] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pams_live_trainers') || localStorage.getItem('pams_gym_staff');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(t => isGymOnlyTrainer(t) && !['rohit-sharma', 'priya-sen', 'ryan-dsouza', 'arjun-rao', 'sneha-verma', 'staff-gym-01', 'staff-gym-02', 'staff-gym-03'].includes(t.id));
+        }
+      }
+    } catch (e) {}
+    return [];
+  });
+  const [activeCategory, setActiveCategory] = useState('all');
 
-  const filteredTrainers = selectedFilter === 'all'
-    ? trainersData
-    : trainersData.filter((t) => t.category === selectedFilter);
+  useEffect(() => {
+    const fetchTrainers = async () => {
+      try {
+        const res = await api.get('/api/trainers');
+        if (res.data?.status === 'success' && Array.isArray(res.data?.data)) {
+          const valid = res.data.data.filter(t => isGymOnlyTrainer(t) && !['rohit-sharma', 'priya-sen', 'ryan-dsouza', 'arjun-rao', 'sneha-verma', 'staff-gym-01', 'staff-gym-02', 'staff-gym-03'].includes(t.id));
+          setTrainers(valid);
+        }
+      } catch (err) {
+        console.warn('Could not fetch live trainers for TrainersSection:', err.message);
+      }
+    };
+    fetchTrainers();
+  }, []);
+
+  const filteredTrainers = activeCategory === 'all'
+    ? trainers
+    : trainers.filter((t) => (t.category || t.discipline || '').toLowerCase() === activeCategory || (activeCategory === 'sports' && (t.category || t.discipline || '').toLowerCase().includes('sport')));
 
   return (
-    <section className="trainers-section" id="trainers">
-      {/* Dark Blurred Gym Atmosphere Background Layer */}
-      <div className="trainers-bg-layer">
-        <img
-          src={trainersBgImg}
-          alt="Gym Background"
-          className="trainers-bg-image"
-        />
-        <div className="trainers-bg-overlay" />
-      </div>
-
-      <div className="trainers-container">
+    <section className="pams-section trainers-showcase-section" id="trainers">
+      <div className="pams-section-container">
         {/* Section Header */}
-        <div className="trainers-header">
-          <h2 className="trainers-title">MEET OUR TRAINERS</h2>
-          <p className="trainers-subtitle">
-            Learn from the best. Achieve your goals.
+        <div className="pams-section-header">
+          <div className="header-badge-wrap">
+            <span className="pams-badge-pill">MASTER COACHES</span>
+          </div>
+          <h2 className="pams-section-title">
+            MEET OUR <span className="title-highlight">ELITE TRAINERS</span>
+          </h2>
+          <p className="pams-section-subtitle">
+            World-class coaches, former national athletes, and certified sports scientists dedicated to your transformation.
           </p>
 
-          {/* Category Filter Pills */}
-          <div className="trainers-filter-pills">
-            {trainerCategories.map((tab) => (
-              <button
-                type="button"
-                key={tab.id}
-                className={`trainer-filter-pill ${selectedFilter === tab.id ? 'active' : ''}`}
-                onClick={() => setSelectedFilter(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="trainers-filter-bar">
+            <button
+              type="button"
+              className={`trainer-filter-btn ${activeCategory === 'all' ? 'active' : ''}`}
+              onClick={() => setActiveCategory('all')}
+            >
+              All Coaches ({trainers.length})
+            </button>
+            <button
+              type="button"
+              className={`trainer-filter-btn ${activeCategory === 'gym' ? 'active' : ''}`}
+              onClick={() => setActiveCategory('gym')}
+            >
+              🏋️ Strength & Conditioning
+            </button>
+            <button
+              type="button"
+              className={`trainer-filter-btn ${activeCategory === 'sports' ? 'active' : ''}`}
+              onClick={() => setActiveCategory('sports')}
+            >
+              🏸 Sports Academies
+            </button>
+            <button
+              type="button"
+              className={`trainer-filter-btn ${activeCategory === 'yoga' ? 'active' : ''}`}
+              onClick={() => setActiveCategory('yoga')}
+            >
+              🧘 Yoga & Mobility
+            </button>
           </div>
         </div>
 
         {/* Trainers Cards Grid */}
-        <div className="trainers-grid" key={`trainers-${selectedFilter}`}>
-          {filteredTrainers.map((trainer) => (
-            <div key={trainer.id} className="trainer-card">
-              {/* Trainer Portrait Frame */}
-              <div className="trainer-img-wrap">
-                <img
-                  src={trainer.image}
-                  alt={trainer.name}
-                  className="trainer-img"
-                  loading="lazy"
-                />
-
-                {/* Red Triangle / Ribbon Badge Accent */}
-                {trainer.badgeType === 'left-ribbon' && (
-                  <div className="trainer-left-ribbon" />
-                )}
-
-                {trainer.badgeType === 'right-accent' && (
-                  <div className="trainer-right-accent" />
-                )}
-
-                <div className="trainer-img-scrim" />
-              </div>
-
-              {/* Trainer Card Details */}
-              <div className="trainer-info">
-                <h3 className="trainer-name">{trainer.name}</h3>
-                <p className="trainer-role">{trainer.role}</p>
-
-                {/* Rating & Reviews Row */}
-                <div className="trainer-rating-row">
-                  <span className="trainer-star">★</span>
-                  <span className="trainer-rating-val">{trainer.rating}</span>
-                  <span className="trainer-reviews-count">({trainer.reviews} reviews)</span>
+        {filteredTrainers.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '48px 16px', color: '#94A3B8' }}>
+            <p style={{ fontSize: '1.05rem', fontWeight: 600 }}>No certified coaches found in this category.</p>
+            <p style={{ fontSize: '0.85rem' }}>Active coaches added in Admin Portal will appear here.</p>
+          </div>
+        ) : (
+          <div className="trainers-cards-grid">
+            {filteredTrainers.map((trainer, tIdx) => (
+              <div key={trainer.id || tIdx} className="trainer-pro-card">
+                <div className="trainer-card-image-wrap">
+                  <img
+                    src={trainer.image || trainer.avatar || DEFAULT_AVATARS[tIdx % DEFAULT_AVATARS.length]}
+                    alt={trainer.name}
+                    className="trainer-card-avatar"
+                    loading="lazy"
+                  />
+                  <div className="trainer-image-scrim" />
+                  <span className="trainer-badge-tag">{trainer.badge || 'Certified Coach'}</span>
+                  <span className="trainer-experience-pill">{trainer.experience || '5+ Years'}</span>
                 </div>
 
-                {/* View Profile Action Button */}
-                <button
-                  type="button"
-                  className="btn-trainer-profile"
-                  onClick={() => onSelectTrainer(trainer)}
-                >
-                  View Profile
-                </button>
+                <div className="trainer-card-info">
+                  <div className="trainer-name-row">
+                    <h3 className="trainer-name">{trainer.name}</h3>
+                    <div className="trainer-rating-chip">
+                      ⭐ {trainer.rating || '5.0'} <small>({trainer.reviews || '100+'})</small>
+                    </div>
+                  </div>
+
+                  <div className="trainer-spec-title">
+                    {trainer.specialization || trainer.spec || trainer.role || 'Fitness Coach'}
+                  </div>
+
+                  <p className="trainer-bio-quote">"{trainer.bio || 'Dedicated to personalized athletic performance and conditioning.'}"</p>
+
+                  {/* Certifications List */}
+                  <div className="trainer-cert-list">
+                    {(trainer.certifications && trainer.certifications.length > 0 ? trainer.certifications : ['Certified Personal Trainer', 'Sports Conditioning Specialist']).slice(0, 2).map((cert, idx) => (
+                      <span key={idx} className="cert-pill">
+                        ✓ {cert}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* CTA View Profile Button */}
+                  <div className="trainer-card-cta">
+                    <button
+                      type="button"
+                      className="btn-view-trainer-profile"
+                      onClick={() => onSelectTrainer && onSelectTrainer(trainer)}
+                    >
+                      <span>View Profile & Book Slot</span>
+                      <span className="arrow-icon">→</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

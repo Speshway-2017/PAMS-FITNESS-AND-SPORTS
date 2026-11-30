@@ -1,52 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
-  --bg-main: #0a0c10;
-  --bg-card: #12151b;
-  --bg-card-hover: #181d26;
-  --bg-glass: rgba(18, 21, 27, 0.85);
-  --primary-red: #ff202b;
-  --primary-red-hover: #e0121d;
-  --primary-red-glow: rgba(255, 32, 43, 0.35);
-  --accent-red-badge: rgba(255, 32, 43, 0.16);
-  --text-white: #ffffff;
-  --text-muted: #9ba1ad;
-  --text-sub: #717786;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-active: rgba(255, 32, 43, 0.6);
-  --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Color System - Clean Obsidian & Signature PAMS Crimson/Pink */
+  --bg-main: #0B0D13;
+  --bg-secondary: #12151E;
+  --bg-card: #161A24;
+  --bg-card-hover: #1E2330;
+  --bg-glass: rgba(18, 22, 32, 0.88);
+  --bg-glass-navbar: rgba(11, 13, 19, 0.95);
+  
+  /* Primary Signature PAMS Warm Amber / Gold Accents (Matching Landing Page) */
+  --pams-accent: #F59E0B;
+  --pams-accent-gold: #F59E0B;
+  --pams-accent-light: #FBBF24;
+  --pams-accent-hover: #D97706;
+  --pams-accent-glow: rgba(245, 158, 11, 0.42);
+  --pams-accent-subtle: rgba(245, 158, 11, 0.12);
+  --pams-accent-badge: rgba(245, 158, 11, 0.18);
+  --pams-accent-emerald: #10B981;
+  --pams-gold: #F59E0B;
+  --pams-gold-glow: rgba(245, 158, 11, 0.42);
+  
+  /* Text System - Dark Navy / Charcoal rather than pure black */
+  --text-white: #FFFFFF;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --text-dark: #0F172A;
+  --text-dark-navy: #0F172A;
+  --text-charcoal: #1E293B;
+  --text-navy-muted: #475569;
+  --text-slate-muted: #64748B;
+  
+  /* Borders */
+  --border-color: #232938;
+  --border-light: rgba(255, 255, 255, 0.08);
+  --border-active: rgba(245, 158, 11, 0.65);
+  --border-gold: rgba(245, 158, 11, 0.5);
+
+  /* Typography - Modern Clean Geometric Sans-Serif (Inter / Helvetica / Arial) */
+  --font-sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-ui: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-brand: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  font-family: inherit;
 }
 
 html {
   scroll-behavior: smooth;
 }
 
-html, body {
+html, body, #root {
   width: 100%;
   min-height: 100%;
   background-color: var(--bg-main);
   color: var(--text-white);
-  font-family: var(--font-body);
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   overflow-x: hidden;
+  letter-spacing: -0.011em;
 }
 
 section, [id] {
-  scroll-margin-top: 88px;
+  scroll-margin-top: 120px;
 }
 
-button {
-  font-family: inherit;
+button, input, select, textarea, optgroup, option {
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   cursor: pointer;
-  border: none;
+  border-style: solid;
+  border-width: 0;
   outline: none;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Headings: Bold / Semi-Bold with clean geometric spacing */
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: inherit;
+}
+
+/* Labels: Regular or Medium weight with slightly increased letter spacing */
+label, .label, .kpi-lbl, .card-label, .field-label, th {
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 500;
+  letter-spacing: 0.035em;
+}
+
+/* Values: Semi-Bold / Bold */
+.kpi-val, .metric-value, .stat-value, .price-val, .value-bold {
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 a {
@@ -56,19 +113,345 @@ a {
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #090a0d;
+  background: #0B0B0B;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #252a36;
+  background: #24242A;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--primary-red);
+  background: var(--pams-accent);
 }
+
+/* Scrollbar Removal Utilities */
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+/* ==========================================================================
+   PREMIUM ANIMATED ICONS SYSTEM (GLOBAL)
+   ========================================================================== */
+
+/* 1. Pulse Animation */
+@keyframes pamsIconPulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.14);
+    filter: drop-shadow(0 0 8px rgba(255, 50, 120, 0.45));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.anim-icon-pulse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: pamsIconPulse 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* 2. Float Animation */
+@keyframes pamsIconFloat {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+.anim-icon-float {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: pamsIconFloat 3s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* 3. Bounce Animation */
+@keyframes pamsIconBounce {
+  0%, 100% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+  }
+  50% {
+    transform: translateY(-6px);
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+}
+
+.anim-icon-bounce {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: pamsIconBounce 2s infinite;
+  will-change: transform;
+}
+
+/* 4. Slow Spin Animation */
+@keyframes pamsIconSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.anim-icon-spin-slow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: pamsIconSpinSlow 10s linear infinite;
+  will-change: transform;
+}
+
+/* 5. Wiggle Animation (for bells, alerts, passes) */
+@keyframes pamsIconWiggle {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-10deg);
+  }
+  40% {
+    transform: rotate(8deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
+}
+
+.anim-icon-wiggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: pamsIconWiggle 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* 6. Neon Glow Breathe Animation */
+@keyframes pamsIconGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 2px rgba(245, 158, 11, 0.4));
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.85)) drop-shadow(0 0 20px rgba(255, 50, 120, 0.5));
+    transform: scale(1.08);
+  }
+}
+
+.anim-icon-glow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: pamsIconGlow 2.5s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+/* 7. Sparkle / Shimmer Animation */
+@keyframes pamsIconSparkle {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(12deg);
+    filter: drop-shadow(0 0 6px #F59E0B);
+  }
+}
+
+.anim-icon-sparkle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: pamsIconSparkle 1.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Hover-Pop Dynamic Utility */
+.anim-icon-hover-pop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.anim-icon-hover-pop:hover {
+  transform: translateY(-3px) scale(1.2) rotate(6deg);
+  filter: drop-shadow(0 4px 12px rgba(255, 50, 120, 0.45));
+}
+
+/* Premium Icon Container Badges */
+.pams-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  font-size: 1.15rem;
+}
+
+.pams-icon-badge:hover {
+  transform: translateY(-2px) scale(1.08);
+  border-color: rgba(245, 158, 11, 0.45);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3), 0 0 14px rgba(245, 158, 11, 0.25);
+}
+
+/* ==========================================================================
+   MODERN CORPORATE / BANKING / FITNESS-APP UI TYPOGRAPHY SYSTEM
+   ========================================================================== */
+
+/* Universal Font Alias - Ensures all components use the modern sans-serif stack */
+.font-sans,
+.font-heading,
+.font-body,
+.font-outfit,
+[class*="font-['Outfit'"],
+[class*="font-['Plus_Jakarta_Sans'"],
+[class*="font-['Urbanist'"] {
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+/* Headings: Bold / Semi-Bold with clean geometric spacing */
+.ui-heading-lg {
+  font-family: var(--font-heading) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--text-dark-navy);
+}
+
+.ui-heading-md {
+  font-family: var(--font-heading) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--text-dark-navy);
+}
+
+.ui-heading-sm {
+  font-family: var(--font-heading) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--text-dark-navy);
+}
+
+/* Labels: Regular or Medium weight with slightly increased letter spacing */
+.ui-label,
+.kpi-lbl,
+.field-lbl,
+.table-header-lbl {
+  font-family: var(--font-body) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase;
+  color: var(--text-navy-muted);
+}
+
+.ui-label-regular {
+  font-family: var(--font-body) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.025em !important;
+  color: var(--text-navy-muted);
+}
+
+/* Values: Semi-Bold / Bold */
+.ui-value,
+.kpi-val,
+.stat-val,
+.currency-val {
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--text-dark-navy);
+}
+
+.ui-value-semibold {
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* Dark Navy & Charcoal Palette Utilities */
+.text-dark-navy {
+  color: #0F172A !important;
+}
+
+.text-charcoal {
+  color: #1E293B !important;
+}
+
+.text-navy-muted {
+  color: #475569 !important;
+}
+
+.text-slate-muted {
+  color: #64748B !important;
+}
+
+.bg-dark-navy {
+  background-color: #0F172A !important;
+}
+
+.bg-charcoal {
+  background-color: #1E293B !important;
+}
+
+/* Table Headings & Cell Consistency across Dashboards */
+table thead th {
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  color: #475569 !important;
+}
+
+table tbody td {
+  font-family: var(--font-sans) !important;
+  letter-spacing: -0.008em !important;
+  color: #1E293B;
+}
+
+/* Input & Form Control Typography */
+input, select, textarea {
+  font-family: var(--font-sans) !important;
+  letter-spacing: -0.008em !important;
+  color: #0F172A;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #94A3B8;
+  letter-spacing: 0.01em;
+}
+

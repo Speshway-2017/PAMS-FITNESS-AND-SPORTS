@@ -1,0 +1,185 @@
+/* SERVICES DIRECT DROPDOWN STYLING - MINIMALIST & CLEAN */
+.services-dropdown-wrapper {
+  position: relative;
+  display: inline-block;
+  font-family: inherit;
+}
+
+.btn-services-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  padding: 0 14px;
+  height: 36px;
+  border-radius: var(--admin-radius-sm, 8px);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.btn-services-toggle:hover,
+.btn-services-toggle.active {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.services-icon-grid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FF5A65;
+  transition: color 0.2s;
+}
+
+.services-caret {
+  transition: transform 0.2s ease;
+}
+
+.services-caret.open {
+  transform: rotate(180deg);
+}
+
+/* DIRECT DROPDOWN POPOVER */
+.services-direct-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 280px;
+  background: #0E131F;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(20px);
+  z-index: 9999;
+  overflow: hidden;
+  padding: 6px;
+  animation: servicesMenuFade 0.18s ease-out;
+}
+
+@keyframes servicesMenuFade {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.services-menu-header-bar {
+  padding: 6px 10px 8px 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #64748B;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  margin-bottom: 4px;
+}
+
+.services-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.service-direct-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+  width: 100%;
+}
+
+.service-direct-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.service-direct-item.selected {
+  background: rgba(255, 46, 59, 0.12);
+  border-color: rgba(255, 46, 59, 0.3);
+}
+
+.service-icon-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.service-icon-box.landing {
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+}
+
+.service-icon-box.fitness {
+  background: rgba(255, 46, 59, 0.15);
+  border: 1px solid rgba(255, 46, 59, 0.25);
+}
+
+.service-icon-box.sports {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.service-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+}
+
+.service-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.service-main-title {
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.service-sub-title {
+  color: #94A3B8;
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.service-arrow-chevron {
+  color: #94A3B8;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: transform 0.15s ease;
+  margin-left: auto;
+}
+
+.service-direct-item:hover .service-arrow-chevron {
+  color: #fff;
+  transform: translateX(2px);
+}
+
+@media (max-width: 768px) {
+  .services-direct-menu {
+    width: 90vw;
+    right: -10px;
+  }
+}

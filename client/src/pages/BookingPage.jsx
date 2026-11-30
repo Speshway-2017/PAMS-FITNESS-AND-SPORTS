@@ -28,14 +28,14 @@ const dayPassDurations = [
 
 const membershipPlans = {
   gym: {
-    Basic: { monthly: 1499, quarterly: 3999, yearly: 13999 },
-    Standard: { monthly: 2499, quarterly: 6499, yearly: 22999 },
-    Premium: { monthly: 3999, quarterly: 10499, yearly: 36999 },
+    Basic: { monthly: 1499, quarterly: 3999, 'half-yearly': 7499, yearly: 13999 },
+    Standard: { monthly: 2499, quarterly: 6499, 'half-yearly': 12499, yearly: 22999 },
+    Premium: { monthly: 3999, quarterly: 10499, 'half-yearly': 19999, yearly: 36999 },
   },
   sports: {
-    Basic: { monthly: 1299, quarterly: 3499, yearly: 11999 },
-    Standard: { monthly: 2299, quarterly: 5999, yearly: 20999 },
-    Premium: { monthly: 3699, quarterly: 9699, yearly: 33999 },
+    Basic: { monthly: 1299, quarterly: 3499, 'half-yearly': 6499, yearly: 11999 },
+    Standard: { monthly: 2299, quarterly: 5999, 'half-yearly': 10999, yearly: 20999 },
+    Premium: { monthly: 3699, quarterly: 9699, 'half-yearly': 17999, yearly: 33999 },
   },
 };
 
@@ -82,7 +82,15 @@ const formatPrice = (amount) => {
   return Number(amount || 0).toLocaleString('en-IN');
 };
 
-const BookingPage = ({ initialService, onBackToHome, onProceedToAuth, authenticatedUser, isPreConfirmed = false }) => {
+const BookingPage = ({
+  initialService,
+  onBackToHome,
+  onProceedToAuth,
+  onBookingSuccess,
+  onOpenGymDashboard,
+  authenticatedUser,
+  isPreConfirmed = false,
+}) => {
   // Category filter: 'gym' vs 'sports'
   const [selectedCategory, setSelectedCategory] = useState(() => {
     if (initialService?.category) return initialService.category;
@@ -244,27 +252,34 @@ const BookingPage = ({ initialService, onBackToHome, onProceedToAuth, authentica
     const generatedId = 'PAMS-' + Math.floor(100000 + Math.random() * 900000);
     setBookingId(generatedId);
 
+    const bookingPayload = {
+      bookingId: generatedId,
+      bookingType,
+      category: selectedCategory,
+      activity: selectedActivity,
+      durationHours,
+      sessionWindow: formattedSessionWindow,
+      date: `${selectedDate} Sep 2026`,
+      time: selectedTime,
+      membershipTier,
+      membershipCycle,
+      amount: finalPayableAmount,
+      userName: userName || authenticatedUser?.name || 'Athlete',
+      userPhone: userPhone || authenticatedUser?.phone || '',
+    };
+
     // If user is not logged in, route to Login / Signup page as requested
     if (onProceedToAuth && !authenticatedUser) {
-      onProceedToAuth({
-        bookingId: generatedId,
-        bookingType,
-        category: selectedCategory,
-        activity: selectedActivity,
-        durationHours,
-        sessionWindow: formattedSessionWindow,
-        date: `${selectedDate} Sep 2026`,
-        time: selectedTime,
-        membershipTier,
-        membershipCycle,
-        amount: finalPayableAmount,
-        userName,
-        userPhone,
-      });
+      onProceedToAuth(bookingPayload);
       return;
     }
 
     setBookingConfirmed(true);
+
+    // Save membership state and trigger success callback
+    if (onBookingSuccess) {
+      onBookingSuccess(bookingPayload);
+    }
   };
 
   const handleCancelBooking = () => {
@@ -474,7 +489,7 @@ const BookingPage = ({ initialService, onBackToHome, onProceedToAuth, authentica
                     </div>
                   </div>
 
-                  {/* Membership Billing Cycle (Monthly, Quarterly, Yearly) */}
+                  {/* Membership Billing Cycle (1 Month, 3 Months, 6 Months, 12 Months) */}
                   <div className="booking-field-group">
                     <label className="field-label">Select Billing Cycle</label>
                     <div className="cycle-chips-grid">
@@ -483,21 +498,28 @@ const BookingPage = ({ initialService, onBackToHome, onProceedToAuth, authentica
                         className={`cycle-chip-btn ${membershipCycle === 'monthly' ? 'active' : ''}`}
                         onClick={() => setMembershipCycle('monthly')}
                       >
-                        Monthly
+                        1 Month <small>Monthly</small>
                       </button>
                       <button
                         type="button"
                         className={`cycle-chip-btn ${membershipCycle === 'quarterly' ? 'active' : ''}`}
                         onClick={() => setMembershipCycle('quarterly')}
                       >
-                        Quarterly <small>-15%</small>
+                        3 Months <small>-15%</small>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cycle-chip-btn ${membershipCycle === 'half-yearly' ? 'active' : ''}`}
+                        onClick={() => setMembershipCycle('half-yearly')}
+                      >
+                        6 Months <small>-25%</small>
                       </button>
                       <button
                         type="button"
                         className={`cycle-chip-btn ${membershipCycle === 'yearly' ? 'active' : ''}`}
                         onClick={() => setMembershipCycle('yearly')}
                       >
-                        Yearly <small>-30%</small>
+                        12 Months <small>-35%</small>
                       </button>
                     </div>
                   </div>
@@ -635,16 +657,49 @@ const BookingPage = ({ initialService, onBackToHome, onProceedToAuth, authentica
                 </div>
 
                 <p className="confirmed-desc">
-                  Your reservation is confirmed! Show this Pass ID at the front reception desk upon arrival.
+                  🎉 Your {bookingType === 'day' ? 'Day Pass' : `${membershipTier} Membership`} is active! Access your personalized workout routines, diet protocols, coach notes, and RFID pass in your Gym Dashboard.
                 </p>
 
-                <button
-                  type="button"
-                  className="btn-cancel-booking"
-                  onClick={handleCancelBooking}
-                >
-                  Book Another Session
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
+                  <button
+                    type="button"
+                    className="btn-book-slot-submit"
+                    style={{
+                      background: 'linear-gradient(135deg, #FF3278, #E02467)',
+                      color: '#FFFFFF',
+                      fontWeight: 800,
+                      fontSize: '0.95rem',
+                      boxShadow: '0 8px 24px rgba(255, 50, 120, 0.45)',
+                      padding: '12px 18px',
+                      borderRadius: 10,
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontFamily: "'Outfit', sans-serif",
+                    }}
+                    onClick={() => {
+                      if (onOpenGymDashboard) {
+                        onOpenGymDashboard();
+                      } else if (onBookingSuccess) {
+                        onBookingSuccess({
+                          bookingId,
+                          membershipTier,
+                          membershipCycle,
+                          amount: finalPayableAmount,
+                        });
+                      }
+                    }}
+                  >
+                    🚀 Go to My PAMS Dashboard →
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-cancel-booking"
+                    onClick={handleCancelBooking}
+                  >
+                    Book Another Session
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="booking-preview-card">
@@ -653,7 +708,7 @@ const BookingPage = ({ initialService, onBackToHome, onProceedToAuth, authentica
                   <div className="service-icon-glyph">{activeActivityObj?.icon || '⚡'}</div>
                   <div className="service-details-wrap">
                     <div className="service-name-text">
-                      {bookingType === 'day' ? selectedActivity : `${selectedCategory === 'gym' ? 'Gym' : 'Sports'} ${membershipTier} Pass`}
+                      {bookingType === 'day' ? selectedActivity : `PAMS ${membershipTier} Pass`}
                     </div>
                     <span className="service-cat-pill">
                       {selectedCategory === 'gym' ? 'Gym & Fitness' : 'Sports Arena'}

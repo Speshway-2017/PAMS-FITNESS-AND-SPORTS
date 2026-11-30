@@ -1,0 +1,1490 @@
+/* ==========================================================================
+   SPORTS SUPER ADMIN DASHBOARD - PIXEL-PERFECT STYLING
+   Matching Reference Design: Dark Modern Sidebar (#0B132B) + Light Canvas (#F8FAFC)
+   ========================================================================== */
+
+/* Outer Full Height Container */
+.sports-dashboard-outer {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background-color: #0B132B;
+}
+
+/* Sleek Modern Top Navigation Bar (matching Fitness Super Admin) */
+.sports-dashboard-outer .pams-modern-topbar {
+  height: 64px;
+  min-height: 64px;
+  background: #0B132B;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 100;
+  flex-shrink: 0;
+}
+
+.sports-dashboard-outer .topbar-brand-section {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.sports-dashboard-outer .pams-brand-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sports-dashboard-outer .brand-gem-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sports-dashboard-outer .brand-text-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.sports-dashboard-outer .brand-name {
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: -0.3px;
+  color: #FFFFFF;
+}
+
+.sports-dashboard-outer .brand-accent-dot {
+  color: #10B981;
+}
+
+.sports-dashboard-outer .brand-role-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #10B981;
+  text-transform: uppercase;
+  margin-top: -2px;
+}
+
+.sports-dashboard-outer .topbar-center-nav {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.sports-dashboard-outer .topbar-nav-link {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  padding: 8px 14px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  user-select: none;
+}
+
+.sports-dashboard-outer .topbar-nav-link:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sports-dashboard-outer .topbar-nav-link.active {
+  color: #10B981;
+}
+
+.sports-dashboard-outer .topbar-nav-link.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0px;
+  left: 14px;
+  right: 14px;
+  height: 2.5px;
+  background: #10B981;
+  border-radius: 2px 2px 0 0;
+}
+
+.sports-dashboard-outer .topbar-actions-section {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.sports-dashboard-outer .topbar-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sports-dashboard-outer .topbar-user-avatar:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* --------------------------------------------------------------------------
+   LAYOUT BELOW TOPBAR (FIXED SIDEBAR + SCROLLABLE CANVAS)
+   -------------------------------------------------------------------------- */
+.sports-admin-root {
+  display: flex;
+  flex: 1;
+  height: calc(100vh - 64px);
+  width: 100%;
+  background-color: #F8FAFC;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #0F172A;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Fixed Sidebar */
+.sports-sidebar {
+  width: 250px;
+  background: #0B132B;
+  color: #94A3B8;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  height: 100%;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+  z-index: 50;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sports-sidebar-header {
+  padding: 24px 20px 20px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sports-logo-icon {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  font-size: 1.3rem;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+  flex-shrink: 0;
+}
+
+.sports-logo-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.sports-logo-title {
+  color: #FFFFFF;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  line-height: 1.1;
+}
+
+.sports-logo-subtitle {
+  color: #64748B;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-top: 2px;
+}
+
+/* Sidebar Menu */
+.sports-sidebar-menu {
+  padding: 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-grow: 1;
+}
+
+.sports-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #94A3B8;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: left;
+}
+
+.sports-nav-btn-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sports-nav-btn i.nav-icon {
+  font-size: 1rem;
+  width: 20px;
+  text-align: center;
+  color: #64748B;
+  transition: color 0.18s ease;
+}
+
+.sports-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #F1F5F9;
+}
+
+.sports-nav-btn:hover i.nav-icon {
+  color: #10B981;
+}
+
+.sports-nav-btn.active {
+  background: #10B981;
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+}
+
+.sports-nav-btn.active i.nav-icon {
+  color: #FFFFFF;
+}
+
+.sports-nav-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+/* Sidebar Sub-Menu (e.g. Sports dropdown without Add Sport) */
+.sports-submenu-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.submenu-caret {
+  font-size: 0.72rem;
+  color: #64748B;
+  transition: transform 0.2s ease;
+}
+
+.submenu-caret.open {
+  transform: rotate(180deg);
+}
+
+.sports-submenu-items {
+  display: flex;
+  flex-direction: column;
+  padding-left: 18px;
+  margin: 4px 0 6px 14px;
+  border-left: 1.5px solid rgba(255, 255, 255, 0.12);
+  gap: 2px;
+}
+
+.sports-subnav-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #94A3B8;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: left;
+}
+
+.sports-subnav-btn:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.sports-subnav-btn.active {
+  color: #10B981;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.submenu-bullet {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Sidebar Watermark Footer */
+.sports-sidebar-footer {
+  padding: 18px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sports-footer-watermark {
+  color: #475569;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sports-footer-watermark i {
+  color: #10B981;
+  font-size: 0.9rem;
+}
+
+/* --------------------------------------------------------------------------
+   2. MAIN CONTENT AREA
+   -------------------------------------------------------------------------- */
+.sports-main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: #F8FAFC;
+}
+
+/* Top Bar */
+.sports-topbar {
+  background: #FFFFFF;
+  padding: 14px 28px;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.sports-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #F1F5F9;
+  padding: 8px 16px;
+  border-radius: 24px;
+  width: 320px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.sports-search-bar:focus-within {
+  background: #FFFFFF;
+  border-color: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+.sports-search-bar i {
+  color: #94A3B8;
+  font-size: 0.88rem;
+}
+
+.sports-search-bar input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #0F172A;
+  font-size: 0.86rem;
+  width: 100%;
+}
+
+.sports-search-bar input::placeholder {
+  color: #94A3B8;
+}
+
+.sports-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Category Quick Switcher */
+.sports-workspace-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: #F1F5F9;
+  border-radius: 20px;
+  border: 1px solid #E2E8F0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sports-workspace-pill:hover {
+  background: #E2E8F0;
+}
+
+.sports-workspace-pill .active-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.sports-notif-btn {
+  position: relative;
+  background: #F1F5F9;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  color: #475569;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+}
+
+.sports-notif-btn:hover {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+.sports-notif-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  background: #EF4444;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
+}
+
+.sports-user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background 0.2s ease;
+}
+
+.sports-user-profile:hover {
+  background: #F1F5F9;
+}
+
+.sports-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #10B981;
+}
+
+.sports-user-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.sports-user-profile i {
+  color: #94A3B8;
+  font-size: 0.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   3. DASHBOARD CANVAS BODY
+   -------------------------------------------------------------------------- */
+.sports-canvas {
+  padding: 24px 28px 40px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Welcome Banner Row */
+.sports-welcome-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sports-welcome-title {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #0F172A;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+
+.sports-welcome-sub {
+  font-size: 0.88rem;
+  color: #64748B;
+  margin: 4px 0 0 0;
+}
+
+.sports-date-dropdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.sports-date-dropdown i {
+  color: #94A3B8;
+}
+
+/* --------------------------------------------------------------------------
+   4. METRIC CARDS ROW (4 CARDS WITH SPARKLINES)
+   -------------------------------------------------------------------------- */
+.sports-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.sports-metric-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 18px 20px;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sports-metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+}
+
+.sports-metric-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sports-metric-icon-wrap {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.sports-metric-icon-wrap.teal {
+  background: #D1FAE5;
+  color: #10B981;
+}
+
+.sports-metric-icon-wrap.purple {
+  background: #EDE9FE;
+  color: #8B5CF6;
+}
+
+.sports-metric-icon-wrap.green {
+  background: #DCFCE7;
+  color: #16A34A;
+}
+
+.sports-metric-icon-wrap.trophy {
+  background: #EDE9FE;
+  color: #8B5CF6;
+}
+
+.sports-metric-data {
+  display: flex;
+  flex-direction: column;
+}
+
+.sports-metric-value {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0F172A;
+  line-height: 1.2;
+}
+
+.sports-metric-label {
+  font-size: 0.8rem;
+  color: #64748B;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.sports-metric-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.sports-metric-trend {
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sports-metric-trend.green {
+  color: #10B981;
+}
+
+.sports-metric-trend.purple {
+  color: #8B5CF6;
+}
+
+.sports-sparkline {
+  width: 64px;
+  height: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   5. MIDDLE ROW: BOOKINGS OVERVIEW CHART & POPULAR SPORTS
+   -------------------------------------------------------------------------- */
+.sports-mid-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 18px;
+}
+
+.sports-card-box {
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 20px 22px;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+}
+
+.sports-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.sports-box-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.sports-box-title i {
+  font-size: 1.05rem;
+}
+
+.sports-view-all-link {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #10B981;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.2s ease;
+}
+
+.sports-view-all-link:hover {
+  opacity: 0.85;
+}
+
+/* Period Pills */
+.sports-period-toggle {
+  display: inline-flex;
+  background: #F1F5F9;
+  border-radius: 20px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.sports-period-btn {
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748B;
+  background: transparent;
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.sports-period-btn.active {
+  background: #10B981;
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);
+}
+
+/* Chart Container */
+.sports-chart-wrapper {
+  position: relative;
+  width: 100%;
+  height: 220px;
+}
+
+.sports-chart-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Donut Chart Layout */
+.sports-donut-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 220px;
+  gap: 16px;
+}
+
+.sports-donut-svg-wrap {
+  width: 150px;
+  height: 150px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.sports-donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-grow: 1;
+}
+
+.sports-legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.sports-legend-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #334155;
+  font-weight: 600;
+}
+
+.sports-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sports-legend-pct {
+  font-weight: 800;
+  color: #0F172A;
+}
+
+/* --------------------------------------------------------------------------
+   6. BOTTOM ROW: SPORTS COURTS & RECENT BOOKINGS
+   -------------------------------------------------------------------------- */
+.sports-bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+/* Courts Cards */
+.sports-facilities-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.sports-facility-card {
+  background: #F8FAFC;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.sports-facility-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border-color: #CBD5E1;
+}
+
+.sports-facility-img {
+  width: 100%;
+  height: 100px;
+  object-fit: cover;
+}
+
+.sports-facility-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sports-facility-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+}
+
+.sports-facility-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.sports-facility-loc {
+  font-size: 0.74rem;
+  color: #64748B;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sports-facility-status {
+  background: #DCFCE7;
+  color: #15803D;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 12px;
+}
+
+/* Recent Bookings Table */
+.sports-table-wrapper {
+  overflow-x: auto;
+}
+
+.sports-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.sports-data-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #64748B;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.sports-data-table td {
+  padding: 12px 12px;
+  border-bottom: 1px solid #F1F5F9;
+  color: #334155;
+  vertical-align: middle;
+}
+
+.sports-data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.sports-member-cell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.sports-member-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #E2E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #1E293B;
+}
+
+.sports-status-chip {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.sports-status-chip.confirmed {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.sports-status-chip.pending {
+  background: #FEF3C7;
+  color: #B45309;
+}
+
+.sports-status-chip.cancelled {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+
+.sports-amount-cell {
+  font-weight: 800;
+  color: #0F172A;
+}
+
+/* --------------------------------------------------------------------------
+   7. SUB-MODULE VIEWS
+   -------------------------------------------------------------------------- */
+.sports-subview-card {
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 24px;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.sports-subview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.sports-subview-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sports-btn-primary {
+  background: #10B981;
+  color: #FFFFFF;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+  transition: all 0.2s ease;
+}
+
+.sports-btn-primary:hover {
+  background: #059669;
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   8. MEMBERS SECTION ACCORDION (ADMIN, COACH, RECEPTIONIST, ATHLETES)
+   -------------------------------------------------------------------------- */
+.sports-accordion-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sports-accordion-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+  transition: border-color 0.2s ease;
+}
+
+.sports-accordion-card.open {
+  border-color: #CBD5E1;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+
+.sports-accordion-header {
+  padding: 16px 20px;
+  background: #F8FAFC;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  border-bottom: 1px solid transparent;
+  transition: background 0.18s ease;
+}
+
+.sports-accordion-card.open .sports-accordion-header {
+  border-bottom: 1px solid #E2E8F0;
+  background: #F1F5F9;
+}
+
+.sports-accordion-header:hover {
+  background: #EEF2F6;
+}
+
+.sports-accordion-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sports-acc-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.sports-acc-icon.emerald { background: #D1FAE5; color: #10B981; }
+.sports-acc-icon.purple { background: #EDE9FE; color: #8B5CF6; }
+.sports-acc-icon.blue { background: #DBEAFE; color: #3B82F6; }
+.sports-acc-icon.amber { background: #FEF3C7; color: #F59E0B; }
+
+.sports-acc-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.sports-acc-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #E2E8F0;
+  color: #475569;
+}
+
+.sports-accordion-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sports-acc-caret {
+  font-size: 0.82rem;
+  color: #64748B;
+  transition: transform 0.2s ease;
+}
+
+.sports-acc-caret.open {
+  transform: rotate(180deg);
+}
+
+.sports-accordion-body {
+  padding: 18px 20px;
+  animation: fadeInAcc 0.2s ease;
+}
+
+@keyframes fadeInAcc {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive adjustments */
+@media (max-width: 1200px) {
+  .sports-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sports-mid-grid,
+  .sports-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .sports-admin-root {
+    flex-direction: column;
+  }
+  .sports-sidebar {
+    width: 100%;
+    height: auto;
+    position: relative;
+  }
+  .sports-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+  .sports-facilities-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==========================================================================
+   ALL SPORTS SHOWCASE GRID & CARDS (PIXEL-PERFECT MATCH TO REFERENCE IMAGE)
+   ========================================================================== */
+.sports-grid-showcase {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 22px;
+  margin-top: 8px;
+}
+
+@media (min-width: 1200px) {
+  .sports-grid-showcase {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.sport-showcase-card {
+  position: relative;
+  height: 250px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  border: 1px solid #E2E8F0;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  background-color: #0F172A;
+  cursor: pointer;
+}
+
+.sport-showcase-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16);
+}
+
+.sport-card-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.sport-showcase-card:hover .sport-card-bg-img {
+  transform: scale(1.04);
+}
+
+.sport-card-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.22) 40%, rgba(11, 19, 43, 0.94) 100%);
+}
+
+.sport-card-top-action {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  z-index: 2;
+  transition: background 0.18s ease;
+}
+
+.sport-card-top-action:hover {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.sport-card-content {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 16px 20px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sport-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sport-card-name {
+  color: #FFFFFF;
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.2px;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+
+.sport-card-badge {
+  background: #10B981;
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 11px;
+  border-radius: 14px;
+  letter-spacing: 0.3px;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+}
+
+.sport-card-facilities-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.sport-facility-pin {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  color: #FFFFFF;
+}
+
+
+/* ==========================================================================
+   MERGED TOPBAR (MATCHING USER REFERENCE IMAGE)
+   ========================================================================== */
+.sports-dashboard-outer .pams-merged-topbar {
+  height: 64px;
+  min-height: 64px;
+  background: #0B132B;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 100;
+  flex-shrink: 0;
+  gap: 16px;
+}
+
+.sports-topbar-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sports-topbar-logo-icon {
+  width: 36px;
+  height: 36px;
+  background: #10B981;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+  flex-shrink: 0;
+}
+
+.sports-topbar-brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.sports-brand-title {
+  color: #FFFFFF;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  line-height: 1.1;
+}
+
+.sports-brand-sub {
+  color: #64748B;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-top: 1px;
+}
+
+/* Navbar Links: SPORTS in Green */
+.sports-dashboard-outer .topbar-nav-link.sports-green-active {
+  color: #10B981 !important;
+  font-weight: 800;
+  position: relative;
+}
+
+.sports-dashboard-outer .topbar-nav-link.sports-green-active::after {
+  content: '';
+  position: absolute;
+  bottom: 0px;
+  left: 14px;
+  right: 14px;
+  height: 2.5px;
+  background: #10B981 !important;
+  border-radius: 2px 2px 0 0;
+}
+
+/* Search bar in topbar */
+.sports-topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  border-radius: 20px;
+  padding: 7px 16px;
+  width: 250px;
+  max-width: 300px;
+  transition: all 0.2s ease;
+}
+
+.sports-topbar-search i {
+  color: #64748B;
+  font-size: 0.85rem;
+}
+
+.sports-topbar-search input {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 0.84rem;
+  color: #0F172A;
+  width: 100%;
+}
+
+.sports-topbar-search input::placeholder {
+  color: #94A3B8;
+}
+
+/* Topbar right elements */
+.sports-dashboard-outer .topbar-actions-section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sports-dashboard-outer .sports-workspace-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 20px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sports-dashboard-outer .sports-workspace-pill:hover {
+  background: #E2E8F0;
+}
+
+.sports-dashboard-outer .sports-user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: all 0.2s ease;
+}
+
+.sports-dashboard-outer .sports-user-profile:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.sports-dashboard-outer .sports-user-name {
+  color: #FFFFFF;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.sports-profile-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  background: #FFFFFF;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+  border: 1px solid #E2E8F0;
+  min-width: 200px;
+  padding: 6px 0;
+  z-index: 200;
+}
