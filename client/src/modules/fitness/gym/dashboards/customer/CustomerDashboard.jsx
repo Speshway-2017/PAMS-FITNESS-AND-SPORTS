@@ -659,6 +659,16 @@ export default function CustomerDashboard({
         act.includes("trainer") ||
         act.includes("training") ||
         act.includes("1-on-1") ||
+        act.includes("group fitness") ||
+        act.includes("class") ||
+        act.includes("yoga") ||
+        act.includes("strength") ||
+        act.includes("hrx") ||
+        act.includes("dance") ||
+        act.includes("transformation") ||
+        act.includes("consultation") ||
+        cat === "gym" ||
+        cat === "fitness" ||
         Boolean(b.trainerAssigned) ||
         Boolean(b.trainerId) ||
         Boolean(b.trainer)
@@ -824,10 +834,20 @@ export default function CustomerDashboard({
       });
     }
 
-    // 2. Also incorporate any trainer bookings from trainerBookings state
+    // 2. Also incorporate any trainer, group class, or transformation bookings from trainerBookings state
     if (Array.isArray(trainerBookings) && trainerBookings.length > 0) {
       trainerBookings.forEach((b, idx) => {
-        const bTrainerName = b.trainerAssigned || b.trainerName || b.trainer || b.coachName || b.staffName;
+        const actLower = String(b.activity || b.serviceName || b.title || "").toLowerCase();
+        const inferredCoach = actLower.includes("yoga")
+          ? "Sneha Kapoor"
+          : actLower.includes("strength") || actLower.includes("hrx")
+          ? "Arjun Mehta"
+          : actLower.includes("dance")
+          ? "Rohit Sharma"
+          : actLower.includes("transformation") || actLower.includes("consultation")
+          ? "PAMS Transformation Coach"
+          : b.serviceName || b.activity || "Personal Coach";
+        const bTrainerName = b.trainerAssigned || b.trainerName || b.trainer || b.coachName || b.staffName || inferredCoach;
         const bTrainerId = b.trainerId || b.coachId;
         const key = (bTrainerName || b.bookingId || `booking-${idx}`).toLowerCase();
 
@@ -847,13 +867,13 @@ export default function CustomerDashboard({
             badge: "Booked Coaching Session",
             bio: match?.bio || b.notes || "Customized 1-on-1 private training session focusing on strength goals and fitness acceleration.",
             certifications: match?.certifications || ["Certified Personal Trainer", "Sports Nutrition Specialist"],
-            slot: b.slot || b.time || match?.shift || "06:00 PM - 07:00 PM",
+            slot: b.timeSlot || b.slot || b.time || match?.shift || "06:00 PM - 07:00 PM",
             days: b.date || "Scheduled Session",
-            room: b.venue || match?.room || "Personal Training Studio",
+            room: b.facilityCourt || b.venue || match?.room || "Personal Training Studio",
             goal: b.goal || b.activity || "Private Coaching",
             phone: match?.phone || "+91 98765 43210",
             email: match?.email || "trainer@pamsfitness.com",
-            type: "Booked 1-on-1 Session",
+            type: "Booked Session",
             source: "Verified Booking",
             bookingId: b.bookingId || b.id || b._id,
             amount: b.amount,
@@ -2831,7 +2851,21 @@ export default function CustomerDashboard({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (selectedTrainerDossier) {
+                          setSelectedTrainerDossier(null);
+                        } else {
+                          setActiveTab("orders");
+                        }
+                      }}
+                      className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <ArrowLeft size={13} />
+                      <span>Back</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -3280,6 +3314,48 @@ export default function CustomerDashboard({
                         </div>
                       )}
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* BOOKED SESSIONS & CLASSES (All Booked Trainer, Group Class & Consultation Sections) */}
+              {!selectedTrainerDossier && trainerBookings.length > 0 && (
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                        Your Booked Sessions &amp; Classes
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        All 1-on-1 coaching, group classes, and consultation sessions you have booked.
+                      </p>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pink-50 text-[#FF3278] border border-pink-200">
+                      {trainerBookings.length} {trainerBookings.length === 1 ? "Session" : "Sessions"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {trainerBookings.map((tb, idx) => (
+                      <div
+                        key={tb.bookingId || tb._id || tb.id || idx}
+                        className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex items-start justify-between gap-3"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="text-xs font-bold text-slate-900 truncate">
+                            {tb.activity || tb.serviceName || tb.title || "Coaching Session"}
+                          </div>
+                          <div className="text-[11px] text-slate-600 truncate">
+                            {tb.trainerAssigned ? `Coach: ${tb.trainerAssigned}` : tb.facilityCourt || "PAMS Studio"}
+                          </div>
+                          <div className="text-[11px] font-semibold text-[#FF3278]">
+                            {tb.date || "Scheduled"} • {tb.timeSlot || tb.slot || "Confirmed Slot"}
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                          {tb.status || "Confirmed"}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

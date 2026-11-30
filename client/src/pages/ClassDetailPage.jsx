@@ -153,18 +153,35 @@ const ClassDetailPage = ({
     (c) => c.id === (classData?.id?.replace('group-', '') || classData?.id)
   ) || ALL_GROUP_CLASSES[0];
 
-  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const toLocalIso = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  const todayIso = useMemo(() => toLocalIso(new Date()), []);
   const tomorrowIso = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    return d.toISOString().slice(0, 10);
+    return toLocalIso(d);
   }, []);
 
   const [selectedDay, setSelectedDay] = useState('today');
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [selectedDate, setSelectedDate] = useState(() => toLocalIso(new Date()));
   const [selectedSlot, setSelectedSlot] = useState(activeClass.slots[0]?.time || '');
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const isSlotPast = (slotStr) => {
+    if (!selectedDate || selectedDate !== todayIso) return false;
+    const m = String(slotStr || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+    if (!m) return false;
+    let hours = parseInt(m[1], 10);
+    const mins = parseInt(m[2], 10);
+    const mer = (m[3] || '').toUpperCase();
+    if (mer === 'PM' && hours < 12) hours += 12;
+    if (mer === 'AM' && hours === 12) hours = 0;
+    const now = new Date();
+    const slotTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, mins);
+    return slotTime <= now;
+  };
 
   // Calculate real booked spots from authentic bookings (no dummy spots)
   const realBookedCounts = useMemo(() => {
@@ -192,10 +209,18 @@ const ClassDetailPage = ({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (activeClass.slots && activeClass.slots.length > 0) {
-      setSelectedSlot(activeClass.slots[0].time);
+      const firstOpen = activeClass.slots.find((s) => !isSlotPast(s.time));
+      setSelectedSlot((firstOpen || activeClass.slots[0]).time);
     }
     setBookingSuccess(false);
   }, [activeClass]);
+
+  useEffect(() => {
+    if (isSlotPast(selectedSlot) && activeClass.slots?.length) {
+      const nextOpen = activeClass.slots.find((s) => !isSlotPast(s.time));
+      if (nextOpen) setSelectedSlot(nextOpen.time);
+    }
+  }, [selectedDate]);
 
   const handleProceedBooking = async (isTrial = false) => {
     const token = localStorage.getItem('titan_token') || localStorage.getItem('pams_token');
@@ -377,10 +402,10 @@ const ClassDetailPage = ({
               </div>
             </div>
 
-            {/* Step 1: Date & Day Selector */}
+            {/* Step 1: Date Filter & Day Selector */}
             <div className="clean-step-section">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                <label className="clean-step-title" style={{ marginBottom: 0 }}>Select Date</label>
+                <label className="clean-step-title" style={{ marginBottom: 0 }}>Date Filter</label>
                 <span style={{ fontSize: '0.75rem', color: '#F59E0B', fontWeight: 700 }}>{selectedDate}</span>
               </div>
               <div className="clean-day-pills" style={{ marginBottom: 10 }}>
@@ -436,6 +461,7 @@ const ClassDetailPage = ({
                   fontWeight: 600,
                   outline: 'none',
                   cursor: 'pointer',
+                  colorScheme: 'dark',
                 }}
               />
             </div>
@@ -447,19 +473,22 @@ const ClassDetailPage = ({
                 {activeClass.slots.map((slot, idx) => {
                   const booked = realBookedCounts[slot.time] || 0;
                   const available = Math.max(0, CLASS_CAPACITY - booked);
+                  const past = isSlotPast(slot.time);
                   return (
                     <button
                       key={idx}
                       type="button"
-                      className={`clean-slot-btn ${selectedSlot === slot.time ? 'selected' : ''}`}
-                      onClick={() => setSelectedSlot(slot.time)}
+                      disabled={past}
+                      className={`clean-slot-btn ${!past && selectedSlot === slot.time ? 'selected' : ''}`}
+                      style={past ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                      onClick={() => !past && setSelectedSlot(slot.time)}
                     >
                       <div className="clean-slot-left">
                         <strong className="clean-slot-time">{slot.time}</strong>
                         <span className="clean-slot-batch">{slot.batch}</span>
                       </div>
                       <span className="clean-spots-badge">
-                        {booked > 0 ? `${available} / ${CLASS_CAPACITY} open` : 'Available'}
+                        {past ? 'Unavailable' : booked > 0 ? `${available} / ${CLASS_CAPACITY} open` : 'Available'}
                       </span>
                     </button>
                   );

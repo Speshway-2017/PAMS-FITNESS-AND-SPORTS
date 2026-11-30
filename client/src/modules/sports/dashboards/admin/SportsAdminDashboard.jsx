@@ -55,6 +55,7 @@ import {
   EyeOff,
   AlertCircle,
   ArrowDown,
+  Menu,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import api from "@/lib/api";
@@ -432,6 +433,7 @@ export default function SportsAdminDashboard({
 }) {
   const currentUser = user;
   // Navigation Tabs: 'dashboard' | 'sports' | 'add-sport' | 'categories' | 'facilities' | 'add-court' | 'availability' | 'pricing' | 'bookings' | 'members' | 'staff' | 'add-staff' | 'reports' | 'settings'
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const savedTab = sessionStorage.getItem("pams_sports_active_tab");
@@ -2515,17 +2517,44 @@ export default function SportsAdminDashboard({
       {/* ===================================================================
           1. DARK LEFT SIDEBAR (EXACT REPLICATION FROM SCREENSHOTS)
           =================================================================== */}
+      {sidebarOpen && (
       <aside className="pams-sports-sidebar">
         <div>
           {/* Brand Header */}
-          <div className="sports-sidebar-brand" onClick={() => setActiveTab("dashboard")}>
-            <div className="sports-sidebar-logo-icon">
-              <Trophy size={20} />
+          <div className="sports-sidebar-brand" style={{ justifyContent: "space-between" }} onClick={() => setActiveTab("dashboard")}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div className="sports-sidebar-logo-icon" style={{ background: "linear-gradient(135deg, #10B981, #059669)" }}>
+                <Trophy size={20} color="#FFFFFF" />
+              </div>
+              <div className="sports-sidebar-brand-text">
+                <span className="sports-sidebar-brand-name">PAMS</span>
+                <span className="sports-sidebar-brand-tagline" style={{ color: "#10B981" }}>Fitness & Sports</span>
+              </div>
             </div>
-            <div className="sports-sidebar-brand-text">
-              <span className="sports-sidebar-brand-name">PAMS</span>
-              <span className="sports-sidebar-brand-tagline">Fitness & Sports</span>
-            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSidebarOpen(false);
+              }}
+              title="Hide Sidebar"
+              aria-label="Hide Sidebar"
+              style={{
+                background: "rgba(255,255,255,0.08)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                borderRadius: 8,
+                width: 32,
+                height: 32,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#CBD5E1",
+                cursor: "pointer",
+                flexShrink: 0,
+              }}
+            >
+              <Menu size={17} />
+            </button>
           </div>
 
           {/* Navigation Menu (12 Distinct Sections) */}
@@ -2686,6 +2715,7 @@ export default function SportsAdminDashboard({
           </div>
         </div>
       </aside>
+      )}
 
       {/* ===================================================================
           2. MAIN CONTENT AREA (TOPBAR + SCROLLABLE CANVAS)
@@ -2693,14 +2723,39 @@ export default function SportsAdminDashboard({
       <div className="pams-sports-main">
         {/* Topbar */}
         <header className="pams-sports-topbar">
-          <div className="sports-topbar-search">
-            <Search size={15} color="#94A3B8" />
-            <input
-              type="text"
-              placeholder="Search anything..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {!sidebarOpen && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                title="Open Sidebar"
+                aria-label="Open Sidebar"
+                style={{
+                  background: "#FFFFFF",
+                  border: "1px solid #E2E8F0",
+                  borderRadius: 10,
+                  width: 38,
+                  height: 38,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#0F172A",
+                  cursor: "pointer",
+                  flexShrink: 0,
+                }}
+              >
+                <Menu size={18} />
+              </button>
+            )}
+            <div className="sports-topbar-search">
+              <Search size={15} color="#94A3B8" />
+              <input
+                type="text"
+                placeholder="Search anything..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
           </div>
 
           <div className="sports-topbar-right">

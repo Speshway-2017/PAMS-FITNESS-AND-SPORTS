@@ -2615,15 +2615,15 @@
   color: #E2E8F0 !important;
 }
 
-/* Transform Booking Page */
+/* Transform Booking Page (Clean Light SaaS Theme) */
 .pams-transform-booking-page {
-  background: #FFFFFF !important;
+  background: #F8FAFC !important;
   color: #0F172A !important;
   min-height: 100vh !important;
 }
 
 .transform-booking-content-wrap {
-  background: #FFFFFF !important;
+  background: #F8FAFC !important;
 }
 
 .transform-booking-title {
@@ -2635,9 +2635,10 @@
 }
 
 .btn-transform-switch-pill {
-  background: #F8FAFC !important;
+  background: #FFFFFF !important;
   border: 1.5px solid #E2E8F0 !important;
   color: #0F172A !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
 }
 
 .btn-transform-switch-pill .switch-pill-name {
@@ -2653,41 +2654,85 @@
 }
 
 .btn-transform-switch-pill:hover {
-  background: #F1F5F9 !important;
+  background: #F8FAFC !important;
   border-color: #CBD5E1 !important;
 }
 
 .btn-transform-switch-pill.active {
-  background: #0F172A !important;
-  border-color: #0F172A !important;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15) !important;
+  background: #FFFBEB !important;
+  border: 2px solid #F59E0B !important;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.14) !important;
 }
 
 .btn-transform-switch-pill.active .switch-pill-name {
-  color: #FFFFFF !important;
+  color: #0F172A !important;
 }
 
 .btn-transform-switch-pill.active .switch-pill-duration {
-  color: #34D399 !important;
+  color: #059669 !important;
 }
 
 .btn-transform-switch-pill.active .switch-pill-price {
-  color: #FBBF24 !important;
+  color: #B45309 !important;
 }
 
 .transform-selected-plan-card,
 .transform-booking-form-card {
-  background: #0D111A !important;
-  background: linear-gradient(155deg, #131724 0%, #0A0D15 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  border-radius: 26px !important;
-  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.14) !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05) !important;
+  color: #0F172A !important;
 }
 
+.transform-selected-plan-card .plan-card-hero-title,
+.transform-selected-plan-card .pricing-current,
+.transform-selected-plan-card .consultation-perk-item strong,
+.transform-booking-form-card .form-card-title,
+.transform-booking-form-card .form-label {
+  color: #0F172A !important;
+}
+
+.transform-selected-plan-card .pricing-strike,
+.transform-selected-plan-card .pricing-per-month,
+.transform-selected-plan-card .consultation-perk-item p {
+  color: #64748B !important;
+}
+
+.transform-selected-plan-card .highlights-title {
+  color: #D97706 !important;
+}
+
+.transform-selected-plan-card .plan-features-divider {
+  background: #E2E8F0 !important;
+}
+
+.transform-selected-plan-card .plan-guarantee-strip {
+  background: #F0FDF4 !important;
+  border: 1px solid #BBF7D0 !important;
+  color: #065F46 !important;
+}
+
+.transform-booking-form-card .form-select-custom,
 .transform-booking-form-card .form-input-field {
-  background: #080A10 !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.12) !important;
-  color: #FFFFFF !important;
+  background: #F8FAFC !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+.transform-booking-form-card .btn-date-pill,
+.transform-booking-form-card .btn-slot-pill {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #334155 !important;
+}
+
+.transform-booking-form-card .btn-date-pill.active,
+.transform-booking-form-card .btn-slot-pill.active {
+  background: #FFFBEB !important;
+  border-color: #F59E0B !important;
+  color: #B45309 !important;
+  font-weight: 700 !important;
 }
 
 .pro-page-hero .hero-split-screen-card {

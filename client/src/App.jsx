@@ -1515,12 +1515,6 @@ function App() {
             theme={
               currentView === 'pams-sports' || currentView === 'sport-detail' || activeTab === 'sports'
                 ? 'sports'
-                : currentView === 'pams-pro' ||
-                  currentView === 'pams-transform' ||
-                  currentView === 'pams-elite' ||
-                  currentView === 'class-detail' ||
-                  activeTab === 'fitness'
-                ? 'gym'
                 : 'default'
             }
           />
