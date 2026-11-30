@@ -589,9 +589,9 @@ const PackDetailPage = ({
                 </div>
               </div>
 
-              {/* Activation Date Selector */}
+              {/* Activation Date Selector & Always-Visible Date Filter */}
               <div className="form-field-group">
-                <label>Membership Starts On</label>
+                <label>Membership Starts On (Date Filter)</label>
                 <div
                   className="form-input-field"
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}
@@ -600,6 +600,26 @@ const PackDetailPage = ({
                   <span style={{ color: '#F8FAFC' }}>📅 Starts: <strong>{selectedStartDate}</strong></span>
                   <span style={{ color: '#F59E0B', fontSize: '12px' }}>{showDateDropdown ? '▲' : '▼'}</span>
                 </div>
+                <input
+                  type="date"
+                  min={todayIso}
+                  value={customDateValue}
+                  onChange={(e) => handleSelectCustomDate(e.target.value)}
+                  aria-label="Membership start date filter"
+                  style={{
+                    width: '100%',
+                    marginTop: '8px',
+                    padding: '9px 12px',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(245, 158, 11, 0.35)',
+                    background: '#0C0E17',
+                    color: '#F8FAFC',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    colorScheme: 'dark',
+                    cursor: 'pointer',
+                  }}
+                />
 
                 {showDateDropdown && (
                   <div style={{ background: '#0C0E17', border: '1px solid rgba(255, 255, 255, 0.12)', borderRadius: '12px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '4px' }}>

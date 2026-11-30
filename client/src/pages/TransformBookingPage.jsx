@@ -276,15 +276,16 @@ const TransformBookingPage = ({
                     style={{
                       width: '100%',
                       boxSizing: 'border-box',
-                      background: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid rgba(255, 255, 255, 0.14)',
+                      background: '#F8FAFC',
+                      border: '1.5px solid #E2E8F0',
                       borderRadius: 12,
                       padding: '10px 14px',
-                      color: '#FFFFFF',
+                      color: '#0F172A',
                       fontSize: '0.86rem',
                       fontWeight: 600,
                       outline: 'none',
                       cursor: 'pointer',
+                      colorScheme: 'light',
                     }}
                   />
                 </div>
