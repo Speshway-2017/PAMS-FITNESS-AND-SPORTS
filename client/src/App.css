@@ -4422,7 +4422,7 @@
   height: min(710px, calc(100vh - 100px));
   min-height: 560px;
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  grid-template-columns: 1fr 1.05fr;
   background: #FFFFFF !important;
   border: 1px solid #E2E8F0 !important;
   border-radius: 24px !important;
@@ -4961,6 +4961,7 @@
 @media (max-width: 900px) {
   .auth-page-header {
     padding: 16px 16px 8px;
+    justify-content: center;
   }
 
   .auth-header-security-badge {
@@ -4968,11 +4969,11 @@
   }
 
   .auth-page-content-area {
-    padding: 12px 14px 40px;
+    padding: 12px 14px 96px;
   }
 
   .auth-split-container {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr !important;
     height: auto;
     min-height: auto;
     max-height: none;
@@ -4991,11 +4992,12 @@
   }
 
   .auth-form-card-wrapper {
+    width: 100%;
     padding: 24px 20px 30px;
     height: auto;
     overflow-y: visible;
     border-left: none !important;
-    border-top: 1px solid #F1F5F9 !important;
+    border-top: none !important;
   }
 }
 

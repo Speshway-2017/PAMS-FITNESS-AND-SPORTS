@@ -4,7 +4,7 @@ import PamsSportsInteractiveHero from '../components/PamsSportsInteractiveHero';
 import PamsCustomerSportsSection from '../components/PamsCustomerSportsSection';
 import { useCourts } from '../hooks/useSportsRealtime';
 import api from '../lib/api';
-import sportsDealBannerImg from '../assets/pams_sports_deal_banner.jpg';
+import pamsSportsHeroBannerImg from '../assets/pams_sports_hero_banner.jpg';
 import findYourGameBannerImg from '../assets/pams_sports_find_game_banner.jpg';
 import cricketActionImg from '../assets/cricket_action.jpg';
 import badmintonActionImg from '../assets/badminton_smash_exact.jpg';
@@ -698,17 +698,17 @@ const PamsSportsPage = ({
           ============================================================ */}
       <div className="playo-discovery-header-bar">
         <div className="sports-page-container">
-          {/* Animated Panoramic Sports Deal Banner */}
+          {/* Animated Panoramic Sports Hero Banner */}
           <div 
-            className="playo-promo-banner animated-sports-panoramic-banner" 
-            onClick={() => scrollToSection('sports-pricing')} 
+            className="playo-promo-banner animated-sports-panoramic-banner sports-hero-panoramic-banner" 
+            onClick={() => scrollToSection('sports-arenas-grid')} 
             role="button" 
             tabIndex={0}
-            aria-label="Great Deals on All-Access Sports Passes - Explore Plans"
+            aria-label="PAMS Sports - Play, Compete, Win"
           >
             <img 
-              src={sportsDealBannerImg} 
-              alt="PAMS Sports Pass Sale - Great Deals on Sports Arenas & Equipment" 
+              src={pamsSportsHeroBannerImg} 
+              alt="PAMS Sports - Play, Compete, Win" 
               className="banner-panoramic-img"
               loading="eager"
             />

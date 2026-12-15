@@ -16,6 +16,7 @@ import FAQSection from './components/FAQSection';
 import TestimonialsSection from './components/TestimonialsSection';
 import FinalCTASection from './components/FinalCTASection';
 import Footer from './components/Footer';
+import MobileBottomBar from './components/MobileBottomBar';
 import BookingModal from './components/BookingModal';
 
 import TrainerProfilePage from './pages/TrainerProfilePage';
@@ -974,22 +975,27 @@ function App() {
     }
   };
 
+  const showPublicNav =
+    currentView !== 'auth-page' &&
+    currentView !== 'superadmin-dashboard' &&
+    currentView !== 'fitness-dashboard' &&
+    currentView !== 'landing-dashboard' &&
+    currentView !== 'sports-dashboard' &&
+    currentView !== 'gym-admin' &&
+    currentView !== 'sports-admin' &&
+    currentView !== 'receptionist-dashboard' &&
+    currentView !== 'sports-receptionist' &&
+    currentView !== 'sports-trainer' &&
+    currentView !== 'trainer-dashboard' &&
+    currentView !== 'customer-dashboard' &&
+    currentView !== 'sports-customer-dashboard';
+
+  const showMobileBottomBar = showPublicNav || currentView === 'auth-page';
+
   return (
-    <div className="app-root">
+    <div className={`app-root ${showMobileBottomBar ? 'has-mobile-bottom-bar' : ''}`}>
       {/* Top Main Navbar & Connected Secondary Navbar */}
-      {currentView !== 'auth-page' &&
-        currentView !== 'superadmin-dashboard' &&
-        currentView !== 'fitness-dashboard' &&
-        currentView !== 'landing-dashboard' &&
-        currentView !== 'sports-dashboard' &&
-        currentView !== 'gym-admin' &&
-        currentView !== 'sports-admin' &&
-        currentView !== 'receptionist-dashboard' &&
-        currentView !== 'sports-receptionist' &&
-        currentView !== 'sports-trainer' &&
-        currentView !== 'trainer-dashboard' &&
-        currentView !== 'customer-dashboard' &&
-        currentView !== 'sports-customer-dashboard' && (
+      {showPublicNav && (
           <Navbar
             currentView={currentView}
             activeTab={currentView === 'pams-sports' || currentView === 'sports-profile' ? 'sports' : activeTab}
@@ -1527,9 +1533,46 @@ function App() {
         initialData={modalProgramData}
       />
 
+      {/* Mobile Bottom Navigation Bar */}
+      {showMobileBottomBar && (
+        <MobileBottomBar
+          currentView={currentView}
+          activeTab={
+            currentView === 'pams-sports' ||
+            currentView === 'sports-profile' ||
+            (currentView === 'booking-page' && selectedBookingService?.category === 'sports')
+              ? 'sports'
+              : activeTab
+          }
+          sportsSectionMode={sportsSectionMode}
+          isSportsAuth={currentView === 'auth-page' && authSourceDomain === 'sports'}
+          currentUser={currentUser}
+          onNavigate={handleNavClick}
+          onOpenClassPage={() => handleOpenClassDetail()}
+          onOpenProPage={handleOpenProPage}
+          onOpenBookingPage={() => {
+            setSelectedBookingService({ category: 'gym', bookingType: 'day' });
+            setIsBookingPreConfirmed(false);
+            navigateToView('booking-page');
+          }}
+          onOpenSportsPage={handleOpenSportsPage}
+          onOpenSportsBooking={() => {
+            setSelectedBookingService({ category: 'sports', bookingType: 'day' });
+            setIsBookingPreConfirmed(false);
+            navigateToView('booking-page');
+          }}
+          onOpenLogin={(opts) => {
+            const isSports = currentView === 'pams-sports' || opts?.category === 'sports' || opts?.origin === 'sports';
+            handleOpenAuth('login', isSports ? { category: 'sports', origin: 'sports' } : null);
+          }}
+          onOpenSuperAdmin={handleOpenSuperAdmin}
+          onOpenDashboard={handleOpenDashboard}
+        />
+      )}
+
       {/* Sports Floating "Need help?" Support Widget (Image 3) */}
       {sportsHelpOpen && (
-        <div className="fixed bottom-5 right-5 z-50 w-80 sm:w-[340px] bg-white rounded-xl border border-[#00B562] shadow-2xl overflow-hidden font-sans animate-fadeIn">
+        <div className="fixed bottom-20 sm:bottom-5 right-4 sm:right-5 z-50 w-80 sm:w-[340px] bg-white rounded-xl border border-[#00B562] shadow-2xl overflow-hidden font-sans animate-fadeIn">
           <div className="bg-[#00B562] text-white px-4 py-3 flex items-center justify-between">
             <span className="font-bold text-sm tracking-tight">Need help?</span>
             <button

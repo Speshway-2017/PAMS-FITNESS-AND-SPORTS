@@ -7,6 +7,7 @@ import authHeroBadmintonImg from '../assets/auth_hero_badminton.jpg';
 import authHeroFootballImg from '../assets/auth_hero_football.jpg';
 import authHeroPowerImg from '../assets/auth_hero_power.jpg';
 import FitnessLoginIllustration from '../components/auth/FitnessLoginIllustration';
+import pamsLogoImg from '../assets/pams_logo.png';
 
 const motivationSlides = [
   {
@@ -264,35 +265,12 @@ const AuthPage = ({
     <div className={`auth-page-root ${isSportsMode ? 'auth-sports-theme' : ''}`}>
       {/* Top Header / Navigation on Auth Page */}
       <header className="auth-page-header">
-        <button
-          type="button"
-          className="auth-back-to-home-btn"
-          onClick={handleClose}
-          aria-label="Back to Home"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          <span>Back to Home</span>
-        </button>
-
         <div className="auth-header-brand" onClick={handleClose} role="button" tabIndex={0}>
-          <svg className="auth-header-logo-icon" width="28" height="28" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
-              stroke={isSportsMode ? "#10B981" : "#F59E0B"}
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M12 20L25 32"
-              stroke={isSportsMode ? "#10B981" : "#F59E0B"}
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-            <circle cx="32" cy="10" r="3" fill={isSportsMode ? "#10B981" : "#F59E0B"} />
-          </svg>
+          <img
+            src={pamsLogoImg}
+            alt="PAMS Fitness & Sports"
+            className="auth-header-logo-img"
+          />
           <span className="auth-header-brand-title">PAMS FITNESS &amp; SPORTS</span>
         </div>
 
@@ -329,7 +307,6 @@ const AuthPage = ({
         {/* Main Split Screen Container */}
         <div
           className={`auth-split-container ${isSportsMode ? 'sports-theme' : ''}`}
-          style={{ gridTemplateColumns: '1fr 1.05fr' }}
         >
         {/* AUTH CARD (Left Column) */}
         <div className="auth-form-card-wrapper">

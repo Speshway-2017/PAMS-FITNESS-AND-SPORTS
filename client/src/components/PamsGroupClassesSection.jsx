@@ -90,9 +90,6 @@ const PamsGroupClassesSection = ({ onBookClass, onExploreClass, onOpenClassDetai
           <h2 className="group-classes-main-title">
             Trainer-led group classes
           </h2>
-          <p className="group-classes-subhead">
-            Dynamic, coach-guided group workouts programmed for strength, cardio, and peak functional conditioning.
-          </p>
         </div>
 
         {/* Carousel Slider Wrapper */}

@@ -1,5 +1,5 @@
 import React from 'react';
-import fitnessDealBannerImg from '../assets/pams_fitness_deal_banner.jpg';
+import pamsHeroBannerImg from '../assets/pams_hero_banner.jpg';
 
 const Hero = ({ onOpenJoin, onExplorePrograms, onScrollToPricing }) => {
   const scrollToPricingSection = () => {
@@ -22,11 +22,11 @@ const Hero = ({ onOpenJoin, onExplorePrograms, onScrollToPricing }) => {
           onClick={scrollToPricingSection} 
           role="button" 
           tabIndex={0}
-          aria-label="Great Deals on Gym & Fitness Passes - Explore Plans"
+          aria-label="PAMS Fitness & Sports - Stronger You, Healthier Tomorrow"
         >
           <img 
-            src={fitnessDealBannerImg} 
-            alt="PAMS Fitness & Gym Pass Sale - Great Deals on Gym & Fitness Passes" 
+            src={pamsHeroBannerImg} 
+            alt="PAMS Fitness & Sports - Stronger You, Healthier Tomorrow" 
             className="banner-panoramic-img"
             loading="eager"
           />

@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import SecondaryNavbar from './SecondaryNavbar';
+import { getProfileDashboardTarget } from '../utils/accountNavigation';
+import pamsLogoImg from '../assets/pams_logo.png';
 
 const Navbar = ({
   currentView,
@@ -42,52 +44,17 @@ const Navbar = ({
     activeTab === 'sports' ||
     activeTab === 'pams-sports';
 
-  const userRole = (currentUser?.role || '').toLowerCase();
-  const rawSvc = (currentUser?.assignedService || currentUser?.adminDomain || currentUser?.department || '').toLowerCase();
-  const isSportsCategory = rawSvc.includes('sport') || rawSvc === 'badminton' || rawSvc === 'cricket' || rawSvc === 'football' || rawSvc === 'swimming';
-
-  let isSportsAdmin = userRole === 'sports-admin' || userRole === 'sports_admin' || (userRole === 'admin' && isSportsCategory);
-  if (userRole === 'admin' && !isSportsAdmin && currentUser?.email) {
-    try {
-      const sportSaved = JSON.parse(localStorage.getItem('pams_sports_admin_users') || '[]');
-      if (sportSaved.some((u) => u.email?.toLowerCase().trim() === currentUser.email.toLowerCase().trim())) {
-        isSportsAdmin = true;
-      }
-    } catch (e) {}
-  }
-
-  const isSuperAdmin = userRole === 'superadmin' || userRole === 'super_admin';
-  const isAdmin = userRole === 'admin' && !isSportsAdmin;
-  const isReceptionist = userRole === 'receptionist';
-  const isTrainer = userRole === 'trainer';
-  const isStaff = isSuperAdmin || isSportsAdmin || isAdmin || isReceptionist || isTrainer;
+  const { view: profileDashboardView, isSuperAdmin, isStaff } = getProfileDashboardTarget(
+    currentUser,
+    isSportsActive
+  );
 
   const handleProfileRedirect = () => {
     if (isSuperAdmin) {
       if (onOpenSuperAdmin) onOpenSuperAdmin();
       else if (onOpenDashboard) onOpenDashboard('superadmin-dashboard');
-    } else if (isSportsAdmin) {
-      if (onOpenDashboard) onOpenDashboard('sports-admin');
-    } else if (isAdmin) {
-      if (onOpenDashboard) onOpenDashboard('gym-admin');
-    } else if (isReceptionist) {
-      const isSportsReceptionist =
-        (currentUser?.adminDomain === 'sports' ||
-         currentUser?.assignedService === 'sports' ||
-         currentUser?.department === 'sports' ||
-         currentUser?.email?.toLowerCase() === 'preethi@gmail.com' ||
-         currentUser?.email?.toLowerCase() === 'abhissid4@gmail.com' ||
-         currentUser?.email?.toLowerCase() === 'priya.nair@pams.in' ||
-         isSportsActive);
-      if (onOpenDashboard) onOpenDashboard(isSportsReceptionist ? 'sports-receptionist' : 'receptionist-dashboard');
-    } else if (isTrainer) {
-      if (onOpenDashboard) onOpenDashboard('trainer-dashboard');
-    } else {
-      if (isSportsActive) {
-        if (onOpenDashboard) onOpenDashboard('sports-customer-dashboard');
-      } else {
-        if (onOpenDashboard) onOpenDashboard('customer-dashboard');
-      }
+    } else if (onOpenDashboard) {
+      onOpenDashboard(profileDashboardView);
     }
   };
 
@@ -137,6 +104,42 @@ const Navbar = ({
     }
   };
 
+  const renderModeSwitcher = (extraClass = '') => (
+    <nav className={`main-center-nav ${extraClass}`.trim()} aria-label="Main Navigation">
+      <button
+        type="button"
+        className={`main-nav-tab ${!isSportsActive ? 'active' : ''}`}
+        onClick={() => {
+          if (currentView === 'sports-customer-dashboard' || currentView === 'sports-profile') {
+            if (onOpenDashboard) onOpenDashboard('customer-dashboard');
+          } else {
+            handleScrollTo('fitness');
+          }
+        }}
+      >
+        {!isSportsActive && <span className="nav-tab-dot fitness-dot" />}
+        <span>FITNESS</span>
+      </button>
+
+      <button
+        type="button"
+        className={`main-nav-tab ${isSportsActive ? 'active active-sports' : ''}`}
+        onClick={() => {
+          if (currentView === 'customer-dashboard') {
+            if (onOpenDashboard) onOpenDashboard('sports-customer-dashboard');
+          } else if (onOpenSportsPage) {
+            onOpenSportsPage();
+          } else {
+            handleScrollTo('sports');
+          }
+        }}
+      >
+        {isSportsActive && <span className="nav-tab-dot sports-dot" />}
+        <span>SPORTS</span>
+      </button>
+    </nav>
+  );
+
   return (
     <>
       <header className={`pams-sticky-header ${isSportsActive ? 'navbar-sports-theme' : 'navbar-fitness-theme'}`}>
@@ -146,22 +149,11 @@ const Navbar = ({
             {/* Left: Brand Logo */}
             <div className="pams-brand-logo" onClick={() => handleScrollTo('home')}>
               <div className="pams-logo-mark">
-                <svg className="pams-logo-svg" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path
-                    d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
-                    stroke={isSportsActive ? "#10B981" : "#F59E0B"}
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M12 20L25 32"
-                    stroke={isSportsActive ? "#10B981" : "#F59E0B"}
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="32" cy="10" r="3" fill={isSportsActive ? "#10B981" : "#F59E0B"} />
-                </svg>
+                <img
+                  src={pamsLogoImg}
+                  alt="PAMS Fitness & Sports"
+                  className="pams-brand-logo-img"
+                />
               </div>
               <div className="pams-logo-text">
                 <span className="pams-logo-main">PAMS</span>
@@ -170,39 +162,7 @@ const Navbar = ({
             </div>
 
             {/* Center Navigation: Clean Modern Segmented Pill Switcher */}
-            <nav className="main-center-nav" aria-label="Main Navigation">
-              <button
-                type="button"
-                className={`main-nav-tab ${!isSportsActive ? 'active' : ''}`}
-                onClick={() => {
-                  if (currentView === 'sports-customer-dashboard' || currentView === 'sports-profile') {
-                    if (onOpenDashboard) onOpenDashboard('customer-dashboard');
-                  } else {
-                    handleScrollTo('fitness');
-                  }
-                }}
-              >
-                {!isSportsActive && <span className="nav-tab-dot fitness-dot" />}
-                <span>FITNESS</span>
-              </button>
-
-              <button
-                type="button"
-                className={`main-nav-tab ${isSportsActive ? 'active active-sports' : ''}`}
-                onClick={() => {
-                  if (currentView === 'customer-dashboard') {
-                    if (onOpenDashboard) onOpenDashboard('sports-customer-dashboard');
-                  } else if (onOpenSportsPage) {
-                    onOpenSportsPage();
-                  } else {
-                    handleScrollTo('sports');
-                  }
-                }}
-              >
-                {isSportsActive && <span className="nav-tab-dot sports-dot" />}
-                <span>SPORTS</span>
-              </button>
-            </nav>
+            {renderModeSwitcher('desktop-center-nav')}
 
             {/* Right Side: User Profile Icon / Join Button */}
             <div className="main-right-actions relative" ref={sportsMenuRef}>
@@ -365,28 +325,12 @@ const Navbar = ({
                 <div className="auth-action-group">
                   <button
                     type="button"
-                    className={`pams-btn-user-icon ${isSportsActive ? 'sports-user-icon' : ''}`}
-                    onClick={() => {
-                      if (onOpenLogin) onOpenLogin(isSportsActive ? { category: 'sports', origin: 'sports' } : null);
-                      else if (onOpenJoin) onOpenJoin(isSportsActive ? { category: 'sports', origin: 'sports' } : null);
-                    }}
-                    aria-label="User Account"
-                    title={isSportsActive ? "Sports Log In / Sign Up" : "Log In / Sign Up"}
-                  >
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                      <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
-                  </button>
-
-                  <button
-                    type="button"
                     className={`pams-btn-join-primary ${isSportsActive ? 'sports-btn-theme' : ''}`}
                     onClick={() => {
                       if (onOpenJoin) onOpenJoin(isSportsActive ? { category: 'sports', origin: 'sports' } : null);
                     }}
                   >
-                    {isSportsActive ? 'JOIN SPORTS' : 'JOIN NOW'}
+                    JOIN NOW
                   </button>
                 </div>
               )}
@@ -415,6 +359,11 @@ const Navbar = ({
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Mobile Mode Switcher Row (Under Navbar) */}
+        <div className="mobile-mode-switcher-bar">
+          {renderModeSwitcher('mobile-center-nav')}
         </div>
 
         {/* Secondary Navigation Bar (Fitness vs Sports) */}
@@ -578,7 +527,7 @@ const Navbar = ({
                   if (onOpenJoin) onOpenJoin(isSportsActive ? { category: 'sports', origin: 'sports' } : null);
                 }}
               >
-                {isSportsActive ? 'JOIN SPORTS' : 'GET STARTED / JOIN NOW'}
+                {isSportsActive ? 'JOIN NOW' : 'GET STARTED / JOIN NOW'}
               </button>
             )}
           </div>
