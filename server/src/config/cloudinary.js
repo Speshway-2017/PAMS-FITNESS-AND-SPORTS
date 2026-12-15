@@ -33,7 +33,7 @@ initCloudinaryConfig();
 const connectCloudinary = async () => {
   try {
     const configured = initCloudinaryConfig();
-    const cloudName = cloudinary.config().cloud_name || process.env.CLOUDINARY_CLOUD_NAME || 'dkwit0ukw';
+    const cloudName = cloudinary.config().cloud_name || process.env.CLOUDINARY_CLOUD_NAME || 'ddgjubbbx';
 
     if (!configured) {
       console.log('⚠️ [Cloudinary] Credentials missing in .env (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET or CLOUDINARY_URL).');
