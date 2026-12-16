@@ -1,17 +1,69 @@
 import React, { useState, useEffect } from 'react';
 import api from '../lib/api';
+import useMobileAutoScroll from '../hooks/useMobileAutoScroll';
 import trainerRohitImg from '../assets/trainer_rohit_lineup.jpg';
 import trainerSnehaImg from '../assets/trainer_sneha_exact.jpg';
 import trainerArjunImg from '../assets/trainer_arjun_exact.jpg';
 import trainerRahulImg from '../assets/pams_member_rahul.jpg';
 import trainerAnanyaImg from '../assets/pams_member_ananya.jpg';
+import trainerKarthikImg from '../assets/trainer_karthik_lineup.jpg';
+import trainerDivyaImg from '../assets/trainer_divya_lineup.jpg';
 
 const FALLBACK_TRAINER_IMAGES = [
+  trainerKarthikImg,
+  trainerDivyaImg,
   trainerRohitImg,
   trainerSnehaImg,
   trainerArjunImg,
   trainerRahulImg,
   trainerAnanyaImg,
+];
+
+const FEATURED_EXTRA_TRAINERS = [
+  {
+    id: 'trainer-karthik-featured',
+    name: 'Karthik',
+    displayName: 'KARTHIK',
+    email: 'karthik@pamsfitness.com',
+    role: 'trainer',
+    roleTitle: 'Strength & Conditioning Master',
+    discipline: 'STRENGTH',
+    spec: 'Strength & Powerlifting',
+    specialization: 'Strength & Powerlifting',
+    experience: '8+ Years Experience',
+    rating: '4.9',
+    reviews: '165+',
+    pricePerSession: '₹1,499',
+    price: 1499,
+    image: trainerKarthikImg,
+    badge: 'Certified Coach',
+    bio: 'Certified strength, biomechanics, and progressive overload hypertrophy coach.',
+    tag: 'STRENGTH & POWER',
+    category: 'gym',
+    slots: ['06:00 AM - 07:30 AM', '08:00 AM - 09:30 AM', '05:30 PM - 07:00 PM', '07:30 PM - 09:00 PM'],
+  },
+  {
+    id: 'trainer-divya-featured',
+    name: 'Divya',
+    displayName: 'DIVYA',
+    email: 'divya@pamsfitness.com',
+    role: 'trainer',
+    roleTitle: 'HIIT & Conditioning Specialist',
+    discipline: 'CONDITIONING',
+    spec: 'HIIT & Conditioning',
+    specialization: 'HIIT & Conditioning',
+    experience: '7+ Years Experience',
+    rating: '5.0',
+    reviews: '190+',
+    pricePerSession: '₹1,499',
+    price: 1499,
+    image: trainerDivyaImg,
+    badge: 'Certified Coach',
+    bio: 'High-intensity interval conditioning, functional mobility, and athletic transformation specialist.',
+    tag: 'HIIT & MOBILITY',
+    category: 'gym',
+    slots: ['06:00 AM - 07:30 AM', '09:00 AM - 10:30 AM', '05:30 PM - 07:00 PM', '07:30 PM - 09:00 PM'],
+  },
 ];
 
 // Helper: Guarantee ONLY genuine Gym / Fitness trainers appear in the Gym Lineup (0 sports coaches)
@@ -60,8 +112,13 @@ const normalizeTrainer = (t, idx = 0) => {
   const displayName = t.displayName || name.split(' ')[0].toUpperCase();
   const spec = t.spec || t.specialization || 'Strength & Conditioning';
   const discipline = t.discipline || spec.split(' ')[0].toUpperCase();
-  const experience = t.experience
-    ? t.experience.includes('Years') ? t.experience : `${t.experience} Years Experience`
+  const expStr = String(t.experience || '')
+    .replace(/\s+Years(\s+Experience)?$/i, (m) => (/\d/.test(t.experience || '') ? m : ''))
+    .trim();
+  const experience = expStr
+    ? /\d/.test(expStr) && !/years/i.test(expStr)
+      ? `${expStr} Years Experience`
+      : expStr
     : '6+ Years Experience';
   const rating = String(t.rating || '4.9').replace('★', '').trim();
   const image = t.image || t.avatar || FALLBACK_TRAINER_IMAGES[idx % FALLBACK_TRAINER_IMAGES.length];
@@ -89,6 +146,27 @@ const normalizeTrainer = (t, idx = 0) => {
   };
 };
 
+const ensureLineupTrainers = (rawList = []) => {
+  const normalized = (Array.isArray(rawList) ? rawList : [])
+    .filter(isGymOnlyTrainer)
+    .map((t, idx) => normalizeTrainer(t, idx));
+
+  const seenFirstNames = new Set(
+    normalized.map((t) => String(t.name || t.displayName || '').toLowerCase().trim().split(' ')[0])
+  );
+
+  for (const extra of FEATURED_EXTRA_TRAINERS) {
+    if (normalized.length >= 4) break;
+    const first = String(extra.name || '').toLowerCase().trim().split(' ')[0];
+    if (!seenFirstNames.has(first)) {
+      normalized.push(normalizeTrainer(extra, normalized.length));
+      seenFirstNames.add(first);
+    }
+  }
+
+  return normalized;
+};
+
 const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
   const [trainers, setTrainers] = useState(() => {
     try {
@@ -96,16 +174,19 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const gymOnly = parsed.filter(isGymOnlyTrainer);
-          return gymOnly.map((t, idx) => normalizeTrainer(t, idx));
+          return ensureLineupTrainers(parsed);
         }
       }
     } catch (e) {}
-    return [];
+    return ensureLineupTrainers([]);
   });
 
   const [loading, setLoading] = useState(false);
   const [hoveredTrainerId, setHoveredTrainerId] = useState(null);
+  const { trackRef: trainersGridRef, pauseAutoScroll } = useMobileAutoScroll({
+    cardSelector: '.trainer-lineup-card',
+    itemCount: trainers.length,
+  });
 
   // Fetch admin-added trainers from backend API
   const fetchLiveTrainers = async () => {
@@ -113,8 +194,7 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
       setLoading(true);
       const res = await api.get('/api/trainers');
       if (res.data?.status === 'success' && Array.isArray(res.data?.data)) {
-        const gymOnly = res.data.data.filter(isGymOnlyTrainer);
-        const list = gymOnly.map((t, idx) => normalizeTrainer(t, idx));
+        const list = ensureLineupTrainers(res.data.data);
         setTrainers(list);
         try {
           localStorage.setItem('pams_live_trainers', JSON.stringify(list));
@@ -146,9 +226,7 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
 
     const handleTrainersUpdated = (e) => {
       if (e.detail && Array.isArray(e.detail)) {
-        const gymOnly = e.detail.filter(isGymOnlyTrainer);
-        const list = gymOnly.map((t, idx) => normalizeTrainer(t, idx));
-        setTrainers(list);
+        setTrainers(ensureLineupTrainers(e.detail));
       } else {
         fetchLiveTrainers();
       }
@@ -159,8 +237,7 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
         try {
           const parsed = JSON.parse(e.newValue || '[]');
           if (Array.isArray(parsed)) {
-            const gymOnly = parsed.filter(isGymOnlyTrainer);
-            setTrainers(gymOnly.map((t, idx) => normalizeTrainer(t, idx)));
+            setTrainers(ensureLineupTrainers(parsed));
           }
         } catch (err) {}
       }
@@ -194,9 +271,6 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
           <h2 className="trainers-lineup-title">
             LEARN FROM INDIA'S <span className="title-highlight">TOP TRAINERS</span>
           </h2>
-          <p className="trainers-lineup-subhead">
-            World-class movement scientists, Olympic coaches, and master yogis dedicated to your daily progress.
-          </p>
         </div>
 
         {/* Dynamic Admin-Added Trainers Showcase */}
@@ -235,7 +309,13 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
             </p>
           </div>
         ) : (
-          <div className="trainers-lineup-grid">
+          <div
+            className="trainers-lineup-grid"
+            ref={trainersGridRef}
+            onTouchStart={pauseAutoScroll}
+            onTouchEnd={pauseAutoScroll}
+            onPointerDown={pauseAutoScroll}
+          >
             {trainers.map((trainer) => {
               const isHovered = hoveredTrainerId === trainer.id;
 
@@ -298,31 +378,6 @@ const PamsTrainersLineupSection = ({ onSelectTrainer }) => {
             })}
           </div>
         )}
-
-        {/* Bottom Feature Bar */}
-        <div className="trainers-lineup-footer-bar">
-          <div className="trainers-guarantee-badges">
-            <span className="badge-item">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              </svg>
-              100% Certified Master Trainers
-            </span>
-            <span className="badge-item">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
-              </svg>
-              1-on-1 Personal Form Correction
-            </span>
-            <span className="badge-item">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-              </svg>
-              4.9/5 Average Member Rating
-            </span>
-          </div>
-        </div>
       </div>
     </section>
   );

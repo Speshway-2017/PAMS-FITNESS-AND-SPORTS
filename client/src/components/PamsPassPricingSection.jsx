@@ -232,31 +232,51 @@ const PamsPassPricingSection = ({ onSelectPlan, onBuyNow }) => {
             <h2 className="pass-pricing-main-title">
               CHOOSE YOUR <span className="title-highlight">PASS DURATION & SAVE</span>
             </h2>
-            <p className="pass-pricing-subhead">
-              {activePlan?.description ||
-                'Unlimited access to at-centre group classes, strength & cardio arenas, biometric lockers, and certified trainer support.'}
-            </p>
           </div>
         </div>
 
         {/* Live Admin Tiers Switcher Bar */}
         {membershipPlans.length > 0 && (
-          <div className="flex items-center justify-center gap-2.5 mb-8 flex-wrap">
-            {membershipPlans.map((plan) => (
-              <button
-                key={plan.id}
-                type="button"
-                onClick={() => setSelectedTierId(plan.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 border ${
-                  (activePlan?.id === plan.id || selectedTierId === plan.id)
-                    ? 'bg-gradient-to-r from-[#F59E0B] via-[#E68A00] to-[#D97706] text-black font-extrabold border-[#F59E0B] shadow-[0_4px_16px_rgba(245,158,11,0.45)] scale-105'
-                    : 'bg-[#12151E] text-[#94A3B8] border-white/10 hover:border-amber-500/40 hover:text-white'
-                }`}
-              >
-                <span>{plan.badge || plan.id}</span>
-                <span className="font-semibold text-[11px] opacity-80">• {plan.name}</span>
-              </button>
-            ))}
+          <div className="pass-tier-switcher-wrap">
+            <div className="pass-tier-segmented-bar" role="tablist" aria-label="Membership Tiers">
+              {membershipPlans.map((plan) => {
+                const isSelected = activePlan?.id === plan.id || selectedTierId === plan.id;
+                const key = (plan.tierKey || '').toLowerCase();
+                const shortTitle =
+                  key === 'pro'
+                    ? 'Pro Pass'
+                    : key === 'elite'
+                    ? 'Elite VIP'
+                    : key === 'pt'
+                    ? '1-on-1 PT'
+                    : (plan.badge || plan.name || plan.id);
+                const shortSub =
+                  key === 'pro'
+                    ? 'All-Access'
+                    : key === 'elite'
+                    ? 'VIP Lounge'
+                    : key === 'pt'
+                    ? 'Master Coach'
+                    : (plan.price ? `₹${Number(plan.price).toLocaleString('en-IN')}/mo` : 'Membership');
+
+                return (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setSelectedTierId(plan.id)}
+                    className={`pass-tier-seg-btn ${isSelected ? 'active' : ''}`}
+                  >
+                    <span className="pass-tier-seg-top">
+                      {isSelected && <span className="pass-tier-seg-dot" />}
+                      <span>{shortTitle}</span>
+                    </span>
+                    <span className="pass-tier-seg-sub">{shortSub}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -349,11 +369,6 @@ const PamsPassPricingSection = ({ onSelectPlan, onBuyNow }) => {
               <polyline points="9 18 15 12 9 6" />
             </svg>
           </button>
-        </div>
-
-        {/* Pricing Footnote & Guarantee */}
-        <div className="pass-pricing-bottom-note">
-          <span>*Effective monthly pricing calculated on full duration pass. Live rates synchronized with admin dashboard. Instant activation on PAMS App.</span>
         </div>
       </div>
     </section>
