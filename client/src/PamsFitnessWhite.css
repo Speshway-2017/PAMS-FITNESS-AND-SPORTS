@@ -6,7 +6,7 @@
 /* --- App Root & Global Light Theme Base --- */
 .app-root {
   background-color: #FFFFFF !important;
-  background-image: 
+  background-image:
     radial-gradient(circle at 85% 10%, rgba(245, 158, 11, 0.04) 0%, transparent 45%),
     radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.03) 0%, transparent 40%),
     radial-gradient(circle at 75% 85%, rgba(16, 185, 129, 0.03) 0%, transparent 50%) !important;
@@ -285,17 +285,23 @@
    ============================================================ */
 .pams-main-hero-banner {
   background: #FFFFFF !important;
-  padding: 16px 0 32px !important;
+  padding: 10px 0 22px !important;
 }
 
 .fitness-panoramic-banner,
 .sports-hero-panoramic-banner {
   margin: 0 auto !important;
   width: 100% !important;
-  max-width: 1024px !important;
-  aspect-ratio: 16 / 9 !important;
+  max-width: 100% !important;
+  aspect-ratio: 1344 / 502 !important;
   height: auto !important;
   border-radius: 20px !important;
+}
+
+.banner-panoramic-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .fitness-panoramic-banner .banner-panoramic-img,
@@ -419,8 +425,8 @@
   border-radius: 22px !important;
   box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.22), 0 4px 14px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.28s ease,
-              box-shadow 0.28s ease !important;
+    border-color 0.28s ease,
+    box-shadow 0.28s ease !important;
 }
 
 .pams-feature-bento-section .bento-card:hover {
@@ -443,6 +449,7 @@
 .access-big-number {
   background: linear-gradient(180deg, #FDE68A 0%, #F59E0B 55%, #D97706 100%) !important;
   -webkit-background-clip: text !important;
+  background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   filter: drop-shadow(0 4px 16px rgba(245, 158, 11, 0.35)) !important;
   font-weight: 900 !important;
@@ -717,8 +724,8 @@
   cursor: pointer !important;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.2) !important;
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.3s ease,
-              box-shadow 0.35s ease !important;
+    border-color 0.3s ease,
+    box-shadow 0.35s ease !important;
   user-select: none !important;
 }
 
@@ -755,13 +762,11 @@
 .trainer-card-gradient-overlay {
   position: absolute !important;
   inset: 0 !important;
-  background: linear-gradient(
-    0deg,
-    #090A0E 0%,
-    rgba(9, 10, 14, 0.94) 30%,
-    rgba(9, 10, 14, 0.35) 60%,
-    rgba(9, 10, 14, 0.3) 100%
-  ) !important;
+  background: linear-gradient(0deg,
+      #090A0E 0%,
+      rgba(9, 10, 14, 0.94) 30%,
+      rgba(9, 10, 14, 0.35) 60%,
+      rgba(9, 10, 14, 0.3) 100%) !important;
   pointer-events: none !important;
   z-index: 2 !important;
 }
@@ -775,6 +780,7 @@
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
+  gap: 6px !important;
   z-index: 4 !important;
 }
 
@@ -793,6 +799,7 @@
   font-weight: 800 !important;
   color: #E4E4E7 !important;
   letter-spacing: 0.5px !important;
+  white-space: nowrap !important;
 }
 
 .trainer-chip-tag.before-tag,
@@ -1033,10 +1040,12 @@
   .pass-tier-seg-btn {
     padding: 9px 4px;
   }
+
   .pass-tier-seg-top {
     font-size: 12px;
     gap: 4px;
   }
+
   .pass-tier-seg-sub {
     font-size: 10px;
   }
@@ -1044,6 +1053,25 @@
 
 .pass-pricing-subhead {
   color: #475569 !important;
+}
+
+.pass-pricing-carousel-wrap,
+.pass-pricing-cards-track {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.pass-pricing-card {
+  box-shadow: none !important;
+}
+
+.pass-pricing-card:hover {
+  box-shadow: none !important;
+}
+
+.pass-pricing-card.highlight-card {
+  border: 1.5px solid #F59E0B !important;
+  box-shadow: none !important;
 }
 
 /* Pricing Cards */
@@ -1149,6 +1177,7 @@
 .faq-title-highlight {
   background: linear-gradient(135deg, #D97706 0%, #B45309 100%) !important;
   -webkit-background-clip: text !important;
+  background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
 
@@ -1551,25 +1580,31 @@
     padding: 16px 18px !important;
     gap: 12px !important;
   }
+
   .faq-question-text {
     font-size: 15px !important;
   }
+
   .faq-question-index {
     font-size: 12px !important;
     padding: 3px 8px !important;
   }
+
   .faq-answer-inner {
     padding: 0 18px 18px 18px !important;
   }
+
   .faq-support-help-card {
     flex-direction: column !important;
     align-items: flex-start !important;
     padding: 22px 20px !important;
   }
+
   .help-card-actions {
     width: 100% !important;
     flex-direction: column !important;
   }
+
   .btn-faq-explore,
   .btn-faq-support {
     width: 100% !important;
@@ -2179,15 +2214,18 @@
     padding: 28px 24px !important;
     gap: 22px !important;
   }
+
   .trainer-hero-tag-wrap,
   .trainer-hero-stats {
     justify-content: center !important;
     margin: 0 auto !important;
   }
+
   .trainer-page-body-grid {
     grid-template-columns: 1fr !important;
     gap: 24px !important;
   }
+
   .trainer-page-sidebar-col {
     position: static !important;
   }
@@ -2260,13 +2298,11 @@
 .class-clean-photo-overlay {
   position: absolute !important;
   inset: 0 !important;
-  background: linear-gradient(
-    0deg,
-    rgba(8, 10, 16, 0.65) 0%,
-    rgba(8, 10, 16, 0.25) 28%,
-    rgba(8, 10, 16, 0.0) 50%,
-    rgba(8, 10, 16, 0.15) 100%
-  ) !important;
+  background: linear-gradient(0deg,
+      rgba(8, 10, 16, 0.65) 0%,
+      rgba(8, 10, 16, 0.25) 28%,
+      rgba(8, 10, 16, 0.0) 50%,
+      rgba(8, 10, 16, 0.15) 100%) !important;
   pointer-events: none !important;
 }
 
@@ -2535,6 +2571,7 @@
     grid-template-columns: 1fr !important;
     gap: 24px !important;
   }
+
   .class-clean-right-col {
     position: static !important;
   }
@@ -3073,9 +3110,17 @@
 /* ============================================================
    13. MOBILE BOTTOM NAVIGATION BAR & COMPACT MOBILE HEADER
    ============================================================ */
-.pams-mobile-bottom-bar,
-.mobile-mode-switcher-bar {
+.pams-mobile-bottom-bar {
   display: none;
+}
+
+.mobile-mode-switcher-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 6px 16px !important;
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #F1F5F9 !important;
 }
 
 @media (max-width: 768px) {
@@ -3273,6 +3318,8 @@
 
   .fitness-panoramic-banner,
   .sports-hero-panoramic-banner {
+    width: 100% !important;
+    max-width: 100% !important;
     aspect-ratio: 16 / 9 !important;
     height: auto !important;
     border-radius: 16px !important;
@@ -3339,12 +3386,14 @@
   }
 
   .pams-pass-pricing-section {
-    padding: 36px 0 56px !important;
+    background: #FFFFFF !important;
+    padding: 32px 0 48px !important;
   }
 
   .pass-pricing-cards-track {
+    background: transparent !important;
     gap: 12px !important;
-    padding: 10px 12px 20px !important;
+    padding: 18px 12px 16px !important;
   }
 
   .fitness-categories-grid,

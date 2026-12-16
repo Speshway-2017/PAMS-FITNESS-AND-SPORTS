@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
+import useMobileAutoScroll from '../hooks/useMobileAutoScroll';
 import yogaImg from '../assets/group_class_yoga.jpg';
 import strengthImg from '../assets/group_class_strength.jpg';
 import hrxImg from '../assets/group_class_hrx.jpg';
@@ -52,18 +53,11 @@ const GROUP_CLASSES = [
 ];
 
 const PamsGroupClassesSection = ({ onBookClass, onExploreClass, onOpenClassDetail }) => {
-  const carouselRef = useRef(null);
+  const { trackRef: carouselRef, pauseAutoScroll } = useMobileAutoScroll({
+    cardSelector: '.group-class-portrait-card',
+    itemCount: GROUP_CLASSES.length,
+  });
   const [hoveredCardId, setHoveredCardId] = useState('dance'); // default active highlight matching screenshot
-
-  const scroll = (direction) => {
-    if (carouselRef.current) {
-      const scrollAmount = direction === 'left' ? -380 : 380;
-      carouselRef.current.scrollBy({
-        left: scrollAmount,
-        behavior: 'smooth',
-      });
-    }
-  };
 
   const handleCardClick = (cls) => {
     if (onOpenClassDetail) {
@@ -94,20 +88,14 @@ const PamsGroupClassesSection = ({ onBookClass, onExploreClass, onOpenClassDetai
 
         {/* Carousel Slider Wrapper */}
         <div className="group-classes-carousel-wrapper">
-          {/* Left Arrow Button */}
-          <button
-            type="button"
-            className="carousel-nav-btn nav-btn-left"
-            onClick={() => scroll('left')}
-            aria-label="Previous group classes"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-          </button>
-
           {/* Cards Track */}
-          <div className="group-classes-cards-track" ref={carouselRef}>
+          <div
+            className="group-classes-cards-track"
+            ref={carouselRef}
+            onTouchStart={pauseAutoScroll}
+            onTouchEnd={pauseAutoScroll}
+            onPointerDown={pauseAutoScroll}
+          >
             {GROUP_CLASSES.map((cls) => {
               const isHovered = hoveredCardId === cls.id;
               return (
@@ -161,18 +149,6 @@ const PamsGroupClassesSection = ({ onBookClass, onExploreClass, onOpenClassDetai
               );
             })}
           </div>
-
-          {/* Right Arrow Button */}
-          <button
-            type="button"
-            className="carousel-nav-btn nav-btn-right"
-            onClick={() => scroll('right')}
-            aria-label="Next group classes"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 18l6-6-6-6" />
-            </svg>
-          </button>
         </div>
       </div>
     </section>

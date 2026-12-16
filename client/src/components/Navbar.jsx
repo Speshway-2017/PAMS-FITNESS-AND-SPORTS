@@ -161,9 +161,6 @@ const Navbar = ({
               </div>
             </div>
 
-            {/* Center Navigation: Clean Modern Segmented Pill Switcher */}
-            {renderModeSwitcher('desktop-center-nav')}
-
             {/* Right Side: User Profile Icon / Join Button */}
             <div className="main-right-actions relative" ref={sportsMenuRef}>
               {currentUser ? (
@@ -361,7 +358,7 @@ const Navbar = ({
           </div>
         </div>
 
-        {/* Mobile Mode Switcher Row (Under Navbar) */}
+        {/* Mode Switcher Row (Under Navbar on Desktop & Mobile) */}
         <div className="mobile-mode-switcher-bar">
           {renderModeSwitcher('mobile-center-nav')}
         </div>

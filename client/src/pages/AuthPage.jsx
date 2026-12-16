@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { loginUser, signupUser } from '../services/api';
+import { loginUser } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import sessionManager from '../services/sessionManager';
 import authHeroGymImg from '../assets/auth_hero_gym.jpg';
 import authHeroBadmintonImg from '../assets/auth_hero_badminton.jpg';
 import authHeroFootballImg from '../assets/auth_hero_football.jpg';
 import authHeroPowerImg from '../assets/auth_hero_power.jpg';
-import FitnessLoginIllustration from '../components/auth/FitnessLoginIllustration';
 import pamsLogoImg from '../assets/pams_logo.png';
 
 const motivationSlides = [
@@ -75,9 +74,8 @@ const AuthPage = ({
   onAuthSuccess,
 }) => {
   const { setUser: setAuthUser, setToken: setAuthToken, setIsAuthenticated } = useAuth();
-  const [authMode, setAuthMode] = useState(initialMode); // 'login' | 'signup'
+  const [authMode] = useState('login'); // Sign-in only flow
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const isSportsMode = Boolean(
     sourceDomain === 'sports' ||
@@ -103,12 +101,12 @@ const AuthPage = ({
 
   const currentSlides = isSportsMode ? sportsMotivationSlides : motivationSlides;
 
-  // Sync mode when initialMode prop updates
+  // Reset inputs cleanly on open so no stale values remain
   useEffect(() => {
-    if (initialMode) {
-      setAuthMode(initialMode);
-    }
-  }, [initialMode]);
+    setEmailOrPhone('');
+    setPassword('');
+    setStatusMessage(null);
+  }, [isOpen]);
 
   // Close on Escape key
   useEffect(() => {
@@ -137,8 +135,6 @@ const AuthPage = ({
   // Form State
   const [emailOrPhone, setEmailOrPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
 
   // Status message
   const [statusMessage, setStatusMessage] = useState(null);
@@ -149,29 +145,8 @@ const AuthPage = ({
     setIsLoading(true);
     setStatusMessage(null);
 
-    // Validate signup password matching
-    if (authMode === 'signup' && password !== confirmPassword) {
-      setIsLoading(false);
-      setStatusMessage({ type: 'error', text: 'Passwords do not match. Please re-enter.' });
-      return;
-    }
-
     try {
-      let res;
-      if (authMode === 'login') {
-        res = await loginUser({ emailOrPhone, password });
-      } else {
-        res = await signupUser({
-          name: fullName,
-          email: emailOrPhone,
-          password,
-          assignedService: isSportsMode ? 'sports' : 'gym',
-          adminDomain: isSportsMode ? 'sports' : 'fitness',
-          activities: isSportsMode ? ['BADMINTON', 'SPORTS'] : ['GYM'],
-          category: isSportsMode ? 'sports' : 'fitness',
-          domain: isSportsMode ? 'sports' : 'fitness',
-        });
-      }
+      const res = await loginUser({ emailOrPhone, password });
 
       const receivedToken = res.token || res.data?.token;
       const receivedUser = res.user || res.data?.user;
@@ -193,7 +168,7 @@ const AuthPage = ({
       }
 
       const userData = receivedUser || {
-        name: fullName || emailOrPhone.split('@')[0] || 'Member',
+        name: emailOrPhone.split('@')[0] || 'Member',
         emailOrPhone,
         role: emailOrPhone.toLowerCase() === 'abhigangamolla@gmail.com' ? 'superadmin' : 'member',
       };
@@ -271,15 +246,10 @@ const AuthPage = ({
             alt="PAMS Fitness & Sports"
             className="auth-header-logo-img"
           />
-          <span className="auth-header-brand-title">PAMS FITNESS &amp; SPORTS</span>
-        </div>
-
-        <div className="auth-header-security-badge">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-          <span>Secure Sign In</span>
+          <div className="auth-header-brand-text">
+            <span className="auth-header-brand-title">PAMS</span>
+            <span className="auth-header-brand-sub">FITNESS &amp; SPORTS</span>
+          </div>
         </div>
       </header>
 
@@ -308,31 +278,27 @@ const AuthPage = ({
         <div
           className={`auth-split-container ${isSportsMode ? 'sports-theme' : ''}`}
         >
-        {/* AUTH CARD (Left Column) */}
+        {/* AUTH FORM PANEL (Left Column) */}
         <div className="auth-form-card-wrapper">
+          <button
+            type="button"
+            className="auth-back-to-home-btn auth-card-corner-back"
+            onClick={handleClose}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            <span>Back</span>
+          </button>
+
           <div className="auth-form-card">
-            {/* Top Login vs Signup Switcher Pills */}
-            <div className={`auth-tab-switcher ${isSportsMode ? 'sports-switcher' : ''}`}>
-              <button
-                type="button"
-                className={`auth-tab-pill ${authMode === 'login' ? 'active' : ''} ${isSportsMode ? 'sports-pill' : ''}`}
-                onClick={() => {
-                  setAuthMode('login');
-                  setStatusMessage(null);
-                }}
-              >
-                Login
-              </button>
-              <button
-                type="button"
-                className={`auth-tab-pill ${authMode === 'signup' ? 'active' : ''} ${isSportsMode ? 'sports-pill' : ''}`}
-                onClick={() => {
-                  setAuthMode('signup');
-                  setStatusMessage(null);
-                }}
-              >
-                Signup
-              </button>
+            <div className="auth-form-intro">
+              <h1 className="auth-form-heading">Welcome back</h1>
+              <p className="auth-form-subheading">
+                {isSportsMode
+                  ? 'Sign in to manage court bookings, matches & coaching.'
+                  : 'Sign in to access memberships, classes & top trainers.'}
+              </p>
             </div>
 
             {/* Status notification toast */}
@@ -344,40 +310,67 @@ const AuthPage = ({
             )}
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="auth-main-form">
-              {authMode === 'signup' && (
+            <form onSubmit={handleSubmit} className="auth-main-form" autoComplete="off">
+              <div className="auth-field-block">
+                <label className="auth-field-label" htmlFor="pams-auth-identifier">
+                  Email or Phone
+                </label>
                 <div className="auth-input-group">
+                  <span className="auth-input-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                      <polyline points="22,6 12,13 2,6" />
+                    </svg>
+                  </span>
                   <input
+                    id="pams-auth-identifier"
+                    name="pams_member_identifier"
                     type="text"
                     required
-                    placeholder="Full Name"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="auth-input-field"
+                    readOnly
+                    autoComplete="off"
+                    placeholder="Enter your email or phone"
+                    value={emailOrPhone}
+                    onFocus={(e) => e.target.removeAttribute('readonly')}
+                    onChange={(e) => setEmailOrPhone(e.target.value)}
+                    className="auth-input-field has-icon"
                   />
                 </div>
-              )}
-
-              <div className="auth-input-group">
-                <input
-                  type="text"
-                  required
-                  placeholder="Email or Phone"
-                  value={emailOrPhone}
-                  onChange={(e) => setEmailOrPhone(e.target.value)}
-                  className="auth-input-field"
-                />
               </div>
 
-              <div className="auth-input-group auth-password-group">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  placeholder="Password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="auth-input-field"
-                />
+              <div className="auth-field-block">
+                <div className="auth-field-label-row">
+                  <label className="auth-field-label" htmlFor="pams-auth-password">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                    onClick={() => alert('Password reset link sent to your email/phone.')}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <div className="auth-input-group auth-password-group">
+                  <span className="auth-input-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                  </span>
+                  <input
+                    id="pams-auth-password"
+                    name="pams_member_secret"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    readOnly
+                    autoComplete="new-password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onFocus={(e) => e.target.removeAttribute('readonly')}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="auth-input-field has-icon"
+                  />
                 <button
                   type="button"
                   className="auth-password-toggle-btn"
@@ -397,37 +390,7 @@ const AuthPage = ({
                   )}
                 </button>
               </div>
-
-              {authMode === 'signup' && (
-                <div className="auth-input-group auth-password-group">
-                  <input
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    required
-                    placeholder="Confirm Password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="auth-input-field"
-                  />
-                  <button
-                    type="button"
-                    className="auth-password-toggle-btn"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label="Toggle confirm password"
-                  >
-                    {showConfirmPassword ? (
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                      </svg>
-                    ) : (
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                        <line x1="1" y1="1" x2="23" y2="23"></line>
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              )}
+              </div>
 
               {/* Primary Action Button */}
               <button
@@ -437,47 +400,38 @@ const AuthPage = ({
               >
                 {isLoading ? (
                   <span className="auth-loading-spinner" />
-                ) : authMode === 'login' ? (
-                  'Login'
                 ) : (
-                  'Sign Up'
+                  <>
+                    <span>Sign In</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                      <polyline points="12 5 19 12 12 19" />
+                    </svg>
+                  </>
                 )}
               </button>
-
-              {/* Forgot Password Link (Only on login) */}
-              {authMode === 'login' && (
-                <div className="auth-forgot-password-row">
-                  <button
-                    type="button"
-                    className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                    onClick={() => alert('Password reset link sent to your email/phone.')}
-                  >
-                    Forgot Password?
-                  </button>
-                </div>
-              )}
 
               {/* Or Divider */}
               <div className="auth-or-divider">
                 <span className="auth-or-line"></span>
-                <span className="auth-or-text">or</span>
+                <span className="auth-or-text">or continue with</span>
                 <span className="auth-or-line"></span>
               </div>
 
-              {/* Social Login Buttons */}
-              <div className="auth-social-buttons-stack">
+              {/* Compact 2-Column Social Login Buttons */}
+              <div className="auth-social-buttons-grid">
                 <button
                   type="button"
                   className="auth-social-btn btn-google"
                   onClick={() => handleSocialAuth('Google')}
                 >
-                  <svg className="social-icon" width="20" height="20" viewBox="0 0 24 24">
+                  <svg className="social-icon" width="18" height="18" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
                     <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.25 21.36 7.34 24 12 24z"/>
                     <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.26C.46 8.16 0 9.94 0 12s.46 3.84 1.26 5.42l4.02-3.15z"/>
                     <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.25 2.64 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
                   </svg>
-                  <span>Continue with Google</span>
+                  <span>Google</span>
                 </button>
 
                 <button
@@ -485,51 +439,91 @@ const AuthPage = ({
                   className="auth-social-btn btn-apple"
                   onClick={() => handleSocialAuth('Apple')}
                 >
-                  <svg className="social-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <svg className="social-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.87c.65-.79 1.1-1.9 1-3.01-.95.04-2.09.64-2.77 1.43-.6.69-1.12 1.82-.98 2.91 1.06.08 2.12-.54 2.75-1.33z"/>
                   </svg>
-                  <span>Continue with Apple</span>
+                  <span>Apple</span>
                 </button>
               </div>
 
-              {/* Bottom Switcher Link */}
-              <div className="auth-bottom-switch-row">
-                {authMode === 'login' ? (
-                  <p className="auth-bottom-text">
-                    Don't have an account?{' '}
-                    <button
-                      type="button"
-                      className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                      onClick={() => {
-                        setAuthMode('signup');
-                        setStatusMessage(null);
-                      }}
-                    >
-                      Sign Up
-                    </button>
-                  </p>
-                ) : (
-                  <p className="auth-bottom-text">
-                    Already have an account?{' '}
-                    <button
-                      type="button"
-                      className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                      onClick={() => {
-                        setAuthMode('login');
-                        setStatusMessage(null);
-                      }}
-                    >
-                      Login
-                    </button>
-                  </p>
-                )}
+              <div className="auth-bottom-trust-row">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                <span>Protected PAMS member access</span>
               </div>
             </form>
           </div>
         </div>
 
-        <div className="hidden md:flex items-center justify-center bg-[#FAFAFA] border-l border-slate-100 h-full overflow-hidden">
-          <FitnessLoginIllustration isSportsMode={isSportsMode} />
+        {/* RIGHT EDITORIAL VISUAL SHOWCASE */}
+        <div className="auth-hero-banner hidden md:flex" aria-hidden="true">
+          {currentSlides.map((slide, idx) => (
+            <img
+              key={slide.id}
+              src={slide.image}
+              alt={slide.title}
+              className={`auth-hero-bg-img ${idx === activeSlide ? 'active-slide-img' : 'hidden-slide-img'}`}
+              loading="eager"
+            />
+          ))}
+          <div className="auth-hero-overlay" />
+
+          <div className="auth-brand-header">
+            <div className="auth-brand-badge">
+              <span className={`auth-brand-dot ${isSportsMode ? 'sports-dot' : ''}`} />
+              <span>{isSportsMode ? 'PAMS SPORTS ARENAS' : 'PAMS ELITE CLUB'}</span>
+            </div>
+          </div>
+
+          <div className="auth-carousel-nav-arrows">
+            <button
+              type="button"
+              className="auth-hero-arrow-btn"
+              onClick={() => setActiveSlide((prev) => (prev - 1 + currentSlides.length) % currentSlides.length)}
+              aria-label="Previous slide"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className="auth-hero-arrow-btn"
+              onClick={() => setActiveSlide((prev) => (prev + 1) % currentSlides.length)}
+              aria-label="Next slide"
+            >
+              ›
+            </button>
+          </div>
+
+          <div className="auth-hero-text-content">
+            <span className="auth-hero-pill-tag">{currentMotivation.tag}</span>
+            <h2 className="auth-hero-main-title">
+              {currentMotivation.title.split('\n').map((line, i) => (
+                <React.Fragment key={i}>
+                  {line}
+                  {i === 0 && <br />}
+                </React.Fragment>
+              ))}
+            </h2>
+            <p className="auth-hero-sub-text">{currentMotivation.subtitle}</p>
+
+            <div className="auth-hero-footer-bar">
+              <div className="auth-carousel-dots-row">
+                {currentSlides.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    className={`auth-carousel-dot ${idx === activeSlide ? 'active' : ''}`}
+                    onClick={() => setActiveSlide(idx)}
+                    aria-label={`Slide ${idx + 1}`}
+                  />
+                ))}
+              </div>
+              <span className="auth-hero-meta-note">
+                {isSportsMode ? 'Courts • Turf • Coaches' : 'Gym • Classes • Coaching'}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </div>

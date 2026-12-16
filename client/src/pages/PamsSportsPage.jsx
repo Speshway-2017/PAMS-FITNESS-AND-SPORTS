@@ -5,6 +5,7 @@ import PamsCustomerSportsSection from '../components/PamsCustomerSportsSection';
 import { useCourts } from '../hooks/useSportsRealtime';
 import api from '../lib/api';
 import pamsSportsHeroBannerImg from '../assets/pams_sports_hero_banner.jpg';
+import pamsSportsHeroBannerWideImg from '../assets/pams_sports_hero_banner_wide.jpg';
 import findYourGameBannerImg from '../assets/pams_sports_find_game_banner.jpg';
 import cricketActionImg from '../assets/cricket_action.jpg';
 import badmintonActionImg from '../assets/badminton_smash_exact.jpg';
@@ -706,12 +707,15 @@ const PamsSportsPage = ({
             tabIndex={0}
             aria-label="PAMS Sports - Play, Compete, Win"
           >
-            <img 
-              src={pamsSportsHeroBannerImg} 
-              alt="PAMS Sports - Play, Compete, Win" 
-              className="banner-panoramic-img"
-              loading="eager"
-            />
+            <picture className="banner-panoramic-picture">
+              <source media="(min-width: 769px)" srcSet={pamsSportsHeroBannerWideImg} />
+              <img 
+                src={pamsSportsHeroBannerImg} 
+                alt="PAMS Sports - Play, Compete, Win" 
+                className="banner-panoramic-img"
+                loading="eager"
+              />
+            </picture>
             <div className="banner-laser-sweep" />
             <div className="banner-ambient-glow glow-left" />
             <div className="banner-ambient-glow glow-right" />

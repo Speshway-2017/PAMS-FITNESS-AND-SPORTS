@@ -1,5 +1,6 @@
 import React from 'react';
 import pamsHeroBannerImg from '../assets/pams_hero_banner.jpg';
+import pamsHeroBannerWideImg from '../assets/pams_hero_banner_wide.jpg';
 
 const Hero = ({ onOpenJoin, onExplorePrograms, onScrollToPricing }) => {
   const scrollToPricingSection = () => {
@@ -24,12 +25,15 @@ const Hero = ({ onOpenJoin, onExplorePrograms, onScrollToPricing }) => {
           tabIndex={0}
           aria-label="PAMS Fitness & Sports - Stronger You, Healthier Tomorrow"
         >
-          <img 
-            src={pamsHeroBannerImg} 
-            alt="PAMS Fitness & Sports - Stronger You, Healthier Tomorrow" 
-            className="banner-panoramic-img"
-            loading="eager"
-          />
+          <picture className="banner-panoramic-picture">
+            <source media="(min-width: 769px)" srcSet={pamsHeroBannerWideImg} />
+            <img 
+              src={pamsHeroBannerImg} 
+              alt="PAMS Fitness & Sports - Stronger You, Healthier Tomorrow" 
+              className="banner-panoramic-img"
+              loading="eager"
+            />
+          </picture>
           {/* Animated Laser Light Sweep Overlay */}
           <div className="banner-laser-sweep" />
           
