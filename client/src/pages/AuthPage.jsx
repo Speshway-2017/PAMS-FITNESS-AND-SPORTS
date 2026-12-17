@@ -255,25 +255,6 @@ const AuthPage = ({
 
       {/* Main Page Content Area */}
       <div className="auth-page-content-area">
-        {/* Optional Pending Booking Bar */}
-        {pendingBooking && (
-          <div className="auth-page-pending-bar">
-            <div className={`auth-pending-badge ${isSportsMode ? 'sports-badge' : ''}`}>
-              ⚡ {pendingBooking.bookingType === 'transform' ? (
-                <>Selected Program: <strong>{pendingBooking.title}</strong> • 1:1 Consultation (₹{pendingBooking.price})</>
-              ) : pendingBooking.bookingType === 'pack' ? (
-                <>Selected Plan: <strong>{pendingBooking.title}</strong> (₹{pendingBooking.price})</>
-              ) : pendingBooking.bookingType === 'class' ? (
-                <>Selected Class: <strong>{pendingBooking.title}</strong> • {pendingBooking.selectedSlot || 'Studio Session'}</>
-              ) : isSportsMode ? (
-                <>Selected Arena: <strong>{pendingBooking.title || pendingBooking.activity}</strong> (₹{pendingBooking.amount || pendingBooking.price})</>
-              ) : (
-                <>Complete your <strong>{pendingBooking.activity}</strong> Day Pass (₹{pendingBooking.amount})</>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* Main Split Screen Container */}
         <div
           className={`auth-split-container ${isSportsMode ? 'sports-theme' : ''}`}

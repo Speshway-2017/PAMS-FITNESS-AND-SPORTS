@@ -4,7 +4,6 @@ import swimmingActionImg from '../assets/swimming_action.jpg';
 import basketballActionImg from '../assets/basketball_action.jpg';
 import pickleballActionImg from '../assets/pickleball_action.jpg';
 
-// Custom Dedicated SVG Icons for Sports Bubbles
 const ShuttleIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M12 2L15 8L12 11L9 8L12 2Z" />
@@ -47,24 +46,25 @@ const PickleballIcon = () => (
 const SPORTS_HERO_FORMATS = [
   {
     id: 'shuttle',
-    label: 'SHUTTLE',
+    label: 'Shuttle',
+    shortTag: '6 Courts Live',
     name: 'BWF Badminton Arena',
     calories: '880 kcal/h',
     exertion: 88,
     speed: '342 km/h',
     speedLabel: 'Smash Velocity',
-    metric: 'AI Smash Tracker: 98.4%',
+    metric: 'AI Form: 98.4%',
     courtsAvailable: '6 Courts Live',
+    weeklyTargetCal: '6,800',
+    weeklyGoalPct: 84,
     image: badmintonSmashImg,
     badge: 'BWF Grade 1',
     icon: <ShuttleIcon />,
-    x: 28,
-    y: 42,
-    size: 78,
   },
   {
     id: 'swimming',
-    label: 'SWIMMING',
+    label: 'Swimming',
+    shortTag: '8 Lanes Open',
     name: 'Olympic Heated 50m Pool',
     calories: '780 kcal/h',
     exertion: 82,
@@ -72,61 +72,59 @@ const SPORTS_HERO_FORMATS = [
     speedLabel: 'Constant Temp',
     metric: 'Stroke Form: 99.1%',
     courtsAvailable: '8 Lanes Open',
+    weeklyTargetCal: '6,200',
+    weeklyGoalPct: 79,
     image: swimmingActionImg,
     badge: 'FINA Certified',
     icon: <SwimmingIcon />,
-    x: 64,
-    y: 36,
-    size: 88,
-    isMain: true,
   },
   {
     id: 'basketball',
-    label: 'BASKETBALL',
+    label: 'Basketball',
+    shortTag: 'Full & 3v3',
     name: 'FIBA Hardwood Arena',
     calories: '920 kcal/h',
     exertion: 94,
     speed: '10ft Pro Rim',
     speedLabel: 'Spring Hardwood',
-    metric: 'Shot Arc AI: 96.8%',
+    metric: 'Shot Arc: 96.8%',
     courtsAvailable: 'Full & 3v3 Config',
+    weeklyTargetCal: '7,400',
+    weeklyGoalPct: 86,
     image: basketballActionImg,
     badge: 'FIBA Regulation',
     icon: <BasketballIcon />,
-    x: 36,
-    y: 68,
-    size: 78,
   },
   {
     id: 'pickleball',
-    label: 'PICKLEBALL',
+    label: 'Pickleball',
+    shortTag: '3 Courts Active',
     name: 'Tournament Pickleball Arena',
     calories: '650 kcal/h',
     exertion: 74,
     speed: '110 km/h',
     speedLabel: 'Dink & Drive Pace',
-    metric: 'Kitchen Zone AI: 97.5%',
+    metric: 'Kitchen AI: 97.5%',
     courtsAvailable: '3 Courts Active',
+    weeklyTargetCal: '5,400',
+    weeklyGoalPct: 91,
     image: pickleballActionImg,
     badge: 'USA Pickleball',
     icon: <PickleballIcon />,
-    x: 72,
-    y: 66,
-    size: 80,
   },
 ];
 
 const SPORTS_ACCREDITED_PROGRAMS = [
-  { title: 'BWF Smash & Tactical Drills', duration: '4 WEEKS', category: 'High Intensity Rallies' },
-  { title: 'Olympic Stroke & Endurance Squad', duration: '8 WEEKS', category: 'Cardio & Lungs Matrix' },
-  { title: 'FIBA 3v3 & Shooting Clinics', duration: '12 WEEKS', category: 'Agility & Vertical Jump' },
+  { title: 'BWF Smash & Tactical Drills', duration: '4 WKS', category: 'High Intensity Rallies' },
+  { title: 'Olympic Stroke & Endurance Squad', duration: '8 WKS', category: 'Cardio & Lungs Matrix' },
+  { title: 'FIBA 3v3 & Shooting Clinics', duration: '12 WKS', category: 'Agility & Vertical Jump' },
 ];
 
 const PamsSportsInteractiveHero = ({ onExplorePass, onBookCourt }) => {
-  const [activeSportId, setActiveSportId] = useState('shuttle');
-  const [isPlayingRally, setIsPlayingRally] = useState(true);
+  const [activeSportId, setActiveSportId] = useState('basketball');
 
-  const currentSport = SPORTS_HERO_FORMATS.find((s) => s.id === activeSportId) || SPORTS_HERO_FORMATS[0];
+  const currentSport =
+    SPORTS_HERO_FORMATS.find((s) => s.id === activeSportId) || SPORTS_HERO_FORMATS[0];
 
   return (
     <section className="sports-interactive-hero-section" aria-label="Interactive Sports Arena Showcase">
@@ -135,7 +133,7 @@ const PamsSportsInteractiveHero = ({ onExplorePass, onBookCourt }) => {
         <div className="hero-top-badge-row">
           <div className="hero-badge-pill">
             <span className="badge-pulse-dot" />
-            <span>⚡ 4 PRO SPORTS DISCIPLINES: SHUTTLE • SWIMMING • BASKETBALL • PICKLEBALL</span>
+            <span>4 PRO SPORTS DISCIPLINES • SHUTTLE • SWIMMING • BASKETBALL • PICKLEBALL</span>
           </div>
         </div>
 
@@ -145,35 +143,35 @@ const PamsSportsInteractiveHero = ({ onExplorePass, onBookCourt }) => {
             NEVER STOP <span className="sports-text-glow">PLAYING.</span>
           </h1>
           <p className="hero-super-desc">
-            Experience Olympic heated pools, BWF synthetic shuttle courts, FIBA hardwood basketball arenas, and tournament pickleball courts with live interactive telemetry.
+            Olympic heated pools, BWF synthetic shuttle courts, FIBA hardwood arenas, and tournament pickleball courts with real-time performance telemetry.
           </p>
         </div>
 
-        {/* 3-Column Interactive Bento Matrix */}
+        {/* 3-Column Bento Matrix */}
         <div className="interactive-bento-matrix">
-          {/* ============================================================
-              LEFT COLUMN (2 stacked cards)
-              ============================================================ */}
+          {/* LEFT COLUMN */}
           <div className="interactive-col col-left">
-            {/* Top-Left Card: Energy Meter & Calorie Exertion */}
+            {/* Top-Left Card: Court Exertion Telemetry */}
             <div className="interactive-card card-energy-meter">
-              <div className="card-top-icon-row">
-                <div className="energy-icon-wrap">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="emerald-icon">
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" fillOpacity="0.25"></polygon>
-                  </svg>
+              <div className="card-header-meta-row">
+                <div className="card-header-left-group">
+                  <div className="energy-icon-wrap">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="emerald-icon">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" fillOpacity="0.22" />
+                    </svg>
+                  </div>
+                  <span className="bento-kicker-label">EXERTION METER</span>
                 </div>
+                <span className="bento-metric-badge">{currentSport.exertion}% PEAK</span>
               </div>
 
-              {/* Clean Single-Palette Segments Meter */}
-              <div className="energy-meter-segments">
+              <div className="energy-meter-segments" aria-label={`Exertion level ${currentSport.exertion} percent`}>
                 {[...Array(12)].map((_, i) => {
                   const filledCount = Math.round((currentSport.exertion / 100) * 12);
-                  const isFilled = i < filledCount;
                   return (
                     <span
                       key={i}
-                      className={`energy-segment ${isFilled ? 'filled' : ''}`}
+                      className={`energy-segment ${i < filledCount ? 'filled' : ''}`}
                     />
                   );
                 })}
@@ -181,149 +179,146 @@ const PamsSportsInteractiveHero = ({ onExplorePass, onBookCourt }) => {
 
               <div className="card-copy-block">
                 <h3 className="card-block-title">
-                  Track court exertion with energy meter
+                  Track {currentSport.label.toLowerCase()} exertion live
                 </h3>
                 <p className="card-block-text">
-                  Real-time algorithmic match telemetry monitors your heart rate zones, exertion score, and metabolic burn in every {currentSport.label.toLowerCase()} session.
+                  Monitor heart rate zones, explosive sprint output, and metabolic burn across every {currentSport.label.toLowerCase()} match.
                 </p>
               </div>
 
               <div className="card-footer-pill">
                 <span className="live-mini-dot" />
-                <span>Active Exertion: <strong>{currentSport.exertion}% Peak ({currentSport.calories})</strong></span>
+                <span>Burn Rate: <strong>{currentSport.calories}</strong></span>
               </div>
             </div>
 
-            {/* Bottom-Left Card: Live 4K Court Cam & AI Form Tracker */}
-            <div 
+            {/* Bottom-Left Card: Clean Editorial Arena Card */}
+            <div
               className="interactive-card card-live-court-cam"
-              onClick={() => setIsPlayingRally(!isPlayingRally)}
+              onClick={onBookCourt}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (onBookCourt) onBookCourt();
+                }
+              }}
               role="button"
               tabIndex={0}
+              aria-label={`Book ${currentSport.name}`}
             >
               <img
                 src={currentSport.image}
                 alt={currentSport.name}
-                className={`live-court-bg-img ${isPlayingRally ? 'pulse-motion' : ''}`}
+                className="live-court-bg-img"
                 loading="lazy"
               />
               <div className="live-court-overlay-gradient" />
 
               <div className="live-court-header-tags">
-                <span className="tag-live-red">
-                  <span className="live-red-dot" /> LIVE 4K
-                </span>
-                <span className="tag-ai-form">
-                  {currentSport.metric}
-                </span>
+                <span className="tag-arena-badge">{currentSport.badge}</span>
+                <span className="tag-ai-form">{currentSport.metric}</span>
               </div>
 
-              <div className="live-court-center-play">
-                <button type="button" className="btn-play-pause-circle" aria-label="Toggle Live Court Motion">
-                  {isPlayingRally ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                      <rect x="6" y="4" width="4" height="16" rx="1.5" />
-                      <rect x="14" y="4" width="4" height="16" rx="1.5" />
-                    </svg>
-                  ) : (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                      <polygon points="5 3 19 12 5 21 5 3" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-
-              <div className="live-court-footer-label">
-                <span className="court-live-name">{currentSport.name}</span>
-                <span className="court-live-stat">⚡ {currentSport.speedLabel}: <strong>{currentSport.speed}</strong></span>
+              <div className="live-court-footer-row">
+                <div className="live-court-footer-label">
+                  <span className="court-live-name">{currentSport.name}</span>
+                  <span className="court-live-stat">
+                    {currentSport.speedLabel}: <strong>{currentSport.speed}</strong>
+                  </span>
+                </div>
+                <span className="court-card-arrow" aria-hidden="true">→</span>
               </div>
             </div>
           </div>
 
-          {/* ============================================================
-              CENTER COLUMN (Clean Smartphone Stage with Unified Emerald Discs)
-              ============================================================ */}
+          {/* CENTER COLUMN: Interactive 2x2 Arena Hub */}
           <div className="interactive-col col-center">
             <div className="interactive-card card-smartphone-stage">
-              <div className="stage-device-frame">
-                {/* Single Soft Emerald Ambient Halo */}
-                <div className="device-ambient-glow-unified" />
-
-                {/* Floating Interactive Sport Discs */}
-                <div className="device-bubbles-canvas">
-                  {SPORTS_HERO_FORMATS.map((sport) => {
-                    const isActive = activeSportId === sport.id;
-                    return (
-                      <div
-                        key={sport.id}
-                        className={`sport-interactive-disc ${sport.isMain ? 'main-disc' : ''} ${isActive ? 'active-disc' : ''}`}
-                        style={{
-                          left: `${sport.x}%`,
-                          top: `${sport.y}%`,
-                          width: `${sport.size}px`,
-                          height: `${sport.size}px`,
-                        }}
-                        onMouseEnter={() => setActiveSportId(sport.id)}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveSportId(sport.id);
-                        }}
-                        role="button"
-                        tabIndex={0}
-                      >
-                        <span className="disc-icon">{sport.icon}</span>
-                        <span className="disc-label">{sport.label}</span>
-                      </div>
-                    );
-                  })}
+              <div className="arena-hub-header">
+                <div className="arena-hub-pill">
+                  <span className="live-mini-dot" />
+                  <span>SELECT SPORT ARENA</span>
                 </div>
+                <span className="arena-hub-count">50+ Courts &amp; Pools</span>
+              </div>
 
-                {/* Device Bottom Hero Counter */}
-                <div className="device-bottom-counter">
-                  <span className="access-lead">Access to</span>
+              <div className="arena-selector-grid" role="tablist" aria-label="Choose sport discipline">
+                {SPORTS_HERO_FORMATS.map((sport) => {
+                  const isActive = activeSportId === sport.id;
+                  return (
+                    <button
+                      key={sport.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`arena-sport-tile ${isActive ? 'active' : ''}`}
+                      onMouseEnter={() => setActiveSportId(sport.id)}
+                      onClick={() => setActiveSportId(sport.id)}
+                    >
+                      <span className="arena-tile-icon">{sport.icon}</span>
+                      <strong className="arena-tile-label">{sport.label}</strong>
+                      <span className="arena-tile-meta">{sport.shortTag}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="arena-hub-footer-card">
+                <div className="arena-hub-footer-info">
+                  <span className="access-lead">ACCESS TO</span>
                   <div className="access-giant-text">
                     4 <span className="sports-gradient-text">PRO ARENAS</span>
                   </div>
-                  <span className="access-sub-note">50+ Certified Courts & Olympic Heated Pools</span>
+                  <span className="access-sub-note">
+                    Active: <strong>{currentSport.name}</strong> • {currentSport.courtsAvailable}
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  className="arena-hub-quick-book"
+                  onClick={onBookCourt}
+                >
+                  Book →
+                </button>
               </div>
             </div>
           </div>
 
-          {/* ============================================================
-              RIGHT COLUMN (2 stacked cards: Progress Tracker & Accredited Programs)
-              ============================================================ */}
+          {/* RIGHT COLUMN */}
           <div className="interactive-col col-right">
-            {/* Top-Right Card: Calorie & Match Progress Tracker */}
+            {/* Top-Right Card: Weekly Progress Tracker */}
             <div className="interactive-card card-progress-tracker">
-              <div className="card-top-icon-row">
-                <div className="energy-icon-wrap">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="emerald-icon">
-                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                  </svg>
+              <div className="card-header-meta-row">
+                <div className="card-header-left-group">
+                  <div className="energy-icon-wrap">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className="emerald-icon">
+                      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                    </svg>
+                  </div>
+                  <span className="bento-kicker-label">WEEKLY MILESTONE</span>
                 </div>
+                <span className="bento-metric-badge">{currentSport.weeklyGoalPct}% GOAL</span>
               </div>
 
               <div className="progress-stat-header">
                 <div className="progress-big-number">
-                  7,400 <span className="stat-unit">Cal</span>
+                  {currentSport.weeklyTargetCal} <span className="stat-unit">kcal</span>
                 </div>
                 <h3 className="card-block-title">
                   Track your Sports Progress
                 </h3>
                 <p className="card-block-text">
-                  Set dynamic weekly sports milestones, monitor match recovery index, and celebrate court personal bests.
+                  Set weekly arena milestones, track match recovery index, and hit new court personal bests.
                 </p>
               </div>
 
-              {/* Dynamic Clean Emerald Progress Bar */}
               <div className="progress-bar-block">
                 <div className="progress-track">
-                  <div className="progress-fill" style={{ width: '86%' }} />
+                  <div className="progress-fill" style={{ width: `${currentSport.weeklyGoalPct}%` }} />
                 </div>
                 <div className="progress-labels-row">
                   <span className="prog-label">Weekly Arena Goal</span>
-                  <span className="prog-val">86% Achieved</span>
+                  <span className="prog-val">{currentSport.weeklyGoalPct}% Achieved</span>
                 </div>
               </div>
             </div>
@@ -331,16 +326,22 @@ const PamsSportsInteractiveHero = ({ onExplorePass, onBookCourt }) => {
             {/* Bottom-Right Card: Pro Accredited Programs */}
             <div className="interactive-card card-accredited-programs">
               <div className="programs-header-row">
-                <span className="programs-kicker">PROGRAMS</span>
+                <span className="programs-kicker">TRAINING PROGRAMS</span>
                 <span className="pro-accredited-pill">PRO ACCREDITED</span>
               </div>
 
               <div className="programs-list-rows">
                 {SPORTS_ACCREDITED_PROGRAMS.map((prog, idx) => (
-                  <div 
-                    key={idx} 
+                  <div
+                    key={idx}
                     className="program-item-row"
                     onClick={onBookCourt}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (onBookCourt) onBookCourt();
+                      }
+                    }}
                     role="button"
                     tabIndex={0}
                   >
@@ -358,19 +359,19 @@ const PamsSportsInteractiveHero = ({ onExplorePass, onBookCourt }) => {
 
         {/* Hero Bottom CTA Action Buttons */}
         <div className="hero-bottom-actions-row">
-          <button 
-            type="button" 
+          <button
+            type="button"
             className="btn-sports-hero-primary"
             onClick={onExplorePass}
           >
             <span>GET SPORTS PASS</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
             </svg>
           </button>
-          <button 
-            type="button" 
+          <button
+            type="button"
             className="btn-sports-hero-secondary"
             onClick={onBookCourt}
           >
@@ -383,4 +384,3 @@ const PamsSportsInteractiveHero = ({ onExplorePass, onBookCourt }) => {
 };
 
 export default PamsSportsInteractiveHero;
-

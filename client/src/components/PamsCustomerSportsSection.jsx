@@ -21,6 +21,7 @@ import {
 import api from '../lib/api';
 import {
   fetchAdminSportsCatalog,
+  ORIGINAL_FOOTBALL_SPORT,
   resolveArenaImage,
   getStandardDefaultSlots,
   sanitizeSportsStorage,
@@ -88,26 +89,33 @@ const PamsCustomerSportsSection = ({
 
   // Compute sports list from MongoDB data, excluding dummy data
   const sportsList = useMemo(() => {
-    if (Array.isArray(serverSports)) {
-      const filtered = serverSports.filter((s) => !isDummySport(s));
-      return filtered.map((s) => ({
-        id: s._id || s.id,
-        _id: s._id || s.id,
-        name: s.name || s.sport,
-        sport: s.sport || s.name,
-        category: s.category || 'Indoor Courts',
-        image: s.image,
-        pricePerHour: Number(s.pricePerHour) || 500,
-        status: s.status || 'Active',
-        facilities: typeof s.courts !== 'undefined' ? Number(s.courts) : 0,
-        courts: typeof s.courts !== 'undefined' ? Number(s.courts) : 0,
-        timings: s.timings || '05:30 AM – 11:00 PM',
-        capacity: Number(s.capacity) || 16,
-        description: s.description || s.desc || '',
-        slots: Array.isArray(s.slots) && s.slots.length > 0 ? s.slots : getStandardDefaultSlots(),
-      }));
+    const baseList = Array.isArray(serverSports)
+      ? serverSports.filter((s) => !isDummySport(s)).map((s) => ({
+          id: s._id || s.id,
+          _id: s._id || s.id,
+          name: s.name || s.sport,
+          sport: s.sport || s.name,
+          category: s.category || 'Indoor Courts',
+          image: s.image,
+          pricePerHour: Number(s.pricePerHour) || 500,
+          status: s.status || 'Active',
+          facilities: typeof s.courts !== 'undefined' ? Number(s.courts) : 0,
+          courts: typeof s.courts !== 'undefined' ? Number(s.courts) : 0,
+          timings: s.timings || '05:30 AM – 11:00 PM',
+          capacity: Number(s.capacity) || 16,
+          description: s.description || s.desc || '',
+          slots: Array.isArray(s.slots) && s.slots.length > 0 ? s.slots : getStandardDefaultSlots(),
+        }))
+      : fetchAdminSportsCatalog();
+
+    if (
+      baseList.length > 0 &&
+      baseList.length < 3 &&
+      !baseList.some((s) => String(s.name || s.sport || '').toLowerCase() === 'football')
+    ) {
+      return [...baseList, ORIGINAL_FOOTBALL_SPORT];
     }
-    return fetchAdminSportsCatalog();
+    return baseList;
   }, [serverSports]);
 
   // Selected Sport for Court Booking Console (View 2)
@@ -403,7 +411,7 @@ const PamsCustomerSportsSection = ({
                   const isBadminton = (sp.name || sp.sport || '').toLowerCase().includes('badminton');
                   const isCricket = (sp.name || sp.sport || '').toLowerCase().includes('cricket');
                   const facilitiesCount = (() => {
-                    if (Array.isArray(allCourts)) {
+                    if (Array.isArray(allCourts) && allCourts.length > 0) {
                       const match = allCourts.filter(
                         (c) =>
                           c &&
@@ -411,7 +419,7 @@ const PamsCustomerSportsSection = ({
                           ((c.sport && c.sport.toLowerCase() === sp.name.toLowerCase()) ||
                            (c.facility && c.facility.toLowerCase() === sp.name.toLowerCase()))
                       );
-                      return match.length;
+                      if (match.length > 0) return match.length;
                     }
                     try {
                       const savedCourts = localStorage.getItem('pams_admin_sports_courts');
