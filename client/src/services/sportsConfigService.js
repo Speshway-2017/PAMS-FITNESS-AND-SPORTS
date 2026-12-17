@@ -92,6 +92,38 @@ export const ORIGINAL_CRICKET_SPORT = {
   ],
 };
 
+// Canonical Football Sport fixture
+export const ORIGINAL_FOOTBALL_SPORT = {
+  id: 'sp-football',
+  _id: 'sp-football',
+  name: 'Football',
+  sport: 'Football',
+  category: 'Outdoor Turf',
+  courts: 1,
+  facilities: 1,
+  facility: 'Football Turf 1',
+  pricePerHour: 1200,
+  dayPassPrice: 1200,
+  monthlyPrice: 15000,
+  timings: '05:30 AM – 11:00 PM',
+  status: 'Active',
+  image: footballImg,
+  description: 'Floodlit FIFA-standard outdoor synthetic turf pitch equipped for live match play.',
+  surface: 'FIFA Grade Synthetic Turf',
+  slots: [
+    '06:00 AM',
+    '07:00 AM',
+    '08:00 AM',
+    '09:00 AM',
+    '04:00 PM',
+    '05:00 PM',
+    '06:00 PM',
+    '07:00 PM',
+    '08:00 PM',
+    '09:00 PM',
+  ],
+};
+
 // Canonical Original Bookings matching Admin Dashboard Image 2 (customer: nani)
 export const ORIGINAL_MEMBERS = [
   {
@@ -673,13 +705,15 @@ export const sanitizeSportsStorage = () => {
         if (Array.isArray(parsed)) {
           const cleaned = parsed.filter((item) => !isDummySport(item));
           if (cleaned.length === 0) {
-            cleaned.push(ORIGINAL_BADMINTON_SPORT, ORIGINAL_CRICKET_SPORT);
+            cleaned.push(ORIGINAL_BADMINTON_SPORT, ORIGINAL_CRICKET_SPORT, ORIGINAL_FOOTBALL_SPORT);
+          } else if (cleaned.length < 3 && !cleaned.some((s) => String(s.name || s.sport || '').toLowerCase() === 'football')) {
+            cleaned.push(ORIGINAL_FOOTBALL_SPORT);
           }
           localStorage.setItem('pams_admin_sports_catalog', JSON.stringify(cleaned));
         }
       } catch (e) {}
     } else {
-      localStorage.setItem('pams_admin_sports_catalog', JSON.stringify([ORIGINAL_BADMINTON_SPORT, ORIGINAL_CRICKET_SPORT]));
+      localStorage.setItem('pams_admin_sports_catalog', JSON.stringify([ORIGINAL_BADMINTON_SPORT, ORIGINAL_CRICKET_SPORT, ORIGINAL_FOOTBALL_SPORT]));
     }
 
     // 2. Clean pams_admin_sports_courts (Remove any seeded dummy courts)

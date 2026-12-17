@@ -102,7 +102,7 @@ const PamsSportsPage = ({
   }, [sectionMode]);
 
   useEffect(() => {
-    if (sectionMode !== 'trainers') return;
+    if (sectionMode !== 'trainers' && sectionMode !== 'overview') return;
     const fetchTrainers = async () => {
       setLoadingTrainers(true);
       try {
@@ -119,16 +119,16 @@ const PamsSportsPage = ({
   }, [sectionMode]);
 
   const TRAINER_CATEGORIES = [
-    { id: 'badminton', label: 'BADMINTON', bg: 'bg-purple-100', img: badmintonActionImg },
-    { id: 'football', label: 'FOOTBALL', bg: 'bg-lime-100', img: footballActionImg },
-    { id: 'cricket', label: 'CRICKET', bg: 'bg-amber-100', img: cricketActionImg },
-    { id: 'swimming', label: 'SWIMMING', bg: 'bg-teal-100', img: swimmingActionImg },
-    { id: 'tennis', label: 'TENNIS', bg: 'bg-sky-100', img: tennisCourtImg },
-    { id: 'physio', label: 'PHYSIO', bg: 'bg-slate-200', img: heroAthleteImg },
-    { id: 'nutrition', label: 'NUTRITION', bg: 'bg-emerald-100', img: nutritionImg },
-    { id: 'pickleball', label: 'PICKLEBALL', bg: 'bg-cyan-100', img: pickleballActionImg },
-    { id: 'yoga', label: 'YOGA', bg: 'bg-rose-100', img: yogaImg },
-    { id: 'fitness', label: 'FITNESS', bg: 'bg-orange-100', img: gymPushupsImg },
+    { id: 'badminton', label: 'BADMINTON', tag: 'RACKET PRO', subtitle: 'Footwork & Smash Drills', img: badmintonActionImg },
+    { id: 'football', label: 'FOOTBALL', tag: 'TURF', subtitle: 'Match Tactics & Agility', img: footballActionImg },
+    { id: 'cricket', label: 'CRICKET', tag: 'NETS & PACE', subtitle: 'Batting & Bowling Lab', img: cricketActionImg },
+    { id: 'swimming', label: 'SWIMMING', tag: 'AQUATICS', subtitle: 'Stroke & Endurance', img: swimmingActionImg },
+    { id: 'tennis', label: 'TENNIS', tag: 'COURT', subtitle: 'Serve & Rally Coaching', img: tennisCourtImg },
+    { id: 'physio', label: 'PHYSIO', tag: 'RECOVERY', subtitle: 'Rehab & Mobility Care', img: heroAthleteImg },
+    { id: 'nutrition', label: 'NUTRITION', tag: 'FUEL', subtitle: 'Sports Meal Plans', img: nutritionImg },
+    { id: 'pickleball', label: 'PICKLEBALL', tag: 'RACKET', subtitle: 'Doubles & Kitchen Play', img: pickleballActionImg },
+    { id: 'yoga', label: 'YOGA', tag: 'FLEXIBILITY', subtitle: 'Breathwork & Balance', img: yogaImg },
+    { id: 'fitness', label: 'FITNESS', tag: 'STRENGTH', subtitle: 'Athletic Conditioning', img: gymPushupsImg },
   ];
 
   const SportsEssentialsBanner = ({
@@ -385,6 +385,157 @@ const PamsSportsPage = ({
     return matchesSport && matchesSearch;
   });
 
+  const renderTrainerLevelUpSection = () => (
+    <section id="sports-level-up" className="py-14 sm:py-16 px-4 sm:px-8 max-w-6xl mx-auto space-y-8">
+      {!selectedTrainerCategory ? (
+        <div className="space-y-8">
+          <div className="sports-section-title-wrap !mb-8">
+            <span className="sports-sub-pill">PRO COACHING & SPECIALISTS</span>
+            <h2 className="sports-section-title uppercase">
+              HEY! WHAT’RE YOU LOOKING <span className="sports-highlight-emerald">TO LEVEL UP ON?</span>
+            </h2>
+            <p className="sports-section-description">
+              Select a sport or wellness discipline to explore verified coaches and tailored 1-on-1 training.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 sm:gap-5">
+            {TRAINER_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedTrainerCategory(cat)}
+                className="group relative h-52 sm:h-56 rounded-2xl overflow-hidden border border-slate-200/80 hover:border-emerald-500/80 bg-slate-900 text-left shadow-sm hover:shadow-[0_14px_30px_rgba(5,150,105,0.18)] hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+              >
+                <img
+                  src={cat.img}
+                  alt={cat.label}
+                  className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/40 to-slate-950/15" />
+
+                <div className="relative z-10 h-full p-3.5 sm:p-4 flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-950/55 backdrop-blur-xs border border-white/15 text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
+                      {cat.tag}
+                    </span>
+                    <span className="w-7 h-7 rounded-full bg-white/15 backdrop-blur-xs border border-white/20 flex items-center justify-center text-white text-xs font-bold group-hover:bg-emerald-500 group-hover:border-emerald-400 transition-colors">
+                      →
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black tracking-wide text-white uppercase leading-tight">
+                      {cat.label}
+                    </h3>
+                    <p className="text-[11px] font-medium text-slate-200/90 mt-0.5 line-clamp-1">
+                      {cat.subtitle}
+                    </p>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <button
+                type="button"
+                onClick={() => setSelectedTrainerCategory(null)}
+                className="text-xs font-bold text-slate-600 hover:text-[#059669] cursor-pointer mb-1 inline-block"
+              >
+                ← Back to Categories
+              </button>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                {selectedTrainerCategory.label} Trainers & Coaches
+              </h2>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+              Verified PAMS Coaches
+            </span>
+          </div>
+
+          {loadingTrainers ? (
+            <div className="py-12 text-center text-xs text-slate-500">Loading trainers...</div>
+          ) : (() => {
+            const catKey = selectedTrainerCategory.id.toLowerCase();
+            const displayTrainers = liveSportsTrainers.filter((t) => {
+              const primarySpec = `${t.specialization || ''} ${t.spec || ''} ${t.sport || ''}`.trim().toLowerCase();
+              if (primarySpec) {
+                return primarySpec.includes(catKey);
+              }
+              const actStr = Array.isArray(t.activities) ? t.activities.join(' ').toLowerCase() : '';
+              return actStr.includes(catKey);
+            });
+
+            if (displayTrainers.length === 0) {
+              return (
+                <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm font-semibold text-slate-500">
+                  No verified {selectedTrainerCategory.label.toLowerCase()} trainers registered yet.
+                </div>
+              );
+            }
+
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {displayTrainers.map((t, idx) => (
+                  <div
+                    key={t._id || t.id || idx}
+                    className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="relative h-44 rounded-xl overflow-hidden bg-slate-100">
+                        <img
+                          src={t.avatar || selectedTrainerCategory.img}
+                          alt={t.name}
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded bg-white/95 text-[10px] font-extrabold text-slate-900 shadow-xs">
+                          TRAINER
+                        </span>
+                      </div>
+
+                      <div>
+                        <h3 className="text-base font-extrabold text-slate-900 truncate">
+                          {(() => {
+                            const raw = (t.name || 'Trainer').trim();
+                            const titled = raw.replace(/\b\w/g, (c) => c.toUpperCase());
+                            return /^coach\b/i.test(titled) ? titled : `Coach ${titled}`;
+                          })()}
+                        </h3>
+                        <p className="text-xs text-slate-500 truncate mt-0.5">
+                          {t.specialization || t.spec || `${selectedTrainerCategory.label} Specialist`} • {t.shift || 'PAMS Sports Arena'}
+                        </p>
+                        <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium mt-2">
+                          <span className="text-emerald-600 font-bold">●</span>
+                          <span>Adults & Kids</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => openInstantConnectModal(t)}
+                        className="w-full py-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 text-xs font-extrabold text-slate-900 tracking-wide transition-all cursor-pointer"
+                      >
+                        INSTANT CONNECT 🚀
+                      </button>
+                      <div className="text-center text-[11px] text-slate-400 font-medium">
+                        Verified PAMS Coach
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
+      )}
+    </section>
+  );
+
   return (
     <div className="pams-sports-page">
       {connectToast && (
@@ -566,131 +717,8 @@ const PamsSportsPage = ({
           </section>
         </div>
       ) : sectionMode === 'trainers' ? (
-        /* SEPARATE TRAINERS SECTION: LEVEL UP GRID (Image 4) + REAL TRAINERS LIST (Image 5) */
-        <section className="py-10 px-4 sm:px-8 max-w-6xl mx-auto space-y-8">
-          {!selectedTrainerCategory ? (
-            <div className="space-y-6">
-              <h2 className="text-xl sm:text-2xl font-medium text-slate-900">
-                Hey! <strong className="font-extrabold">What’re you looking to level up on?</strong>
-              </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                {TRAINER_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setSelectedTrainerCategory(cat)}
-                    className={`${cat.bg} rounded-2xl p-3 pb-0 overflow-hidden flex flex-col items-center justify-between h-40 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer border border-black/5`}
-                  >
-                    <span className="text-xs font-extrabold tracking-wider text-slate-800 uppercase pt-1">
-                      {cat.label}
-                    </span>
-                    <img
-                      src={cat.img}
-                      alt={cat.label}
-                      className="w-28 h-28 object-cover rounded-t-xl mt-2"
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTrainerCategory(null)}
-                    className="text-xs font-bold text-slate-600 hover:text-[#059669] cursor-pointer mb-1 inline-block"
-                  >
-                    ← Back to Categories
-                  </button>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                    {selectedTrainerCategory.label} Trainers & Coaches
-                  </h2>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                  Verified PAMS Coaches
-                </span>
-              </div>
-
-              {loadingTrainers ? (
-                <div className="py-12 text-center text-xs text-slate-500">Loading trainers...</div>
-              ) : (() => {
-                const catKey = selectedTrainerCategory.id.toLowerCase();
-                const displayTrainers = liveSportsTrainers.filter((t) => {
-                  const primarySpec = `${t.specialization || ''} ${t.spec || ''} ${t.sport || ''}`.trim().toLowerCase();
-                  if (primarySpec) {
-                    return primarySpec.includes(catKey);
-                  }
-                  const actStr = Array.isArray(t.activities) ? t.activities.join(' ').toLowerCase() : '';
-                  return actStr.includes(catKey);
-                });
-
-                if (displayTrainers.length === 0) {
-                  return (
-                    <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm font-semibold text-slate-500">
-                      No verified {selectedTrainerCategory.label.toLowerCase()} trainers registered yet.
-                    </div>
-                  );
-                }
-
-                return (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {displayTrainers.map((t, idx) => (
-                      <div
-                        key={t._id || t.id || idx}
-                        className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4"
-                      >
-                        <div className="space-y-3">
-                          <div className="relative h-44 rounded-xl overflow-hidden bg-slate-100">
-                            <img
-                              src={t.avatar || selectedTrainerCategory.img}
-                              alt={t.name}
-                              className="w-full h-full object-cover"
-                            />
-                            <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded bg-white/95 text-[10px] font-extrabold text-slate-900 shadow-xs">
-                              TRAINER
-                            </span>
-                          </div>
-
-                          <div>
-                            <h3 className="text-base font-extrabold text-slate-900 truncate">
-                              {(() => {
-                                const raw = (t.name || 'Trainer').trim();
-                                const titled = raw.replace(/\b\w/g, (c) => c.toUpperCase());
-                                return /^coach\b/i.test(titled) ? titled : `Coach ${titled}`;
-                              })()}
-                            </h3>
-                            <p className="text-xs text-slate-500 truncate mt-0.5">
-                              {t.specialization || t.spec || `${selectedTrainerCategory.label} Specialist`} • {t.shift || 'PAMS Sports Arena'}
-                            </p>
-                            <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium mt-2">
-                              <span className="text-emerald-600 font-bold">●</span>
-                              <span>Adults & Kids</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2">
-                          <button
-                            type="button"
-                            onClick={() => openInstantConnectModal(t)}
-                            className="w-full py-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 text-xs font-extrabold text-slate-900 tracking-wide transition-all cursor-pointer"
-                          >
-                            INSTANT CONNECT 🚀
-                          </button>
-                          <div className="text-center text-[11px] text-slate-400 font-medium">
-                            Verified PAMS Coach
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
-          )}
-        </section>
+        /* SEPARATE TRAINERS SECTION: LEVEL UP GRID + REAL TRAINERS LIST */
+        renderTrainerLevelUpSection()
       ) : (
         <>
 
@@ -749,6 +777,9 @@ const PamsSportsPage = ({
         currentUser={currentUser}
         onOpenLogin={onOpenLogin}
       />
+
+      {/* Sports & Coaching Category Discovery Grid */}
+      {renderTrainerLevelUpSection()}
 
       {/* ============================================================
           SPORTS PASS PRICING & MEMBERSHIP TIERS

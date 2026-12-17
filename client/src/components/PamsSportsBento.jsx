@@ -4,9 +4,19 @@ import poolImg from '../assets/bento_swimming_pool.jpg';
 import badmintonImg from '../assets/badminton_smash_exact.jpg';
 import basketballImg from '../assets/basketball_action.jpg';
 import pickleballImg from '../assets/pickleball_action.jpg';
+import swimmingImg from '../assets/swimming_action.jpg';
 import partnerImg from '../assets/bento_playing_partner.jpg';
+import proTrainingImg from '../assets/pams_pro_training.jpg';
 
 const PamsSportsBento = ({ onExplorePass, onBookCourt, onFindPartner }) => {
+  const handleCoachesClick = () => {
+    const levelUpEl = document.getElementById('sports-level-up');
+    if (levelUpEl) {
+      levelUpEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (onBookCourt) {
+      onBookCourt();
+    }
+  };
   return (
     <section className="pams-sports-bento-section" id="sports-bento">
       <div className="sports-bento-container">
@@ -24,191 +34,217 @@ const PamsSportsBento = ({ onExplorePass, onBookCourt, onFindPartner }) => {
           </p>
         </div>
 
-        {/* 3-Column Bento Grid Layout matching Reference Design */}
+        {/* 3-Column Bento Grid Layout */}
         <div className="sports-bento-grid">
-          {/* ============================================================
-              LEFT COLUMN (2 Cards: Unlimited Play Sessions & Heated Pools)
-              ============================================================ */}
+          {/* LEFT COLUMN */}
           <div className="bento-col bento-col-left">
             {/* CARD 1: UNLIMITED PLAY SESSIONS */}
-            <div 
-              className="bento-card bento-card-play-sessions"
+            <div
+              className="bento-card bento-card-photo-feature bento-card-play-sessions"
               onClick={onBookCourt}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (onBookCourt) onBookCourt();
+                }
+              }}
               role="button"
               tabIndex={0}
             >
-              <div className="bento-card-text-header center-align">
-                <span className="bento-card-kicker">UNLIMITED</span>
-                <h3 className="bento-card-heading emerald-text">PLAY Sessions</h3>
+              <img
+                src={court3dImg}
+                alt="3D Synthetic Sports Court"
+                className="bento-feature-bg-img"
+                loading="lazy"
+              />
+              <div className="bento-feature-scrim" />
+
+              <div className="bento-feature-top-row">
+                <span className="bento-glass-pill">ALL COURTS</span>
+                <span className="bento-corner-arrow" aria-hidden="true">→</span>
               </div>
 
-              <div className="court-visual-wrapper">
-                <img
-                  src={court3dImg}
-                  alt="3D Synthetic Sports Court"
-                  className="bento-court-3d-img"
-                  loading="lazy"
-                />
+              <div className="bento-feature-bottom">
+                <span className="bento-card-kicker light-kicker">UNLIMITED</span>
+                <h3 className="bento-card-heading light-heading">PLAY Sessions</h3>
+                <p className="bento-feature-sub">Multi-sport synthetic turf &amp; indoor courts</p>
               </div>
             </div>
 
             {/* CARD 2: PREMIUM HEATED POOLS */}
-            <div 
-              className="bento-card bento-card-heated-pools"
+            <div
+              className="bento-card bento-card-photo-feature bento-card-heated-pools"
               onClick={onBookCourt}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (onBookCourt) onBookCourt();
+                }
+              }}
               role="button"
               tabIndex={0}
             >
-              <div className="bento-pool-icon-center">
-                <svg className="bento-swimmer-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor">
-                  {/* Swimmer head & arm */}
-                  <circle cx="32" cy="18" r="4.5" stroke="currentColor" strokeWidth="2.5" />
-                  <path d="M22 28L32 23L44 26L50 20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                  {/* Ripples / Waves */}
-                  <path d="M14 36C18 33 22 33 26 36C30 39 34 39 38 36C42 33 46 33 50 36" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                  <path d="M14 43C18 40 22 40 26 43C30 46 34 46 38 43C42 40 46 40 50 43" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                  <path d="M14 50C18 47 22 47 26 50C30 53 34 53 38 50C42 47 46 47 50 50" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                </svg>
+              <img
+                src={poolImg}
+                alt="Olympic Heated Swimming Pool"
+                className="bento-feature-bg-img"
+                loading="lazy"
+              />
+              <div className="bento-feature-scrim" />
+
+              <div className="bento-feature-top-row">
+                <span className="bento-glass-pill">27°C OLYMPIC 50M</span>
+                <span className="bento-corner-arrow" aria-hidden="true">→</span>
               </div>
 
-              <div className="bento-card-text-header center-align mt-auto">
-                <span className="bento-card-kicker">PREMIUM</span>
-                <h3 className="bento-card-heading emerald-text">Heated Pools</h3>
+              <div className="bento-feature-bottom">
+                <span className="bento-card-kicker light-kicker">PREMIUM</span>
+                <h3 className="bento-card-heading light-heading">Heated Pools</h3>
+                <p className="bento-feature-sub">8 temperature-controlled competition lanes</p>
               </div>
             </div>
           </div>
 
-          {/* ============================================================
-              CENTER COLUMN (Tall Feature Card: One Pass For All Your Sports Needs)
-              ============================================================ */}
+          {/* CENTER COLUMN (Tall Feature Card: One Pass For All Your Sports Needs) */}
           <div className="bento-col bento-col-center">
-            <div 
+            <div
               className="bento-card bento-card-center-tall"
               onClick={onExplorePass}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (onExplorePass) onExplorePass();
+                }
+              }}
               role="button"
               tabIndex={0}
             >
+              <div className="bento-center-ambient-glow" aria-hidden="true" />
+
               <div className="bento-card-text-header center-align">
-                <h3 className="bento-center-main-title emerald-text">
-                  One pass for all your sports needs
+                <span className="bento-center-eyebrow">
+                  <span className="bento-eyebrow-dot" />
+                  PAMS ALL-ACCESS PASS
+                </span>
+                <h3 className="bento-center-main-title">
+                  One pass for all your{' '}
+                  <span className="bento-center-title-accent">sports needs</span>
                 </h3>
               </div>
 
-              {/* Crosshair Frame with Corner Accent Blocks */}
-              <div className="bento-crosshair-container">
-                {/* 4 Colored Corner Blocks */}
-                <div className="crosshair-corner corner-tl" />
-                <div className="crosshair-corner corner-tr" />
-                <div className="crosshair-corner corner-bl" />
-                <div className="crosshair-corner corner-br" />
-
-                {/* Inner Grid with Sports Photos */}
-                <div className="crosshair-inner-content">
-                  {/* Top Row: 2 Sports (Shuttle Badminton & Pickleball/Basketball) */}
-                  <div className="crosshair-top-row">
-                    <div className="crosshair-photo-box">
-                      <img src={badmintonImg} alt="Shuttle Badminton" className="crosshair-photo" />
-                    </div>
-                    <div className="crosshair-photo-box">
-                      <img src={pickleballImg} alt="Pickleball" className="crosshair-photo" />
-                    </div>
+              {/* Clean 2x2 Quad Sport Showcase */}
+              <div className="bento-mosaic-grid">
+                <div className="bento-mosaic-quad">
+                  <div className="bento-mosaic-tile">
+                    <img src={badmintonImg} alt="Shuttle Badminton" className="bento-mosaic-img" loading="lazy" />
+                    <div className="bento-mosaic-scrim" />
+                    <span className="bento-mosaic-tag">Shuttle</span>
                   </div>
-
-                  {/* Bottom Row: Full width Swimming Pool */}
-                  <div className="crosshair-bottom-row">
-                    <div className="crosshair-photo-box full-width">
-                      <img src={poolImg} alt="Olympic Swimming Pool" className="crosshair-photo" />
-                    </div>
+                  <div className="bento-mosaic-tile">
+                    <img src={pickleballImg} alt="Pickleball Arena" className="bento-mosaic-img" loading="lazy" />
+                    <div className="bento-mosaic-scrim" />
+                    <span className="bento-mosaic-tag">Pickleball</span>
                   </div>
-
-                  {/* Minimalist NEVER STOP PLAYING Ticker with Pink Toggle */}
-                  <div className="crosshair-brand-row">
-                    <div className="brand-ticker-text">
-                      <span className="ticker-sub">N E V E R &nbsp; S T O P</span>
-                      <span className="ticker-main">P L A Y I N G</span>
-                    </div>
-                    <div className="ticker-pill-toggle">
-                      <div className="ticker-pill-knob" />
-                    </div>
+                  <div className="bento-mosaic-tile">
+                    <img src={basketballImg} alt="FIBA Basketball" className="bento-mosaic-img" loading="lazy" />
+                    <div className="bento-mosaic-scrim" />
+                    <span className="bento-mosaic-tag">Basketball</span>
+                  </div>
+                  <div className="bento-mosaic-tile">
+                    <img src={swimmingImg} alt="Olympic Aquatics" className="bento-mosaic-img" loading="lazy" />
+                    <div className="bento-mosaic-scrim" />
+                    <span className="bento-mosaic-tag">Aquatics</span>
                   </div>
                 </div>
+              </div>
+
+              {/* Bottom Pass Perks & CTA */}
+              <div className="bento-center-footer">
+                <div className="bento-center-stats-row">
+                  <span className="bento-center-stat-chip">50+ Courts</span>
+                  <span className="bento-center-stat-chip">4 Sports</span>
+                  <span className="bento-center-stat-chip">Priority Slot</span>
+                </div>
+                <button
+                  type="button"
+                  className="bento-center-cta-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onExplorePass) onExplorePass();
+                  }}
+                >
+                  <span>Explore Sports Pass</span>
+                  <span className="bento-cta-arrow" aria-hidden="true">→</span>
+                </button>
               </div>
             </div>
           </div>
 
-          {/* ============================================================
-              RIGHT COLUMN (2 Cards: Expert Coaches & Guaranteed Playing Partner)
-              ============================================================ */}
+          {/* RIGHT COLUMN */}
           <div className="bento-col bento-col-right">
             {/* CARD 4: GUIDED SESSIONS WITH EXPERT COACHES */}
-            <div 
-              className="bento-card bento-card-coaches"
-              onClick={onBookCourt}
+            <div
+              className="bento-card bento-card-photo-feature bento-card-coaches-photo"
+              onClick={handleCoachesClick}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleCoachesClick();
+                }
+              }}
               role="button"
               tabIndex={0}
             >
-              <div className="bento-card-text-header center-align">
-                <span className="bento-card-kicker">Guided sessions with</span>
-                <h3 className="bento-card-heading emerald-text">EXPERT COACHES</h3>
+              <img
+                src={proTrainingImg}
+                alt="Guided Sessions with Expert Coaches"
+                className="bento-feature-bg-img"
+                loading="lazy"
+              />
+              <div className="bento-feature-scrim" />
+
+              <div className="bento-feature-top-row">
+                <span className="bento-glass-pill">ACCREDITED PROS</span>
+                <span className="bento-corner-arrow" aria-hidden="true">→</span>
               </div>
 
-              <div className="bento-coach-icon-center">
-                <div className="coach-cap-sparkles-wrap">
-                  <svg className="bento-coach-cap-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor">
-                    {/* Cap profile outline */}
-                    <path 
-                      d="M18 36C18 24.9543 26.9543 16 38 16C46.8366 16 54.341 21.7252 56.9647 29.7424L58 33H48C46 33 44 35 44 37V40C44 44.4183 40.4183 48 36 48C30.4772 48 26 43.5228 26 38" 
-                      stroke="currentColor" 
-                      strokeWidth="2.6" 
-                      strokeLinecap="round" 
-                      strokeLinejoin="round" 
-                    />
-                    {/* Visor curve */}
-                    <path 
-                      d="M26 32C18 32 10 35 6 39L14 41C18 41 22 39 26 36V32Z" 
-                      stroke="currentColor" 
-                      strokeWidth="2.6" 
-                      strokeLinecap="round" 
-                      strokeLinejoin="round" 
-                    />
-                    {/* Chin / neck curve */}
-                    <path 
-                      d="M32 48C32 53 36 56 41 56C46 56 49 52 49 46" 
-                      stroke="currentColor" 
-                      strokeWidth="2.6" 
-                      strokeLinecap="round" 
-                    />
-                  </svg>
-                  {/* Sparkle Stars */}
-                  <div className="coach-cap-stars">
-                    <span className="cap-star star-1">✦</span>
-                    <span className="cap-star star-2">✦</span>
-                    <span className="cap-star star-3">✦</span>
-                  </div>
-                </div>
+              <div className="bento-feature-bottom">
+                <span className="bento-card-kicker light-kicker">GUIDED SESSIONS WITH</span>
+                <h3 className="bento-card-heading light-heading">Expert Coaches</h3>
+                <p className="bento-feature-sub">BWF Shuttle • FINA Aquatics • FIBA Hardwood</p>
               </div>
             </div>
 
             {/* CARD 5: GUARANTEED PLAYING PARTNER */}
-            <div 
-              className="bento-card bento-card-partner"
+            <div
+              className="bento-card bento-card-photo-feature bento-card-partner"
               onClick={onFindPartner}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (onFindPartner) onFindPartner();
+                }
+              }}
               role="button"
               tabIndex={0}
             >
-              <div className="bento-card-visual-bg">
-                <img
-                  src={partnerImg}
-                  alt="Guaranteed Playing Partner"
-                  className="bento-partner-bg-img"
-                  loading="lazy"
-                />
-                <div className="bento-partner-overlay-gradient" />
+              <img
+                src={partnerImg}
+                alt="Guaranteed Playing Partner"
+                className="bento-feature-bg-img"
+                loading="lazy"
+              />
+              <div className="bento-feature-scrim partner-scrim" />
+
+              <div className="bento-feature-top-row">
+                <span className="bento-glass-pill">SKILL MATCHMAKING</span>
+                <span className="bento-corner-arrow" aria-hidden="true">→</span>
               </div>
 
-              <div className="bento-partner-content center-align">
-                <span className="bento-card-kicker partner-kicker">GUARANTEED</span>
-                <h3 className="bento-card-heading emerald-text partner-heading">Playing partner</h3>
+              <div className="bento-feature-bottom">
+                <span className="bento-card-kicker light-kicker">GUARANTEED</span>
+                <h3 className="bento-card-heading light-heading">Playing Partner</h3>
+                <p className="bento-feature-sub">Matched by skill level &amp; preferred court slot</p>
               </div>
             </div>
           </div>

@@ -363,59 +363,12 @@ const Navbar = ({
           {renderModeSwitcher('mobile-center-nav')}
         </div>
 
-        {/* Secondary Navigation Bar (Fitness vs Sports) */}
-        {!isSportsActive ? (
+        {/* Secondary Navigation Bar (Fitness) */}
+        {!isSportsActive && (
           <SecondaryNavbar
             activeSection={activeTab}
             onNavigate={handleScrollTo}
           />
-        ) : (
-          <nav className="bg-white border-b border-slate-200/80 px-6 sm:px-10 py-2.5 hidden md:flex items-center justify-end gap-7 text-sm font-medium text-slate-800">
-            <button
-              type="button"
-              onClick={() => {
-                if (onOpenSportsPage) onOpenSportsPage('overview');
-              }}
-              className={`hover:text-[#059669] transition-colors cursor-pointer ${
-                currentView === 'pams-sports' && sportsSectionMode === 'overview' ? 'text-[#059669] font-semibold' : ''
-              }`}
-            >
-              Home
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (onOpenSportsPage) onOpenSportsPage('games');
-              }}
-              className={`hover:text-[#059669] transition-colors cursor-pointer ${
-                currentView === 'pams-sports' && sportsSectionMode === 'games' ? 'text-[#059669] font-semibold' : ''
-              }`}
-            >
-              Games
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (onOpenSportsPage) onOpenSportsPage('venues');
-              }}
-              className={`hover:text-[#059669] transition-colors cursor-pointer ${
-                currentView === 'pams-sports' && sportsSectionMode === 'venues' ? 'text-[#059669] font-semibold' : ''
-              }`}
-            >
-              Venues
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (onOpenSportsPage) onOpenSportsPage('trainers');
-              }}
-              className={`hover:text-[#059669] transition-colors cursor-pointer ${
-                currentView === 'pams-sports' && sportsSectionMode === 'trainers' ? 'text-[#059669] font-semibold' : ''
-              }`}
-            >
-              Trainers
-            </button>
-          </nav>
         )}
       </header>
 
