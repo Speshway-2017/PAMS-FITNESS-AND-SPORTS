@@ -99,7 +99,11 @@ const MobileBottomBar = ({
     currentView === 'pams-sports' &&
     sportsSectionMode === 'overview';
 
-  const isProfileActive = currentView === 'auth-page';
+  const isProfileActive =
+    currentView === 'auth-page' ||
+    currentView === 'customer-dashboard' ||
+    currentView === 'sports-customer-dashboard' ||
+    currentView === 'sports-profile';
 
   const items = isSportsActive
     ? {

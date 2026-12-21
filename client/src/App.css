@@ -3466,10 +3466,10 @@
   letter-spacing: -0.3px;
 }
 
-/* 2 Category Header Switcher: Gym & Sports */
+/* Category Header Badge */
 .booking-category-header-pills {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -3631,10 +3631,110 @@
 }
 
 .booking-select:focus,
+.booking-custom-select-btn.is-open,
 .booking-input-date:focus,
 .booking-text-input:focus {
   border-color: #FF3278;
   box-shadow: 0 0 10px rgba(255, 50, 120, 0.25);
+}
+
+.booking-custom-select-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.booking-custom-select-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.booking-custom-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.booking-custom-chevron {
+  color: #64748B;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.booking-custom-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.booking-custom-dropdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 45;
+  background: #1A1F2B;
+  border: 1px solid var(--border-color, #232938);
+  border-radius: 14px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+  padding: 6px;
+  max-height: 276px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.booking-custom-dropdown::-webkit-scrollbar {
+  display: none;
+}
+
+.booking-custom-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #E2E8F0;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Outfit', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.booking-custom-option:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.booking-custom-option.selected {
+  background: rgba(255, 50, 120, 0.16);
+  color: #FF3278;
+  font-weight: 700;
+}
+
+.booking-custom-option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.booking-custom-option-check {
+  flex-shrink: 0;
 }
 
 /* Playo-Style Duration Stepper (+ / - Counter) */
@@ -4272,9 +4372,30 @@
 /* Mobile-Only Redesign for Facility Booking Page (#booking-page) */
 @media (max-width: 768px) {
   .booking-page-root {
+    --bk-accent: #D97706;
+    --bk-accent-bright: #F59E0B;
+    --bk-gradient: linear-gradient(135deg, #D97706 0%, #F59E0B 100%);
+    --bk-tint: #FFFBEB;
+    --bk-border: #FDE68A;
+    --bk-deep: #B45309;
+    --bk-shadow: rgba(217, 119, 6, 0.25);
+    --bk-shadow-hover: rgba(217, 119, 6, 0.36);
+    --bk-ring: rgba(245, 158, 11, 0.16);
     background: #F8FAFC !important;
     color: #0F172A;
     padding-bottom: 112px;
+  }
+
+  .booking-page-root.booking-sports-theme {
+    --bk-accent: #059669;
+    --bk-accent-bright: #10B981;
+    --bk-gradient: linear-gradient(135deg, #059669 0%, #10B981 100%);
+    --bk-tint: #ECFDF5;
+    --bk-border: #A7F3D0;
+    --bk-deep: #065F46;
+    --bk-shadow: rgba(5, 150, 105, 0.25);
+    --bk-shadow-hover: rgba(5, 150, 105, 0.36);
+    --bk-ring: rgba(5, 150, 105, 0.14);
   }
 
   .booking-page-top-nav {
@@ -4308,9 +4429,9 @@
     align-items: center;
     padding: 5px 10px;
     border-radius: 9999px;
-    background: #ECFDF5;
-    border: 1px solid #A7F3D0;
-    color: #065F46;
+    background: var(--bk-tint);
+    border: 1px solid var(--bk-border);
+    color: var(--bk-deep);
     font-size: 11px;
     font-weight: 800;
     white-space: nowrap;
@@ -4356,10 +4477,10 @@
   }
 
   .booking-cat-btn.active {
-    background: linear-gradient(135deg, #059669 0%, #10B981 100%);
-    border-color: #059669;
+    background: var(--bk-gradient);
+    border-color: var(--bk-accent);
     color: #FFFFFF;
-    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.25);
+    box-shadow: 0 4px 14px var(--bk-shadow);
   }
 
   .booking-type-toggle {
@@ -4385,8 +4506,8 @@
 
   .type-toggle-btn.active {
     background: #FFFFFF;
-    color: #059669;
-    border: 1px solid #A7F3D0;
+    color: var(--bk-accent);
+    border: 1px solid var(--bk-border);
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
   }
 
@@ -4400,9 +4521,9 @@
   }
 
   .field-sub-badge {
-    color: #059669;
-    background: #ECFDF5;
-    border-color: #A7F3D0;
+    color: var(--bk-accent);
+    background: var(--bk-tint);
+    border-color: var(--bk-border);
   }
 
   .booking-select,
@@ -4412,14 +4533,44 @@
     border: 1px solid #CBD5E1;
     color: #0F172A;
     font-size: 13px;
-    padding: 11px 32px 11px 12px;
+    padding: 11px 12px;
   }
 
   .booking-select:focus,
+  .booking-custom-select-btn.is-open,
   .booking-input-date:focus,
   .booking-text-input:focus {
-    border-color: #059669;
-    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+    border-color: var(--bk-accent);
+    box-shadow: 0 0 0 3px var(--bk-ring);
+  }
+
+  .booking-custom-select-btn.is-open .booking-custom-chevron {
+    color: var(--bk-accent);
+  }
+
+  .booking-custom-dropdown {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  }
+
+  .booking-custom-option {
+    color: #334155;
+    font-size: 13px;
+  }
+
+  .booking-custom-option:hover {
+    background: #F8FAFC;
+  }
+
+  .booking-custom-option.selected {
+    background: var(--bk-tint);
+    color: var(--bk-deep);
+    font-weight: 700;
+  }
+
+  .booking-custom-option.selected .booking-custom-option-check {
+    color: var(--bk-accent);
   }
 
   .session-window-hint {
@@ -4441,7 +4592,7 @@
   }
 
   .playo-stepper-card:hover {
-    border-color: #A7F3D0;
+    border-color: var(--bk-border);
   }
 
   .playo-stepper-btn {
@@ -4459,9 +4610,9 @@
   }
 
   .playo-stepper-btn:hover:not(:disabled) {
-    background: #059669;
-    border-color: #059669;
-    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    background: var(--bk-accent);
+    border-color: var(--bk-accent);
+    box-shadow: 0 4px 12px var(--bk-shadow);
   }
 
   .playo-stepper-btn:hover:not(:disabled) .stepper-icon {
@@ -4479,7 +4630,7 @@
   }
 
   .playo-price-preview {
-    color: #059669;
+    color: var(--bk-accent);
   }
 
   .playo-quick-pill {
@@ -4490,9 +4641,9 @@
   }
 
   .playo-quick-pill.active {
-    background: #ECFDF5;
-    border-color: #059669;
-    color: #059669;
+    background: var(--bk-tint);
+    border-color: var(--bk-accent);
+    color: var(--bk-accent);
   }
 
   .tier-chip-btn {
@@ -4502,14 +4653,14 @@
   }
 
   .tier-chip-btn.active {
-    background: #ECFDF5;
-    border-color: #059669;
-    color: #065F46;
-    box-shadow: 0 2px 10px rgba(5, 150, 105, 0.14);
+    background: var(--bk-tint);
+    border-color: var(--bk-accent);
+    color: var(--bk-deep);
+    box-shadow: 0 2px 10px var(--bk-ring);
   }
 
   .tier-chip-btn.active .tier-price {
-    color: #059669;
+    color: var(--bk-accent);
   }
 
   .cycle-chip-btn {
@@ -4519,14 +4670,14 @@
   }
 
   .cycle-chip-btn small {
-    color: #059669;
+    color: var(--bk-accent);
   }
 
   .cycle-chip-btn.active {
-    background: linear-gradient(135deg, #059669 0%, #10B981 100%);
-    border-color: #059669;
+    background: var(--bk-gradient);
+    border-color: var(--bk-accent);
     color: #FFFFFF;
-    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.24);
+    box-shadow: 0 4px 12px var(--bk-shadow);
   }
 
   .dual-inputs-row {
@@ -4535,14 +4686,20 @@
   }
 
   .btn-book-slot-submit {
-    background: linear-gradient(135deg, #059669 0%, #10B981 100%);
-    box-shadow: 0 6px 18px rgba(5, 150, 105, 0.28);
+    background: var(--bk-gradient);
+    box-shadow: 0 6px 18px var(--bk-shadow);
     font-size: 13.5px;
     padding: 13px 16px;
   }
 
   .btn-book-slot-submit:hover {
-    box-shadow: 0 8px 22px rgba(5, 150, 105, 0.36);
+    box-shadow: 0 8px 22px var(--bk-shadow-hover);
+  }
+
+  .playo-discount-tag,
+  .free-tag {
+    color: var(--bk-accent);
+    background: var(--bk-tint);
   }
 
   .cal-month-title {
@@ -4575,8 +4732,8 @@
   }
 
   .cal-date-btn.selected {
-    background: linear-gradient(135deg, #059669 0%, #10B981 100%) !important;
-    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.34);
+    background: var(--bk-gradient) !important;
+    box-shadow: 0 4px 12px var(--bk-shadow-hover);
   }
 
   .calendar-footer-hint {
@@ -4585,7 +4742,7 @@
   }
 
   .hint-dot {
-    background: #059669;
+    background: var(--bk-accent);
   }
 
   .booking-preview-card {
@@ -4600,8 +4757,8 @@
   }
 
   .service-icon-glyph {
-    background: #ECFDF5;
-    color: #059669;
+    background: var(--bk-tint);
+    color: var(--bk-accent);
   }
 
   .service-name-text {
@@ -4609,7 +4766,7 @@
   }
 
   .service-cat-pill {
-    color: #059669;
+    color: var(--bk-accent);
   }
 
   .summary-detail-row {
@@ -4617,9 +4774,9 @@
   }
 
   .summary-pass-type-badge {
-    background: #ECFDF5;
-    border-color: #A7F3D0;
-    color: #065F46;
+    background: var(--bk-tint);
+    border-color: var(--bk-border);
+    color: var(--bk-deep);
   }
 
   .booking-price-breakdown {
@@ -4644,7 +4801,7 @@
   }
 
   .total-amount-val {
-    color: #059669;
+    color: var(--bk-accent);
   }
 
   .confirmed-title {
@@ -4652,7 +4809,7 @@
   }
 
   .booking-ref-tag {
-    color: #059669;
+    color: var(--bk-accent);
   }
 
   .confirmed-summary-box {
@@ -4670,7 +4827,7 @@
 
   .summary-line.highlight-amount {
     border-top-color: #E2E8F0;
-    color: #059669;
+    color: var(--bk-accent);
   }
 
   .btn-cancel-booking {
@@ -5018,46 +5175,6 @@
   margin-top: 2px;
 }
 
-/* Carousel Prev/Next Arrows */
-.auth-carousel-nav-arrows {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  transform: translateY(-50%);
-  display: flex;
-  justify-content: space-between;
-  padding: 0 16px;
-  pointer-events: none;
-  z-index: 4;
-}
-
-.auth-hero-arrow-btn {
-  pointer-events: auto;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: rgba(14, 18, 26, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #ffffff;
-  font-size: 19px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: all 0.2s ease;
-}
-
-.auth-hero-arrow-btn:hover {
-  background: var(--pams-accent-gold, #F59E0B);
-  border-color: var(--pams-accent-gold, #F59E0B);
-  color: #0B0B0B;
-  box-shadow: 0 0 14px rgba(245, 158, 11, 0.6);
-  transform: scale(1.1);
-}
-
 .auth-hero-text-content {
   position: relative;
   z-index: 3;
@@ -5131,63 +5248,49 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 22px 34px;
+  padding: 14px 28px 16px;
   background: #FFFFFF !important;
   border-right: 1px solid #F1F5F9 !important;
   position: relative;
   height: 100%;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(245, 158, 11, 0.3) transparent;
+  overflow: hidden;
   box-sizing: border-box;
-}
-
-.auth-form-card-wrapper::-webkit-scrollbar {
-  width: 5px;
-}
-
-.auth-form-card-wrapper::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.auth-form-card-wrapper::-webkit-scrollbar-thumb {
-  background: rgba(203, 213, 225, 0.8);
-  border-radius: 9999px;
 }
 
 .auth-form-card {
   width: 100%;
-  max-width: 390px;
+  max-width: 400px;
   display: flex;
   flex-direction: column;
   margin: auto 0;
-  padding: 2px 0;
+  padding: 0;
 }
 
 .auth-form-intro {
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 
 .auth-card-corner-back {
-  position: absolute;
-  top: 16px;
-  left: 18px;
+  position: static;
+  align-self: flex-start;
+  flex-shrink: 0;
+  margin-bottom: 4px;
   z-index: 6;
 }
 
 .auth-form-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 10.5px;
+  gap: 6px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 1.4px;
+  letter-spacing: 1.3px;
   color: #B45309 !important;
   background: #FFFBEB !important;
   border: 1px solid #FDE68A !important;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 9999px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .auth-eyebrow-dot {
@@ -5209,19 +5312,19 @@
 
 .auth-form-heading {
   font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
-  font-size: 25px !important;
+  font-size: 24px !important;
   font-weight: 900 !important;
   color: #0F172A !important;
   letter-spacing: -0.5px !important;
-  margin: 0 0 5px !important;
+  margin: 0 0 3px !important;
   line-height: 1.15 !important;
 }
 
 .auth-form-subheading {
-  font-size: 13.5px !important;
+  font-size: 12.5px !important;
   color: #64748B !important;
   margin: 0 !important;
-  line-height: 1.5 !important;
+  line-height: 1.4 !important;
 }
 
 /* Top Tab Switcher: Login vs Signup */
@@ -5292,13 +5395,26 @@
 .auth-main-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
+}
+
+.auth-signup-dual-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .auth-signup-dual-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .auth-field-block {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
 }
 
 .auth-field-label-row {
@@ -5309,7 +5425,7 @@
 }
 
 .auth-field-label {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #334155 !important;
   letter-spacing: 0.1px;
@@ -5324,7 +5440,7 @@
 
 .auth-input-icon {
   position: absolute;
-  left: 14px;
+  left: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: #94A3B8;
@@ -5346,21 +5462,21 @@
 
 .auth-input-field {
   width: 100%;
-  background: #FFFFFF !important;
+  background: #F8FAFC !important;
   border: 1.5px solid #E2E8F0 !important;
   border-radius: 10px !important;
-  padding: 11px 14px;
+  padding: 9px 12px;
   color: #0F172A !important;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 550;
   outline: none;
   transition: all 0.2s ease;
   box-sizing: border-box;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.02);
 }
 
 .auth-input-field.has-icon {
-  padding-left: 40px;
+  padding-left: 36px;
 }
 
 .auth-input-field:-webkit-autofill,
@@ -5419,20 +5535,20 @@
   font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.4px;
-  padding: 12px 18px;
-  border-radius: 10px;
+  padding: 10px 16px;
+  border-radius: 11px;
   border: none;
   width: 100%;
   text-align: center;
   cursor: pointer;
-  margin-top: 4px;
+  margin-top: 2px;
   box-shadow: 0 6px 16px rgba(217, 119, 6, 0.28) !important;
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 42px;
 }
 
 .btn-auth-primary-submit:hover:not(:disabled) {
@@ -5494,69 +5610,12 @@
   color: #047857 !important;
 }
 
-/* Or Divider */
-.auth-or-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 4px 0;
-}
-
-.auth-or-line {
-  flex: 1;
-  height: 1px;
-  background: #E2E8F0 !important;
-}
-
-.auth-or-text {
-  font-size: 12px;
-  font-weight: 600;
-  color: #94A3B8 !important;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-/* Social Buttons */
-.auth-social-buttons-grid,
-.auth-social-buttons-stack {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.auth-social-btn {
-  background: #FFFFFF !important;
-  border: 1.5px solid #E2E8F0 !important;
-  border-radius: 12px;
-  padding: 9px 14px;
-  color: #1E293B !important;
-  font-size: 13px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
-}
-
-.auth-social-btn:hover {
-  background: #F8FAFC !important;
-  border-color: #CBD5E1 !important;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
-  transform: translateY(-1px);
-}
-
-.auth-bottom-trust-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 6px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #94A3B8 !important;
+/* Create Account / Switch Footer */
+.auth-create-account-footer {
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid #F1F5F9;
+  text-align: center;
 }
 
 .auth-bottom-text {
@@ -5623,7 +5682,7 @@
 
   .auth-form-card-wrapper {
     width: 100%;
-    padding: 54px 20px 28px;
+    padding: 16px 20px 24px;
     height: auto;
     overflow-y: visible;
     border-left: none !important;
@@ -5632,8 +5691,7 @@
   }
 
   .auth-card-corner-back {
-    top: 14px;
-    left: 16px;
+    margin-bottom: 12px;
   }
 }
 

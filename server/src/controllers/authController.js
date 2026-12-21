@@ -1,9 +1,38 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const { User, ActivityLog } = require('../models');
+const { sendPasswordResetOtpEmail } = require('../utils/emailService');
 
 // Helper to escape special regex characters for safe matching
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const maskEmail = (emailStr) => {
+  const [local, domain] = String(emailStr || '').split('@');
+  if (!local || !domain) return emailStr || '';
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${'*'.repeat(Math.max(2, local.length - visible.length))}@${domain}`;
+};
+
+const findUserByIdentifier = async (rawIdentifier, extraSelect = '') => {
+  const clean = String(rawIdentifier || '').trim();
+  if (!clean) return null;
+  const lower = clean.toLowerCase();
+  const safeRegex = escapeRegex(lower);
+  const digitsOnly = lower.replace(/\D/g, '');
+
+  const query = User.findOne({
+    $or: [
+      { email: lower },
+      { email: clean },
+      { email: { $regex: `^${safeRegex}$`, $options: 'i' } },
+      { phone: lower },
+      { phone: clean },
+      ...(digitsOnly.length >= 7 ? [{ phone: { $regex: `${digitsOnly}$`, $options: 'i' } }] : []),
+    ],
+  });
+  return extraSelect ? query.select(extraSelect) : query;
+};
 
 // Generate JWT Token helper
 const generateToken = (userOrId) => {
@@ -488,10 +517,225 @@ const logout = async (req, res) => {
   }
 };
 
+// @desc    Request 6-digit password reset verification code via SMTP
+// @route   POST /api/auth/forgot-password
+// @access  Public
+const forgotPassword = async (req, res) => {
+  try {
+    const rawIdentifier = (req.body.emailOrPhone || req.body.email || '').trim();
+    if (!rawIdentifier) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Please enter your registered email or phone number.',
+      });
+    }
+
+    const user = await findUserByIdentifier(rawIdentifier, '+resetPasswordOtpHash +resetPasswordExpires');
+    if (!user || !user.email) {
+      return res.status(404).json({
+        success: false,
+        status: 'error',
+        message: 'No registered PAMS account found for that email or phone.',
+      });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+
+    user.resetPasswordOtpHash = otpHash;
+    user.resetPasswordExpires = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save({ validateModifiedOnly: true });
+
+    const emailRes = await sendPasswordResetOtpEmail({
+      to: user.email,
+      name: user.name,
+      otp,
+      domain: req.body.domain || user.adminDomain || user.assignedService || 'fitness',
+    });
+
+    if (!emailRes.success) {
+      user.resetPasswordOtpHash = undefined;
+      user.resetPasswordExpires = undefined;
+      await user.save({ validateModifiedOnly: true }).catch(() => {});
+      return res.status(502).json({
+        success: false,
+        status: 'error',
+        message: `Failed to send verification email via SMTP (${emailRes.error || 'mail server error'}).`,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      status: 'success',
+      message: `Verification code sent to ${maskEmail(user.email)}.`,
+      maskedEmail: maskEmail(user.email),
+    });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    return res.status(500).json({
+      success: false,
+      status: 'error',
+      message: error.message || 'Could not process forgot password request.',
+    });
+  }
+};
+
+// @desc    Verify SMTP OTP code and set new password
+// @route   POST /api/auth/reset-password
+// @access  Public
+const resetPassword = async (req, res) => {
+  try {
+    const rawIdentifier = (req.body.emailOrPhone || req.body.email || '').trim();
+    const cleanOtp = String(req.body.otp || '').trim();
+    const cleanNewPassword = String(req.body.newPassword || '').trim();
+
+    if (!rawIdentifier) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Email or phone number is required.',
+      });
+    }
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Please enter the 6-digit verification code sent to your email.',
+      });
+    }
+    if (cleanNewPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'New password must be at least 6 characters long.',
+      });
+    }
+
+    const user = await findUserByIdentifier(rawIdentifier, '+password +resetPasswordOtpHash +resetPasswordExpires');
+    if (!user || !user.resetPasswordOtpHash || !user.resetPasswordExpires) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'No active password reset request found. Please request a new verification code.',
+      });
+    }
+
+    if (user.resetPasswordExpires.getTime() < Date.now()) {
+      user.resetPasswordOtpHash = undefined;
+      user.resetPasswordExpires = undefined;
+      await user.save({ validateModifiedOnly: true }).catch(() => {});
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Verification code has expired. Please request a new code.',
+      });
+    }
+
+    const candidateHash = crypto.createHash('sha256').update(cleanOtp).digest();
+    const storedHash = Buffer.from(user.resetPasswordOtpHash, 'hex');
+    const otpValid = storedHash.length === candidateHash.length && crypto.timingSafeEqual(storedHash, candidateHash);
+
+    if (!otpValid) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Invalid verification code. Please check your email and try again.',
+      });
+    }
+
+    user.password = cleanNewPassword;
+    user.resetPasswordOtpHash = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    await ActivityLog.create({
+      userId: user._id,
+      action: 'PASSWORD_RESET',
+      description: `Password reset via SMTP OTP for ${user.email}.`,
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    }).catch(() => {});
+
+    return res.status(200).json({
+      success: true,
+      status: 'success',
+      message: 'Password updated! You can now sign in with your new password.',
+    });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    return res.status(500).json({
+      success: false,
+      status: 'error',
+      message: error.message || 'Failed to reset password.',
+    });
+  }
+};
+
+// @desc    Permanently delete current authenticated user account
+// @route   DELETE /api/auth/me | /api/auth/delete-account
+// @access  Private
+const deleteAccount = async (req, res) => {
+  try {
+    const targetId = req.user?._id || req.user?.id;
+    if (!targetId) {
+      return res.status(401).json({
+        success: false,
+        status: 'error',
+        message: 'Authentication required.',
+      });
+    }
+
+    const user = await User.findById(targetId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        status: 'error',
+        message: 'User account not found.',
+      });
+    }
+
+    if (normalizeRole(user.role) === ROLES.SUPER_ADMIN) {
+      return res.status(403).json({
+        success: false,
+        status: 'error',
+        message: 'Super Admin accounts cannot be deleted here.',
+      });
+    }
+
+    const deletedEmail = user.email;
+    await User.findByIdAndDelete(user._id);
+
+    await ActivityLog.create({
+      userId: user._id,
+      action: 'ACCOUNT_DELETED',
+      description: `Member account permanently deleted (${deletedEmail}).`,
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    }).catch(() => {});
+
+    return res.status(200).json({
+      success: true,
+      status: 'success',
+      message: 'Account deleted permanently.',
+    });
+  } catch (error) {
+    console.error('Delete account error:', error);
+    return res.status(500).json({
+      success: false,
+      status: 'error',
+      message: error.message || 'Failed to delete account.',
+    });
+  }
+};
+
 module.exports = {
   login,
   signup,
   getMe,
   changePassword,
+  forgotPassword,
+  resetPassword,
   logout,
+  deleteAccount,
 };

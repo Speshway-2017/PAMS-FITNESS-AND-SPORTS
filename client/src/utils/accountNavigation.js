@@ -68,6 +68,10 @@ export function getProfileDashboardTarget(currentUser, isSportsActive = false) {
   return {
     view,
     isSuperAdmin,
+    isSportsAdmin,
+    isAdmin,
+    isReceptionist,
+    isTrainer,
     isStaff,
   };
 }

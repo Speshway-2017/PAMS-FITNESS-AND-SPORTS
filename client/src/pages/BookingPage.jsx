@@ -1,4 +1,67 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ChevronDown, Check } from 'lucide-react';
+
+const BookingCustomSelect = ({ value, options, onChange, ariaLabel }) => {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    if (open) {
+      document.addEventListener('mousedown', handleOutside);
+      document.addEventListener('touchstart', handleOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [open]);
+
+  const activeOpt = options.find((opt) => opt.value === value) || options[0];
+
+  return (
+    <div ref={wrapRef} className="booking-custom-select-wrap">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`booking-select booking-custom-select-btn ${open ? 'is-open' : ''}`}
+      >
+        <span className="booking-custom-select-value">{activeOpt ? activeOpt.label : value}</span>
+        <ChevronDown size={16} className={`booking-custom-chevron ${open ? 'rotated' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="booking-custom-dropdown" role="listbox">
+          {options.map((opt) => {
+            const selected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`booking-custom-option ${selected ? 'selected' : ''}`}
+              >
+                <span className="booking-custom-option-label">{opt.label}</span>
+                {selected && <Check size={14} className="booking-custom-option-check" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const gymActivities = [
   { id: 'strength', name: 'Strength Training', price: 299, icon: '🏋️', desc: 'Free weights, racks & machines' },
@@ -153,9 +216,22 @@ const BookingPage = ({
   const [bookingConfirmed, setBookingConfirmed] = useState(isPreConfirmed);
   const [bookingId, setBookingId] = useState(() => initialService?.bookingId || 'PAMS-' + Math.floor(100000 + Math.random() * 900000));
 
-  // Handle prefill if opened from Membership Pricing section or other services
+  // Handle prefill / domain sync if opened from Membership Pricing, Fitness Bookings, or Sports Events
   useEffect(() => {
-    if (initialService?.title) {
+    if (!initialService) return;
+
+    if (initialService.category === 'sports' || initialService.category === 'gym') {
+      const cat = initialService.category;
+      setSelectedCategory(cat);
+      const list = cat === 'gym' ? gymActivities : sportsActivities;
+      setSelectedActivity((prev) => (list.some((a) => a.name === prev) ? prev : list[0].name));
+    }
+
+    if (initialService.bookingType === 'day' || initialService.bookingType === 'membership') {
+      setBookingType(initialService.bookingType);
+    }
+
+    if (initialService.title) {
       const lower = initialService.title.toLowerCase();
       if (lower.includes('basic')) setMembershipTier('Basic');
       if (lower.includes('standard')) setMembershipTier('Standard');
@@ -290,7 +366,7 @@ const BookingPage = ({
   };
 
   return (
-    <div className="booking-page-root">
+    <div className={`booking-page-root ${selectedCategory === 'sports' ? 'booking-sports-theme' : 'booking-fitness-theme'}`}>
       {/* Top Header / Breadcrumb */}
       <div className="booking-page-top-nav">
         <div className="booking-page-container">
@@ -327,21 +403,14 @@ const BookingPage = ({
           <div className="booking-panel-card booking-form-panel">
             <h2 className="booking-panel-title">Book Your Slot</h2>
 
-            {/* Top 2 Categories: GYM vs SPORTS */}
+            {/* Category Header Badge (adapts cleanly to Gym vs Sports booking context) */}
             <div className="booking-category-header-pills">
               <button
                 type="button"
-                className={`booking-cat-btn ${selectedCategory === 'gym' ? 'active' : ''}`}
-                onClick={() => handleCategoryChange('gym')}
+                className="booking-cat-btn active"
+                onClick={() => handleCategoryChange(selectedCategory === 'sports' ? 'sports' : 'gym')}
               >
-                🏋️ Gym & Fitness
-              </button>
-              <button
-                type="button"
-                className={`booking-cat-btn ${selectedCategory === 'sports' ? 'active' : ''}`}
-                onClick={() => handleCategoryChange('sports')}
-              >
-                🏸 Sports Pass
+                {selectedCategory === 'sports' ? '🏸 Sports Pass' : '🏋️ Gym & Fitness'}
               </button>
             </div>
 
@@ -369,19 +438,15 @@ const BookingPage = ({
                 <label className="field-label">
                   Select {selectedCategory === 'gym' ? 'Gym Activity' : 'Sports Activity'}
                 </label>
-                <div className="select-input-wrapper">
-                  <select
-                    className="booking-select"
-                    value={selectedActivity}
-                    onChange={(e) => setSelectedActivity(e.target.value)}
-                  >
-                    {currentActivities.map((act) => (
-                      <option key={act.id} value={act.name}>
-                        {act.icon} {act.name} (Base ₹{act.price}/hr)
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <BookingCustomSelect
+                  ariaLabel={`Select ${selectedCategory === 'gym' ? 'Gym Activity' : 'Sports Activity'}`}
+                  value={selectedActivity}
+                  onChange={setSelectedActivity}
+                  options={currentActivities.map((act) => ({
+                    value: act.name,
+                    label: `${act.icon} ${act.name} (Base ₹${act.price}/hr)`,
+                  }))}
+                />
               </div>
 
               {/* Conditional Controls based on Day Pass vs Membership Pass */}
@@ -448,19 +513,15 @@ const BookingPage = ({
                   {/* Starting Time Slot Select */}
                   <div className="booking-field-group">
                     <label className="field-label">Select Starting Time Slot</label>
-                    <div className="select-input-wrapper">
-                      <select
-                        className="booking-select"
-                        value={selectedTime}
-                        onChange={(e) => setSelectedTime(e.target.value)}
-                      >
-                        {timeSlots.map((time, idx) => (
-                          <option key={idx} value={time}>
-                            {time} — {calculateEndTime(time, durationHours)} ({durationHours} {durationHours === 1 ? 'hr' : 'hrs'})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <BookingCustomSelect
+                      ariaLabel="Select Starting Time Slot"
+                      value={selectedTime}
+                      onChange={setSelectedTime}
+                      options={timeSlots.map((time) => ({
+                        value: time,
+                        label: `${time} — ${calculateEndTime(time, durationHours)} (${durationHours} ${durationHours === 1 ? 'hr' : 'hrs'})`,
+                      }))}
+                    />
                     <div className="session-window-hint">
                       🕒 Session Window: <strong>{formattedSessionWindow}</strong>
                     </div>
