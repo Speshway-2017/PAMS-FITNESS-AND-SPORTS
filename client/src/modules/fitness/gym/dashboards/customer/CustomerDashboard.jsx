@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Crown,
@@ -63,7 +63,10 @@ import {
   ClipboardList,
   TrendingUp,
   ChevronRight,
+  ChevronDown,
+  Trash2,
 } from "lucide-react";
+import MobileHeaderBell from "@/components/MobileHeaderBell";
 import QRCode from "qrcode";
 import { useAuth } from "@/context/AuthContext";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
@@ -81,6 +84,7 @@ import trainerRohitImg from "@/assets/trainer_rohit_exact.jpg";
 import trainerSnehaImg from "@/assets/trainer_sneha_exact.jpg";
 import trainerArjunImg from "@/assets/trainer_arjun_exact.jpg";
 import quickActionsHeroAthlete from "@/assets/quick_actions_hero_athlete.jpg";
+import pamsLogoImg from "@/assets/pams_logo.png";
 import { resolveArenaImage, DEFAULT_SPORTS_ARENAS, fetchSportsArenas } from "@/services/sportsConfigService";
 
 // Custom SVG Icons matching the PAMS member portal design
@@ -185,6 +189,12 @@ export default function CustomerDashboard({
   const rawTab = propInitialTab || searchParams.get("tab") || "orders";
   const [activeTab, setActiveTab] = useState(normalizeTab(rawTab));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileBookingFilterOpen, setMobileBookingFilterOpen] = useState(false);
+  const [mobileShowDetail, setMobileShowDetail] = useState(Boolean(propInitialTab));
+  const [deleteAccountModalOpen, setDeleteAccountModalOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState("");
+  const mainScrollRef = useRef(null);
 
   // Trainer Workout & Diet Plan Dossier State
   const [selectedTrainerDossier, setSelectedTrainerDossier] = useState(null);
@@ -499,10 +509,44 @@ export default function CustomerDashboard({
     setActiveTab(resolved);
     setSearchParams({ tab: resolved });
     setMobileMenuOpen(false);
+    setMobileBookingFilterOpen(false);
+    setMobileShowDetail(true);
     if (resolved !== "account") {
       setIsEditingProfile(false);
     }
+    if (mainScrollRef.current) {
+      mainScrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Sign out and delegate to App.jsx handleLogout (with AuthContext fallback)
+  const handleLogoutClick = async () => {
+    setProfileMenuOpen(false);
+    setMobileMenuOpen(false);
+    if (typeof onLogout === "function") {
+      await onLogout();
+      return;
+    }
+    if (typeof logout === "function") {
+      await logout();
+    }
+    navigate("/");
+  };
+
+  // Permanently delete current user account after confirmation
+  const handleConfirmDeleteAccount = async () => {
+    setDeletingAccount(true);
+    setDeleteAccountError("");
+    try {
+      await api.delete("/api/auth/me");
+      setDeleteAccountModalOpen(false);
+      await handleLogoutClick();
+    } catch (err) {
+      setDeleteAccountError(err?.response?.data?.message || "Failed to delete account. Please try again.");
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   // Fetch Attendance history
@@ -1409,6 +1453,36 @@ export default function CustomerDashboard({
     });
   }, [ordersList, isSportsMode, customerBookingFilter]);
 
+  const mobileNotifications = useMemo(() => {
+    const items = [];
+    if (ordersList.length > 0) {
+      const latest = ordersList[0];
+      items.push({
+        id: `order-${latest.id || latest._id || 0}`,
+        title: isSportsMode ? "Latest Court Booking" : "Latest Order",
+        desc: `${latest.title || latest.planName || latest.serviceName || (isSportsMode ? "Sports Booking" : "Gym Pass")}${latest.status ? ` • ${String(latest.status).toUpperCase()}` : ""}`,
+        tab: "orders",
+      });
+    }
+    if (hasActiveMembershipForMode) {
+      items.push({
+        id: "active-pass",
+        title: isSportsMode ? "Sports Pass Active" : "Gym Membership Active",
+        desc: "Your digital Gate QR pass is active for entry.",
+        tab: "subscriptions",
+      });
+    }
+    if (assignedTrainersList.length > 0) {
+      items.push({
+        id: "assigned-coach",
+        title: `${assignedTrainersList.length} Assigned ${assignedTrainersList.length === 1 ? "Coach" : "Coaches"}`,
+        desc: "View coaching plans and assigned schedules.",
+        tab: "trainers",
+      });
+    }
+    return items;
+  }, [ordersList, isSportsMode, hasActiveMembershipForMode, assignedTrainersList]);
+
   // Mode-isolated Payments Ledger
   const displayPayments = useMemo(() => {
     return paymentsList.filter((p) => {
@@ -1631,28 +1705,19 @@ export default function CustomerDashboard({
               if (onBackToHome) onBackToHome();
               else navigate("/");
             }}
-            className="flex items-center gap-2.5 cursor-pointer select-none"
+            className="flex items-center gap-2 cursor-pointer select-none"
           >
-            <svg className="w-8 h-8" viewBox="0 0 40 40" fill="none">
-              <path
-                d="M6 32V8L22 8C27.5228 8 32 12.4772 32 18C32 23.5228 27.5228 28 22 28H12"
-                stroke={isSportsMode ? "#10B981" : "#FF3278"}
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            <div className="w-11 h-9 flex items-center justify-center shrink-0">
+              <img
+                src={pamsLogoImg}
+                alt="PAMS Fitness & Sports"
+                className="w-full h-full object-contain mix-blend-multiply block"
               />
-              <path
-                d="M12 20L25 32"
-                stroke={isSportsMode ? "#10B981" : "#FF3278"}
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-              <circle cx="32" cy="10" r="3" fill={isSportsMode ? "#10B981" : "#FF3278"} />
-            </svg>
+            </div>
             <div className="flex flex-col leading-none">
               <span className="font-black text-base tracking-wider text-slate-900">PAMS</span>
-              <span className={`text-[9px] font-extrabold tracking-[0.2em] ${isSportsMode ? "text-emerald-600" : "text-[#FF3278]"}`}>
-                FITNESS & SPORTS
+              <span className={`text-[9px] font-extrabold tracking-[0.2em] ${isSportsMode ? "text-emerald-600" : "text-[#D97706]"}`}>
+                {isSportsMode ? "SPORTS ARENA" : "FITNESS CLUB"}
               </span>
             </div>
           </div>
@@ -1669,7 +1734,7 @@ export default function CustomerDashboard({
               !isSportsMode ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            {!isSportsMode && <span className="w-1.5 h-1.5 rounded-full bg-[#FF3278]" />}
+            {!isSportsMode && <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />}
             <span>FITNESS</span>
           </button>
           <button
@@ -1691,6 +1756,15 @@ export default function CustomerDashboard({
 
         {/* Right Controls */}
         <div className="flex items-center gap-2.5">
+          {/* Mobile-Only Notification Bell */}
+          <MobileHeaderBell
+            isSportsMode={isSportsMode}
+            notifications={mobileNotifications}
+            onSelectNotification={(item) => {
+              if (item.tab) handleTabChange(item.tab);
+            }}
+          />
+
           <button
             type="button"
             onClick={() => {
@@ -1702,7 +1776,7 @@ export default function CustomerDashboard({
                 navigate(-1);
               }
             }}
-            className="text-xs font-bold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer inline-flex items-center gap-1"
+            className="hidden md:inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
           >
             <ArrowLeft size={13} />
             <span>Back</span>
@@ -1713,166 +1787,380 @@ export default function CustomerDashboard({
               if (onBackToHome) onBackToHome();
               else navigate("/");
             }}
-            className="text-xs font-bold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
+            className="hidden md:inline-flex items-center text-xs font-bold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
           >
             Home
           </button>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setProfileMenuOpen((prev) => !prev)}
-              title={displayName}
-              className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-sm text-white cursor-pointer border ${
-                isSportsMode ? "bg-emerald-600 border-emerald-400" : "bg-[#FF3278] border-pink-400"
-              }`}
-            >
-              {displayName.charAt(0).toUpperCase()}
-            </button>
+          {isSportsMode && (
+            <div className="relative hidden md:block">
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((prev) => !prev)}
+                title={displayName}
+                className="w-9 h-9 rounded-full flex items-center justify-center font-black text-sm text-white cursor-pointer border bg-emerald-600 border-emerald-400"
+              >
+                {displayName.charAt(0).toUpperCase()}
+              </button>
 
-            {profileMenuOpen && (
-              <div className="absolute right-0 top-12 w-64 bg-white rounded-2xl border border-slate-900/85 shadow-[0_18px_40px_rgba(15,23,42,0.18)] py-2 z-50 text-left animate-fadeIn">
-                {navItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      if (item.isLogout) {
-                        handleLogoutClick();
-                      } else {
-                        setActiveTab(item.id);
-                      }
-                    }}
-                    className={`w-full px-5 py-2.5 text-sm font-medium text-left transition-colors cursor-pointer ${
-                      item.isLogout
-                        ? "text-rose-600 hover:bg-rose-50 border-t border-slate-100 mt-1 pt-3"
-                        : activeTab === item.id
-                        ? "bg-slate-100 font-bold text-slate-900"
-                        : "text-slate-900 hover:bg-slate-100"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+              {profileMenuOpen && (
+                <div className="absolute right-0 top-12 w-64 bg-white rounded-2xl border border-slate-900/85 shadow-[0_18px_40px_rgba(15,23,42,0.18)] py-2 z-50 text-left animate-fadeIn">
+                  {navItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        if (item.isLogout) {
+                          handleLogoutClick();
+                        } else {
+                          handleTabChange(item.id);
+                        }
+                      }}
+                      className={`w-full px-5 py-2.5 text-sm font-medium text-left transition-colors cursor-pointer ${
+                        item.isLogout
+                          ? "text-rose-600 hover:bg-rose-50 border-t border-slate-100 mt-1 pt-3"
+                          : activeTab === item.id
+                          ? "bg-slate-100 font-bold text-slate-900"
+                          : "text-slate-900 hover:bg-slate-100"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
       <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-hidden">
-        {/* ========================================================= */}
-        {/* MAIN CONTENT AREA (MATCHING SPORTS PROFILE LAYOUT)        */}
-        {/* ========================================================= */}
-        <main className="flex-1 h-full min-h-0 bg-[#F5F7F9] text-[#0F172A] py-5 px-4 sm:px-6 font-sans overflow-y-auto overflow-x-hidden">
-          <div className="max-w-6xl mx-auto w-full pb-12">
-            {/* 2-Column Layout Matching SportsProfilePage */}
+        <main ref={mainScrollRef} className="flex-1 h-full min-h-0 bg-[#F5F7F9] text-[#0F172A] py-5 px-4 sm:px-6 font-sans overflow-y-auto overflow-x-hidden">
+          <div className="max-w-6xl mx-auto w-full pb-28 md:pb-12">
+            {mobileShowDetail && (
+              <div className="lg:hidden mb-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileShowDetail(false);
+                    setMobileBookingFilterOpen(false);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/80 shadow-xs text-xs font-extrabold cursor-pointer transition-colors ${
+                    isSportsMode ? "text-[#059669] hover:text-[#047857]" : "text-[#D97706] hover:text-[#B45309]"
+                  }`}
+                >
+                  <ArrowLeft size={14} />
+                  <span>Back to Menu</span>
+                </button>
+              </div>
+            )}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* LEFT COLUMN (4 cols): Fixed/Sticky Profile Summary + My Fitness Stats */}
-              <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-0 lg:self-start">
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-14 h-14 rounded-full border-2 border-slate-200 bg-[#FFF0F5] flex items-center justify-center overflow-hidden shrink-0">
+              {/* LEFT COLUMN (4 cols): Unified Grouped Profile Menu Rail (Gym = Amber, Sports = Emerald) */}
+              <div
+                className={`${
+                  mobileShowDetail
+                    ? "hidden lg:block lg:col-span-4 lg:sticky lg:top-0 lg:self-start"
+                    : activeTab === "orders" && displayOrdersList.length === 0
+                    ? "lg:col-span-12 max-w-2xl mx-auto w-full"
+                    : "lg:col-span-4 lg:sticky lg:top-0 lg:self-start"
+                } space-y-3.5`}
+              >
+                {/* Compact Light Member Greeting Strip */}
+                <div
+                  className={`bg-white rounded-2xl border ${
+                    isSportsMode ? "border-emerald-200/70" : "border-amber-200/70"
+                  } p-4 shadow-xs flex items-center justify-between gap-3`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-11 h-11 rounded-full bg-gradient-to-br ${
+                        isSportsMode ? "from-[#10B981] to-[#059669]" : "from-[#F59E0B] to-[#D97706]"
+                      } text-white flex items-center justify-center font-black text-base shadow-xs shrink-0 overflow-hidden`}
+                    >
                       {user?.avatar && user.avatar.trim() ? (
-                        <img
-                          src={user.avatar}
-                          alt={displayName}
-                          className="w-full h-full object-cover"
-                        />
+                        <img src={user.avatar} alt={displayName} className="w-full h-full object-cover" />
                       ) : (
-                        <span className="text-xl font-black text-[#FF3278]">
-                          {displayName.charAt(0).toUpperCase()}
-                        </span>
+                        displayName.charAt(0).toUpperCase()
                       )}
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-base font-extrabold text-slate-900 leading-snug break-words">
-                        {displayName}
-                      </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {user?.membershipPlan || "PAMS Fitness Member"}
+                      <h2 className="text-sm font-extrabold text-slate-900 truncate">{displayName}</h2>
+                      <p
+                        className={`text-[11px] font-semibold ${
+                          isSportsMode ? "text-[#059669]" : "text-[#D97706]"
+                        } truncate`}
+                      >
+                        {user?.membershipPlan || (isSportsMode ? "PAMS Sports Athlete" : "PAMS Gym Member")}
                       </p>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleOpenQrPass}
+                    className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 ${
+                      isSportsMode
+                        ? "bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-[#059669]"
+                        : "bg-amber-50 hover:bg-amber-100 border-amber-200 text-[#D97706]"
+                    }`}
+                  >
+                    <QrCode size={13} />
+                    <span>Gate QR</span>
+                  </button>
+                </div>
 
-                  <div className="divide-y divide-slate-100 text-xs sm:text-sm">
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-slate-600 font-medium">Total Orders</span>
-                      <span className="font-bold text-slate-900">{displayOrdersList.length}</span>
-                    </div>
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-slate-600 font-medium">Check-Ins</span>
-                      <span className="font-bold text-slate-900">{attendanceLogs.length}</span>
-                    </div>
-                    <div className="py-2.5 flex items-center justify-between">
-                      <span className="text-slate-600 font-medium">Assigned Coaches</span>
-                      <span className="font-bold text-slate-900">{assignedTrainersList.length}</span>
+                {/* Grouped Menu Cards (One by One) */}
+                {[
+                  {
+                    group: "Activity & Passes",
+                    items: [
+                      {
+                        id: "orders",
+                        label: "Orders",
+                        sub: isSportsMode ? "Court bookings & sports orders" : "Invoices & pass purchases",
+                        icon: ShoppingBag,
+                        count: displayOrdersList.length,
+                      },
+                      {
+                        id: "attendance",
+                        label: isSportsMode ? "Attendance" : "Check-Ins",
+                        sub: isSportsMode ? "Arena visits & streak" : "Gym visits & workout streak",
+                        icon: CalendarCheck,
+                        count: attendanceLogs.length,
+                      },
+                      {
+                        id: "subscriptions",
+                        label: isSportsMode ? "Subscriptions" : "Gym Pass",
+                        sub: isSportsMode ? "Sports passes & Gate QR" : "Active membership & Gate QR",
+                        icon: Layers,
+                      },
+                      {
+                        id: "payments",
+                        label: "Payments",
+                        sub: "Billing history & receipts",
+                        icon: CreditCard,
+                      },
+                    ],
+                  },
+                  {
+                    group: "",
+                    items: [
+                      {
+                        id: "trainers",
+                        label: isSportsMode ? "Trainers" : "Coaches",
+                        sub: isSportsMode ? "Assigned sports coaches" : "Assigned trainers & plans",
+                        icon: UserCheck,
+                        count: assignedTrainersList.length,
+                      },
+                      {
+                        id: "account",
+                        label: "Account",
+                        sub: "Personal info & password",
+                        icon: Settings,
+                      },
+                      {
+                        id: "support",
+                        label: "Support",
+                        sub: isSportsMode ? "Arena help desk & queries" : "24/7 front desk & queries",
+                        icon: Headphones,
+                      },
+                    ],
+                  },
+                ].map((section, sectionIdx) => (
+                  <div key={section.group || `group-${sectionIdx}`} className="space-y-1.5">
+                    {section.group && (
+                      <div className="px-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        {section.group}
+                      </div>
+                    )}
+                    <div className="bg-white rounded-2xl border border-slate-200/85 shadow-xs overflow-hidden divide-y divide-slate-100">
+                      {section.items.map((t) => {
+                        const isActive = activeTab === t.id;
+                        const Icon = t.icon;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => handleTabChange(t.id)}
+                            className={`w-full px-4 py-3 text-left transition-colors cursor-pointer flex items-center justify-between gap-3 ${
+                              isActive
+                                ? isSportsMode
+                                  ? "bg-emerald-50/85"
+                                  : "bg-amber-50/85"
+                                : "bg-white hover:bg-slate-50"
+                            }`}
+                          >
+                            <span className="flex items-center gap-3 min-w-0">
+                              <span
+                                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                                  isActive
+                                    ? isSportsMode
+                                      ? "bg-gradient-to-br from-[#10B981] to-[#059669] text-white shadow-xs"
+                                      : "bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white shadow-xs"
+                                    : isSportsMode
+                                    ? "bg-emerald-50/80 text-[#059669]"
+                                    : "bg-amber-50/80 text-[#D97706]"
+                                }`}
+                              >
+                                <Icon size={16} />
+                              </span>
+                              <span className="min-w-0">
+                                <span className={`block text-xs font-extrabold ${isActive ? "text-slate-900" : "text-slate-800"}`}>
+                                  {t.label}
+                                </span>
+                                <span className="block text-[11px] text-slate-500 truncate">{t.sub}</span>
+                              </span>
+                            </span>
+                            <span className="flex items-center gap-2 shrink-0">
+                              {typeof t.count === "number" && t.count > 0 && (
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                    isSportsMode ? "bg-emerald-100 text-[#059669]" : "bg-amber-100 text-[#D97706]"
+                                  }`}
+                                >
+                                  {t.count}
+                                </span>
+                              )}
+                              <ChevronRight
+                                size={15}
+                                className={
+                                  isActive ? (isSportsMode ? "text-[#059669]" : "text-[#D97706]") : "text-slate-300"
+                                }
+                              />
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
+                ))}
+
+                <div className="bg-white rounded-2xl border border-slate-200/85 shadow-xs overflow-hidden divide-y divide-slate-100">
+                  <button
+                    type="button"
+                    onClick={handleLogoutClick}
+                    className="w-full px-4 py-3 hover:bg-rose-50 text-rose-600 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <span className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                        <LogOut size={16} />
+                      </span>
+                      <span>Log Out</span>
+                    </span>
+                    <ChevronRight size={15} className="text-rose-300" />
+                  </button>
 
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveTab("account");
-                      setIsEditingProfile(true);
+                      setDeleteAccountError("");
+                      setDeleteAccountModalOpen(true);
                     }}
-                    className="w-full pt-1 flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#FF3278] hover:text-[#E02467] cursor-pointer transition-colors"
+                    className="w-full px-4 py-3 hover:bg-rose-50/70 text-rose-600 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
                   >
-                    <span>UPDATE PERSONAL INFO</span>
-                    <Edit2 size={13} />
+                    <span className="inline-flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                        <Trash2 size={16} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-xs font-bold text-rose-600">Delete Account</span>
+                        <span className="block text-[11px] text-slate-400 truncate">Permanently delete your account</span>
+                      </span>
+                    </span>
+                    <ChevronRight size={15} className="text-rose-300 shrink-0" />
                   </button>
-                </div>
-
-                {/* My Fitness Stats Card */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-2.5">
-                  <h3 className="text-sm font-extrabold text-slate-900">My Fitness Stats</h3>
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
-                    <span className="text-slate-600 font-medium">Membership Status</span>
-                    <span className={`font-bold ${hasActiveMembership ? "text-[#FF3278]" : "text-slate-500"}`}>
-                      {hasActiveMembership ? "Active" : "Inactive"}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
-                    <span className="text-slate-600 font-medium">Active Arena</span>
-                    <span className="font-bold text-slate-900 truncate max-w-[150px]">
-                      PAMS Fitness Arena
-                    </span>
-                  </div>
                 </div>
               </div>
 
               {/* RIGHT COLUMN (8 cols): Tabbed Content Card */}
-              <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs min-h-[420px] flex flex-col overflow-hidden">
-                {/* Clean Card Top Header Matching SportsProfilePage */}
-                <div className="px-5 pt-3.5 pb-3 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
-                    {[
-                      { id: "orders", label: "Orders" },
-                      { id: "attendance", label: "Attendance" },
-                      { id: "payments", label: "Payments" },
-                      { id: "subscriptions", label: "Subscriptions" },
-                      { id: "trainers", label: "Trainers" },
-                      { id: "account", label: "Account" },
-                      { id: "support", label: "Support" },
-                    ].map((t) => {
-                      const isActive = activeTab === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => handleTabChange(t.id)}
-                          className={`pb-2.5 text-sm font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
-                            isActive
-                              ? "border-slate-900 text-slate-900"
-                              : "border-transparent text-slate-500 hover:text-slate-800"
-                          }`}
-                        >
-                          {t.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+              <div
+                className={`lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs lg:min-h-[420px] flex-col ${
+                  mobileShowDetail
+                    ? "flex"
+                    : activeTab === "orders" && displayOrdersList.length === 0
+                    ? "hidden"
+                    : "hidden lg:flex"
+                }`}
+              >
+                {mobileShowDetail && (() => {
+                  const filterOptions = [
+                    { id: 'all', label: 'All Bookings' },
+                    { id: 'upcoming', label: 'Upcoming' },
+                    { id: 'completed', label: 'Completed' },
+                    { id: 'cancelled', label: 'Cancelled' },
+                  ];
+                  const activeTitle =
+                    activeTab === "attendance"
+                      ? isSportsMode
+                        ? "Attendance"
+                        : "Check-Ins"
+                      : activeTab === "subscriptions"
+                      ? isSportsMode
+                        ? "Subscriptions"
+                        : "Gym Pass"
+                      : activeTab === "trainers"
+                      ? isSportsMode
+                        ? "Trainers"
+                        : "Coaches"
+                      : activeTab.charAt(0).toUpperCase() + activeTab.slice(1);
+                  const showCornerFilter = activeTab === "orders" && isSportsMode && ordersList.length > 0;
+                  return (
+                    <div
+                      className={`lg:hidden rounded-t-2xl px-4 py-3 border-b border-slate-100 ${
+                        isSportsMode ? "bg-emerald-50/50" : "bg-amber-50/50"
+                      } flex items-center justify-between gap-3 relative`}
+                    >
+                      <span className="text-sm font-extrabold text-slate-900">
+                        {activeTitle}
+                      </span>
+
+                      {showCornerFilter && (
+                        <div className="relative">
+                          <button
+                            type="button"
+                            aria-label="Filter bookings"
+                            onClick={() => setMobileBookingFilterOpen((prev) => !prev)}
+                            className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer relative ${
+                              mobileBookingFilterOpen || customerBookingFilter !== 'all'
+                                ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                                : 'bg-white border-slate-200 text-emerald-700 hover:bg-emerald-50'
+                            }`}
+                          >
+                            <Filter size={15} />
+                            {customerBookingFilter !== 'all' && !mobileBookingFilterOpen && (
+                              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400 border border-white" />
+                            )}
+                          </button>
+
+                          {mobileBookingFilterOpen && (
+                            <div className="absolute right-0 top-full mt-2 z-30 w-44 bg-white rounded-2xl border border-slate-200 shadow-lg p-1.5 space-y-0.5">
+                              {filterOptions.map((tab) => {
+                                const selected = customerBookingFilter === tab.id;
+                                return (
+                                  <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setCustomerBookingFilter(tab.id);
+                                      setMobileBookingFilterOpen(false);
+                                    }}
+                                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                                      selected
+                                        ? 'bg-emerald-50 text-emerald-700'
+                                        : 'text-slate-700 hover:bg-slate-50'
+                                    }`}
+                                  >
+                                    <span>{tab.label}</span>
+                                    {selected && <Check size={14} className="text-emerald-600 shrink-0" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Card Body */}
                 <div className="p-5 flex-1">
@@ -1882,9 +2170,9 @@ export default function CustomerDashboard({
           {/* ========================================================= */}
           {activeTab === "orders" && (
             <div className="space-y-6 w-full">
-              {/* Category Filter Tabs for Sports Bookings: All | Upcoming | Completed | Cancelled */}
+              {/* Desktop Category Filter Pills for Sports Bookings */}
               {isSportsMode && ordersList.length > 0 && (
-                <div className="flex items-center gap-2 pb-1 overflow-x-auto">
+                <div className="hidden sm:flex items-center gap-2 pb-1">
                   {[
                     { id: 'all', label: 'All Bookings' },
                     { id: 'upcoming', label: 'Upcoming' },
@@ -1895,7 +2183,7 @@ export default function CustomerDashboard({
                       key={tab.id}
                       type="button"
                       onClick={() => setCustomerBookingFilter(tab.id)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      className={`whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                         customerBookingFilter === tab.id
                           ? 'bg-emerald-600 text-white shadow-xs'
                           : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
@@ -1908,25 +2196,21 @@ export default function CustomerDashboard({
               )}
 
               {displayOrdersList.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-10 sm:p-12 text-center w-full space-y-4 shadow-xs">
-                  <div className={`w-16 h-16 rounded-2xl ${isSportsMode ? "bg-emerald-50 border-emerald-100 text-emerald-600" : "bg-slate-50 border-slate-200 text-slate-400"} flex items-center justify-center mx-auto`}>
-                    {isSportsMode ? <Trophy size={28} /> : <ShoppingCart size={28} />}
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900">
-                      {isSportsMode
-                        ? customerBookingFilter !== 'all'
+                isSportsMode ? (
+                  <div className="bg-white rounded-2xl border border-slate-200 p-10 sm:p-12 text-center w-full space-y-4 shadow-xs">
+                    <div className="w-16 h-16 rounded-2xl bg-emerald-50 border-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                      <Trophy size={28} />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        {customerBookingFilter !== 'all'
                           ? `No ${customerBookingFilter.charAt(0).toUpperCase() + customerBookingFilter.slice(1)} Sports Bookings`
-                          : "No Sports Bookings Found"
-                        : "No Orders Found"}
-                    </h3>
-                    <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                      {isSportsMode
-                        ? "You have not reserved any sports court slots or matches in this category yet. Book your favorite cricket turf, badminton courts, or Olympic pool sessions now!"
-                        : "You have not placed any orders or purchased membership passes yet. Your invoices and active pass orders will appear here once booked."}
-                    </p>
-                  </div>
-                  {isSportsMode ? (
+                          : "No Sports Bookings Found"}
+                      </h3>
+                      <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
+                        You have not reserved any sports court slots or matches in this category yet. Book your favorite cricket turf, badminton courts, or Olympic pool sessions now!
+                      </p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
@@ -1937,18 +2221,23 @@ export default function CustomerDashboard({
                     >
                       Explore Sports Arenas & Slots
                     </button>
-                  ) : (
-                    onOpenBookingMembership && (
+                  </div>
+                ) : (
+                  <div className="py-8 px-4 text-center space-y-3">
+                    <p className="text-xs font-medium text-slate-500">
+                      No orders or membership passes placed yet.
+                    </p>
+                    {onOpenBookingMembership && (
                       <button
                         type="button"
                         onClick={() => onOpenBookingMembership("gym", "Pro")}
-                        className="px-5 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] text-white text-xs font-bold shadow-xs cursor-pointer"
                       >
                         Browse Membership Passes
                       </button>
-                    )
-                  )}
-                </div>
+                    )}
+                  </div>
+                )
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
                   {displayOrdersList.map((b) => (
@@ -1994,7 +2283,7 @@ export default function CustomerDashboard({
                           <button
                             type="button"
                             onClick={() => setSelectedBookingDetails(selectedBookingDetails === b.id ? null : b.id)}
-                            className={`text-xs font-bold text-slate-700 ${isSportsMode ? "hover:text-[#059669]" : "hover:text-[#FF3278]"} cursor-pointer inline-flex items-center gap-1 mt-1 transition-colors text-left`}
+                            className={`text-xs font-bold text-slate-700 ${isSportsMode ? "hover:text-[#059669]" : "hover:text-[#D97706]"} cursor-pointer inline-flex items-center gap-1 mt-1 transition-colors text-left`}
                           >
                             <span>See details</span>
                             <span>›</span>
@@ -2026,7 +2315,7 @@ export default function CustomerDashboard({
                       <button
                         type="button"
                         onClick={() => handleDownloadInvoice(b)}
-                        className={`inline-flex items-center gap-2 ${isSportsMode ? "text-[#059669] hover:text-[#047857]" : "text-[#FF3278] hover:text-[#E02467]"} font-extrabold text-[11px] uppercase tracking-wider transition-opacity cursor-pointer group`}
+                        className={`inline-flex items-center gap-2 ${isSportsMode ? "text-[#059669] hover:text-[#047857]" : "text-[#D97706] hover:text-[#B45309]"} font-extrabold text-[11px] uppercase tracking-wider transition-opacity cursor-pointer group`}
                       >
                         <DownloadInvoiceIcon />
                         <span className="group-hover:underline">DOWNLOAD INVOICE</span>
@@ -2177,7 +2466,7 @@ export default function CustomerDashboard({
                 {/* Total Check-Ins */}
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex items-center justify-between gap-3 hover:border-slate-300 transition-all">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-11 h-11 rounded-full bg-[#FFF0F5] border border-pink-100 flex items-center justify-center text-[#FF3278] shrink-0">
+                    <div className="w-11 h-11 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-[#D97706] shrink-0">
                       <CheckCircle2 size={20} />
                     </div>
                     <div className="min-w-0">
@@ -2252,7 +2541,7 @@ export default function CustomerDashboard({
                 {/* Left Card: Workout Consistency (5 cols) */}
                 <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-5">
                   <div className="flex items-center gap-2.5">
-                    <BarChart2 size={18} className="text-[#FF3278]" />
+                    <BarChart2 size={18} className="text-[#D97706]" />
                     <h3 className="font-bold text-slate-900 text-base">
                       {isSportsMode ? "Sports Consistency" : "Workout Consistency"}
                     </h3>
@@ -2285,7 +2574,7 @@ export default function CustomerDashboard({
                               : 251.2
                           }
                           strokeLinecap="round"
-                          className={`${isSportsMode ? "text-emerald-500" : "text-[#FF3278]"} transition-all duration-700`}
+                          className={`${isSportsMode ? "text-emerald-500" : "text-[#F59E0B]"} transition-all duration-700`}
                           fill="transparent"
                         />
                       </svg>
@@ -2312,7 +2601,7 @@ export default function CustomerDashboard({
                                 isActiveBar
                                   ? isSportsMode
                                     ? "bg-emerald-500"
-                                    : "bg-[#FF3278]"
+                                    : "bg-[#F59E0B]"
                                   : "bg-slate-200"
                               }`}
                             />
@@ -2337,7 +2626,7 @@ export default function CustomerDashboard({
                       className={`w-full py-2.5 rounded-xl border ${
                         isSportsMode
                           ? "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                          : "border-[#FF3278]/40 text-[#FF3278] hover:bg-[#FFF0F5]"
+                          : "border-[#F59E0B]/40 text-[#D97706] hover:bg-amber-50"
                       } text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
                     >
                       <span>{showDetailedHeatmap ? "Hide Details" : "View Details"}</span>
@@ -2347,20 +2636,51 @@ export default function CustomerDashboard({
                 </div>
 
                 {/* Right Card: Attendance History (7 cols) */}
-                <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+                <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-xs flex flex-col justify-between">
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <Clock size={18} className="text-[#FF3278]" />
-                        <h3 className="font-bold text-slate-900 text-base">Attendance History</h3>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Clock size={17} className="text-[#D97706] shrink-0" />
+                        <h3 className="font-bold text-slate-900 text-sm sm:text-base whitespace-nowrap">Attendance History</h3>
                       </div>
-                      <span className="px-3 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600">
+                      <span className="px-2.5 sm:px-3 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-600 whitespace-nowrap shrink-0">
                         Last 30 Days
                       </span>
                     </div>
 
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse min-w-[460px]">
+                    {/* Mobile Stacked Attendance Cards */}
+                    <div className="sm:hidden">
+                      {attendanceLogs.length === 0 ? (
+                        <div className="py-8 px-3 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                          No check-in records found yet.
+                        </div>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {attendanceLogs.slice(0, 8).map((log) => (
+                            <div
+                              key={log._id || log.id || log.logId}
+                              className="p-3 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-1.5 text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-slate-900">{log.date || "Today"}</span>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px] shrink-0">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                  <span>{log.status || "Checked In"}</span>
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between text-[11px] text-slate-600">
+                                <span>In: <strong className="text-slate-800">{log.timeIn || "--"}</strong></span>
+                                <span>Out: <strong className="text-slate-800">{log.timeOut || "--"}</strong></span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Desktop/Tablet Table */}
+                    <div className="hidden sm:block overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
                         <thead>
                           <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
                             <th className="py-2.5 pr-3">Date</th>
@@ -2433,8 +2753,61 @@ export default function CustomerDashboard({
                   </button>
                 </div>
 
-                {/* Table Container */}
-                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                {/* Mobile Payment Cards */}
+                <div className="sm:hidden">
+                  {displayPayments.length > 0 ? (
+                    <div className="space-y-3">
+                      {displayPayments.map((p) => (
+                        <div key={p.id || p.invoiceId} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2 text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-bold text-slate-900 truncate">
+                                {p.plan || p.title || (isSportsMode ? "Sports Arena Booking" : "Membership Access")}
+                              </div>
+                              <div className="text-[11px] font-mono text-slate-500 truncate">{p.invoiceId || p.id}</div>
+                            </div>
+                            <span className="font-black text-slate-900 shrink-0">
+                              ₹ {Number(p.amount || (isSportsMode ? 499 : 2499)).toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] text-slate-500">
+                            <span>{p.date || "Active Pass"} • {p.method || p.paymentMode || "Online"}</span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                              {p.status || "Paid"}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadInvoice(p)}
+                            className={`w-full py-2 rounded-lg ${
+                              isSportsMode
+                                ? "bg-emerald-50 text-[#059669] hover:bg-emerald-100"
+                                : "bg-amber-50 text-[#D97706] hover:bg-amber-100"
+                            } font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer`}
+                          >
+                            <Download size={13} />
+                            <span>Download Invoice</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="py-10 px-4 text-center rounded-xl border border-slate-200 text-slate-400">
+                      <CreditCard size={28} className="mx-auto mb-2 text-slate-300" />
+                      <p className="font-semibold text-xs text-slate-600">
+                        {isSportsMode ? "No sports transactions found" : "No payment transactions found"}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        {isSportsMode
+                          ? "Invoices for court slots and passes will appear here once reserved."
+                          : "Invoices and membership receipts will appear here once processed."}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Desktop Table Container */}
+                <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 uppercase tracking-wider text-[10px]">
                       <tr>
@@ -2478,7 +2851,7 @@ export default function CustomerDashboard({
                                 className={`px-3 py-1.5 rounded-lg ${
                                   isSportsMode
                                     ? "bg-emerald-50 text-[#059669] hover:bg-emerald-100"
-                                    : "bg-rose-50 text-[#FF3278] hover:bg-rose-100"
+                                    : "bg-amber-50 text-[#D97706] hover:bg-amber-100"
                                 } font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer`}
                               >
                                 <Download size={13} />
@@ -2721,7 +3094,7 @@ export default function CustomerDashboard({
                         <button
                           type="button"
                           onClick={() => setSelectedBookingDetails(selectedBookingDetails === activeSubscriptionItem.id ? null : activeSubscriptionItem.id)}
-                          className="text-xs font-bold text-slate-800 hover:text-[#FF3278] cursor-pointer inline-flex items-center gap-1 mt-1 transition-colors text-left"
+                          className="text-xs font-bold text-slate-800 hover:text-[#D97706] cursor-pointer inline-flex items-center gap-1 mt-1 transition-colors text-left"
                         >
                           <span>See details</span>
                           <span>›</span>
@@ -2753,7 +3126,7 @@ export default function CustomerDashboard({
                     <button
                       type="button"
                       onClick={() => handleDownloadInvoice(activeSubscriptionItem)}
-                      className="inline-flex items-center gap-2.5 text-[#FF3278] hover:text-[#E02467] font-extrabold text-xs uppercase tracking-wider transition-opacity cursor-pointer group"
+                      className="inline-flex items-center gap-2.5 text-[#D97706] hover:text-[#B45309] font-extrabold text-xs uppercase tracking-wider transition-opacity cursor-pointer group"
                     >
                       <DownloadInvoiceIcon />
                       <span className="group-hover:underline">DOWNLOAD INVOICE</span>
@@ -2762,10 +3135,10 @@ export default function CustomerDashboard({
                     <button
                       type="button"
                       onClick={handleOpenQrPass}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-[#FF3278] border border-rose-200 text-xs font-bold transition-all shadow-xs cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-[#D97706] border border-amber-200 text-xs font-bold transition-all shadow-xs cursor-pointer"
                       title="Open Digital Turnstile Gate Pass"
                     >
-                      <QrCode size={14} className="text-[#FF3278]" />
+                      <QrCode size={14} className="text-[#D97706]" />
                       <span>Scan Biometric Gate QR</span>
                     </button>
                   </div>
@@ -2810,7 +3183,7 @@ export default function CustomerDashboard({
                     <button
                       type="button"
                       onClick={() => onOpenBookingMembership("gym", "Pro")}
-                      className="px-5 py-2.5 rounded-xl bg-[#FF3278] hover:bg-[#E02467] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
                     >
                       Activate Membership Pass
                     </button>
@@ -2828,44 +3201,44 @@ export default function CustomerDashboard({
           {activeTab === "trainers" && (
             <div className="space-y-6 w-full">
               {/* Top Status Header */}
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs">
-                      <UserCheck size={24} />
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                    <div
+                      className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl ${
+                        isSportsMode ? "bg-emerald-50 text-[#059669] border border-emerald-200" : "bg-amber-50 text-[#D97706] border border-amber-200"
+                      } flex items-center justify-center shrink-0`}
+                    >
+                      <UserCheck size={20} />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-                          {isSportsMode ? "Assigned Sports Coaches" : "Assigned Personal Trainers"}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-base sm:text-xl font-extrabold text-slate-900 leading-tight">
+                          {isSportsMode ? "Assigned Sports Coaches" : "Assigned Trainers"}
                         </h2>
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-[#D97706] border border-amber-200 whitespace-nowrap shrink-0">
                           {assignedTrainersList.length} Active {assignedTrainersList.length === 1 ? "Coach" : "Coaches"}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 mt-1">
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                         {isSportsMode
                           ? "Your designated tournament coaches, practice drills, and specialized court mentors."
-                          : "Your designated 1-on-1 personal trainers, coaching slots, and workout guidance."}
+                          : "Your designated 1-on-1 personal trainers, coaching slots, and workout plans."}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (selectedTrainerDossier) {
-                          setSelectedTrainerDossier(null);
-                        } else {
-                          setActiveTab("orders");
-                        }
-                      }}
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <ArrowLeft size={13} />
-                      <span>Back</span>
-                    </button>
+                  <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+                    {selectedTrainerDossier && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTrainerDossier(null)}
+                        className="col-span-2 sm:col-span-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <ArrowLeft size={13} />
+                        <span>All Coaches</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -2873,7 +3246,7 @@ export default function CustomerDashboard({
                         fetchTrainerBookings();
                         showToast("Coach assignments and bookings refreshed!");
                       }}
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <RefreshCw size={13} className={trainersLoading ? "animate-spin" : ""} />
                       <span>Refresh</span>
@@ -2881,12 +3254,12 @@ export default function CustomerDashboard({
                     <button
                       type="button"
                       onClick={handleExploreMembershipPlans}
-                      className={`px-4 py-2 rounded-xl ${
-                        isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-[#FF3278] hover:bg-[#E02467]"
-                      } text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer`}
+                      className={`px-3.5 sm:px-4 py-2 rounded-xl ${
+                        isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B]"
+                      } text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap`}
                     >
                       <Plus size={14} />
-                      <span>Book New Session</span>
+                      <span>Book Session</span>
                     </button>
                   </div>
                 </div>
@@ -2925,7 +3298,7 @@ export default function CustomerDashboard({
                     <div className="bg-[#12141a] text-white p-5 sm:p-7 space-y-5">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FF3278] text-white flex items-center justify-center font-black text-xl shrink-0 shadow-md">
+                          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center font-black text-xl shrink-0 shadow-md">
                             {(liveMemberProfile?.name || user?.name || "A").charAt(0).toUpperCase()}
                           </div>
                           <div>
@@ -2941,7 +3314,7 @@ export default function CustomerDashboard({
                               <span className="px-2.5 py-0.5 rounded-lg bg-white/10 border border-white/10 text-slate-200 text-[11px] font-mono">
                                 ID: {memberDisplayId}
                               </span>
-                              <span className="px-2.5 py-0.5 rounded-lg bg-[#FF3278]/20 border border-[#FF3278]/35 text-pink-200 text-[11px] font-bold">
+                              <span className="px-2.5 py-0.5 rounded-lg bg-[#F59E0B]/20 border border-[#F59E0B]/35 text-amber-200 text-[11px] font-bold">
                                 {liveMemberProfile?.membershipPlan || "PAMS Pass Elite"}
                               </span>
                               <span className="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-[11px] font-bold">
@@ -3003,7 +3376,7 @@ export default function CustomerDashboard({
                             onClick={() => setDossierSubTab(tab.id)}
                             className={`px-3.5 py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                               active
-                                ? "border-[#FF3278] text-[#FF3278]"
+                                ? "border-[#D97706] text-[#D97706]"
                                 : "border-transparent text-slate-500 hover:text-slate-900"
                             }`}
                           >
@@ -3036,7 +3409,7 @@ export default function CustomerDashboard({
                                     onClick={() => setDossierWorkoutDay(dayKey)}
                                     className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
                                       isCurrent
-                                        ? "bg-[#FF3278] text-white shadow-xs font-bold"
+                                        ? "bg-[#F59E0B] text-white shadow-xs font-bold"
                                         : "bg-[#F8FAFC] text-slate-600 border border-[#ECEEF2] hover:bg-slate-100"
                                     }`}
                                   >
@@ -3054,8 +3427,8 @@ export default function CustomerDashboard({
                           </div>
 
                           {/* Day Split Banner */}
-                          <div className="relative overflow-hidden bg-gradient-to-r from-white via-white to-pink-50/50 rounded-2xl border border-[#ECEEF2] p-4 sm:p-5 flex items-center gap-4">
-                            <div className="w-11 h-11 rounded-2xl bg-[#FFE4EE] text-[#FF3278] flex items-center justify-center shrink-0">
+                          <div className="relative overflow-hidden bg-gradient-to-r from-white via-white to-amber-50/60 rounded-2xl border border-[#ECEEF2] p-4 sm:p-5 flex items-center gap-4">
+                            <div className="w-11 h-11 rounded-2xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shrink-0">
                               <Calendar size={20} />
                             </div>
                             <div className="min-w-0">
@@ -3091,7 +3464,7 @@ export default function CustomerDashboard({
                                       className="grid grid-cols-12 items-center px-5 py-3.5 border-b border-slate-100 last:border-b-0 text-xs hover:bg-slate-50/60"
                                     >
                                       <div className="col-span-5 flex items-center gap-3 min-w-0">
-                                        <span className="w-6 h-6 rounded-full bg-[#FFF0F5] text-[#FF3278] font-bold text-[11px] flex items-center justify-center shrink-0">
+                                        <span className="w-6 h-6 rounded-full bg-amber-50 text-[#D97706] font-bold text-[11px] flex items-center justify-center shrink-0">
                                           {exIdx + 1}
                                         </span>
                                         <span className="font-bold text-slate-900 truncate">{ex.name}</span>
@@ -3115,7 +3488,7 @@ export default function CustomerDashboard({
                           <div className="lg:col-span-7 rounded-2xl border border-[#ECEEF2] p-5 bg-white space-y-4">
                             <div className="flex items-center justify-between">
                               <h4 className="text-base font-bold text-slate-900">Today's Meal Plan</h4>
-                              <span className="px-3 py-1 rounded-full bg-[#FFF0F5] text-[#FF3278] text-[11px] font-bold">
+                              <span className="px-3 py-1 rounded-full bg-amber-50 text-[#D97706] text-[11px] font-bold">
                                 Coach Prescribed
                               </span>
                             </div>
@@ -3126,7 +3499,7 @@ export default function CustomerDashboard({
                                   className="p-4 rounded-2xl border border-[#ECEEF2] flex items-center justify-between gap-3 bg-white"
                                 >
                                   <div className="flex items-center gap-3 min-w-0">
-                                    <div className="w-10 h-10 rounded-xl bg-[#FFF0F5] text-[#FF3278] flex items-center justify-center shrink-0">
+                                    <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#D97706] flex items-center justify-center shrink-0">
                                       <Utensils size={16} />
                                     </div>
                                     <div className="min-w-0">
@@ -3149,7 +3522,7 @@ export default function CustomerDashboard({
                               </div>
                               <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200/70 flex items-center justify-between">
                                 <span className="text-xs font-semibold text-slate-600">Daily Protein</span>
-                                <span className="text-base font-black text-[#FF3278]">{activeDiet.targetProtein || 150} g</span>
+                                <span className="text-base font-black text-[#D97706]">{activeDiet.targetProtein || 150} g</span>
                               </div>
                               <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200/70 flex items-center justify-between">
                                 <span className="text-xs font-semibold text-slate-600">Hydration Target</span>
@@ -3176,7 +3549,7 @@ export default function CustomerDashboard({
                             trainerNotesList.map((note, nIdx) => (
                               <div key={note.id || nIdx} className="p-4 rounded-2xl border border-[#ECEEF2] bg-slate-50/60 space-y-1">
                                 <div className="flex items-center justify-between text-[11px] text-slate-500">
-                                  <span className="font-bold text-[#FF3278]">{note.author || selectedTrainerDossier.name}</span>
+                                  <span className="font-bold text-[#D97706]">{note.author || selectedTrainerDossier.name}</span>
                                   <span>{note.date || "Recent"}</span>
                                 </div>
                                 <p className="text-xs text-slate-800 leading-relaxed">{note.text || note.note}</p>
@@ -3216,7 +3589,7 @@ export default function CustomerDashboard({
                         setSelectedTrainerDossier(trainer);
                         setDossierSubTab("workout-plan");
                       }}
-                      className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs hover:border-[#FF3278]/50 hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3"
+                      className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs hover:border-[#F59E0B]/50 hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div className="relative shrink-0">
@@ -3234,7 +3607,7 @@ export default function CustomerDashboard({
                           <p className="text-xs text-slate-500 truncate mt-0.5">
                             {trainer.specialization || trainer.role || "Personal Trainer"}
                           </p>
-                          <p className="text-[11px] font-semibold text-[#FF3278] mt-1 truncate">
+                          <p className="text-[11px] font-semibold text-[#D97706] mt-1 truncate">
                             {trainer.slot || "07:00 AM - 08:00 AM"}
                           </p>
                         </div>
@@ -3248,25 +3621,24 @@ export default function CustomerDashboard({
                 </div>
               ) : (
                 /* Empty state when no assigned trainer yet */
-                <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center max-w-4xl space-y-5 shadow-xs">
-                  <div className="w-16 h-16 rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center mx-auto">
-                    <UserCheck size={30} />
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 text-center max-w-4xl space-y-4 sm:space-y-5 shadow-xs">
+                  <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl ${isSportsMode ? "bg-emerald-50 border-emerald-200 text-[#059669]" : "bg-amber-50 border-amber-200 text-[#D97706]"} border flex items-center justify-center mx-auto`}>
+                    <UserCheck size={26} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900">No Dedicated Trainer Assigned Yet</h3>
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900">No Dedicated Trainer Assigned Yet</h3>
                     <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
-                      You currently don't have a 1-on-1 personal trainer or coach assigned to your membership.
-                      Select an elite coach below or talk to our front desk concierge to schedule a free fitness assessment and trainer pairing.
+                      You don't have a 1-on-1 personal trainer assigned yet. Select an elite coach below or book a session to get paired.
                     </p>
                   </div>
 
-                  <div className="pt-2">
+                  <div>
                     <button
                       type="button"
                       onClick={handleExploreMembershipPlans}
-                      className={`px-5 py-2.5 rounded-xl ${
-                        isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-[#FF3278] hover:bg-[#E02467]"
-                      } text-white text-xs font-bold transition-all shadow-sm cursor-pointer inline-flex items-center gap-2`}
+                      className={`w-full sm:w-auto px-5 py-2.5 rounded-xl ${
+                        isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B]"
+                      } text-white text-xs font-bold transition-all shadow-sm cursor-pointer inline-flex items-center justify-center gap-2`}
                     >
                       <Plus size={15} />
                       <span>Book Personal Trainer Session</span>
@@ -3274,34 +3646,34 @@ export default function CustomerDashboard({
                   </div>
 
                   {/* Available coaches showcase */}
-                  <div className="pt-6 border-t border-slate-100 text-left">
-                    <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-4">
-                      Available Master Coaches & Trainers
+                  <div className="pt-5 border-t border-slate-100 text-left">
+                    <h4 className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-3">
+                      Available Master Coaches
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                       {liveTrainersList.length > 0 ? (
                         liveTrainersList.slice(0, 3).map((t, tIdx) => (
-                          <div key={t.id || tIdx} className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 flex flex-col justify-between">
+                          <div key={t.id || tIdx} className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-3">
                             <div className="flex items-center gap-3">
                               <img
                                 src={t.image || t.avatar || (tIdx === 0 ? trainerRohitImg : tIdx === 1 ? trainerSnehaImg : trainerArjunImg)}
                                 alt={t.name}
-                                className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
+                                className="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0"
                               />
                               <div className="min-w-0">
                                 <h5 className="font-bold text-xs text-slate-900 truncate">{t.name}</h5>
                                 <p className="text-[11px] text-slate-500 truncate">{t.specialization || t.spec || t.role}</p>
-                                <span className="text-[10px] text-amber-600 font-bold">★ {t.rating || "4.9"}</span>
+                                <span className="text-[10px] text-[#D97706] font-bold">★ {t.rating || "4.9"}</span>
                               </div>
                             </div>
-                            <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
+                            <div className="pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
                               <span className="text-slate-500 font-medium">{t.experience || "6+ Years"}</span>
                               <button
                                 type="button"
                                 onClick={() => {
                                   showToast(`Assignment request for ${t.name} submitted to reception desk!`, "success");
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-black text-white font-bold text-[10px] cursor-pointer"
+                                className="px-3 py-1 rounded-lg bg-slate-900 hover:bg-black text-white font-bold text-[10px] cursor-pointer"
                               >
                                 Request Coach
                               </button>
@@ -3309,8 +3681,8 @@ export default function CustomerDashboard({
                           </div>
                         ))
                       ) : (
-                        <div className="col-span-full py-6 text-center text-xs text-slate-400 italic">
-                          No certified coaches currently assigned.
+                        <div className="col-span-full py-5 text-center text-xs text-slate-400">
+                          No coaches available right now.
                         </div>
                       )}
                     </div>
@@ -3330,7 +3702,7 @@ export default function CustomerDashboard({
                         All 1-on-1 coaching, group classes, and consultation sessions you have booked.
                       </p>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pink-50 text-[#FF3278] border border-pink-200">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-[#D97706] border border-amber-200">
                       {trainerBookings.length} {trainerBookings.length === 1 ? "Session" : "Sessions"}
                     </span>
                   </div>
@@ -3347,7 +3719,7 @@ export default function CustomerDashboard({
                           <div className="text-[11px] text-slate-600 truncate">
                             {tb.trainerAssigned ? `Coach: ${tb.trainerAssigned}` : tb.facilityCourt || "PAMS Studio"}
                           </div>
-                          <div className="text-[11px] font-semibold text-[#FF3278]">
+                          <div className="text-[11px] font-semibold text-[#D97706]">
                             {tb.date || "Scheduled"} • {tb.timeSlot || tb.slot || "Confirmed Slot"}
                           </div>
                         </div>
@@ -3366,72 +3738,83 @@ export default function CustomerDashboard({
           {/* TAB 5: ACCOUNT & PROFILE SETTINGS                         */}
           {/* ========================================================= */}
           {activeTab === "account" && (
-            <div className="space-y-6 w-full">
+            <div className="space-y-4 sm:space-y-6 w-full">
               {/* PERSONAL PROFILE DETAILS (VIEW MODE OR INLINE EDIT MODE) */}
               {!isEditingProfile ? (
-                <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-6">
-                  <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-base">Personal Profile Details</h3>
-                      <p className="text-xs text-slate-500 mt-0.5">Your official verified membership credentials.</p>
+                <div className="p-4 sm:p-7 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-4 sm:space-y-5">
+                  <div className="flex items-center justify-between gap-2.5 pb-3.5 border-b border-slate-100">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${
+                          isSportsMode ? "bg-emerald-50 text-[#059669] border-emerald-200" : "bg-amber-50 text-[#D97706] border-amber-200"
+                        } border flex items-center justify-center shrink-0`}
+                      >
+                        <User size={17} />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-extrabold text-slate-900 text-sm sm:text-base truncate">Personal Profile</h3>
+                        <p className="text-[11px] sm:text-xs text-slate-500 truncate">Verified membership info</p>
+                      </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setIsEditingProfile(true)}
-                      className={`px-3.5 py-1.5 rounded-lg ${
+                      className={`px-3 py-1.5 rounded-xl ${
                         isSportsMode
                           ? "bg-emerald-50 text-[#059669] border-emerald-200 hover:bg-emerald-100"
-                          : "bg-rose-50 text-[#FF3278] border-rose-200 hover:bg-rose-100"
-                      } border text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5`}
+                          : "bg-amber-50 text-[#D97706] border-amber-200 hover:bg-amber-100"
+                      } border text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0`}
                     >
-                      <Edit2 size={13} />
-                      <span>Edit Profile</span>
+                      <Edit2 size={12} />
+                      <span>Edit</span>
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-                    <div className="space-y-1">
-                      <span className="text-slate-400 font-medium">Full Name</span>
-                      <div className="text-sm font-bold text-slate-900">{profileForm.name || "--"}</div>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-slate-400 font-medium">Email Address</span>
-                      <div className="text-sm font-bold text-slate-900">{profileForm.email || "--"}</div>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-slate-400 font-medium">Contact Phone Number</span>
-                      <div className="text-sm font-bold text-slate-900 font-mono">{profileForm.phone || "--"}</div>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-slate-400 font-medium">Gender & Date of Birth</span>
-                      <div className="text-sm font-bold text-slate-900">
-                        {profileForm.gender && profileForm.dob
-                          ? `${profileForm.gender} • ${profileForm.dob}`
-                          : profileForm.gender || profileForm.dob || "Not provided"}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
+                    {[
+                      { label: "Full Name", value: profileForm.name || "--" },
+                      { label: "Email Address", value: profileForm.email || "--", breakAll: true },
+                      { label: "Contact Phone", value: profileForm.phone || "--", mono: true },
+                      {
+                        label: "Gender & DOB",
+                        value:
+                          profileForm.gender && profileForm.dob
+                            ? `${profileForm.gender} • ${profileForm.dob}`
+                            : profileForm.gender || profileForm.dob || "Not provided",
+                      },
+                      { label: "Emergency Contact", value: profileForm.emergencyContact || "Not provided" },
+                      { label: "Residential Address", value: profileForm.address || "Not provided" },
+                    ].map((field) => (
+                      <div
+                        key={field.label}
+                        className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/75 space-y-1 min-w-0"
+                      >
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          {field.label}
+                        </span>
+                        <div
+                          className={`text-xs sm:text-sm font-bold text-slate-900 ${
+                            field.mono ? "font-mono" : ""
+                          } ${field.breakAll ? "break-all" : "break-words"}`}
+                        >
+                          {field.value}
+                        </div>
                       </div>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-slate-400 font-medium">Emergency Contact</span>
-                      <div className="text-sm font-bold text-slate-900">{profileForm.emergencyContact || "Not provided"}</div>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-slate-400 font-medium">Residential Address</span>
-                      <div className="text-sm font-bold text-slate-900">{profileForm.address || "Not provided"}</div>
-                    </div>
+                    ))}
                   </div>
                 </div>
               ) : (
-                /* EDIT PROFILE DETAILS (NEW SECTION - INLINE EDITING, NO POPUP MODAL) */
-                <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-6 animate-fadeIn">
-                  <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                    <div>
-                      <h3 className="font-extrabold text-slate-900 text-lg">Update Profile Details</h3>
-                      <p className="text-xs text-slate-500 mt-0.5">Edit your personal contact info and credentials directly below.</p>
+                /* EDIT PROFILE DETAILS (INLINE EDITING) */
+                <div className="p-4 sm:p-7 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-5 animate-fadeIn">
+                  <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100">
+                    <div className="min-w-0">
+                      <h3 className="font-extrabold text-slate-900 text-base sm:text-lg">Update Profile Details</h3>
+                      <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">Edit your personal contact info below.</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setIsEditingProfile(false)}
-                      className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
                     >
                       Cancel
                     </button>
@@ -3446,7 +3829,7 @@ export default function CustomerDashboard({
                         onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
                         placeholder="Enter full name"
                         className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none ${
-                          isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                          isSportsMode ? "focus:border-[#059669]" : "focus:border-[#F59E0B]"
                         }`}
                       />
                     </div>
@@ -3457,7 +3840,7 @@ export default function CustomerDashboard({
                           value={profileForm.gender}
                           onChange={(e) => setProfileForm({ ...profileForm, gender: e.target.value })}
                           className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none bg-white cursor-pointer ${
-                            isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                            isSportsMode ? "focus:border-[#059669]" : "focus:border-[#F59E0B]"
                           }`}
                         >
                           <option value="">Select Gender</option>
@@ -3473,7 +3856,7 @@ export default function CustomerDashboard({
                           value={profileForm.dob}
                           onChange={(e) => setProfileForm({ ...profileForm, dob: e.target.value })}
                           className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none ${
-                            isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                            isSportsMode ? "focus:border-[#059669]" : "focus:border-[#F59E0B]"
                           }`}
                         />
                       </div>
@@ -3487,7 +3870,7 @@ export default function CustomerDashboard({
                           onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
                           placeholder="Enter phone number"
                           className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none ${
-                            isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                            isSportsMode ? "focus:border-[#059669]" : "focus:border-[#F59E0B]"
                           }`}
                         />
                       </div>
@@ -3499,7 +3882,7 @@ export default function CustomerDashboard({
                           onChange={(e) => setProfileForm({ ...profileForm, emergencyContact: e.target.value })}
                           placeholder="Enter emergency contact"
                           className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none ${
-                            isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                            isSportsMode ? "focus:border-[#059669]" : "focus:border-[#F59E0B]"
                           }`}
                         />
                       </div>
@@ -3512,7 +3895,7 @@ export default function CustomerDashboard({
                         onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
                         placeholder="Enter address"
                         className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 outline-none ${
-                          isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                          isSportsMode ? "focus:border-[#059669]" : "focus:border-[#F59E0B]"
                         }`}
                       />
                     </div>
@@ -3527,7 +3910,7 @@ export default function CustomerDashboard({
                       <button
                         type="submit"
                         className={`px-5 py-2 rounded-xl ${
-                          isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-[#FF3278] hover:bg-[#E02467]"
+                          isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B]"
                         } text-white font-bold transition-colors cursor-pointer`}
                       >
                         Save Changes
@@ -3538,16 +3921,16 @@ export default function CustomerDashboard({
               )}
 
               {/* CHANGE PASSWORD CARD */}
-              <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-5">
-                <div className="border-b border-slate-100 pb-4 flex items-center justify-between">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-base">Change Password</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Update your account login password. Keep your credentials secure.
+              <div className="p-4 sm:p-7 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-4 sm:space-y-5">
+                <div className="border-b border-slate-100 pb-3.5 flex items-center justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">Change Password</h3>
+                    <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                      Update your login password to keep your account secure.
                     </p>
                   </div>
-                  <div className={`w-9 h-9 rounded-xl ${isSportsMode ? "bg-emerald-50 text-[#059669]" : "bg-rose-50 text-[#FF3278]"} flex items-center justify-center font-bold`}>
-                    <Key size={18} />
+                  <div className={`w-9 h-9 rounded-xl ${isSportsMode ? "bg-emerald-50 text-[#059669]" : "bg-amber-50 text-[#D97706]"} flex items-center justify-center font-bold shrink-0`}>
+                    <Key size={17} />
                   </div>
                 </div>
 
@@ -3566,7 +3949,7 @@ export default function CustomerDashboard({
                           }
                           placeholder="Enter new password"
                           required
-                          className={`w-full h-10 px-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none ${isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"}`}
+                          className={`w-full h-10 px-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none ${isSportsMode ? "focus:border-[#059669]" : "focus:border-[#F59E0B]"}`}
                         />
                         <button
                           type="button"
@@ -3591,7 +3974,7 @@ export default function CustomerDashboard({
                           }
                           placeholder="Re-type new password"
                           required
-                          className={`w-full h-10 px-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none ${isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"}`}
+                          className={`w-full h-10 px-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none ${isSportsMode ? "focus:border-[#059669]" : "focus:border-[#F59E0B]"}`}
                         />
                         <button
                           type="button"
@@ -3604,15 +3987,15 @@ export default function CustomerDashboard({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 pt-2">
+                  <div className="flex items-center gap-3 pt-1">
                     <button
                       type="submit"
                       disabled={passwordLoading}
-                      className={`px-5 py-2.5 rounded-xl ${
+                      className={`w-full sm:w-auto px-5 py-2.5 rounded-xl ${
                         isSportsMode
                           ? "bg-[#059669] hover:bg-[#047857]"
-                          : "bg-[#FF3278] hover:bg-[#E02467]"
-                      } text-white text-xs font-bold transition-all shadow-xs cursor-pointer inline-flex items-center gap-2 disabled:opacity-50`}
+                          : "bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B]"
+                      } text-white text-xs font-bold transition-all shadow-xs cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50`}
                     >
                       {passwordLoading ? (
                         <>
@@ -3639,7 +4022,7 @@ export default function CustomerDashboard({
             <div className="space-y-6 w-full">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
-                  <div className={`w-10 h-10 rounded-xl ${isSportsMode ? "bg-emerald-50 text-[#059669]" : "bg-rose-50 text-[#FF3278]"} flex items-center justify-center font-bold`}>
+                  <div className={`w-10 h-10 rounded-xl ${isSportsMode ? "bg-emerald-50 text-[#059669]" : "bg-amber-50 text-[#D97706]"} flex items-center justify-center font-bold`}>
                     <Phone size={18} />
                   </div>
                   <h4 className="font-bold text-slate-900 text-sm">24/7 Front Desk</h4>
@@ -3694,7 +4077,7 @@ export default function CustomerDashboard({
                           : "Describe your request or feedback for the fitness team..."
                       }
                       className={`w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:bg-white ${
-                        isSportsMode ? "focus:border-[#059669]" : "focus:border-[#FF3278]"
+                        isSportsMode ? "focus:border-[#059669]" : "focus:border-[#F59E0B]"
                       }`}
                     />
                   </div>
@@ -3723,30 +4106,30 @@ export default function CustomerDashboard({
       {/* ========================================================= */}
       {qrModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-[1050] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) setQrModalOpen(false);
           }}
         >
-          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden font-['Outfit',sans-serif] text-slate-900 animate-fadeIn my-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full max-h-[90dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden font-['Outfit',sans-serif] text-slate-900 animate-fadeIn my-auto">
             {/* Top Pass Brand Bar */}
-            <div className="bg-slate-950 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className={`w-8 h-8 rounded-xl ${isSportsMode ? "bg-[#059669]" : "bg-[#FF3278]"} flex items-center justify-center text-white font-black text-sm shadow-md`}>
+            <div className="bg-slate-950 text-white px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between gap-2 border-b border-slate-800 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className={`w-8 h-8 rounded-xl shrink-0 ${isSportsMode ? "bg-[#059669]" : "bg-[#F59E0B]"} flex items-center justify-center text-white font-black text-sm shadow-md`}>
                   {isSportsMode ? "S" : "P"}
                 </div>
-                <div>
-                  <h3 className="font-extrabold text-sm tracking-tight text-white uppercase">
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-xs sm:text-sm tracking-tight text-white uppercase truncate">
                     {cmsData?.brand?.name || "PAMS FITNESS & SPORTS"}
                   </h3>
-                  <p className="text-[11px] text-slate-400">
-                    {isSportsMode ? "Official Sports Arena Digital Athlete Pass" : "Official Digital Athlete Turnstile Pass"}
+                  <p className="text-[10px] sm:text-[11px] text-slate-400 truncate">
+                    {isSportsMode ? "Sports Arena Athlete Pass" : "Digital Athlete Turnstile Pass"}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold border border-emerald-500/30">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[9px] sm:text-[10px] font-bold border border-emerald-500/30 whitespace-nowrap">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   GATE ACTIVE
                 </span>
@@ -3762,25 +4145,25 @@ export default function CustomerDashboard({
             </div>
 
             {/* Pass Body Content */}
-            <div className="p-6 sm:p-7 space-y-6">
+            <div className="p-4 sm:p-6 space-y-3.5 sm:space-y-5 overflow-y-auto flex-1">
               {/* Member Profile Header Row */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 text-white shadow-md">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0 overflow-hidden font-extrabold text-xl shadow-inner">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 p-3 sm:p-4 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 text-white shadow-md">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0 overflow-hidden font-extrabold text-lg sm:text-xl shadow-inner">
                     {user.avatar && user.avatar.trim() ? (
                       <img src={user.avatar} alt="" className="w-full h-full object-cover" />
                     ) : (
-                      <span className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"}>
+                      <span className={isSportsMode ? "text-[#059669]" : "text-[#F59E0B]"}>
                         {displayName.charAt(0).toUpperCase()}
                       </span>
                     )}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-black text-lg text-white tracking-tight">{displayName}</h4>
-                      <CheckCircle2 size={15} className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"} />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <h4 className="font-black text-base sm:text-lg text-white tracking-tight truncate">{displayName}</h4>
+                      <CheckCircle2 size={14} className={`shrink-0 ${isSportsMode ? "text-[#059669]" : "text-[#F59E0B]"}`} />
                     </div>
-                    <div className={`text-xs ${isSportsMode ? "text-emerald-300" : "text-rose-300"} font-bold mt-0.5`}>
+                    <div className={`text-[11px] sm:text-xs ${isSportsMode ? "text-emerald-300" : "text-amber-300"} font-bold mt-0.5 truncate`}>
                       {isSportsMode
                         ? (activeSportsPass?.title || activeSportsPass?.sportName || "Sports Arena Access Pass")
                         : (user.membershipPlan || user.membership?.plan || user.plan || "Annual All-Access Arena Membership")}
@@ -3788,9 +4171,9 @@ export default function CustomerDashboard({
                   </div>
                 </div>
 
-                <div className="sm:text-right text-xs">
-                  <span className="text-slate-400 block font-medium">Pass Identifier</span>
-                  <span className="font-mono font-bold text-sm text-emerald-400 tracking-wider block mt-0.5">
+                <div className="flex sm:block items-center justify-between sm:text-right text-xs border-t border-white/10 sm:border-t-0 pt-2 sm:pt-0">
+                  <span className="text-slate-400 font-medium sm:block">Pass ID</span>
+                  <span className="font-mono font-bold text-xs sm:text-sm text-emerald-400 tracking-wider sm:block sm:mt-0.5">
                     {isSportsMode
                       ? (activeSportsPass?.bookingId || (user._id ? `PAMS-SP-${String(user._id).slice(-6).toUpperCase()}` : "PAMS-SP-849201"))
                       : (user.membership?.passId || user.membershipPassId || (user._id ? `PAMS-MB-${String(user._id).slice(-6).toUpperCase()}` : "PAMS-MB-849201"))}
@@ -3799,15 +4182,15 @@ export default function CustomerDashboard({
               </div>
 
               {/* Dynamic QR & Random Turnstile OTP PIN Key Section */}
-              <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white border border-slate-800 shadow-lg">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white border border-slate-800 shadow-lg">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6">
                   {/* Left: Realistic Dynamic QR Code */}
-                  <div className="flex flex-col items-center justify-center space-y-2 shrink-0">
+                  <div className="flex flex-col items-center justify-center space-y-1.5 sm:space-y-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => setZoomedQrOpen(true)}
-                      className={`w-36 h-36 bg-white rounded-2xl p-2 flex items-center justify-center shadow-xl relative group cursor-pointer hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-transparent ${
-                        isSportsMode ? "hover:border-[#059669]" : "hover:border-[#FF3278]"
+                      className={`w-28 h-28 sm:w-36 sm:h-36 bg-white rounded-2xl p-2 flex items-center justify-center shadow-xl relative group cursor-pointer hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-transparent ${
+                        isSportsMode ? "hover:border-[#059669]" : "hover:border-[#F59E0B]"
                       }`}
                       title="Click to Enlarge Realistic QR"
                     >
@@ -3823,9 +4206,9 @@ export default function CustomerDashboard({
                         </div>
                       )}
 
-                      {/* Floating Zoom Badge Overlay on Hover */}
-                      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white gap-1 text-[10px] font-bold">
-                        <ZoomIn size={20} className={isSportsMode ? "text-[#059669]" : "text-[#FF3278]"} />
+                      {/* Floating Zoom Badge Overlay on Desktop Hover Only */}
+                      <div className="hidden sm:flex absolute inset-0 bg-black/40 backdrop-blur-xs rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity flex-col items-center justify-center text-white gap-1 text-[10px] font-bold">
+                        <ZoomIn size={20} className={isSportsMode ? "text-[#059669]" : "text-[#F59E0B]"} />
                         <span>Click to Enlarge</span>
                       </div>
                     </button>
@@ -3841,7 +4224,7 @@ export default function CustomerDashboard({
                   </div>
 
                   {/* Right: Dynamic Random PIN & Controls */}
-                  <div className="flex-1 space-y-3 text-center sm:text-left">
+                  <div className="flex-1 w-full space-y-2.5 sm:space-y-3 text-center sm:text-left">
                     <div>
                       <div className="flex items-center justify-center sm:justify-between gap-2">
                         <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
@@ -3849,19 +4232,19 @@ export default function CustomerDashboard({
                         </span>
                         <span className="text-[10px] text-emerald-400 font-mono">● LIVE</span>
                       </div>
-                      <div className="text-3xl sm:text-4xl font-black font-mono tracking-widest text-white mt-1 py-1 px-3 rounded-xl bg-white/5 border border-white/10 text-center sm:text-left inline-block sm:block">
+                      <div className="text-2xl sm:text-4xl font-black font-mono tracking-widest text-white mt-1 py-1.5 px-3 rounded-xl bg-white/5 border border-white/10 text-center sm:text-left inline-block sm:block">
                         {currentDynamicPin}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
                       <button
                         type="button"
                         onClick={generateRandomPin}
                         className={`px-3 py-1.5 rounded-xl ${
                           isSportsMode
                             ? "bg-gradient-to-r from-[#059669] to-[#047857]"
-                            : "bg-gradient-to-r from-[#FF3278] to-[#E02467]"
+                            : "bg-gradient-to-r from-[#F59E0B] to-[#D97706]"
                         } hover:brightness-110 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-md cursor-pointer`}
                         title="Generate a fresh randomized gate PIN"
                       >
@@ -3879,7 +4262,7 @@ export default function CustomerDashboard({
                       </button>
                     </div>
 
-                    <p className="text-[10px] text-slate-400 leading-relaxed pt-1">
+                    <p className="text-[10px] text-slate-400 leading-relaxed pt-0.5">
                       {passGeneratedAt ? `Generated at ${passGeneratedAt}. ` : ""}
                       PIN regenerates automatically on each pass open for 100% turnstile security.
                     </p>
@@ -3889,11 +4272,11 @@ export default function CustomerDashboard({
             </div>
 
             {/* Bottom Actions Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+            <div className="px-4 py-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 sm:px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer size={14} />
                 <span>Print Pass</span>
@@ -3902,7 +4285,7 @@ export default function CustomerDashboard({
               <button
                 type="button"
                 onClick={() => setQrModalOpen(false)}
-                className="px-6 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                className="px-5 sm:px-6 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
               >
                 Done
               </button>
@@ -3916,16 +4299,16 @@ export default function CustomerDashboard({
       {/* ========================================================= */}
       {zoomedQrOpen && (
         <div
-          className="fixed inset-0 z-[160] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn"
+          className="fixed inset-0 z-[1100] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fadeIn"
           onClick={(e) => {
             if (e.target === e.currentTarget) setZoomedQrOpen(false);
           }}
         >
-          <div className="bg-white rounded-3xl max-w-sm sm:max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border border-slate-200 relative animate-fadeIn space-y-5">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-sm sm:max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-8 text-center shadow-2xl border border-slate-200 relative animate-fadeIn space-y-4 sm:space-y-5">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className={`w-7 h-7 rounded-lg ${isSportsMode ? "bg-[#059669]" : "bg-[#FF3278]"} text-white flex items-center justify-center font-black text-xs`}>
+                <div className={`w-7 h-7 rounded-lg ${isSportsMode ? "bg-[#059669]" : "bg-[#F59E0B]"} text-white flex items-center justify-center font-black text-xs`}>
                   {isSportsMode ? "S" : "P"}
                 </div>
                 <div className="text-left">
@@ -3949,10 +4332,10 @@ export default function CustomerDashboard({
             {/* Enlarged High-Resolution Realistic QR Card */}
             <div className="relative mx-auto w-64 h-64 sm:w-72 sm:h-72 bg-white rounded-2xl p-3 border-2 border-slate-200/90 shadow-xl flex items-center justify-center">
               {/* Corner alignment guide lines */}
-              <div className={`absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 ${isSportsMode ? "border-[#059669]" : "border-[#FF3278]"}`} />
-              <div className={`absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 ${isSportsMode ? "border-[#059669]" : "border-[#FF3278]"}`} />
-              <div className={`absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 ${isSportsMode ? "border-[#059669]" : "border-[#FF3278]"}`} />
-              <div className={`absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 ${isSportsMode ? "border-[#059669]" : "border-[#FF3278]"}`} />
+              <div className={`absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 ${isSportsMode ? "border-[#059669]" : "border-[#F59E0B]"}`} />
+              <div className={`absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 ${isSportsMode ? "border-[#059669]" : "border-[#F59E0B]"}`} />
+              <div className={`absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 ${isSportsMode ? "border-[#059669]" : "border-[#F59E0B]"}`} />
+              <div className={`absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 ${isSportsMode ? "border-[#059669]" : "border-[#F59E0B]"}`} />
 
               {qrDataUrl && (
                 <img
@@ -3967,7 +4350,7 @@ export default function CustomerDashboard({
             <div className="p-3.5 rounded-2xl bg-slate-900 text-white flex items-center justify-between px-5">
               <div className="text-left">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Dynamic Gate PIN</span>
-                <span className={`text-2xl font-black font-mono tracking-widest ${isSportsMode ? "text-[#059669]" : "text-[#FF3278]"}`}>
+                <span className={`text-2xl font-black font-mono tracking-widest ${isSportsMode ? "text-[#059669]" : "text-[#F59E0B]"}`}>
                   {currentDynamicPin}
                 </span>
               </div>
@@ -3992,6 +4375,59 @@ export default function CustomerDashboard({
             >
               Done & Close Fullscreen
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* MODAL: DELETE ACCOUNT CONFIRMATION                        */}
+      {/* ========================================================= */}
+      {deleteAccountModalOpen && (
+        <div
+          className="fixed inset-0 z-[1100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn"
+          onClick={(e) => {
+            if (!deletingAccount && e.target === e.currentTarget) {
+              setDeleteAccountModalOpen(false);
+            }
+          }}
+        >
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <Trash2 size={18} />
+              </div>
+              <div className="min-w-0">
+                <h4 className="text-sm font-extrabold text-slate-900">Delete Your Account?</h4>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  This permanently removes your PAMS account, profile details, and saved access. This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            {deleteAccountError && (
+              <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                {deleteAccountError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setDeleteAccountModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={handleConfirmDeleteAccount}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {deletingAccount ? "Deleting..." : "Delete Account"}
+              </button>
+            </div>
           </div>
         </div>
       )}

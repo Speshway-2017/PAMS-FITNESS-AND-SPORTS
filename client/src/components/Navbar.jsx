@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import SecondaryNavbar from './SecondaryNavbar';
+import MobileHeaderBell from './MobileHeaderBell';
 import { getProfileDashboardTarget } from '../utils/accountNavigation';
 import pamsLogoImg from '../assets/pams_logo.png';
 
@@ -44,10 +45,15 @@ const Navbar = ({
     activeTab === 'sports' ||
     activeTab === 'pams-sports';
 
-  const { view: profileDashboardView, isSuperAdmin, isStaff } = getProfileDashboardTarget(
-    currentUser,
-    isSportsActive
-  );
+  const {
+    view: profileDashboardView,
+    isSuperAdmin,
+    isSportsAdmin,
+    isAdmin,
+    isReceptionist,
+    isTrainer,
+    isStaff,
+  } = getProfileDashboardTarget(currentUser, isSportsActive);
 
   const handleProfileRedirect = () => {
     if (isSuperAdmin) {
@@ -176,7 +182,7 @@ const Navbar = ({
                       }
                     }}
                     aria-label="Open Dashboard"
-                    title={`Open ${isSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : isReceptionist ? 'Receptionist' : isTrainer ? 'Trainer' : 'Customer'} Menu (${currentUser.name || 'User'})`}
+                    title={`Open ${isSuperAdmin ? 'Super Admin' : (isAdmin || isSportsAdmin) ? 'Admin' : isReceptionist ? 'Receptionist' : isTrainer ? 'Trainer' : 'Customer'} Menu (${currentUser.name || 'User'})`}
                   >
                     {currentUser.avatar && currentUser.avatar.trim() ? (
                       <img
@@ -331,6 +337,51 @@ const Navbar = ({
                   </button>
                 </div>
               )}
+
+              {/* Mobile-Only Notification Bell */}
+              <MobileHeaderBell
+                isSportsMode={isSportsActive}
+                notifications={
+                  currentUser
+                    ? [
+                        {
+                          id: 'orders',
+                          title: isSportsActive ? 'Sports Bookings & Passes' : 'Orders & Gym Passes',
+                          desc: 'Tap to view latest bookings and receipts',
+                          tab: 'orders',
+                        },
+                        ...(hasActiveMembership
+                          ? [
+                              {
+                                id: 'subscriptions',
+                                title: isSportsActive ? 'Sports Pass Active' : 'Gym Pass Active',
+                                desc: 'Open your Gate QR & pass details',
+                                tab: 'subscriptions',
+                              },
+                            ]
+                          : []),
+                      ]
+                    : [
+                        {
+                          id: 'signin-alert',
+                          title: 'Sign in to PAMS',
+                          desc: 'Track bookings, passes & coach updates',
+                          action: 'login',
+                        },
+                      ]
+                }
+                onSelectNotification={(item) => {
+                  if (item.action === 'login') {
+                    if (onOpenLogin) onOpenLogin(isSportsActive ? { category: 'sports', origin: 'sports' } : null);
+                    return;
+                  }
+                  if (item.tab && onOpenDashboard) {
+                    onOpenDashboard(isSportsActive ? 'sports-customer-dashboard' : 'customer-dashboard', { tab: item.tab });
+                  } else {
+                    handleProfileRedirect();
+                  }
+                }}
+              />
 
               {/* Mobile Hamburger Toggle */}
               <button

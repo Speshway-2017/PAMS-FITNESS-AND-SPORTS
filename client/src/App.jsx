@@ -497,7 +497,7 @@ function App() {
       return;
     }
     if (key === 'sports-customer-dashboard' || key === 'sports-customer') {
-      setCustomerInitialNav({ tab: resolvedTab || 'orders', sub: initialSub });
+      setCustomerInitialNav({ tab: resolvedTab, sub: initialSub });
       navigateToView('sports-customer-dashboard');
       return;
     }
@@ -573,6 +573,7 @@ function App() {
   };
 
   const handleOpenBookingMembership = (category = 'gym', tier = 'Standard', cycle = 'monthly') => {
+    setActiveTab(category === 'sports' ? 'sports' : 'fitness');
     setSelectedBookingService({
       bookingType: 'membership',
       category: category,
@@ -990,7 +991,11 @@ function App() {
     currentView !== 'customer-dashboard' &&
     currentView !== 'sports-customer-dashboard';
 
-  const showMobileBottomBar = showPublicNav || currentView === 'auth-page';
+  const showMobileBottomBar =
+    showPublicNav ||
+    currentView === 'auth-page' ||
+    currentView === 'customer-dashboard' ||
+    currentView === 'sports-customer-dashboard';
 
   return (
     <div className={`app-root ${showMobileBottomBar ? 'has-mobile-bottom-bar' : ''}`}>
@@ -998,7 +1003,13 @@ function App() {
       {showPublicNav && (
           <Navbar
             currentView={currentView}
-            activeTab={currentView === 'pams-sports' || currentView === 'sports-profile' ? 'sports' : activeTab}
+            activeTab={
+              currentView === 'pams-sports' ||
+              currentView === 'sports-profile' ||
+              (currentView === 'booking-page' && selectedBookingService?.category === 'sports')
+                ? 'sports'
+                : activeTab
+            }
             setActiveTab={handleNavClick}
             onOpenJoin={handleOpenJoin}
             onOpenLogin={(opts) => {
@@ -1126,6 +1137,7 @@ function App() {
               onBackToSports={handleOpenSportsPage}
               onOpenFullDashboard={() => navigateToView('sports-customer-dashboard')}
               onUpdateUser={(updated) => setCurrentUser(updated)}
+              onLogout={handleLogout}
             />
           </ProtectedRoute>
         </main>
@@ -1140,7 +1152,7 @@ function App() {
               onOpenSportsPage={handleOpenSportsPage}
               onOpenArenaDetail={handleOpenArenaDetail}
               onOpenBookingMembership={(category, tier) => handleOpenBookingMembership(category || 'sports', tier || 'Pro')}
-              initialTab={customerInitialNav.tab || 'orders'}
+              initialTab={customerInitialNav.tab}
               initialSubTab={customerInitialNav.sub}
             />
           </ProtectedRoute>
@@ -1519,7 +1531,10 @@ function App() {
           <Footer
             onNavigate={handleNavClick}
             theme={
-              currentView === 'pams-sports' || currentView === 'sport-detail' || activeTab === 'sports'
+              currentView === 'pams-sports' ||
+              currentView === 'sport-detail' ||
+              activeTab === 'sports' ||
+              (currentView === 'booking-page' && selectedBookingService?.category === 'sports')
                 ? 'sports'
                 : 'default'
             }
@@ -1551,12 +1566,14 @@ function App() {
           onOpenClassPage={() => handleOpenClassDetail()}
           onOpenProPage={handleOpenProPage}
           onOpenBookingPage={() => {
+            setActiveTab('fitness');
             setSelectedBookingService({ category: 'gym', bookingType: 'day' });
             setIsBookingPreConfirmed(false);
             navigateToView('booking-page');
           }}
           onOpenSportsPage={handleOpenSportsPage}
           onOpenSportsBooking={() => {
+            setActiveTab('sports');
             setSelectedBookingService({ category: 'sports', bookingType: 'day' });
             setIsBookingPreConfirmed(false);
             navigateToView('booking-page');

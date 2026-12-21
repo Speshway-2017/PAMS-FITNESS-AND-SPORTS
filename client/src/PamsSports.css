@@ -2545,10 +2545,14 @@ main:has(.pams-sports-page),
     padding: 6px 12px;
   }
   .hero-main-title-wrap {
-    margin-bottom: 24px;
+    margin-bottom: 18px;
   }
   .hero-super-title {
     font-size: 28px;
+    margin-bottom: 0;
+  }
+  .hero-super-desc {
+    display: none;
   }
   .interactive-bento-matrix {
     grid-template-columns: minmax(0, 1fr);

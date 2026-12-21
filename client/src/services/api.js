@@ -132,6 +132,32 @@ export const signupUser = async ({
   }
 };
 
+export const requestPasswordResetOtp = async ({ emailOrPhone, domain }) => {
+  const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ emailOrPhone, domain }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Could not send verification code.');
+  }
+  return data;
+};
+
+export const resetPasswordWithOtp = async ({ emailOrPhone, otp, newPassword }) => {
+  const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ emailOrPhone, otp, newPassword }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Could not reset password.');
+  }
+  return data;
+};
+
 // -------------------------------------------------------------
 // SUPER ADMIN DASHBOARD APIs
 // -------------------------------------------------------------

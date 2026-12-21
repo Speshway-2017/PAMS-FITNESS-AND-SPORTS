@@ -386,25 +386,25 @@ const PamsSportsPage = ({
   });
 
   const renderTrainerLevelUpSection = () => (
-    <section id="sports-level-up" className="py-14 sm:py-16 px-4 sm:px-8 max-w-6xl mx-auto space-y-8">
+    <section id="sports-level-up" className="py-8 md:py-16 px-3.5 md:px-8 max-w-6xl mx-auto space-y-5 md:space-y-8">
       {!selectedTrainerCategory ? (
-        <div className="space-y-8">
-          <div className="sports-section-title-wrap !mb-8">
+        <div className="space-y-5 md:space-y-8">
+          <div className="sports-section-title-wrap !mb-4 md:!mb-8">
             <span className="sports-sub-pill">PRO COACHING & SPECIALISTS</span>
             <h2 className="sports-section-title uppercase">
               HEY! WHAT’RE YOU LOOKING <span className="sports-highlight-emerald">TO LEVEL UP ON?</span>
             </h2>
-            <p className="sports-section-description">
+            <p className="sports-section-description hidden md:block">
               Select a sport or wellness discipline to explore verified coaches and tailored 1-on-1 training.
             </p>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 sm:gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 md:gap-5">
             {TRAINER_CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedTrainerCategory(cat)}
-                className="group relative h-52 sm:h-56 rounded-2xl overflow-hidden border border-slate-200/80 hover:border-emerald-500/80 bg-slate-900 text-left shadow-sm hover:shadow-[0_14px_30px_rgba(5,150,105,0.18)] hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+                className="group relative h-28 md:h-56 rounded-xl md:rounded-2xl overflow-hidden border border-slate-200/80 hover:border-emerald-500/80 bg-slate-900 text-left shadow-sm hover:shadow-[0_14px_30px_rgba(5,150,105,0.18)] hover:-translate-y-1 transition-all duration-300 cursor-pointer"
               >
                 <img
                   src={cat.img}
@@ -413,21 +413,21 @@ const PamsSportsPage = ({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/40 to-slate-950/15" />
 
-                <div className="relative z-10 h-full p-3.5 sm:p-4 flex flex-col justify-between">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-950/55 backdrop-blur-xs border border-white/15 text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
+                <div className="relative z-10 h-full p-2.5 md:p-4 flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-1.5 md:gap-2">
+                    <span className="inline-flex items-center px-2 md:px-2.5 py-0.5 rounded-full bg-slate-950/55 backdrop-blur-xs border border-white/15 text-[8.5px] md:text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
                       {cat.tag}
                     </span>
-                    <span className="w-7 h-7 rounded-full bg-white/15 backdrop-blur-xs border border-white/20 flex items-center justify-center text-white text-xs font-bold group-hover:bg-emerald-500 group-hover:border-emerald-400 transition-colors">
+                    <span className="w-5 h-5 md:w-7 md:h-7 rounded-full bg-white/15 backdrop-blur-xs border border-white/20 flex items-center justify-center text-white text-[10px] md:text-xs font-bold group-hover:bg-emerald-500 group-hover:border-emerald-400 transition-colors">
                       →
                     </span>
                   </div>
 
                   <div>
-                    <h3 className="text-sm sm:text-base font-black tracking-wide text-white uppercase leading-tight">
+                    <h3 className="text-xs md:text-base font-black tracking-wide text-white uppercase leading-tight">
                       {cat.label}
                     </h3>
-                    <p className="text-[11px] font-medium text-slate-200/90 mt-0.5 line-clamp-1">
+                    <p className="hidden md:block text-[11px] font-medium text-slate-200/90 mt-0.5 line-clamp-1">
                       {cat.subtitle}
                     </p>
                   </div>

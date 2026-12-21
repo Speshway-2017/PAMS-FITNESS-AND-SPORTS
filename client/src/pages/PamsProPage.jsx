@@ -57,9 +57,21 @@ const PamsProPage = ({
               <span>Back to Home</span>
             </button>
             <div className="trainer-breadcrumb">
-              <span>Home</span>
+              <button
+                type="button"
+                className="breadcrumb-link-btn"
+                onClick={onBackToHome}
+              >
+                Home
+              </button>
               <span className="sep">/</span>
-              <span>Memberships</span>
+              <button
+                type="button"
+                className="breadcrumb-link-btn"
+                onClick={scrollToPricing}
+              >
+                Memberships
+              </button>
               <span className="sep">/</span>
               <span className="current">PAMS PRO</span>
             </div>

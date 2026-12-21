@@ -1673,6 +1673,21 @@
   color: #CBD5E1 !important;
 }
 
+.trainer-breadcrumb .breadcrumb-link-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.trainer-breadcrumb .breadcrumb-link-btn:hover {
+  color: #0F172A !important;
+}
+
 .trainer-breadcrumb .current {
   color: #D97706 !important;
   font-weight: 700 !important;
@@ -3431,6 +3446,21 @@
     white-space: nowrap !important;
     font-size: 10px !important;
     padding: 4px 9px !important;
+  }
+
+  .booking-page-top-nav,
+  .booking-page-top-nav .btn-back-nav,
+  .pams-pro-page .trainer-page-top-nav,
+  .pams-transform-page .trainer-page-top-nav,
+  .navbar-sports-theme .pams-profile-circle-btn.sports-profile-theme,
+  .navbar-sports-theme .pams-profile-circle-btn,
+  .navbar-fitness-theme .pams-profile-circle-btn,
+  .pams-profile-circle-btn {
+    display: none !important;
+  }
+
+  .booking-nav-wrap {
+    justify-content: center !important;
   }
 }
 

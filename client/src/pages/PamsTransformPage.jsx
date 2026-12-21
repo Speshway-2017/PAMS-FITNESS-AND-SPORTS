@@ -184,7 +184,13 @@ const PamsTransformPage = ({ onBackToHome, onBookConsultation }) => {
               <span>Back to Home</span>
             </button>
             <div className="trainer-breadcrumb">
-              <span>Home</span>
+              <button
+                type="button"
+                className="breadcrumb-link-btn"
+                onClick={onBackToHome}
+              >
+                Home
+              </button>
               <span className="sep">/</span>
               <span>Programs</span>
               <span className="sep">/</span>

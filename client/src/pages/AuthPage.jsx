@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { loginUser } from '../services/api';
+import {
+  loginUser,
+  signupUser,
+  requestPasswordResetOtp,
+  resetPasswordWithOtp,
+} from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import sessionManager from '../services/sessionManager';
 import authHeroGymImg from '../assets/auth_hero_gym.jpg';
@@ -74,7 +79,7 @@ const AuthPage = ({
   onAuthSuccess,
 }) => {
   const { setUser: setAuthUser, setToken: setAuthToken, setIsAuthenticated } = useAuth();
-  const [authMode] = useState('login'); // Sign-in only flow
+  const [authMode, setAuthMode] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
 
   const isSportsMode = Boolean(
@@ -103,6 +108,16 @@ const AuthPage = ({
 
   // Reset inputs cleanly on open so no stale values remain
   useEffect(() => {
+    setAuthMode('login');
+    setResetStep(1);
+    setResetIdentifier('');
+    setResetOtp('');
+    setResetNewPassword('');
+    setResetConfirmPassword('');
+    setMaskedResetEmail('');
+    setFullName('');
+    setEmail('');
+    setPhone('');
     setEmailOrPhone('');
     setPassword('');
     setStatusMessage(null);
@@ -133,20 +148,134 @@ const AuthPage = ({
   }, [isOpen, currentSlides.length]);
 
   // Form State
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [emailOrPhone, setEmailOrPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [resetStep, setResetStep] = useState(1);
+  const [resetIdentifier, setResetIdentifier] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
+  const [maskedResetEmail, setMaskedResetEmail] = useState('');
+
+  const handleToggleAuthMode = (nextMode) => {
+    setAuthMode(nextMode);
+    setStatusMessage(null);
+    setPassword('');
+    if (nextMode === 'forgot') {
+      setResetStep(1);
+      setResetIdentifier(emailOrPhone.trim());
+      setResetOtp('');
+      setResetNewPassword('');
+      setResetConfirmPassword('');
+      setMaskedResetEmail('');
+    }
+  };
 
   // Status message
   const [statusMessage, setStatusMessage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  const handleSendResetOtp = async (identifierValue) => {
+    const cleanId = String(identifierValue || resetIdentifier || '').trim();
+    if (!cleanId) {
+      setStatusMessage({ type: 'error', text: 'Please enter your email or phone number.' });
+      return;
+    }
+    setIsLoading(true);
+    setStatusMessage(null);
+    try {
+      const res = await requestPasswordResetOtp({
+        emailOrPhone: cleanId,
+        domain: isSportsMode ? 'sports' : 'fitness',
+      });
+      setIsLoading(false);
+      setMaskedResetEmail(res.maskedEmail || cleanId);
+      setResetStep(2);
+      setStatusMessage({
+        type: 'success',
+        text: res.message || 'Verification code sent to your email.',
+      });
+    } catch (err) {
+      setIsLoading(false);
+      setStatusMessage({
+        type: 'error',
+        text: err.message || 'Could not send verification code.',
+      });
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (authMode === 'forgot') {
+      if (resetStep === 1) {
+        await handleSendResetOtp(resetIdentifier);
+        return;
+      }
+      if (!/^\d{6}$/.test(resetOtp.trim())) {
+        setStatusMessage({ type: 'error', text: 'Please enter the 6-digit verification code.' });
+        return;
+      }
+      if (resetNewPassword.trim().length < 6) {
+        setStatusMessage({ type: 'error', text: 'New password must be at least 6 characters long.' });
+        return;
+      }
+      if (resetNewPassword.trim() !== resetConfirmPassword.trim()) {
+        setStatusMessage({ type: 'error', text: 'Passwords do not match. Please re-enter carefully.' });
+        return;
+      }
+
+      setIsLoading(true);
+      setStatusMessage(null);
+      try {
+        const res = await resetPasswordWithOtp({
+          emailOrPhone: resetIdentifier.trim(),
+          otp: resetOtp.trim(),
+          newPassword: resetNewPassword.trim(),
+        });
+        setIsLoading(false);
+        setAuthMode('login');
+        setEmailOrPhone(resetIdentifier.trim());
+        setPassword('');
+        setResetStep(1);
+        setResetOtp('');
+        setResetNewPassword('');
+        setResetConfirmPassword('');
+        setStatusMessage({
+          type: 'success',
+          text: res.message || 'Password updated! Please sign in with your new password.',
+        });
+      } catch (err) {
+        setIsLoading(false);
+        setStatusMessage({
+          type: 'error',
+          text: err.message || 'Could not reset password.',
+        });
+      }
+      return;
+    }
+
     setIsLoading(true);
     setStatusMessage(null);
 
     try {
-      const res = await loginUser({ emailOrPhone, password });
+      const domainKey = isSportsMode ? 'sports' : 'gym';
+      const res =
+        authMode === 'signup'
+          ? await signupUser({
+              name: fullName.trim(),
+              email: email.trim(),
+              phone: phone.trim(),
+              password,
+              assignedService: domainKey,
+              adminDomain: isSportsMode ? 'sports' : 'fitness',
+              category: isSportsMode ? 'sports' : 'fitness',
+              domain: isSportsMode ? 'sports' : 'fitness',
+            })
+          : await loginUser({ emailOrPhone, password });
 
       const receivedToken = res.token || res.data?.token;
       const receivedUser = res.user || res.data?.user;
@@ -167,10 +296,13 @@ const AuthPage = ({
         if (setIsAuthenticated) setIsAuthenticated(true);
       }
 
+      const fallbackIdentifier = authMode === 'signup' ? email.trim() : emailOrPhone;
       const userData = receivedUser || {
-        name: emailOrPhone.split('@')[0] || 'Member',
-        emailOrPhone,
-        role: emailOrPhone.toLowerCase() === 'abhigangamolla@gmail.com' ? 'superadmin' : 'member',
+        name: (authMode === 'signup' ? fullName.trim() : emailOrPhone.split('@')[0]) || 'Member',
+        email: authMode === 'signup' ? email.trim() : undefined,
+        phone: authMode === 'signup' ? phone.trim() : undefined,
+        emailOrPhone: fallbackIdentifier,
+        role: fallbackIdentifier.toLowerCase() === 'abhigangamolla@gmail.com' ? 'superadmin' : 'member',
       };
 
       setIsLoading(false);
@@ -203,28 +335,6 @@ const AuthPage = ({
         text: error.message || 'Authentication failed. Please check your credentials.',
       });
     }
-  };
-
-  const handleSocialAuth = (provider) => {
-    setIsLoading(true);
-    setStatusMessage(null);
-    setTimeout(() => {
-      setIsLoading(false);
-      setStatusMessage({
-        type: 'success',
-        text: `Successfully authenticated with ${provider}!`,
-      });
-      setTimeout(() => {
-        if (onAuthSuccess) {
-          onAuthSuccess({
-            name: `${provider} User`,
-            emailOrPhone: `user@${provider.toLowerCase()}.com`,
-            authMode,
-            pendingBooking,
-          });
-        }
-      }, 900);
-    }, 800);
   };
 
   const currentMotivation = currentSlides[activeSlide] || currentSlides[0];
@@ -274,9 +384,25 @@ const AuthPage = ({
 
           <div className="auth-form-card">
             <div className="auth-form-intro">
-              <h1 className="auth-form-heading">Welcome back</h1>
+              <h1 className="auth-form-heading">
+                {authMode === 'signup'
+                  ? 'Create your account'
+                  : authMode === 'forgot'
+                  ? resetStep === 1
+                    ? 'Reset your password'
+                    : 'Verify & set password'
+                  : 'Welcome back'}
+              </h1>
               <p className="auth-form-subheading">
-                {isSportsMode
+                {authMode === 'signup'
+                  ? isSportsMode
+                    ? 'Join PAMS Sports to book courts, passes & coaches.'
+                    : 'Join PAMS to unlock memberships, classes & trainers.'
+                  : authMode === 'forgot'
+                  ? resetStep === 1
+                    ? 'Enter your email or phone to receive a 6-digit SMTP code.'
+                    : `Enter the 6-digit code sent to ${maskedResetEmail || 'your email'}.`
+                  : isSportsMode
                   ? 'Sign in to manage court bookings, matches & coaching.'
                   : 'Sign in to access memberships, classes & top trainers.'}
               </p>
@@ -292,45 +418,258 @@ const AuthPage = ({
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="auth-main-form" autoComplete="off">
-              <div className="auth-field-block">
-                <label className="auth-field-label" htmlFor="pams-auth-identifier">
-                  Email or Phone
-                </label>
-                <div className="auth-input-group">
-                  <span className="auth-input-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                      <polyline points="22,6 12,13 2,6" />
-                    </svg>
-                  </span>
-                  <input
-                    id="pams-auth-identifier"
-                    name="pams_member_identifier"
-                    type="text"
-                    required
-                    readOnly
-                    autoComplete="off"
-                    placeholder="Enter your email or phone"
-                    value={emailOrPhone}
-                    onFocus={(e) => e.target.removeAttribute('readonly')}
-                    onChange={(e) => setEmailOrPhone(e.target.value)}
-                    className="auth-input-field has-icon"
-                  />
-                </div>
-              </div>
+              {authMode === 'signup' ? (
+                <>
+                  <div className="auth-signup-dual-row">
+                    <div className="auth-field-block">
+                      <label className="auth-field-label" htmlFor="pams-auth-name">
+                        Full Name
+                      </label>
+                      <div className="auth-input-group">
+                        <span className="auth-input-icon" aria-hidden="true">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                          </svg>
+                        </span>
+                        <input
+                          id="pams-auth-name"
+                          name="pams_member_fullname"
+                          type="text"
+                          required
+                          readOnly
+                          autoComplete="off"
+                          placeholder="Full name"
+                          value={fullName}
+                          onFocus={(e) => e.target.removeAttribute('readonly')}
+                          onChange={(e) => setFullName(e.target.value)}
+                          className="auth-input-field has-icon"
+                        />
+                      </div>
+                    </div>
 
+                    <div className="auth-field-block">
+                      <label className="auth-field-label" htmlFor="pams-auth-phone">
+                        Phone Number
+                      </label>
+                      <div className="auth-input-group">
+                        <span className="auth-input-icon" aria-hidden="true">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+                          </svg>
+                        </span>
+                        <input
+                          id="pams-auth-phone"
+                          name="pams_member_phone"
+                          type="tel"
+                          required
+                          readOnly
+                          autoComplete="off"
+                          placeholder="10-digit phone"
+                          value={phone}
+                          onFocus={(e) => e.target.removeAttribute('readonly')}
+                          onChange={(e) => setPhone(e.target.value)}
+                          className="auth-input-field has-icon"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="auth-field-block">
+                    <label className="auth-field-label" htmlFor="pams-auth-email">
+                      Email Address
+                    </label>
+                    <div className="auth-input-group">
+                      <span className="auth-input-icon" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                          <polyline points="22,6 12,13 2,6" />
+                        </svg>
+                      </span>
+                      <input
+                        id="pams-auth-email"
+                        name="pams_member_email"
+                        type="email"
+                        required
+                        readOnly
+                        autoComplete="off"
+                        placeholder="Enter your email"
+                        value={email}
+                        onFocus={(e) => e.target.removeAttribute('readonly')}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="auth-input-field has-icon"
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : authMode === 'forgot' ? (
+                resetStep === 1 ? (
+                  <div className="auth-field-block">
+                    <label className="auth-field-label" htmlFor="pams-auth-reset-id">
+                      Email or Phone
+                    </label>
+                    <div className="auth-input-group">
+                      <span className="auth-input-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                          <polyline points="22,6 12,13 2,6" />
+                        </svg>
+                      </span>
+                      <input
+                        id="pams-auth-reset-id"
+                        name="pams_reset_identifier"
+                        type="text"
+                        required
+                        readOnly
+                        autoComplete="off"
+                        placeholder="Enter your registered email or phone"
+                        value={resetIdentifier}
+                        onFocus={(e) => e.target.removeAttribute('readonly')}
+                        onChange={(e) => setResetIdentifier(e.target.value)}
+                        className="auth-input-field has-icon"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="auth-field-block">
+                      <div className="auth-field-label-row">
+                        <label className="auth-field-label" htmlFor="pams-auth-reset-otp">
+                          6-Digit Verification Code
+                        </label>
+                        <button
+                          type="button"
+                          disabled={isLoading}
+                          className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                          onClick={() => handleSendResetOtp(resetIdentifier)}
+                        >
+                          Resend code
+                        </button>
+                      </div>
+                      <div className="auth-input-group">
+                        <span className="auth-input-icon" aria-hidden="true">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                          </svg>
+                        </span>
+                        <input
+                          id="pams-auth-reset-otp"
+                          name="pams_reset_otp"
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          required
+                          autoComplete="one-time-code"
+                          placeholder="Enter 6-digit code"
+                          value={resetOtp}
+                          onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          className="auth-input-field has-icon"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="auth-signup-dual-row">
+                      <div className="auth-field-block">
+                        <label className="auth-field-label" htmlFor="pams-auth-new-pass">
+                          New Password
+                        </label>
+                        <div className="auth-input-group auth-password-group">
+                          <span className="auth-input-icon" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                          </span>
+                          <input
+                            id="pams-auth-new-pass"
+                            name="pams_new_secret"
+                            type={showPassword ? 'text' : 'password'}
+                            required
+                            readOnly
+                            autoComplete="new-password"
+                            placeholder="New password"
+                            value={resetNewPassword}
+                            onFocus={(e) => e.target.removeAttribute('readonly')}
+                            onChange={(e) => setResetNewPassword(e.target.value)}
+                            className="auth-input-field has-icon"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="auth-field-block">
+                        <label className="auth-field-label" htmlFor="pams-auth-confirm-pass">
+                          Confirm Password
+                        </label>
+                        <div className="auth-input-group">
+                          <span className="auth-input-icon" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          </span>
+                          <input
+                            id="pams-auth-confirm-pass"
+                            name="pams_confirm_secret"
+                            type={showPassword ? 'text' : 'password'}
+                            required
+                            readOnly
+                            autoComplete="new-password"
+                            placeholder="Confirm password"
+                            value={resetConfirmPassword}
+                            onFocus={(e) => e.target.removeAttribute('readonly')}
+                            onChange={(e) => setResetConfirmPassword(e.target.value)}
+                            className="auth-input-field has-icon"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )
+              ) : (
+                <>
+                  <div className="auth-field-block">
+                    <label className="auth-field-label" htmlFor="pams-auth-identifier">
+                      Email or Phone
+                    </label>
+                    <div className="auth-input-group">
+                      <span className="auth-input-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                          <polyline points="22,6 12,13 2,6" />
+                        </svg>
+                      </span>
+                      <input
+                        id="pams-auth-identifier"
+                        name="pams_member_identifier"
+                        type="text"
+                        required
+                        readOnly
+                        autoComplete="off"
+                        placeholder="Enter your email or phone"
+                        value={emailOrPhone}
+                        onFocus={(e) => e.target.removeAttribute('readonly')}
+                        onChange={(e) => setEmailOrPhone(e.target.value)}
+                        className="auth-input-field has-icon"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {authMode !== 'forgot' && (
               <div className="auth-field-block">
                 <div className="auth-field-label-row">
                   <label className="auth-field-label" htmlFor="pams-auth-password">
                     Password
                   </label>
-                  <button
-                    type="button"
-                    className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                    onClick={() => alert('Password reset link sent to your email/phone.')}
-                  >
-                    Forgot password?
-                  </button>
+                  {authMode === 'login' && (
+                    <button
+                      type="button"
+                      className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                      onClick={() => handleToggleAuthMode('forgot')}
+                    >
+                      Forgot password?
+                    </button>
+                  )}
                 </div>
                 <div className="auth-input-group auth-password-group">
                   <span className="auth-input-icon" aria-hidden="true">
@@ -372,6 +711,7 @@ const AuthPage = ({
                 </button>
               </div>
               </div>
+              )}
 
               {/* Primary Action Button */}
               <button
@@ -383,7 +723,15 @@ const AuthPage = ({
                   <span className="auth-loading-spinner" />
                 ) : (
                   <>
-                    <span>Sign In</span>
+                    <span>
+                      {authMode === 'signup'
+                        ? 'Create Account'
+                        : authMode === 'forgot'
+                        ? resetStep === 1
+                          ? 'Send Verification Code'
+                          : 'Update Password'
+                        : 'Sign In'}
+                    </span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="5" y1="12" x2="19" y2="12" />
                       <polyline points="12 5 19 12 12 19" />
@@ -392,46 +740,42 @@ const AuthPage = ({
                 )}
               </button>
 
-              {/* Or Divider */}
-              <div className="auth-or-divider">
-                <span className="auth-or-line"></span>
-                <span className="auth-or-text">or continue with</span>
-                <span className="auth-or-line"></span>
-              </div>
-
-              {/* Compact 2-Column Social Login Buttons */}
-              <div className="auth-social-buttons-grid">
-                <button
-                  type="button"
-                  className="auth-social-btn btn-google"
-                  onClick={() => handleSocialAuth('Google')}
-                >
-                  <svg className="social-icon" width="18" height="18" viewBox="0 0 24 24">
-                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
-                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.25 21.36 7.34 24 12 24z"/>
-                    <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.26C.46 8.16 0 9.94 0 12s.46 3.84 1.26 5.42l4.02-3.15z"/>
-                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.25 2.64 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-                  </svg>
-                  <span>Google</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="auth-social-btn btn-apple"
-                  onClick={() => handleSocialAuth('Apple')}
-                >
-                  <svg className="social-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.87c.65-.79 1.1-1.9 1-3.01-.95.04-2.09.64-2.77 1.43-.6.69-1.12 1.82-.98 2.91 1.06.08 2.12-.54 2.75-1.33z"/>
-                  </svg>
-                  <span>Apple</span>
-                </button>
-              </div>
-
-              <div className="auth-bottom-trust-row">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-                <span>Protected PAMS member access</span>
+              {/* Create Account / Back to Sign In Switch */}
+              <div className="auth-create-account-footer">
+                {authMode === 'login' ? (
+                  <p className="auth-bottom-text">
+                    New to PAMS?{' '}
+                    <button
+                      type="button"
+                      className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                      onClick={() => handleToggleAuthMode('signup')}
+                    >
+                      Create account
+                    </button>
+                  </p>
+                ) : authMode === 'forgot' ? (
+                  <p className="auth-bottom-text">
+                    Remembered your password?{' '}
+                    <button
+                      type="button"
+                      className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                      onClick={() => handleToggleAuthMode('login')}
+                    >
+                      Back to Sign in
+                    </button>
+                  </p>
+                ) : (
+                  <p className="auth-bottom-text">
+                    Already have an account?{' '}
+                    <button
+                      type="button"
+                      className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                      onClick={() => handleToggleAuthMode('login')}
+                    >
+                      Sign in
+                    </button>
+                  </p>
+                )}
               </div>
             </form>
           </div>
@@ -450,34 +794,7 @@ const AuthPage = ({
           ))}
           <div className="auth-hero-overlay" />
 
-          <div className="auth-brand-header">
-            <div className="auth-brand-badge">
-              <span className={`auth-brand-dot ${isSportsMode ? 'sports-dot' : ''}`} />
-              <span>{isSportsMode ? 'PAMS SPORTS ARENAS' : 'PAMS ELITE CLUB'}</span>
-            </div>
-          </div>
-
-          <div className="auth-carousel-nav-arrows">
-            <button
-              type="button"
-              className="auth-hero-arrow-btn"
-              onClick={() => setActiveSlide((prev) => (prev - 1 + currentSlides.length) % currentSlides.length)}
-              aria-label="Previous slide"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              className="auth-hero-arrow-btn"
-              onClick={() => setActiveSlide((prev) => (prev + 1) % currentSlides.length)}
-              aria-label="Next slide"
-            >
-              ›
-            </button>
-          </div>
-
           <div className="auth-hero-text-content">
-            <span className="auth-hero-pill-tag">{currentMotivation.tag}</span>
             <h2 className="auth-hero-main-title">
               {currentMotivation.title.split('\n').map((line, i) => (
                 <React.Fragment key={i}>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { Edit2, ArrowLeft, Calendar, Trophy, CreditCard, X, Check } from "lucide-react";
+import { Edit2, ArrowLeft, Calendar, Trophy, CreditCard, X, Check, LogOut, ChevronRight } from "lucide-react";
 import api from "../lib/api";
 import Footer from "../components/Footer";
 
@@ -9,6 +9,7 @@ export default function SportsProfilePage({
   onBackToSports,
   onOpenFullDashboard,
   onUpdateUser,
+  onLogout,
 }) {
   const resolveTab = (t) =>
     t === "bookings"
@@ -311,6 +312,20 @@ export default function SportsProfilePage({
                 </span>
               </div>
             </div>
+
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200/85 hover:bg-rose-50 hover:border-rose-200 text-rose-600 text-xs font-bold shadow-xs flex items-center justify-between transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <LogOut size={15} />
+                  <span>Log Out</span>
+                </span>
+                <ChevronRight size={15} className="text-rose-300" />
+              </button>
+            )}
           </div>
 
           {/* RIGHT COLUMN (8 cols) */}
