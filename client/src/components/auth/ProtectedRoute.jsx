@@ -59,7 +59,11 @@ export default function ProtectedRoute({ allowedRoles = [], fallbackView = "home
   // Role validation
   if (allowedRoles && allowedRoles.length > 0) {
     const rawRole = String(user?.role || "CUSTOMER").toUpperCase().trim();
-    const userRole = (rawRole === "SUPERADMIN" || rawRole === "SUPER_ADMIN") ? "SUPER_ADMIN" : rawRole;
+    const userRole = (rawRole === "SUPERADMIN" || rawRole === "SUPER_ADMIN")
+      ? "SUPER_ADMIN"
+      : (rawRole === "COACH" || rawRole === "GYM_TRAINER" || rawRole === "GYM-TRAINER" || rawRole === "SPORTS_TRAINER" || rawRole === "SPORTS-TRAINER")
+      ? "TRAINER"
+      : rawRole;
     const normalizedAllowed = allowedRoles.map((r) => {
       const u = String(r).toUpperCase().trim();
       return (u === "SUPERADMIN" || u === "SUPER_ADMIN") ? "SUPER_ADMIN" : u;

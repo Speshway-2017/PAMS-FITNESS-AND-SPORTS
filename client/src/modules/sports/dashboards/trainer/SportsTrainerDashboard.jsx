@@ -25,6 +25,7 @@ import {
   ShieldCheck,
   Activity,
   Flame,
+  ArrowLeft,
   ArrowRight,
   Phone,
   Mail,
@@ -38,11 +39,19 @@ import {
   Building2,
   ChevronLeft,
   MessageSquare,
+  Menu,
+  Settings,
+  Edit2,
+  Shield,
+  HelpCircle,
+  Info,
 } from 'lucide-react';
 import api from '@/lib/api';
 import { getSocket } from '@/services/socket';
+import TrainerMobileBottomBar from '@/components/TrainerMobileBottomBar';
 
 // Assets matching the user's reference image exactly
+import pamsLogoImg from '@/assets/pams_logo.png';
 import trainerRohitImg from '@/assets/trainer_rohit_exact.jpg';
 import cricketImg from '@/assets/cricket_action.jpg';
 import badmintonImg from '@/assets/badminton_smash_exact.jpg';
@@ -88,6 +97,7 @@ export const ORIGINAL_ASSIGNMENT_HISTORY = [
 ];
 
 const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
+  const [selectedSportTile, setSelectedSportTile] = useState('Cricket');
   // Current user / trainer details
   const currentTrainer = useMemo(() => {
     let savedUser = null;
@@ -117,6 +127,30 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
 
   // Active navigation tab: 'dashboard' | 'sessions' | 'connect' | 'profile'
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [sessionsSubTab, setSessionsSubTab] = useState('upcoming');
+  const [selectedSessionDetail, setSelectedSessionDetail] = useState(null);
+  const [customerFilterOpen, setCustomerFilterOpen] = useState(false);
+  const [customerFilterValue, setCustomerFilterValue] = useState('all');
+  const [reportsRange, setReportsRange] = useState('7d');
+  const [mobileCustomerDetail, setMobileCustomerDetail] = useState(null);
+  const [customerProfileTab, setCustomerProfileTab] = useState('overview');
+  const [customerProfileMenuOpen, setCustomerProfileMenuOpen] = useState(false);
+  const [customerNotesMap, setCustomerNotesMap] = useState({});
+  const [editingCustomerNote, setEditingCustomerNote] = useState(false);
+  const [mobileSettingsSection, setMobileSettingsSection] = useState(null);
+  const [coachNotifsEnabled, setCoachNotifsEnabled] = useState(true);
+  const [addSessionOpen, setAddSessionOpen] = useState(false);
+  const [customCreatedSessions, setCustomCreatedSessions] = useState([]);
+  const [newSessionForm, setNewSessionForm] = useState({
+    sport: 'Cricket',
+    date: '',
+    time: '',
+    description: '',
+  });
+  const [dateInputType, setDateInputType] = useState('text');
+  const [timeInputType, setTimeInputType] = useState('text');
+  const [notifFilterTab, setNotifFilterTab] = useState('all');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
   const [connectMessages, setConnectMessages] = useState([]);
@@ -331,14 +365,17 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
 
   // Upcoming sessions for this trainer
   const trainerUpcomingSessions = useMemo(() => {
-    if (assignedCustomers.length === 0) return [];
-    return ORIGINAL_UPCOMING_SESSIONS.map((s) => ({
-      ...s,
-      customer: activeCustomer?.name || s.customer,
-      sport: activeCustomer?.sport || s.sport,
-      court: activeCustomer?.assignedCourt || s.court,
-    }));
-  }, [assignedCustomers, activeCustomer]);
+    const base =
+      assignedCustomers.length === 0
+        ? []
+        : ORIGINAL_UPCOMING_SESSIONS.map((s) => ({
+            ...s,
+            customer: activeCustomer?.name || s.customer,
+            sport: activeCustomer?.sport || s.sport,
+            court: activeCustomer?.assignedCourt || s.court,
+          }));
+    return [...customCreatedSessions, ...base];
+  }, [assignedCustomers, activeCustomer, customCreatedSessions]);
 
   // Assignment & session history for this trainer & athlete
   const trainerAssignmentHistory = useMemo(() => {
@@ -559,7 +596,14 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#F8FAFC', fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
+    <div className="st-dashboard-root" style={{ display: 'flex', minHeight: '100vh', background: '#F8FAFC', fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
+      {mobileNavOpen && (
+        <div
+          className="st-mobile-backdrop"
+          onClick={() => setMobileNavOpen(false)}
+          aria-hidden="true"
+        />
+      )}
       {/* Toast Alert */}
       {toastMessage && (
         <div
@@ -590,6 +634,7 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
       {/* 1. FIXED SIDEBAR (Dark theme matching reference image)         */}
       {/* ============================================================== */}
       <aside
+        className={`st-sidebar ${mobileNavOpen ? 'is-open' : ''}`}
         style={{
           width: 250,
           background: '#0B1320',
@@ -608,37 +653,61 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
       >
         <div>
           {/* Logo & Brand Header */}
-          <div style={{ padding: '28px 24px 24px', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 12,
-                background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
-              }}
+          <div style={{ padding: '28px 24px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div
+                style={{
+                  width: 48,
+                  height: 38,
+                  borderRadius: 10,
+                  background: '#FFFFFF',
+                  padding: '3px 4px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
+                }}
+              >
+                <img
+                  src={pamsLogoImg}
+                  alt="PAMS Fitness & Sports"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                    mixBlendMode: 'multiply',
+                    display: 'block',
+                  }}
+                />
+              </div>
+              <div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1 }}>
+                  PAMS
+                </div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#94A3B8', marginTop: 3 }}>
+                  Fitness & Sports
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="st-mobile-close-btn"
+              aria-label="Close navigation"
+              onClick={() => setMobileNavOpen(false)}
             >
-              {/* Running athlete icon */}
-              <Activity size={24} color="#FFFFFF" strokeWidth={2.6} />
-            </div>
-            <div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1 }}>
-                PAMS
-              </div>
-              <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#94A3B8', marginTop: 3 }}>
-                Fitness & Sports
-              </div>
-            </div>
+              <X size={18} />
+            </button>
           </div>
 
           {/* Navigation Links */}
           <nav style={{ padding: '8px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
             {/* 1. Dashboard */}
             <button
-              onClick={() => setActiveTab('dashboard')}
+              onClick={() => {
+                setActiveTab('dashboard');
+                setMobileNavOpen(false);
+              }}
               style={{
                 width: '100%',
                 display: 'flex',
@@ -663,7 +732,10 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
 
             {/* 2. My Sessions */}
             <button
-              onClick={() => setActiveTab('sessions')}
+              onClick={() => {
+                setActiveTab('sessions');
+                setMobileNavOpen(false);
+              }}
               style={{
                 width: '100%',
                 display: 'flex',
@@ -688,7 +760,10 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
 
             {/* 2.5. Connect */}
             <button
-              onClick={() => setActiveTab('connect')}
+              onClick={() => {
+                setActiveTab('connect');
+                setMobileNavOpen(false);
+              }}
               style={{
                 width: '100%',
                 display: 'flex',
@@ -728,9 +803,40 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
               )}
             </button>
 
+            {/* 2.8. Reports */}
+            <button
+              onClick={() => {
+                setActiveTab('reports');
+                setMobileNavOpen(false);
+              }}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                padding: '12px 18px',
+                borderRadius: 12,
+                border: 'none',
+                cursor: 'pointer',
+                textAlign: 'left',
+                fontSize: '0.92rem',
+                fontWeight: activeTab === 'reports' ? 700 : 500,
+                background: activeTab === 'reports' ? '#10B981' : 'transparent',
+                color: activeTab === 'reports' ? '#FFFFFF' : '#94A3B8',
+                boxShadow: activeTab === 'reports' ? '0 4px 14px rgba(16, 185, 129, 0.3)' : 'none',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <Activity size={19} />
+              <span>Reports</span>
+            </button>
+
             {/* 3. My Profile */}
             <button
-              onClick={() => setActiveTab('profile')}
+              onClick={() => {
+                setActiveTab('profile');
+                setMobileNavOpen(false);
+              }}
               style={{
                 width: '100%',
                 display: 'flex',
@@ -755,7 +861,10 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
 
             {/* 4. Logout */}
             <button
-              onClick={() => setLogoutModalOpen(true)}
+              onClick={() => {
+                setMobileNavOpen(false);
+                setLogoutModalOpen(true);
+              }}
               style={{
                 width: '100%',
                 display: 'flex',
@@ -802,9 +911,14 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
       {/* ============================================================== */}
       {/* 2. MAIN APPLICATION CONTENT AREA                              */}
       {/* ============================================================== */}
-      <div style={{ marginLeft: 250, flex: 1, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <div className="st-main-shell" style={{ marginLeft: 250, flex: 1, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
         {/* TOP HEADER BAR */}
         <header
+          className={`st-topbar ${
+            addSessionOpen || activeTab === 'sessions' || activeTab === 'customers' || activeTab === 'reports' || activeTab === 'settings' || activeTab === 'profile' || activeTab === 'notifications'
+              ? 'st-hide-mobile-topbar'
+              : ''
+          }`}
           style={{
             height: 72,
             background: '#FFFFFF',
@@ -818,8 +932,21 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
             zIndex: 40,
           }}
         >
-          {/* Search Pill */}
-          <div style={{ position: 'relative', width: 340 }}>
+          {/* Mobile Brand: PAMS Gold Runner + Title */}
+          <div className="st-mobile-brand-header">
+            <img
+              src={pamsLogoImg}
+              alt="PAMS"
+              className="st-mobile-brand-logo"
+            />
+            <div className="st-mobile-brand-text">
+              <span className="st-mobile-brand-title">PAMS</span>
+              <span className="st-mobile-brand-sub">FITNESS &amp; SPORTS</span>
+            </div>
+          </div>
+
+          {/* Search Pill (Desktop) */}
+          <div className="st-search-box" style={{ position: 'relative', width: 340 }}>
             <Search
               size={17}
               color="#94A3B8"
@@ -845,10 +972,16 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
           </div>
 
           {/* Right Header Controls: Notification & Trainer Profile */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+          <div className="st-topbar-right-controls" style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
             {/* Notification Bell */}
             <button
-              onClick={() => showToast('No new unread notifications.')}
+              className="st-notif-bell-btn"
+              aria-label="Open Notifications"
+              onClick={() => {
+                setMobileCustomerDetail(null);
+                setAddSessionOpen(false);
+                setActiveTab('notifications');
+              }}
               style={{
                 position: 'relative',
                 width: 40,
@@ -866,20 +999,21 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
               <span
                 style={{
                   position: 'absolute',
-                  top: 8,
-                  right: 8,
+                  top: 6,
+                  right: 6,
                   width: 8,
                   height: 8,
                   borderRadius: '50%',
-                  background: '#3B82F6',
+                  background: '#10B981',
                 }}
               />
             </button>
 
             {/* Profile Dropdown */}
-            <div style={{ position: 'relative' }} ref={dropdownRef}>
+            <div className="st-topbar-profile-dropdown" style={{ position: 'relative' }} ref={dropdownRef}>
               <div
                 onClick={() => setProfileDropdownOpen((prev) => !prev)}
+                className="st-topbar-profile-trigger"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -892,9 +1026,10 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
                 <img
                   src={currentTrainer.avatar}
                   alt={currentTrainer.name}
+                  className="st-topbar-avatar-img"
                   style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', border: '2px solid #E2E8F0' }}
                 />
-                <div>
+                <div className="st-topbar-profile-meta">
                   <div style={{ fontSize: '0.90rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
                     {currentTrainer.name}
                   </div>
@@ -902,7 +1037,7 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
                     {currentTrainer.role}
                   </div>
                 </div>
-                <ChevronDown size={16} color="#64748B" />
+                <ChevronDown className="st-topbar-profile-meta" size={16} color="#64748B" />
               </div>
 
               {profileDropdownOpen && (
@@ -1001,596 +1136,532 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
         </header>
 
         {/* MAIN BODY VIEW */}
-        <main style={{ flex: 1, padding: '28px 32px' }}>
-          {/* ============================================================== */}
-          {/* TAB 1: DASHBOARD VIEW (Exact match of attached user image)     */}
-          {/* ============================================================== */}
-          {activeTab === 'dashboard' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-              {/* 1. Welcome Hero Card */}
-              <div
-                style={{
-                  borderRadius: 20,
-                  background: 'linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 45%, #E6F8F0 100%)',
-                  border: '1px solid #A7F3D0',
-                  padding: '24px 32px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  boxShadow: '0 4px 20px rgba(16, 185, 129, 0.08)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 20, zIndex: 2 }}>
-                  <img
-                    src={currentTrainer.avatar}
-                    alt={currentTrainer.name}
-                    style={{
-                      width: 64,
-                      height: 64,
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      border: '3px solid #FFFFFF',
-                      boxShadow: '0 6px 16px rgba(0,0,0,0.1)',
-                    }}
-                  />
-                  <div>
-                    <h1 style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', margin: '0 0 4px 0', letterSpacing: '-0.02em' }}>
-                      Welcome Back, {currentTrainer.name}!
-                    </h1>
-                    <p style={{ fontSize: '0.90rem', color: '#475569', margin: 0, fontWeight: 500 }}>
-                      Here's your dashboard overview
-                    </p>
-                  </div>
-                </div>
-
-                {/* Decorative Faint Silhouette Athlete */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    right: 40,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    opacity: 0.18,
-                    pointerEvents: 'none',
-                  }}
+        <main
+          className={`st-main-content ${
+            addSessionOpen
+              ? 'is-sessions-active is-add-session'
+              : activeTab === 'notifications'
+              ? 'is-sessions-active is-notifications-page'
+              : activeTab === 'sessions' || activeTab === 'customers' || activeTab === 'reports' || activeTab === 'settings' || activeTab === 'profile'
+              ? 'is-sessions-active'
+              : ''
+          }`}
+          style={{ flex: 1, padding: '28px 32px' }}
+        >
+          {addSessionOpen ? (
+            <div className="st-add-session-view">
+              {/* Top Header */}
+              <div className="st-add-session-header">
+                <button
+                  type="button"
+                  className="st-mobile-header-icon-btn"
+                  aria-label="Back"
+                  onClick={() => setAddSessionOpen(false)}
                 >
-                  <Activity size={120} color="#059669" />
-                </div>
+                  <ChevronLeft size={21} color="#0F172A" />
+                </button>
+                <h1 style={{ fontSize: '1.18rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                  Add Session
+                </h1>
               </div>
 
-              {/* 2. Metric Stat Cards Row (4 cards matching image) */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
-                  gap: 20,
+              {/* Form */}
+              <form
+                className="st-add-session-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const created = {
+                    id: `SESS-${Date.now()}`,
+                    date: newSessionForm.date || 'Today',
+                    time: newSessionForm.time || '09:00 AM - 10:00 AM',
+                    sport: newSessionForm.sport || 'Cricket',
+                    court: `${newSessionForm.sport || 'Cricket'} Arena 1`,
+                    customer: activeCustomer?.name || 'Athlete',
+                    drill: newSessionForm.description || `${newSessionForm.sport} Coaching Session`,
+                    status: 'Upcoming',
+                  };
+                  setCustomCreatedSessions((prev) => [created, ...prev]);
+                  setNewSessionForm({ sport: 'Cricket', date: '', time: '', description: '' });
+                  setDateInputType('text');
+                  setTimeInputType('text');
+                  setAddSessionOpen(false);
+                  setActiveTab('sessions');
+                  setSessionsSubTab('upcoming');
+                  showToast('✓ Session created successfully!');
                 }}
               >
-                {/* Metric 1: Upcoming Sessions */}
-                <div
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: 16,
-                    padding: '20px 24px',
-                    border: '1px solid #E2E8F0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 16,
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: 12,
-                      background: '#ECFDF5',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Calendar size={22} color="#10B981" />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
-                      {trainerUpcomingSessions.length}
-                    </div>
-                    <div style={{ fontSize: '0.80rem', fontWeight: 600, color: '#64748B', marginTop: 4 }}>
-                      Upcoming Sessions
-                    </div>
-                  </div>
-                </div>
-
-                {/* Metric 2: Total Assigned Customers */}
-                <div
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: 16,
-                    padding: '20px 24px',
-                    border: '1px solid #E2E8F0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 16,
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: 12,
-                      background: '#ECFDF5',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Users size={22} color="#10B981" />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
-                      {assignedCustomers.length}
-                    </div>
-                    <div style={{ fontSize: '0.80rem', fontWeight: 600, color: '#64748B', marginTop: 4 }}>
-                      Total Assigned Customers
-                    </div>
-                  </div>
-                </div>
-
-                {/* Metric 3: Your Rating */}
-                <div
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: 16,
-                    padding: '20px 24px',
-                    border: '1px solid #E2E8F0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 16,
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: 12,
-                      background: '#FEF9C3',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Star size={22} color="#F59E0B" fill="#F59E0B" />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
-                      5.0
-                    </div>
-                    <div style={{ fontSize: '0.80rem', fontWeight: 600, color: '#64748B', marginTop: 4 }}>
-                      Your Rating
-                    </div>
-                  </div>
-                </div>
-
-                {/* Metric 4: Experience */}
-                <div
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: 16,
-                    padding: '20px 24px',
-                    border: '1px solid #E2E8F0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 16,
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: 12,
-                      background: '#ECFDF5',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Trophy size={22} color="#10B981" />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
-                      3+ Years
-                    </div>
-                    <div style={{ fontSize: '0.80rem', fontWeight: 600, color: '#64748B', marginTop: 4 }}>
-                      Experience
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Middle Row: "My Sports" and "Today's Schedule" */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1.6fr 1fr',
-                  gap: 20,
-                  alignItems: 'stretch',
-                }}
-              >
-                {/* Left Card: "My Sports" */}
-                <div
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: 18,
-                    padding: '22px 24px',
-                    border: '1px solid #E2E8F0',
-                    boxShadow: '0 2px 12px rgba(0,0,0,0.02)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  {/* Card Header */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <Trophy size={20} color="#10B981" />
-                      <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                        My Sports
-                      </h2>
-                    </div>
-                    <button
-                      onClick={() => setViewSportsModalOpen(true)}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#059669',
-                        fontSize: '0.84rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
+                {/* Select Sport */}
+                <div className="st-add-field-group">
+                  <label className="st-add-field-label" htmlFor="st-add-sport">
+                    Select Sport
+                  </label>
+                  <div className="st-add-input-box">
+                    <span className="st-add-input-icon" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#334155" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="7" r="3.5" />
+                        <path d="M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+                      </svg>
+                    </span>
+                    <select
+                      id="st-add-sport"
+                      className="st-add-control st-add-select"
+                      value={newSessionForm.sport}
+                      onChange={(e) => setNewSessionForm((p) => ({ ...p, sport: e.target.value }))}
                     >
-                      <span>View All Sports</span>
-                      <ArrowRight size={14} />
-                    </button>
-                  </div>
-
-                  {/* 4 Sports Cards Grid */}
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(4, 1fr)',
-                      gap: 14,
-                    }}
-                  >
-                    {mySportsList.map((sport) => (
-                      <div
-                        key={sport.id}
-                        style={{
-                          background: '#FFFFFF',
-                          borderRadius: 14,
-                          border: '1px solid #E2E8F0',
-                          overflow: 'hidden',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-                        }}
-                      >
-                        <div style={{ height: 96, width: '100%', overflow: 'hidden' }}>
-                          <img
-                            src={sport.image}
-                            alt={sport.name}
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                              transition: 'transform 0.3s ease',
-                            }}
-                          />
-                        </div>
-                        <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                          <div style={{ fontSize: '0.90rem', fontWeight: 800, color: '#0F172A' }}>
-                            {sport.name}
-                          </div>
-                          <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 500 }}>
-                            {sport.subtitle}
-                          </div>
-                          <div style={{ marginTop: 6 }}>
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '3px 8px',
-                                borderRadius: 12,
-                                background: '#ECFDF5',
-                                color: '#059669',
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                              }}
-                            >
-                              <Check size={12} strokeWidth={3} />
-                              <span>Assigned</span>
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                      <option value="Cricket">Cricket</option>
+                      <option value="Badminton">Badminton</option>
+                      <option value="Football">Football</option>
+                      <option value="Tennis">Tennis</option>
+                      <option value="Pickleball">Pickleball</option>
+                    </select>
+                    <ChevronDown size={17} color="#475569" className="st-add-trailing-icon" />
                   </div>
                 </div>
 
-                {/* Right Card: "Today's Schedule" */}
-                <div
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: 18,
-                    padding: '22px 24px',
-                    border: '1px solid #E2E8F0',
-                    boxShadow: '0 2px 12px rgba(0,0,0,0.02)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  {/* Card Header */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <CalendarDays size={20} color="#0F172A" />
-                      <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                        Today's Schedule
-                      </h2>
+                {/* Session Date */}
+                <div className="st-add-field-group">
+                  <label className="st-add-field-label" htmlFor="st-add-date">
+                    Session Date
+                  </label>
+                  <div className="st-add-input-box">
+                    <span className="st-add-input-icon" aria-hidden="true">
+                      <Calendar size={18} color="#334155" />
+                    </span>
+                    <input
+                      id="st-add-date"
+                      type={dateInputType}
+                      placeholder="Select Date"
+                      className="st-add-control"
+                      value={newSessionForm.date}
+                      onFocus={() => setDateInputType('date')}
+                      onBlur={() => { if (!newSessionForm.date) setDateInputType('text'); }}
+                      onChange={(e) => setNewSessionForm((p) => ({ ...p, date: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                {/* Session Time */}
+                <div className="st-add-field-group">
+                  <label className="st-add-field-label" htmlFor="st-add-time">
+                    Session Time
+                  </label>
+                  <div className="st-add-input-box">
+                    <span className="st-add-input-icon" aria-hidden="true">
+                      <Clock size={18} color="#334155" />
+                    </span>
+                    <input
+                      id="st-add-time"
+                      type={timeInputType}
+                      placeholder="Select Time"
+                      className="st-add-control"
+                      value={newSessionForm.time}
+                      onFocus={() => setTimeInputType('time')}
+                      onBlur={() => { if (!newSessionForm.time) setTimeInputType('text'); }}
+                      onChange={(e) => setNewSessionForm((p) => ({ ...p, time: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                {/* Session Description */}
+                <div className="st-add-field-group">
+                  <label className="st-add-field-label" htmlFor="st-add-desc">
+                    Session Description
+                  </label>
+                  <textarea
+                    id="st-add-desc"
+                    placeholder="Enter session details..."
+                    className="st-add-textarea"
+                    value={newSessionForm.description}
+                    onChange={(e) => setNewSessionForm((p) => ({ ...p, description: e.target.value }))}
+                  />
+                </div>
+
+                <button type="submit" className="st-add-submit-pill">
+                  <Calendar size={17} color="#FFFFFF" />
+                  <span>Create Session</span>
+                </button>
+              </form>
+            </div>
+          ) : (
+            <>
+          {/* ============================================================== */}
+          {/* TAB 1: DASHBOARD VIEW (Emerald Sports Redesign)                */}
+          {/* ============================================================== */}
+          {activeTab === 'dashboard' && (() => {
+            const displaySportsName = (currentTrainer.name || 'Vikram Rajput').replace(/\s*\(head coach\)\s*/i, '').trim();
+            const expMatch = String(currentTrainer.experience || '5+').match(/\d+\+?/);
+            const expBadgeVal = expMatch ? (expMatch[0].includes('+') ? expMatch[0] : `${expMatch[0]}+`) : '5+';
+            const ratingBadgeVal = Number(currentTrainer.rating) > 0 ? String(currentTrainer.rating) : '4.8';
+
+            const sportsTiles = [
+              {
+                name: 'Cricket',
+                svg: (
+                  <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M23.5 5.5l6 6-12.5 12.5-6-6L23.5 5.5z" fill="#D97706" stroke="#78350F" strokeWidth="1.5" strokeLinejoin="round" />
+                    <path d="M11 18l6 6-2.5 2.5-6-6L11 18z" fill="#92400E" />
+                    <path d="M8.5 26.5l-3 3" stroke="#0F172A" strokeWidth="2.8" strokeLinecap="round" />
+                    <circle cx="25.5" cy="24.5" r="4.2" fill="#DC2626" stroke="#7F1D1D" strokeWidth="1.2" />
+                    <path d="M23 22.5c1.5 1.5 3.5 2.5 5 4" stroke="#FECACA" strokeWidth="1" strokeDasharray="1.5 1.5" />
+                  </svg>
+                ),
+              },
+              {
+                name: 'Football',
+                svg: (
+                  <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <circle cx="18" cy="18" r="13" fill="#F8FAFC" stroke="#0F172A" strokeWidth="1.8" />
+                    <polygon points="18,11 23,15 21,21 15,21 13,15" fill="#0F172A" />
+                    <path d="M18 11V5M23 15l6-2M21 21l4 6M15 21l-4 6M13 15l-6-2" stroke="#0F172A" strokeWidth="1.6" strokeLinecap="round" />
+                  </svg>
+                ),
+              },
+              {
+                name: 'Badminton',
+                svg: (
+                  <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M15 6l12 10-7 7L10 11 15 6z" fill="#E2E8F0" stroke="#334155" strokeWidth="1.5" strokeLinejoin="round" />
+                    <path d="M17.5 8.5L13 13M20 11l-4.5 4.5M22.5 13.5L18 18" stroke="#64748B" strokeWidth="1.2" />
+                    <circle cx="24" cy="24" r="4" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.6" />
+                    <path d="M21 21l6 6" stroke="#10B981" strokeWidth="1.8" strokeLinecap="round" />
+                  </svg>
+                ),
+              },
+              {
+                name: 'Basketball',
+                svg: (
+                  <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <circle cx="18" cy="18" r="13" fill="#EA580C" stroke="#7C2D12" strokeWidth="1.6" />
+                    <path d="M5 18h26M18 5v26" stroke="#431407" strokeWidth="1.4" />
+                    <path d="M9 8.5c4 5.5 4 13.5 0 19M27 8.5c-4 5.5-4 13.5 0 19" stroke="#431407" strokeWidth="1.4" fill="none" />
+                  </svg>
+                ),
+              },
+            ];
+
+            const upcomingCards = trainerUpcomingSessions.length > 0
+              ? trainerUpcomingSessions.slice(0, 3)
+              : [
+                  {
+                    id: 'fallback-cricket-session',
+                    sport: 'Cricket',
+                    time: 'Today, 04:00 PM',
+                    court: 'Sports Ground',
+                    status: 'Upcoming',
+                  },
+                ];
+
+            return (
+              <div className="st-sports-dash-stack">
+                {/* 1. DARK HERO WELCOME CARD WITH EMERALD ACCENTS */}
+                <div className="st-sports-hero-card">
+                  <div className="st-sports-hero-bg-photo">
+                    <img
+                      src={cricketImg}
+                      alt={displaySportsName}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 22%' }}
+                    />
+                    <div className="st-sports-hero-scrim" />
+                  </div>
+
+                  <div className="st-sports-hero-content">
+                    <p className="st-sports-hero-kicker">Welcome Back,</p>
+                    <h1 className="st-sports-hero-name">{displaySportsName}</h1>
+                    <p className="st-sports-hero-role">(Sports Trainer)</p>
+
+                    <div className="st-sports-hero-tagline-wrap">
+                      <span className="st-sports-hero-tagline">Train • Motivate • Inspire</span>
+                      <svg
+                        className="st-sports-hero-swoosh"
+                        viewBox="0 0 135 10"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <defs>
+                          <linearGradient id="sportsHeroSwoosh" x1="0" y1="0" x2="135" y2="0" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#34D399" />
+                            <stop offset="60%" stopColor="#10B981" />
+                            <stop offset="100%" stopColor="#059669" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        <path
+                          d="M2 7C38 2.5 88 1.5 133 5.5"
+                          stroke="url(#sportsHeroSwoosh)"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
                     </div>
+                  </div>
+
+                  <div className="st-sports-hero-dots" aria-hidden="true">
+                    <span className="dot is-active" />
+                    <span className="dot" />
+                    <span className="dot" />
+                    <span className="dot" />
+                  </div>
+                </div>
+
+                {/* 3. 2x2 / 4-COL METRIC STAT CARDS */}
+                <div className="st-sports-stat-grid">
+                  <div onClick={() => setActiveTab('sessions')} className="st-sports-stat-card" style={{ cursor: 'pointer' }}>
+                    <div className="st-sports-stat-icon" style={{ background: '#ECFDF5', color: '#059669' }}>
+                      <Calendar size={20} color="#059669" />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="st-sports-stat-val">{trainerUpcomingSessions.length}</div>
+                      <div className="st-sports-stat-lbl">Upcoming Sessions</div>
+                    </div>
+                  </div>
+
+                  <div onClick={() => setActiveTab('customers')} className="st-sports-stat-card" style={{ cursor: 'pointer' }}>
+                    <div className="st-sports-stat-icon" style={{ background: '#ECFDF5', color: '#059669' }}>
+                      <Users size={20} color="#059669" />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="st-sports-stat-val">{assignedCustomers.length}</div>
+                      <div className="st-sports-stat-lbl">Total Athletes</div>
+                    </div>
+                  </div>
+
+                  <div onClick={() => setActiveTab('reports')} className="st-sports-stat-card" style={{ cursor: 'pointer' }}>
+                    <div className="st-sports-stat-icon" style={{ background: '#FEF9C3', color: '#F59E0B' }}>
+                      <Star size={20} color="#F59E0B" fill="#F59E0B" />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="st-sports-stat-val">{ratingBadgeVal}</div>
+                      <div className="st-sports-stat-lbl">Your Rating</div>
+                    </div>
+                  </div>
+
+                  <div onClick={() => setActiveTab('profile')} className="st-sports-stat-card" style={{ cursor: 'pointer' }}>
+                    <div className="st-sports-stat-icon" style={{ background: '#ECFDF5', color: '#059669' }}>
+                      <Trophy size={20} color="#059669" />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="st-sports-stat-val">{expBadgeVal}</div>
+                      <div className="st-sports-stat-lbl">Years Experience</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. MY SPORTS SECTION (4 CLEAN SPORT ICON TILES) */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div className="st-sports-section-hdr">
+                    <h2 className="st-sports-section-title">
+                      <Trophy size={17} color="#059669" />
+                      <span>My Sports</span>
+                    </h2>
                     <button
-                      onClick={() => setActiveTab('sessions')}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#059669',
-                        fontSize: '0.84rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
+                      type="button"
+                      onClick={() => setViewSportsModalOpen(true)}
+                      className="st-sports-section-link"
                     >
                       <span>View All</span>
-                      <ArrowRight size={14} />
+                      <ArrowRight size={13} />
                     </button>
                   </div>
 
-                  {/* Schedule Items List */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    {todayScheduleItems.length === 0 ? (
-                      <div style={{ padding: '28px 12px', textAlign: 'center', color: '#94A3B8', fontSize: '0.84rem' }}>
-                        No coaching sessions scheduled today for Coach {currentTrainer.name}.
-                      </div>
-                    ) : (
-                      todayScheduleItems.map((item) => (
-                        <div
-                          key={item.id}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '10px 14px',
-                            borderRadius: 12,
-                            background: '#F8FAFC',
-                            border: '1px solid #F1F5F9',
-                          }}
+                  <div className="st-sports-my-grid">
+                    {sportsTiles.map((tile) => {
+                      const isSel = selectedSportTile === tile.name;
+                      return (
+                        <button
+                          key={tile.name}
+                          type="button"
+                          onClick={() => setSelectedSportTile(tile.name)}
+                          className={`st-sports-icon-tile ${isSel ? 'is-selected' : ''}`}
                         >
-                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                            <span style={{ color: item.dotColor, fontSize: '1.1rem', lineHeight: 1.2 }}>●</span>
-                            <div>
-                              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748B' }}>
-                                {item.time}
-                              </div>
-                              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0F172A', marginTop: 2 }}>
-                                {item.title}
-                              </div>
-                              <div style={{ fontSize: '0.74rem', color: '#94A3B8', marginTop: 1 }}>
-                                {item.court}
-                              </div>
+                          <div className="st-sports-icon-wrap">{tile.svg}</div>
+                          <span className="st-sports-icon-lbl">{tile.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 5. UPCOMING SESSIONS SECTION */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div className="st-sports-section-hdr">
+                    <h2 className="st-sports-section-title">
+                      <CalendarDays size={17} color="#059669" />
+                      <span>Upcoming Sessions</span>
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('sessions')}
+                      className="st-sports-section-link"
+                    >
+                      <span>See All</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {upcomingCards.map((sess, idx) => {
+                      const thumbSrc =
+                        String(sess.sport || '').toLowerCase().includes('badminton')
+                          ? badmintonImg
+                          : String(sess.sport || '').toLowerCase().includes('football')
+                          ? footballImg
+                          : cricketImg;
+                      const sessionTitle = sess.title || `${sess.sport || 'Cricket'} Training`;
+                      return (
+                        <div
+                          key={sess.id || idx}
+                          onClick={() => setActiveTab('sessions')}
+                          className="st-sports-session-card"
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <img src={thumbSrc} alt={sessionTitle} className="st-sports-session-thumb" />
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div className="st-sports-session-title">{sessionTitle}</div>
+                            <div className="st-sports-session-meta">
+                              <Clock size={12} color="#059669" />
+                              <span>{sess.date && sess.time ? `${sess.date}, ${sess.time}` : sess.time}</span>
+                            </div>
+                            <div className="st-sports-session-meta">
+                              <MapPin size={12} color="#059669" />
+                              <span>{sess.court || 'Sports Ground'}</span>
                             </div>
                           </div>
-
-                          <span
-                            style={{
-                              padding: '4px 10px',
-                              borderRadius: 12,
-                              background: item.badgeBg,
-                              color: item.badgeColor,
-                              fontSize: '0.74rem',
-                              fontWeight: 700,
-                            }}
-                          >
-                            {item.status}
+                          <span className="st-sports-session-badge">
+                            {sess.status || 'Upcoming'}
                           </span>
                         </div>
-                      ))
-                    )}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
-
-              {/* 4. Bottom Row: "Quick Actions" and Motivational Athlete Banner */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1.45fr 1fr',
-                  gap: 20,
-                  alignItems: 'stretch',
-                }}
-              >
-                {/* Left: Quick Actions */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Zap size={18} color="#0F172A" />
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                      Quick Actions
-                    </h3>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(4, 1fr)',
-                      gap: 14,
-                    }}
-                  >
-                    {/* Action 1: View My Sessions */}
-                    <button
-                      onClick={() => setActiveTab('sessions')}
-                      style={{
-                        background: '#FFFFFF',
-                        borderRadius: 14,
-                        padding: '18px 14px',
-                        border: '1px solid #E2E8F0',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 10,
-                        cursor: 'pointer',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      <CalendarDays size={22} color="#0F172A" />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A', textAlign: 'center' }}>
-                        View My Sessions
-                      </span>
-                    </button>
-
-                    {/* Action 2: View Customers */}
-                    <button
-                      onClick={() => setViewCustomersModalOpen(true)}
-                      style={{
-                        background: '#FFFFFF',
-                        borderRadius: 14,
-                        padding: '18px 14px',
-                        border: '1px solid #E2E8F0',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 10,
-                        cursor: 'pointer',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      <Users size={22} color="#0F172A" />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A', textAlign: 'center' }}>
-                        View Customers
-                      </span>
-                    </button>
-
-                    {/* Action 3: Update Profile */}
-                    <button
-                      onClick={() => setActiveTab('profile')}
-                      style={{
-                        background: '#FFFFFF',
-                        borderRadius: 14,
-                        padding: '18px 14px',
-                        border: '1px solid #E2E8F0',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 10,
-                        cursor: 'pointer',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      <User size={22} color="#0F172A" />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A', textAlign: 'center' }}>
-                        Update Profile
-                      </span>
-                    </button>
-
-                    {/* Action 4: Logout */}
-                    <button
-                      onClick={() => setLogoutModalOpen(true)}
-                      style={{
-                        background: '#FFFFFF',
-                        borderRadius: 14,
-                        padding: '18px 14px',
-                        border: '1px solid #E2E8F0',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 10,
-                        cursor: 'pointer',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      <LogOut size={22} color="#0F172A" />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A', textAlign: 'center' }}>
-                        Logout
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Right: Motivational Banner ("Inspire. Train. Excel.") */}
-                <div
-                  style={{
-                    borderRadius: 18,
-                    overflow: 'hidden',
-                    position: 'relative',
-                    backgroundImage: `linear-gradient(to right, rgba(11, 19, 32, 0.88) 0%, rgba(11, 19, 32, 0.4) 100%), url(${quickActionsAthleteImg})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    padding: '24px 28px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    boxShadow: '0 4px 18px rgba(0,0,0,0.08)',
-                  }}
-                >
-                  <h3
-                    style={{
-                      fontSize: '1.35rem',
-                      fontWeight: 900,
-                      color: '#FFFFFF',
-                      margin: '0 0 6px 0',
-                      letterSpacing: '-0.01em',
-                    }}
-                  >
-                    Inspire. Train. Excel.
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: '0.84rem',
-                      color: '#E2E8F0',
-                      margin: 0,
-                      lineHeight: 1.45,
-                      maxWidth: '85%',
-                    }}
-                  >
-                    Together for a healthier and stronger community.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* ============================================================== */}
           {/* TAB 2: MY SESSIONS VIEW (Exact Match of User Reference Image) */}
           {/* ============================================================== */}
           {activeTab === 'sessions' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <>
+              {/* MOBILE SESSIONS VIEW */}
+              <div className="st-sessions-mobile-view">
+                {/* Mobile Sessions Top Bar */}
+                <div className="st-mobile-page-header">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <button
+                      type="button"
+                      className="st-mobile-header-icon-btn"
+                      aria-label="Back to Dashboard"
+                      onClick={() => setActiveTab('dashboard')}
+                    >
+                      <ArrowLeft size={20} color="#0F172A" />
+                    </button>
+                    <h1 style={{ fontSize: '1.22rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                      Sessions
+                    </h1>
+                  </div>
+                  <button
+                    type="button"
+                    className="st-mobile-header-icon-btn st-add-session-trigger"
+                    aria-label="Add Session"
+                    onClick={() => setAddSessionOpen(true)}
+                  >
+                    <Calendar size={20} color="#059669" />
+                  </button>
+                </div>
+
+                {/* Segmented Pill Switch: Upcoming / Completed */}
+                <div className="st-sessions-segmented-pill">
+                  <button
+                    type="button"
+                    className={`st-sessions-pill-btn ${sessionsSubTab === 'upcoming' ? 'is-active' : ''}`}
+                    onClick={() => setSessionsSubTab('upcoming')}
+                  >
+                    Upcoming ({trainerUpcomingSessions.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`st-sessions-pill-btn ${sessionsSubTab === 'completed' ? 'is-active' : ''}`}
+                    onClick={() => setSessionsSubTab('completed')}
+                  >
+                    Completed ({trainerAssignmentHistory.length})
+                  </button>
+                </div>
+
+                {/* Session Cards Stack */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {(sessionsSubTab === 'upcoming' ? trainerUpcomingSessions : trainerAssignmentHistory).length === 0 ? (
+                    <div
+                      style={{
+                        background: '#FFFFFF',
+                        borderRadius: 18,
+                        padding: '32px 18px',
+                        textAlign: 'center',
+                        color: '#64748B',
+                        border: '1px solid #E2E8F0',
+                        fontSize: '0.88rem',
+                      }}
+                    >
+                      No {sessionsSubTab} sessions found.
+                    </div>
+                  ) : (
+                    (sessionsSubTab === 'upcoming' ? trainerUpcomingSessions : trainerAssignmentHistory).map((item, idx) => {
+                      const sportKey = (item.sport || '').toLowerCase();
+                      const thumb = sportKey.includes('cricket')
+                        ? cricketImg
+                        : sportKey.includes('football')
+                        ? footballImg
+                        : sportKey.includes('tennis') || sportKey.includes('pickle')
+                        ? tennisImg
+                        : [badmintonImg, cricketImg, tennisImg][idx % 3];
+                      const title =
+                        sessionsSubTab === 'upcoming'
+                          ? `${item.sport || 'Badminton'} Coaching`
+                          : item.drill || `${item.sport || 'Badminton'} Session`;
+                      const badgeText = sessionsSubTab === 'upcoming' ? 'Upcoming' : item.status || 'Completed';
+
+                      return (
+                        <div key={item.id || idx} className="st-mobile-session-card">
+                          <img
+                            src={thumb}
+                            alt={title}
+                            className="st-mobile-session-thumb"
+                          />
+                          <div className="st-mobile-session-body">
+                            <div className="st-mobile-session-top">
+                              <h3 className="st-mobile-session-title">{title}</h3>
+                              <span className="st-mobile-session-badge">{badgeText}</span>
+                            </div>
+
+                            <div className="st-mobile-session-meta">
+                              <Clock size={13} color="#64748B" />
+                              <span>{item.date}, {item.time}</span>
+                            </div>
+
+                            <div className="st-mobile-session-meta">
+                              <MapPin size={13} color="#64748B" />
+                              <span>{item.court}</span>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
+                              <button
+                                type="button"
+                                className="st-mobile-session-details-btn"
+                                onClick={() => setSelectedSessionDetail({ ...item, title, badgeText, thumb })}
+                              >
+                                <span>View Details</span>
+                                <ArrowRight size={13} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* DESKTOP SESSIONS VIEW */}
+              <div className="st-sessions-desktop-view" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
               {/* Top Banner Card: Trainer Info & 3 KPI Badges */}
               <div
                 style={{
@@ -2448,13 +2519,151 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
                 </div>
               </div>
             </div>
+            </>
+          )}
+
+          {/* Session Details Sheet Modal */}
+          {selectedSessionDetail && (
+            <div
+              style={{
+                position: 'fixed',
+                inset: 0,
+                background: 'rgba(15, 23, 42, 0.55)',
+                backdropFilter: 'blur(3px)',
+                display: 'flex',
+                alignItems: 'flex-end',
+                justifyContent: 'center',
+                zIndex: 130,
+                padding: 12,
+              }}
+              onClick={() => setSelectedSessionDetail(null)}
+            >
+              <div
+                style={{
+                  background: '#FFFFFF',
+                  borderRadius: 22,
+                  width: '100%',
+                  maxWidth: 440,
+                  padding: '20px',
+                  boxShadow: '0 20px 44px rgba(15, 23, 42, 0.25)',
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span className="st-mobile-session-badge">{selectedSessionDetail.badgeText}</span>
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>
+                      {selectedSessionDetail.title}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSessionDetail(null)}
+                    style={{ background: '#F1F5F9', border: 'none', borderRadius: 9999, width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                  >
+                    <X size={16} color="#475569" />
+                  </button>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.86rem', color: '#475569', background: '#F8FAFC', padding: 14, borderRadius: 14, border: '1px solid #E2E8F0' }}>
+                  <div><strong style={{ color: '#0F172A' }}>Sport:</strong> {selectedSessionDetail.sport}</div>
+                  <div><strong style={{ color: '#0F172A' }}>Schedule:</strong> {selectedSessionDetail.date} • {selectedSessionDetail.time}</div>
+                  <div><strong style={{ color: '#0F172A' }}>Court:</strong> {selectedSessionDetail.court}</div>
+                  {selectedSessionDetail.customer && (
+                    <div><strong style={{ color: '#0F172A' }}>Athlete:</strong> {selectedSessionDetail.customer}</div>
+                  )}
+                  {selectedSessionDetail.drill && (
+                    <div><strong style={{ color: '#0F172A' }}>Focus Drill:</strong> {selectedSessionDetail.drill}</div>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
 
           {/* ============================================================== */}
-          {/* TAB 3: MY PROFILE VIEW (Identical to Receptionist Interface)   */}
+          {/* TAB 3: MY PROFILE / SETTINGS VIEW                              */}
           {/* ============================================================== */}
-          {activeTab === 'profile' && (
-            <div>
+          {(activeTab === 'profile' || activeTab === 'settings') && (
+            <>
+              {/* MOBILE SETTINGS VIEW */}
+              <div className="st-settings-mobile-view">
+                {/* Header */}
+                <div className="st-mobile-page-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+                  <button
+                    type="button"
+                    className="st-mobile-header-icon-btn"
+                    aria-label="Back to Dashboard"
+                    onClick={() => setActiveTab('dashboard')}
+                  >
+                    <ArrowLeft size={20} color="#0F172A" />
+                  </button>
+                  <h1 style={{ fontSize: '1.22rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                    Settings
+                  </h1>
+                </div>
+
+                {/* Profile Summary Card */}
+                <div className="st-mobile-settings-profile-card">
+                  <img
+                    src={profileForm.avatar || currentTrainer.avatar}
+                    alt={profileForm.name || currentTrainer.name}
+                    className="st-mobile-settings-avatar"
+                  />
+                  <h2 className="st-mobile-settings-name">
+                    {profileForm.name || currentTrainer.name}
+                  </h2>
+                  <div className="st-mobile-settings-role">
+                    {profileForm.specialization || 'Head Coach'}
+                  </div>
+                  <button
+                    type="button"
+                    className="st-mobile-edit-profile-btn"
+                    onClick={() => setMobileSettingsSection('edit-profile')}
+                  >
+                    <Edit2 size={14} />
+                    <span>Edit Profile</span>
+                  </button>
+                </div>
+
+                {/* Grouped Action List Card */}
+                <div className="st-mobile-settings-menu-card">
+                  {[
+                    { id: 'edit-profile', label: 'Trainer Profile', icon: User },
+                    { id: 'notifications', label: 'Notifications', icon: Bell },
+                    { id: 'password', label: 'Change Password', icon: Lock },
+                    { id: 'privacy', label: 'Privacy & Security', icon: Shield },
+                    { id: 'support', label: 'Help & Support', icon: HelpCircle },
+                    { id: 'about', label: 'About PAMS', icon: Info },
+                  ].map((row) => {
+                    const Icon = row.icon;
+                    return (
+                      <button
+                        key={row.id}
+                        type="button"
+                        className="st-mobile-settings-row"
+                        onClick={() => setMobileSettingsSection(row.id)}
+                      >
+                        <span className="st-mobile-settings-row-left">
+                          <Icon size={18} color="#334155" />
+                          <span>{row.label}</span>
+                        </span>
+                        <ChevronRight size={17} color="#64748B" />
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    className="st-mobile-settings-logout-row"
+                    onClick={() => setLogoutModalOpen(true)}
+                  >
+                    <LogOut size={18} color="#DC2626" />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* DESKTOP PROFILE / SETTINGS VIEW */}
+              <div className="st-settings-desktop-view">
               <div style={{ marginBottom: 24 }}>
                 <h1 style={{ fontSize: '1.65rem', fontWeight: 900, color: '#0F172A', margin: '0 0 4px 0' }}>
                   My Profile
@@ -2921,6 +3130,244 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
                 </div>
               </div>
             </div>
+            </>
+          )}
+
+          {/* Mobile Full-Screen Settings Sub-Page */}
+          {mobileSettingsSection && (
+            <div className="st-mobile-settings-fullscreen">
+              {/* Header */}
+              <div className="st-mobile-settings-fs-header">
+                <button
+                  type="button"
+                  className="st-mobile-header-icon-btn"
+                  aria-label="Back to Settings"
+                  onClick={() => setMobileSettingsSection(null)}
+                >
+                  <ArrowLeft size={20} color="#0F172A" />
+                </button>
+                <h1 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: '#0F172A' }}>
+                  {mobileSettingsSection === 'edit-profile'
+                    ? 'Trainer Profile'
+                    : mobileSettingsSection === 'notifications'
+                    ? 'Notifications'
+                    : mobileSettingsSection === 'password'
+                    ? 'Change Password'
+                    : mobileSettingsSection === 'privacy'
+                    ? 'Privacy & Security'
+                    : mobileSettingsSection === 'support'
+                    ? 'Help & Support'
+                    : 'About PAMS'}
+                </h1>
+              </div>
+
+              {/* Scrollable Body */}
+              <div className="st-mobile-settings-fs-body">
+                {mobileSettingsSection === 'edit-profile' && (
+                  <form
+                    onSubmit={(e) => {
+                      handleUpdateProfile(e);
+                      setMobileSettingsSection(null);
+                    }}
+                    style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, paddingBottom: 6 }}>
+                      <img
+                        src={profileForm.avatar || currentTrainer.avatar}
+                        alt={profileForm.name}
+                        style={{ width: 88, height: 88, borderRadius: '50%', objectFit: 'cover', border: '3px solid #10B981' }}
+                      />
+                      <label
+                        style={{
+                          padding: '6px 14px',
+                          borderRadius: 9999,
+                          border: '1px solid #CBD5E1',
+                          background: '#F8FAFC',
+                          color: '#0F172A',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <Camera size={14} /> Change Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          style={{ display: 'none' }}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              const reader = new FileReader();
+                              reader.onload = (evt) => {
+                                setProfileForm((prev) => ({ ...prev, avatar: evt.target?.result }));
+                                showToast('Avatar photo updated!');
+                              };
+                              reader.readAsDataURL(file);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <div className="st-add-field-group">
+                      <label className="st-add-field-label">Full Name</label>
+                      <input
+                        type="text"
+                        value={profileForm.name}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, name: e.target.value }))}
+                        placeholder="Full Name"
+                        style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid #CBD5E1', fontSize: '0.90rem', fontWeight: 600, color: '#0F172A', outline: 'none' }}
+                      />
+                    </div>
+                    <div className="st-add-field-group">
+                      <label className="st-add-field-label">Specialization</label>
+                      <input
+                        type="text"
+                        value={profileForm.specialization}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, specialization: e.target.value }))}
+                        placeholder="Role / Specialization"
+                        style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid #CBD5E1', fontSize: '0.90rem', fontWeight: 600, color: '#0F172A', outline: 'none' }}
+                      />
+                    </div>
+                    <div className="st-add-field-group">
+                      <label className="st-add-field-label">Email Address</label>
+                      <input
+                        type="email"
+                        value={profileForm.email}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, email: e.target.value }))}
+                        placeholder="Email"
+                        style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid #CBD5E1', fontSize: '0.90rem', fontWeight: 600, color: '#0F172A', outline: 'none' }}
+                      />
+                    </div>
+                    <div className="st-add-field-group">
+                      <label className="st-add-field-label">Phone Number</label>
+                      <input
+                        type="text"
+                        value={profileForm.phone}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, phone: e.target.value }))}
+                        placeholder="Phone"
+                        style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid #CBD5E1', fontSize: '0.90rem', fontWeight: 600, color: '#0F172A', outline: 'none' }}
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      style={{ marginTop: 8, height: 48, borderRadius: 9999, border: 'none', background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', color: '#FFFFFF', fontWeight: 700, fontSize: '0.92rem', cursor: 'pointer', boxShadow: '0 6px 18px rgba(5, 150, 105, 0.25)' }}
+                    >
+                      Save Changes
+                    </button>
+                  </form>
+                )}
+
+                {mobileSettingsSection === 'password' && (
+                  <form
+                    onSubmit={async (e) => {
+                      await handleUpdatePassword(e);
+                      setMobileSettingsSection(null);
+                    }}
+                    style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+                  >
+                    <div className="st-add-field-group">
+                      <label className="st-add-field-label">Current Password</label>
+                      <input
+                        type="password"
+                        value={passwordForm.currentPassword}
+                        onChange={(e) => setPasswordForm((p) => ({ ...p, currentPassword: e.target.value }))}
+                        placeholder="Enter current password"
+                        style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid #CBD5E1', fontSize: '0.90rem', outline: 'none' }}
+                      />
+                    </div>
+                    <div className="st-add-field-group">
+                      <label className="st-add-field-label">New Password</label>
+                      <input
+                        type="password"
+                        value={passwordForm.newPassword}
+                        onChange={(e) => setPasswordForm((p) => ({ ...p, newPassword: e.target.value }))}
+                        placeholder="Enter new password"
+                        style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid #CBD5E1', fontSize: '0.90rem', outline: 'none' }}
+                      />
+                    </div>
+                    <div className="st-add-field-group">
+                      <label className="st-add-field-label">Confirm New Password</label>
+                      <input
+                        type="password"
+                        value={passwordForm.confirmPassword}
+                        onChange={(e) => setPasswordForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                        placeholder="Re-enter new password"
+                        style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid #CBD5E1', fontSize: '0.90rem', outline: 'none' }}
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={savingPassword}
+                      style={{ marginTop: 8, height: 48, borderRadius: 9999, border: 'none', background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', color: '#FFFFFF', fontWeight: 700, fontSize: '0.92rem', cursor: 'pointer', boxShadow: '0 6px 18px rgba(5, 150, 105, 0.25)' }}
+                    >
+                      {savingPassword ? 'Updating...' : 'Update Password'}
+                    </button>
+                  </form>
+                )}
+
+                {mobileSettingsSection === 'notifications' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderRadius: 16, background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                      <div>
+                        <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0F172A' }}>Session & Athlete Alerts</div>
+                        <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: 2 }}>Receive instant notifications for bookings and messages</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCoachNotifsEnabled((prev) => !prev);
+                          showToast('Notification preference updated');
+                        }}
+                        style={{
+                          padding: '7px 16px',
+                          borderRadius: 9999,
+                          border: 'none',
+                          background: coachNotifsEnabled ? '#059669' : '#CBD5E1',
+                          color: '#FFFFFF',
+                          fontWeight: 700,
+                          fontSize: '0.80rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {coachNotifsEnabled ? 'On' : 'Off'}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileSettingsSection(null);
+                        setActiveTab('notifications');
+                      }}
+                      style={{ height: 46, borderRadius: 9999, border: 'none', background: '#059669', color: '#FFFFFF', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer' }}
+                    >
+                      View All Notifications
+                    </button>
+                  </div>
+                )}
+
+                {mobileSettingsSection === 'privacy' && (
+                  <div style={{ fontSize: '0.88rem', color: '#475569', lineHeight: 1.6, background: '#F8FAFC', padding: 16, borderRadius: 16, border: '1px solid #E2E8F0' }}>
+                    Your coaching shift timings ({currentTrainer.shiftTiming}) and assigned court roster are protected by PAMS role-based access control.
+                  </div>
+                )}
+
+                {mobileSettingsSection === 'support' && (
+                  <div style={{ fontSize: '0.88rem', color: '#475569', lineHeight: 1.6, background: '#F8FAFC', padding: 16, borderRadius: 16, border: '1px solid #E2E8F0' }}>
+                    Need assistance with court assignments or schedules? Contact the PAMS Operations Desk at <strong style={{ color: '#0F172A' }}>support@pamsfitness.in</strong>.
+                  </div>
+                )}
+
+                {mobileSettingsSection === 'about' && (
+                  <div style={{ fontSize: '0.88rem', color: '#475569', lineHeight: 1.6, background: '#F8FAFC', padding: 16, borderRadius: 16, border: '1px solid #E2E8F0' }}>
+                    <strong style={{ color: '#0F172A' }}>PAMS Fitness &amp; Sports</strong> Trainer Portal — Manage athletic coaching schedules, assigned athletes, and court sessions seamlessly.
+                  </div>
+                )}
+              </div>
+            </div>
           )}
 
           {activeTab === 'connect' && (
@@ -3163,6 +3610,801 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
                 </div>
               )}
             </div>
+          )}
+
+          {activeTab === 'customers' && mobileCustomerDetail && (() => {
+            const cust = mobileCustomerDetail;
+            const custPhone = cust.phone
+              ? (cust.phone.startsWith('+') ? cust.phone : `+91 ${cust.phone}`)
+              : '+91 98765 43210';
+            const custNote = customerNotesMap[cust.id] ?? 'Good performance. Keep going!';
+            return (
+              <div className="st-customer-profile-view">
+                {/* Header */}
+                <div className="st-mobile-page-header" style={{ position: 'relative' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <button
+                      type="button"
+                      className="st-mobile-header-icon-btn"
+                      aria-label="Back to Customers"
+                      onClick={() => setMobileCustomerDetail(null)}
+                    >
+                      <ArrowLeft size={20} color="#0F172A" />
+                    </button>
+                    <h1 style={{ fontSize: '1.18rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                      Customer Profile
+                    </h1>
+                  </div>
+                  <button
+                    type="button"
+                    className="st-mobile-header-icon-btn"
+                    aria-label="Customer Actions"
+                    onClick={() => setCustomerProfileMenuOpen((prev) => !prev)}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#334155">
+                      <circle cx="12" cy="5" r="2" />
+                      <circle cx="12" cy="12" r="2" />
+                      <circle cx="12" cy="19" r="2" />
+                    </svg>
+                  </button>
+
+                  {customerProfileMenuOpen && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 48,
+                        right: 4,
+                        background: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: 14,
+                        boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
+                        padding: 6,
+                        zIndex: 40,
+                        minWidth: 165,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomerProfileMenuOpen(false);
+                          setMobileCustomerDetail(null);
+                          setAddSessionOpen(true);
+                        }}
+                        style={{ width: '100%', padding: '8px 12px', border: 'none', background: 'transparent', textAlign: 'left', fontSize: '0.82rem', fontWeight: 600, color: '#0F172A', borderRadius: 8, cursor: 'pointer' }}
+                      >
+                        Add Session
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomerProfileMenuOpen(false);
+                          setEditingCustomerNote(true);
+                          setCustomerProfileTab('overview');
+                        }}
+                        style={{ width: '100%', padding: '8px 12px', border: 'none', background: 'transparent', textAlign: 'left', fontSize: '0.82rem', fontWeight: 600, color: '#059669', borderRadius: 8, cursor: 'pointer' }}
+                      >
+                        Edit Coach Note
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Centered Avatar, Name + Active Badge, Phone */}
+                <div className="st-cust-prof-hero">
+                  <img
+                    src={cust.avatar || memberRahul}
+                    alt={cust.name}
+                    className="st-cust-prof-avatar"
+                  />
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <h2 className="st-cust-prof-name">{cust.name}</h2>
+                    <span className="st-mobile-customer-badge">{cust.status || 'Active'}</span>
+                  </div>
+                  <div className="st-cust-prof-phone">{custPhone}</div>
+                </div>
+
+                {/* Underline Sub-Tabs: Overview | Progress | Sessions */}
+                <div className="st-cust-prof-tabs">
+                  {[
+                    { id: 'overview', label: 'Overview' },
+                    { id: 'progress', label: 'Progress' },
+                    { id: 'sessions', label: 'Sessions' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`st-cust-prof-tab-btn ${customerProfileTab === t.id ? 'is-active' : ''}`}
+                      onClick={() => setCustomerProfileTab(t.id)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                {customerProfileTab === 'overview' && (
+                  <>
+                    {/* 3-Column KPI Stat Cards */}
+                    <div className="st-cust-prof-kpi-grid">
+                      <div className="st-cust-prof-kpi-card">
+                        <div className="st-cust-prof-kpi-val">{cust.sessionsCompleted || 12}</div>
+                        <div className="st-cust-prof-kpi-lbl">Sessions</div>
+                      </div>
+                      <div className="st-cust-prof-kpi-card">
+                        <div className="st-cust-prof-kpi-val">95%</div>
+                        <div className="st-cust-prof-kpi-lbl">Attendance</div>
+                      </div>
+                      <div className="st-cust-prof-kpi-card">
+                        <div className="st-cust-prof-kpi-val">{cust.rating || '4.8'}</div>
+                        <div className="st-cust-prof-kpi-lbl">Rating</div>
+                      </div>
+                    </div>
+
+                    {/* Progress Chart Card */}
+                    <div className="st-cust-prof-card">
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                        <h3 className="st-cust-prof-card-title">Progress Chart</h3>
+                        <button
+                          type="button"
+                          onClick={() => setCustomerProfileTab('progress')}
+                          style={{ background: 'transparent', border: 'none', color: '#059669', fontSize: '0.80rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        >
+                          <span>View Details</span>
+                          <ArrowRight size={13} />
+                        </button>
+                      </div>
+
+                      <div className="st-cust-chart-box">
+                        <svg viewBox="0 0 320 140" width="100%" height="140" style={{ display: 'block', overflow: 'visible' }}>
+                          <defs>
+                            <linearGradient id="custProgressFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                              <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
+                              <stop offset="100%" stopColor="#10B981" stopOpacity="0.02" />
+                            </linearGradient>
+                          </defs>
+                          {/* Y-Axis Labels & Dashed Gridlines */}
+                          {[
+                            { y: 14, label: '100' },
+                            { y: 40, label: '75' },
+                            { y: 66, label: '50' },
+                            { y: 92, label: '25' },
+                            { y: 118, label: '0' },
+                          ].map((tick) => (
+                            <g key={tick.label}>
+                              <text x="20" y={tick.y + 4} fontSize="10" fill="#64748B" textAnchor="end" fontWeight="600">
+                                {tick.label}
+                              </text>
+                              <line x1="28" y1={tick.y} x2="310" y2={tick.y} stroke="#E2E8F0" strokeDasharray="3 3" strokeWidth="1" />
+                            </g>
+                          ))}
+                          {/* Area & Smooth Curve */}
+                          <path
+                            d="M 45 84 C 85 72, 105 60, 128 60 C 160 60, 182 70, 212 58 C 242 46, 272 28, 296 22 L 296 118 L 45 118 Z"
+                            fill="url(#custProgressFill)"
+                          />
+                          <path
+                            d="M 45 84 C 85 72, 105 60, 128 60 C 160 60, 182 70, 212 58 C 242 46, 272 28, 296 22"
+                            fill="none"
+                            stroke="#16A34A"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                          />
+                          {/* Data Points */}
+                          {[
+                            { x: 45, y: 84 },
+                            { x: 128, y: 60 },
+                            { x: 212, y: 58 },
+                            { x: 296, y: 22 },
+                          ].map((pt, pIdx) => (
+                            <circle key={pIdx} cx={pt.x} cy={pt.y} r="4" fill="#FFFFFF" stroke="#16A34A" strokeWidth="2.2" />
+                          ))}
+                          {/* X-Axis Month Labels */}
+                          {[
+                            { x: 45, lbl: 'Oct' },
+                            { x: 108, lbl: 'Nov' },
+                            { x: 170, lbl: 'Dec' },
+                            { x: 233, lbl: 'Jan' },
+                            { x: 296, lbl: 'Feb' },
+                          ].map((m) => (
+                            <text key={m.lbl} x={m.x} y="135" fontSize="10.5" fill="#475569" textAnchor="middle" fontWeight="600">
+                              {m.lbl}
+                            </text>
+                          ))}
+                        </svg>
+                      </div>
+                    </div>
+
+                    {/* Notes Section Card */}
+                    <div className="st-cust-prof-card">
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <h3 className="st-cust-prof-card-title">Notes</h3>
+                        {!editingCustomerNote && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingCustomerNote(true)}
+                            style={{ background: 'transparent', border: 'none', color: '#059669', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Edit
+                          </button>
+                        )}
+                      </div>
+
+                      {editingCustomerNote ? (
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <input
+                            type="text"
+                            value={custNote}
+                            onChange={(e) => setCustomerNotesMap((prev) => ({ ...prev, [cust.id]: e.target.value }))}
+                            style={{ flex: 1, padding: '8px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: '0.84rem' }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCustomerNote(false);
+                              showToast('Coach note saved');
+                            }}
+                            style={{ padding: '8px 14px', borderRadius: 10, border: 'none', background: '#059669', color: '#FFFFFF', fontSize: '0.80rem', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Save
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="st-cust-note-box">
+                          <span className="st-cust-note-icon" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M12 20h9" />
+                              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                            </svg>
+                          </span>
+                          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A' }}>
+                            {custNote}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {customerProfileTab === 'progress' && (
+                  <div className="st-cust-prof-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <h3 className="st-cust-prof-card-title">Athletic Progress Breakdown</h3>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', padding: '10px 12px', background: '#F8FAFC', borderRadius: 12 }}>
+                      <span style={{ color: '#475569', fontWeight: 600 }}>Assigned Discipline</span>
+                      <span style={{ color: '#0F172A', fontWeight: 800 }}>{cust.sport || 'Badminton'}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', padding: '10px 12px', background: '#F8FAFC', borderRadius: 12 }}>
+                      <span style={{ color: '#475569', fontWeight: 600 }}>Court / Arena</span>
+                      <span style={{ color: '#059669', fontWeight: 800 }}>{cust.assignedCourt || 'Badminton Court 1'}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', padding: '10px 12px', background: '#F8FAFC', borderRadius: 12 }}>
+                      <span style={{ color: '#475569', fontWeight: 600 }}>Attendance Consistency</span>
+                      <span style={{ color: '#059669', fontWeight: 800 }}>95%</span>
+                    </div>
+                  </div>
+                )}
+
+                {customerProfileTab === 'sessions' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {trainerUpcomingSessions.map((sess, idx) => (
+                      <div key={idx} className="st-cust-prof-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ fontSize: '0.90rem', fontWeight: 800, color: '#0F172A' }}>{sess.sport} Coaching</div>
+                          <div style={{ fontSize: '0.76rem', color: '#64748B', marginTop: 2 }}>{sess.date} • {sess.time}</div>
+                        </div>
+                        <span className="st-mobile-session-badge">{sess.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {activeTab === 'customers' && !mobileCustomerDetail && (
+            <div style={{ maxWidth: 1080, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {/* Page Header matching Mobile Mockup */}
+              <div className="st-mobile-page-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <button
+                    type="button"
+                    className="st-mobile-header-icon-btn"
+                    aria-label="Back to Dashboard"
+                    onClick={() => setActiveTab('dashboard')}
+                  >
+                    <ArrowLeft size={20} color="#0F172A" />
+                  </button>
+                  <h1 style={{ fontSize: '1.22rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                    Customers
+                  </h1>
+                </div>
+                <button
+                  type="button"
+                  className="st-mobile-header-icon-btn"
+                  aria-label="Go to Sessions"
+                  onClick={() => setActiveTab('sessions')}
+                >
+                  <Calendar size={20} color="#334155" />
+                </button>
+              </div>
+
+              {/* Search Customers + Filter Icon Row */}
+              <div className="st-customers-search-row">
+                <div className="st-customers-search-input-wrap">
+                  <Search
+                    size={16}
+                    color="#94A3B8"
+                    style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }}
+                  />
+                  <input
+                    type="text"
+                    value={customerSearchQuery}
+                    onChange={(e) => {
+                      setCustomerSearchQuery(e.target.value);
+                      setCustomerPage(1);
+                    }}
+                    placeholder="Search customers..."
+                    className="st-customers-search-input"
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={`st-customers-filter-btn ${customerFilterOpen ? 'is-open' : ''}`}
+                  aria-label="Filter customers"
+                  onClick={() => setCustomerFilterOpen((prev) => !prev)}
+                >
+                  <Filter size={19} color={customerFilterOpen ? '#059669' : '#334155'} />
+                </button>
+              </div>
+
+              {/* Optional Filter Chips Strip */}
+              {customerFilterOpen && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingBottom: 2 }}>
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'active', label: 'Active' },
+                    { id: 'badminton', label: 'Badminton' },
+                    { id: 'cricket', label: 'Cricket' },
+                  ].map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setCustomerFilterValue(chip.id)}
+                      style={{
+                        padding: '5px 12px',
+                        borderRadius: 9999,
+                        border: customerFilterValue === chip.id ? '1px solid #059669' : '1px solid #E2E8F0',
+                        background: customerFilterValue === chip.id ? '#DCFCE7' : '#FFFFFF',
+                        color: customerFilterValue === chip.id ? '#059669' : '#475569',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('connect')}
+                    style={{
+                      marginLeft: 'auto',
+                      padding: '5px 12px',
+                      borderRadius: 9999,
+                      border: 'none',
+                      background: '#059669',
+                      color: '#FFFFFF',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Connect ({connectMessages.filter((m) => m.status === 'New Lead').length})
+                  </button>
+                </div>
+              )}
+
+              {/* Vertical Stack of Customer Rows */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {filteredAssignedCustomers
+                  .filter((c) => {
+                    if (customerFilterValue === 'all') return true;
+                    if (customerFilterValue === 'active') return (c.status || 'Active').toLowerCase() === 'active';
+                    return (c.sport || '').toLowerCase().includes(customerFilterValue);
+                  })
+                  .length === 0 ? (
+                  <div style={{ background: '#FFFFFF', borderRadius: 16, padding: 32, textAlign: 'center', color: '#64748B', border: '1px solid #E2E8F0' }}>
+                    No assigned customers match your search.
+                  </div>
+                ) : (
+                  filteredAssignedCustomers
+                    .filter((c) => {
+                      if (customerFilterValue === 'all') return true;
+                      if (customerFilterValue === 'active') return (c.status || 'Active').toLowerCase() === 'active';
+                      return (c.sport || '').toLowerCase().includes(customerFilterValue);
+                    })
+                    .map((customer) => (
+                      <div
+                        key={customer.id}
+                        className="st-mobile-customer-card"
+                        onClick={() => {
+                          setSelectedCustomerId(customer.id);
+                          setCustomerProfileTab('overview');
+                          setCustomerProfileMenuOpen(false);
+                          setMobileCustomerDetail(customer);
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                          <img
+                            src={customer.avatar || memberRahul}
+                            alt={customer.name}
+                            className="st-mobile-customer-avatar"
+                          />
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0F172A', textTransform: 'capitalize', lineHeight: 1.25 }}>
+                              {customer.name}
+                            </div>
+                            <div style={{ fontSize: '0.80rem', color: '#64748B', marginTop: 3, fontWeight: 500 }}>
+                              {customer.phone ? (customer.phone.startsWith('+') ? customer.phone : `+91 ${customer.phone}`) : '+91 98765 43210'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                          <span className="st-mobile-customer-badge">
+                            {customer.status || 'Active'}
+                          </span>
+                          <ChevronRight size={17} color="#64748B" />
+                        </div>
+                      </div>
+                    ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'reports' && (() => {
+            const baseCount = trainerUpcomingSessions.length + trainerAssignmentHistory.length;
+            const rangeData = {
+              '7d': {
+                sessions: Math.max(baseCount, 6),
+                customers: assignedCustomers.length,
+                bars: [
+                  { day: 'Mon', val: 7 },
+                  { day: 'Tue', val: 10 },
+                  { day: 'Wed', val: 13 },
+                  { day: 'Thu', val: 10 },
+                  { day: 'Fri', val: 9 },
+                  { day: 'Sat', val: 6 },
+                  { day: 'Sun', val: 9 },
+                ],
+                max: 15,
+              },
+              '30d': {
+                sessions: Math.max(baseCount * 2, 12),
+                customers: Math.max(assignedCustomers.length, 1),
+                bars: [
+                  { day: 'Mon', val: 11 },
+                  { day: 'Tue', val: 13 },
+                  { day: 'Wed', val: 15 },
+                  { day: 'Thu', val: 12 },
+                  { day: 'Fri', val: 10 },
+                  { day: 'Sat', val: 8 },
+                  { day: 'Sun', val: 11 },
+                ],
+                max: 15,
+              },
+              '3m': {
+                sessions: Math.max(baseCount * 5, 34),
+                customers: Math.max(assignedCustomers.length, 1),
+                bars: [
+                  { day: 'Mon', val: 9 },
+                  { day: 'Tue', val: 12 },
+                  { day: 'Wed', val: 14 },
+                  { day: 'Thu', val: 13 },
+                  { day: 'Fri', val: 11 },
+                  { day: 'Sat', val: 9 },
+                  { day: 'Sun', val: 10 },
+                ],
+                max: 15,
+              },
+              '1y': {
+                sessions: Math.max(baseCount * 16, 98),
+                customers: Math.max(assignedCustomers.length, 1),
+                bars: [
+                  { day: 'Mon', val: 12 },
+                  { day: 'Tue', val: 14 },
+                  { day: 'Wed', val: 15 },
+                  { day: 'Thu', val: 13 },
+                  { day: 'Fri', val: 12 },
+                  { day: 'Sat', val: 10 },
+                  { day: 'Sun', val: 13 },
+                ],
+                max: 15,
+              },
+            };
+            const currentReport = rangeData[reportsRange] || rangeData['7d'];
+            const topSportsData = [
+              { name: 'Cricket', pct: 65, image: cricketImg },
+              { name: 'Badminton', pct: 25, image: badmintonImg },
+              { name: 'Football', pct: 10, image: footballImg },
+            ];
+
+            return (
+              <div className="st-reports-page">
+                {/* Header Row: Back + Reports + Avatar */}
+                <div className="st-mobile-page-header">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <button
+                      type="button"
+                      className="st-mobile-header-icon-btn"
+                      aria-label="Back to Dashboard"
+                      onClick={() => setActiveTab('dashboard')}
+                    >
+                      <ArrowLeft size={20} color="#0F172A" />
+                    </button>
+                    <h1 style={{ fontSize: '1.22rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                      Reports
+                    </h1>
+                  </div>
+                  <img
+                    src={currentTrainer.avatar}
+                    alt={currentTrainer.name}
+                    onClick={() => setActiveTab('profile')}
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      border: '2px solid #E2E8F0',
+                      cursor: 'pointer',
+                    }}
+                  />
+                </div>
+
+                {/* Range Filter Pills */}
+                <div className="st-reports-range-row">
+                  {[
+                    { id: '7d', label: '7 Days' },
+                    { id: '30d', label: '30 Days' },
+                    { id: '3m', label: '3 Months' },
+                    { id: '1y', label: '1 Year' },
+                  ].map((pill) => (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      className={`st-reports-range-pill ${reportsRange === pill.id ? 'is-active' : ''}`}
+                      onClick={() => setReportsRange(pill.id)}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* 2-Column KPI Cards */}
+                <div className="st-reports-kpi-grid">
+                  <div className="st-reports-kpi-card">
+                    <div className="st-reports-kpi-icon">
+                      <svg width="28" height="20" viewBox="0 0 36 24" fill="none">
+                        <rect x="8" y="10" width="20" height="4" rx="2" fill="#10B981" />
+                        <rect x="2" y="6" width="4" height="12" rx="2" fill="#059669" />
+                        <rect x="7" y="4" width="4" height="16" rx="2" fill="#10B981" />
+                        <rect x="25" y="4" width="4" height="16" rx="2" fill="#10B981" />
+                        <rect x="30" y="6" width="4" height="12" rx="2" fill="#059669" />
+                      </svg>
+                    </div>
+                    <div className="st-reports-kpi-value">{currentReport.sessions}</div>
+                    <div className="st-reports-kpi-label">Total Sessions</div>
+                  </div>
+
+                  <div className="st-reports-kpi-card">
+                    <div className="st-reports-kpi-icon">
+                      <Users size={24} color="#059669" />
+                    </div>
+                    <div className="st-reports-kpi-value">{currentReport.customers}</div>
+                    <div className="st-reports-kpi-label">Active Customers</div>
+                  </div>
+                </div>
+
+                {/* Session Overview Bar Chart Card */}
+                <div className="st-reports-card">
+                  <h3 className="st-reports-card-title">Session Overview</h3>
+                  <div className="st-reports-chart-wrap">
+                    <div className="st-reports-y-axis">
+                      <span>15</span>
+                      <span>10</span>
+                      <span>5</span>
+                      <span>0</span>
+                    </div>
+                    <div className="st-reports-bars-grid">
+                      {currentReport.bars.map((bar) => (
+                        <div key={bar.day} className="st-reports-bar-col">
+                          <div className="st-reports-bar-track">
+                            <div
+                              className="st-reports-bar-fill"
+                              style={{ height: `${Math.round((bar.val / currentReport.max) * 100)}%` }}
+                            />
+                          </div>
+                          <span className="st-reports-bar-day">{bar.day}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Ratings Overview Card */}
+                <div className="st-reports-card">
+                  <h3 className="st-reports-card-title">Ratings Overview</h3>
+                  <div className="st-reports-rating-row">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <Star size={24} color="#F59E0B" fill="#F59E0B" />
+                      <span style={{ fontSize: '1.7rem', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                        {currentTrainer.rating || '5.0'}
+                      </span>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 500, marginBottom: 4 }}>
+                        (Based on {Math.max(trainerAssignmentHistory.length, 3)} reviews)
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star key={n} size={15} color="#F59E0B" fill="#F59E0B" />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Top Sports Card */}
+                <div className="st-reports-card">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <h3 className="st-reports-card-title" style={{ margin: 0 }}>Top Sports</h3>
+                    <button
+                      type="button"
+                      onClick={() => setViewSportsModalOpen(true)}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: '#059669',
+                        fontSize: '0.82rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <span>View All</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {topSportsData.map((sp) => (
+                      <div key={sp.name} className="st-reports-sport-row">
+                        <img src={sp.image} alt={sp.name} className="st-reports-sport-thumb" />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                            <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>{sp.name}</span>
+                            <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0F172A' }}>{sp.pct}%</span>
+                          </div>
+                          <div className="st-reports-progress-track">
+                            <div className="st-reports-progress-fill" style={{ width: `${sp.pct}%` }} />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {activeTab === 'notifications' && (() => {
+            const firstSess = trainerUpcomingSessions[0];
+            const firstCust = assignedCustomers[0];
+            const allNotifs = [
+              {
+                id: 'n-sess-1',
+                cat: 'sessions',
+                text: `New session assigned "${firstSess?.sport || 'Badminton'} Coaching" for ${firstSess?.date || 'today'} at ${firstSess?.time || '08:00 AM'}.`,
+                time: '2m ago',
+                targetTab: 'sessions',
+                kind: 'calendar',
+              },
+              {
+                id: 'n-cust-1',
+                cat: 'customers',
+                text: `New customer assigned ${firstCust?.name || 'Nani'}.`,
+                time: '10m ago',
+                targetTab: 'customers',
+                kind: 'users',
+              },
+              {
+                id: 'n-sys-1',
+                cat: 'system',
+                text: `Your rating has been updated to ${currentTrainer.rating || '5.0'} ★`,
+                time: '1h ago',
+                targetTab: 'reports',
+                kind: 'star',
+              },
+              {
+                id: 'n-sys-2',
+                cat: 'system',
+                text: 'Monthly report is ready to view.',
+                time: '1d ago',
+                targetTab: 'reports',
+                kind: 'info',
+              },
+            ];
+            const visibleNotifs = allNotifs.filter((n) => notifFilterTab === 'all' || n.cat === notifFilterTab);
+
+            return (
+              <div className="st-notifications-view">
+                {/* Header */}
+                <div className="st-mobile-page-header" style={{ justifyContent: 'flex-start', gap: 10 }}>
+                  <button
+                    type="button"
+                    className="st-mobile-header-icon-btn"
+                    aria-label="Back to Dashboard"
+                    onClick={() => setActiveTab('dashboard')}
+                  >
+                    <Bell size={20} color="#1E293B" />
+                  </button>
+                  <h1 style={{ fontSize: '1.22rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                    Notifications
+                  </h1>
+                </div>
+
+                {/* Filter Pills: All | Sessions | Customers | System */}
+                <div className="st-notif-filter-row">
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'sessions', label: 'Sessions' },
+                    { id: 'customers', label: 'Customers' },
+                    { id: 'system', label: 'System' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className={`st-notif-filter-pill ${notifFilterTab === tab.id ? 'is-active' : ''}`}
+                      onClick={() => setNotifFilterTab(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Notification List */}
+                <div className="st-notif-list">
+                  {visibleNotifs.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="st-notif-row"
+                      onClick={() => setActiveTab(item.targetTab)}
+                    >
+                      <span className={`st-notif-avatar st-notif-kind-${item.kind}`} aria-hidden="true">
+                        {item.kind === 'calendar' ? (
+                          <Calendar size={19} color="#059669" />
+                        ) : item.kind === 'users' ? (
+                          <Users size={19} color="#0284C7" />
+                        ) : item.kind === 'star' ? (
+                          <Star size={19} color="#F59E0B" fill="#F59E0B" />
+                        ) : (
+                          <Info size={19} color="#0284C7" />
+                        )}
+                      </span>
+                      <span className="st-notif-content">
+                        <span className="st-notif-text">{item.text}</span>
+                        <span className="st-notif-time">{item.time}</span>
+                      </span>
+                      <ChevronRight size={17} color="#475569" style={{ flexShrink: 0 }} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+            </>
           )}
         </main>
       </div>
@@ -3560,6 +4802,8 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
       {/* View All Sports Modal */}
       {viewSportsModalOpen && (
         <div
+          className="st-sports-modal-backdrop"
+          onClick={() => setViewSportsModalOpen(false)}
           style={{
             position: 'fixed',
             inset: 0,
@@ -3573,6 +4817,8 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
           }}
         >
           <div
+            className="st-sports-modal-card"
+            onClick={(e) => e.stopPropagation()}
             style={{
               background: '#FFFFFF',
               borderRadius: 20,
@@ -3582,24 +4828,26 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
               boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
               maxHeight: '90vh',
               overflowY: 'auto',
+              boxSizing: 'border-box',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Trophy size={22} color="#10B981" />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <Trophy size={20} color="#10B981" style={{ flexShrink: 0 }} />
                 <h2 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0F172A', margin: 0 }}>
                   All Assigned Sports Categories
                 </h2>
               </div>
               <button
                 onClick={() => setViewSportsModalOpen(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}
+                style={{ background: '#F1F5F9', border: 'none', borderRadius: 9999, width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#475569', flexShrink: 0 }}
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
             <div
+              className="st-sports-modal-grid"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(2, 1fr)',
@@ -3609,6 +4857,7 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
               {mySportsList.map((sport) => (
                 <div
                   key={sport.id}
+                  className="st-sports-modal-item"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -3617,22 +4866,24 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
                     borderRadius: 14,
                     background: '#F8FAFC',
                     border: '1px solid #E2E8F0',
+                    minWidth: 0,
+                    boxSizing: 'border-box',
                   }}
                 >
                   <img
                     src={sport.image}
                     alt={sport.name}
-                    style={{ width: 68, height: 68, borderRadius: 12, objectFit: 'cover' }}
+                    style={{ width: 62, height: 62, borderRadius: 12, objectFit: 'cover', flexShrink: 0 }}
                   />
-                  <div>
-                    <div style={{ fontSize: '0.98rem', fontWeight: 800, color: '#0F172A' }}>{sport.name}</div>
-                    <div style={{ fontSize: '0.78rem', color: '#64748B' }}>{sport.subtitle}</div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0F172A' }}>{sport.name}</div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: 1 }}>{sport.subtitle}</div>
                     <span
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 4,
-                        padding: '2px 8px',
+                        padding: '3px 9px',
                         borderRadius: 12,
                         background: '#ECFDF5',
                         color: '#059669',
@@ -3649,7 +4900,7 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
               ))}
             </div>
 
-            <div style={{ marginTop: 24, textAlign: 'right' }}>
+            <div className="st-sports-modal-footer" style={{ marginTop: 20, textAlign: 'right' }}>
               <button
                 onClick={() => setViewSportsModalOpen(false)}
                 style={{
@@ -3754,6 +5005,30 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
             </div>
           </div>
         </div>
+      )}
+      {/* Mobile Bottom Navigation Bar */}
+      {!mobileCustomerDetail && !addSessionOpen && (
+        <TrainerMobileBottomBar
+          activeTab={
+            activeTab === 'dashboard'
+              ? 'dashboard'
+              : activeTab === 'sessions'
+              ? 'sessions'
+              : activeTab === 'customers' || activeTab === 'connect'
+              ? 'customers'
+              : activeTab === 'reports'
+              ? 'reports'
+              : activeTab === 'settings' || activeTab === 'profile'
+              ? 'settings'
+              : ''
+          }
+          onSelect={(tabId) => {
+            setMobileCustomerDetail(null);
+            setActiveTab(tabId);
+            setMobileNavOpen(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
       )}
     </div>
   );

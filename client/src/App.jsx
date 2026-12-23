@@ -50,6 +50,41 @@ import './PamsLanding.css';
 import './PamsSports.css';
 import './PamsFitnessWhite.css';
 
+const isTrainerRole = (role) => {
+  const r = String(role || '').toLowerCase().trim();
+  return (
+    r === 'trainer' ||
+    r === 'coach' ||
+    r === 'gym_trainer' ||
+    r === 'gym-trainer' ||
+    r === 'sports_trainer' ||
+    r === 'sports-trainer'
+  );
+};
+
+const isSportsTrainerAccount = (u) => {
+  if (!u || !isTrainerRole(u.role)) return false;
+  const r = String(u.role || '').toLowerCase().trim();
+  if (r === 'gym_trainer' || r === 'gym-trainer') return false;
+  if (r === 'sports_trainer' || r === 'sports-trainer') return true;
+  const svc = `${u.assignedService || ''} ${u.adminDomain || ''} ${u.department || ''} ${u.discipline || ''}`.toLowerCase();
+  if (/\b(gym|fitness|strength|hiit|yoga|zumba|crossfit|pilates|bodybuilding)\b/.test(svc) && !/\bsports?\b/.test(svc)) {
+    return false;
+  }
+  const spec = `${u.specialization || ''} ${u.spec || ''} ${u.sport || ''}`.toLowerCase();
+  if (
+    /\b(sports?|turf|court|badminton|cricket|football|tennis|swimming|basketball|pickleball)\b/.test(svc) ||
+    (Array.isArray(u.assignedSports) && u.assignedSports.length > 0) ||
+    /\b(badminton|cricket|football|tennis|swimming|basketball|pickleball|turf|court)\b/.test(spec)
+  ) {
+    return true;
+  }
+  if (/\ball\b/.test(svc)) {
+    return u.origin === 'sports';
+  }
+  return false;
+};
+
 function App() {
   const { user: authUser, logout: authLogout, setUser: setAuthUser } = useAuth();
 
@@ -85,7 +120,7 @@ function App() {
       }
 
       // If user IS logged in, ignore stale auth-page hashes/URLs and clean them from address bar
-      const savedStorageView = localStorage.getItem('pams_current_view');
+      const savedStorageView = sessionStorage.getItem('pams_current_view') || localStorage.getItem('pams_current_view');
       const savedView = (!isAuthUrl && hashView) 
         ? hashView 
         : (savedStorageView && savedStorageView !== 'auth-page' && savedStorageView !== 'login' ? savedStorageView : null);
@@ -119,11 +154,15 @@ function App() {
         }
 
         if (parsedUser) {
-          if (typeof window !== 'undefined' && isAuthUrl) {
-            const cleanHash = savedView === 'home' ? '' : `#${savedView}`;
-            window.history.replaceState({ view: savedView }, '', window.location.pathname + cleanHash);
+          let resolvedSavedView = savedView;
+          if (isTrainerRole(parsedUser.role) && (savedView === 'sports-trainer' || savedView === 'trainer-dashboard')) {
+            resolvedSavedView = isSportsTrainerAccount(parsedUser) ? 'sports-trainer' : 'trainer-dashboard';
           }
-          return savedView;
+          if (typeof window !== 'undefined' && isAuthUrl) {
+            const cleanHash = resolvedSavedView === 'home' ? '' : `#${resolvedSavedView}`;
+            window.history.replaceState({ view: resolvedSavedView }, '', window.location.pathname + cleanHash);
+          }
+          return resolvedSavedView;
         } else {
           // Protected view requested without active tab session -> Redirect to login page
           return 'auth-page';
@@ -156,15 +195,7 @@ function App() {
            parsedUser.email?.toLowerCase() === 'abhissid4@gmail.com' ||
            parsedUser.email?.toLowerCase() === 'priya.nair@pams.in');
 
-        const isSportsTrainer =
-          role === 'trainer' &&
-          (isSports ||
-           parsedUser.adminDomain === 'sports' ||
-           parsedUser.assignedService === 'sports' ||
-           parsedUser.department === 'sports' ||
-           parsedUser.discipline === 'sports' ||
-           (Array.isArray(parsedUser.assignedSports) && parsedUser.assignedSports.length > 0) ||
-           /badminton|cricket|football|tennis|swimming|basketball|pickleball|turf|court|sports/i.test(`${parsedUser.specialization || ''} ${parsedUser.spec || ''} ${parsedUser.sport || ''}`));
+        const isSportsTrainer = isSportsTrainerAccount(parsedUser);
 
         let defaultUserView = 'home';
         if (role === 'superadmin' || role === 'super_admin') defaultUserView = 'superadmin-dashboard';
@@ -173,7 +204,7 @@ function App() {
         else if (isSportsReceptionist) defaultUserView = 'sports-receptionist';
         else if (role === 'receptionist') defaultUserView = 'receptionist-dashboard';
         else if (isSportsTrainer) defaultUserView = 'sports-trainer';
-        else if (role === 'trainer') defaultUserView = 'trainer-dashboard';
+        else if (isTrainerRole(role)) defaultUserView = 'trainer-dashboard';
         else if (role === 'customer' || role === 'member' || role === 'user') defaultUserView = 'customer-dashboard';
 
         if (typeof window !== 'undefined' && isAuthUrl) {
@@ -271,9 +302,7 @@ function App() {
 
     setAuthSourceDomain(isFromSports ? 'sports' : 'fitness');
     const details = bookingDetails || (isFromSports ? { category: 'sports', origin: 'sports' } : null);
-    if (details) {
-      setPendingBooking(details);
-    }
+    setPendingBooking(details);
     navigateToView('auth-page');
   };
 
@@ -330,6 +359,22 @@ function App() {
         setCurrentView('receptionist-dashboard');
       }
     }
+
+    // Strict domain enforcement: Gym Trainers open Gym Trainer Dashboard, Sports Trainers open Sports Trainer Dashboard
+    if (currentUser && isTrainerRole(currentUser.role)) {
+      const isSportsTrn = isSportsTrainerAccount(currentUser);
+      if (isSportsTrn && currentView === 'trainer-dashboard') {
+        setCurrentView('sports-trainer');
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({ view: 'sports-trainer' }, '', window.location.pathname + '#sports-trainer');
+        }
+      } else if (!isSportsTrn && currentView === 'sports-trainer') {
+        setCurrentView('trainer-dashboard');
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({ view: 'trainer-dashboard' }, '', window.location.pathname + '#trainer-dashboard');
+        }
+      }
+    }
   }, [currentUser, currentView]);
 
   // Centralized View Navigation Helper with Browser History Sync
@@ -352,11 +397,7 @@ function App() {
     }
 
     const handlePopState = (event) => {
-      const savedUser = localStorage.getItem('pams_current_user') || localStorage.getItem('titan_user');
-      let parsedUser = null;
-      try {
-        parsedUser = savedUser ? JSON.parse(savedUser) : null;
-      } catch (e) {}
+      const parsedUser = sessionManager.getCurrentUser();
 
       const stateView = event.state?.view;
       const hashView = window.location.hash ? window.location.hash.replace('#', '') : null;
@@ -374,20 +415,30 @@ function App() {
         targetView = 'auth-page';
       } else if (targetView === 'login' || targetView === 'auth' || targetView === 'signup' || targetView === 'auth-page') {
         if (parsedUser) {
-          const savedActive = localStorage.getItem('pams_current_view');
+          const savedActive = sessionStorage.getItem('pams_current_view');
           targetView = (savedActive && savedActive !== 'auth-page' && savedActive !== 'login') ? savedActive : 'home';
         } else {
           targetView = 'auth-page';
         }
+      } else if (parsedUser && isTrainerRole(parsedUser.role) && (targetView === 'sports-trainer' || targetView === 'trainer-dashboard')) {
+        targetView = isSportsTrainerAccount(parsedUser) ? 'sports-trainer' : 'trainer-dashboard';
       }
 
       setCurrentView(targetView);
-      localStorage.setItem('pams_current_view', targetView);
+      sessionStorage.setItem('pams_current_view', targetView);
+      if (hashView && targetView !== hashView) {
+        const cleanHash = targetView === 'home' ? '' : `#${targetView}`;
+        window.history.replaceState({ view: targetView }, '', window.location.pathname + cleanHash);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handlePopState);
+    };
   }, []);
 
   // Active section tracking on scroll (only on home view)
@@ -534,17 +585,11 @@ function App() {
          currentUser?.email?.toLowerCase() === 'priya.nair@pams.in');
       target = isSportsReceptionist ? 'sports-receptionist' : 'receptionist-dashboard';
     } else if (key === 'sports-trainer' || key === 'sports-coach') {
-      target = 'sports-trainer';
+      target = isTrainerRole(currentUser?.role) && !isSportsTrainerAccount(currentUser)
+        ? 'trainer-dashboard'
+        : 'sports-trainer';
     } else if (key === 'trainer' || key === 'coach' || key === 'trainer-dashboard') {
-      const isSportsTrn =
-        (currentUser?.role || '').toLowerCase() === 'trainer' &&
-        (currentUser?.adminDomain === 'sports' ||
-         currentUser?.assignedService === 'sports' ||
-         currentUser?.department === 'sports' ||
-         currentUser?.discipline === 'sports' ||
-         (Array.isArray(currentUser?.assignedSports) && currentUser?.assignedSports.length > 0) ||
-         /badminton|cricket|football|tennis|swimming|basketball|pickleball|turf|court|sports/i.test(`${currentUser?.specialization || ''} ${currentUser?.spec || ''}`));
-      target = isSportsTrn ? 'sports-trainer' : 'trainer-dashboard';
+      target = isSportsTrainerAccount(currentUser) ? 'sports-trainer' : 'trainer-dashboard';
     } else if (key === 'customer' || key === 'athlete' || key === 'member' || key === 'customer-dashboard') {
       target = 'customer-dashboard';
     }
@@ -707,17 +752,8 @@ function App() {
         userData?.email?.toLowerCase() === 'abhissid4@gmail.com' ||
         userData?.email?.toLowerCase() === 'priya.nair@pams.in';
       targetView = isSportsReceptionist ? 'sports-receptionist' : 'receptionist-dashboard';
-    } else if (role === 'trainer') {
-      const isSportsTrn =
-        isSports ||
-        isFromSports ||
-        userData?.adminDomain === 'sports' ||
-        userData?.assignedService === 'sports' ||
-        userData?.department === 'sports' ||
-        userData?.discipline === 'sports' ||
-        (Array.isArray(userData?.assignedSports) && userData?.assignedSports.length > 0) ||
-        /badminton|cricket|football|tennis|swimming|basketball|pickleball|turf|court|sports/i.test(`${userData?.specialization || ''} ${userData?.spec || ''}`);
-      targetView = isSportsTrn ? 'sports-trainer' : 'trainer-dashboard';
+    } else if (isTrainerRole(role)) {
+      targetView = isSportsTrainerAccount(userData) ? 'sports-trainer' : 'trainer-dashboard';
     } else if (pendingBooking && (pendingBooking.bookingType === 'transform' || pendingBooking.bookingType === 'pack')) {
       handleMembershipPurchased({
         membershipTier: pendingBooking.tier || (pendingBooking.bookingType === 'transform' ? 'TRANSFORM' : 'ELITE'),
@@ -993,7 +1029,6 @@ function App() {
 
   const showMobileBottomBar =
     showPublicNav ||
-    currentView === 'auth-page' ||
     currentView === 'customer-dashboard' ||
     currentView === 'sports-customer-dashboard';
 
@@ -1086,14 +1121,8 @@ function App() {
           />
           </ProtectedRoute>
         </main>
-      ) : currentView === 'sports-trainer' || (currentView === 'trainer-dashboard' && (
-          currentUser?.adminDomain === 'sports' ||
-          currentUser?.assignedService === 'sports' ||
-          currentUser?.department === 'sports' ||
-          currentUser?.discipline === 'sports' ||
-          (Array.isArray(currentUser?.assignedSports) && currentUser?.assignedSports.length > 0) ||
-          /badminton|cricket|football|tennis|swimming|basketball|pickleball|turf|court|sports/i.test(`${currentUser?.specialization || ''} ${currentUser?.spec || ''}`)
-        )) ? (
+      ) : (currentView === 'sports-trainer' && (!isTrainerRole(currentUser?.role) || isSportsTrainerAccount(currentUser))) ||
+          (currentView === 'trainer-dashboard' && isSportsTrainerAccount(currentUser)) ? (
         <main>
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TRAINER']}>
             <SportsTrainerDashboard
@@ -1103,7 +1132,7 @@ function App() {
             />
           </ProtectedRoute>
         </main>
-      ) : currentView === 'trainer-dashboard' ? (
+      ) : currentView === 'trainer-dashboard' || currentView === 'sports-trainer' ? (
         <main>
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TRAINER']}>
             <TrainerDashboard

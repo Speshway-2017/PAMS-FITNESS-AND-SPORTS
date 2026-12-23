@@ -280,14 +280,22 @@ const AuthPage = ({
       const receivedToken = res.token || res.data?.token;
       const receivedUser = res.user || res.data?.user;
 
-      if (receivedToken && receivedUser) {
-        const conflict = sessionManager.checkConflict(receivedUser.email);
+      const resolvedLoginUser =
+        receivedUser && authMode === 'login'
+          ? {
+              ...receivedUser,
+              origin: isSportsMode ? 'sports' : 'fitness',
+            }
+          : receivedUser;
+
+      if (receivedToken && resolvedLoginUser) {
+        const conflict = sessionManager.checkConflict(resolvedLoginUser.email);
         if (conflict.hasConflict) {
-          sessionManager.terminateOtherUserSessions(receivedUser.email);
+          sessionManager.terminateOtherUserSessions(resolvedLoginUser.email);
         }
-        sessionManager.setSession(receivedUser, receivedToken);
+        sessionManager.setSession(resolvedLoginUser, receivedToken);
         if (setAuthToken) setAuthToken(receivedToken);
-        if (setAuthUser) setAuthUser(receivedUser);
+        if (setAuthUser) setAuthUser(resolvedLoginUser);
         if (setIsAuthenticated) setIsAuthenticated(true);
       } else if (receivedToken) {
         sessionStorage.setItem('pams_auth_token', receivedToken);
@@ -297,7 +305,7 @@ const AuthPage = ({
       }
 
       const fallbackIdentifier = authMode === 'signup' ? email.trim() : emailOrPhone;
-      const userData = receivedUser || {
+      const userData = resolvedLoginUser || {
         name: (authMode === 'signup' ? fullName.trim() : emailOrPhone.split('@')[0]) || 'Member',
         email: authMode === 'signup' ? email.trim() : undefined,
         phone: authMode === 'signup' ? phone.trim() : undefined,
@@ -318,14 +326,22 @@ const AuthPage = ({
 
       setTimeout(() => {
         if (onAuthSuccess) {
-          onAuthSuccess({
-            ...userData,
-            authMode,
-            pendingBooking,
-            origin: isSportsMode ? 'sports' : 'fitness',
-            assignedService: userData.assignedService || (isSportsMode ? 'sports' : 'gym'),
-            adminDomain: userData.adminDomain || (isSportsMode ? 'sports' : 'fitness'),
-          });
+          if (resolvedLoginUser && authMode === 'login') {
+            onAuthSuccess({
+              ...resolvedLoginUser,
+              authMode,
+              pendingBooking,
+            });
+          } else {
+            onAuthSuccess({
+              ...userData,
+              authMode,
+              pendingBooking,
+              origin: isSportsMode ? 'sports' : 'fitness',
+              assignedService: userData.assignedService || (isSportsMode ? 'sports' : 'gym'),
+              adminDomain: userData.adminDomain || (isSportsMode ? 'sports' : 'fitness'),
+            });
+          }
         }
       }, 700);
     } catch (error) {
@@ -347,7 +363,43 @@ const AuthPage = ({
   };
 
   return (
-    <div className={`auth-page-root ${isSportsMode ? 'auth-sports-theme' : ''}`}>
+    <div
+      className={`auth-page-root auth-wave-theme ${
+        isSportsMode ? 'auth-green-wave-theme auth-sports-theme' : 'auth-gym-wave-theme auth-fitness-theme'
+      }`}
+    >
+      {/* Mobile Top Theme Waves & Faint Athlete Watermark */}
+      <div className="auth-mobile-top-decor" aria-hidden="true">
+        <svg className="auth-top-wave-svg" viewBox="0 0 390 230" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id={isSportsMode ? 'authTopWaveGradSports' : 'authTopWaveGradGym'} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={isSportsMode ? '#16A34A' : '#EA580C'} stopOpacity="0.95" />
+              <stop offset="55%" stopColor={isSportsMode ? '#4ADE80' : '#FB923C'} stopOpacity="0.45" />
+              <stop offset="100%" stopColor={isSportsMode ? '#DCFCE7' : '#FFEDD5'} stopOpacity="0.08" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0,0 L195,0 C130,38 78,62 0,108 Z"
+            fill={`url(#${isSportsMode ? 'authTopWaveGradSports' : 'authTopWaveGradGym'})`}
+          />
+          <path
+            d="M0,78 C58,42 128,22 232,0 L282,0 C168,46 86,88 0,148 Z"
+            fill={isSportsMode ? '#BBF7D0' : '#FED7AA'}
+            fillOpacity="0.44"
+          />
+          <path
+            d="M240,0 L390,0 L390,192 C335,165 288,92 240,0 Z"
+            fill={isSportsMode ? '#86EFAC' : '#FDBA74'}
+            fillOpacity="0.25"
+          />
+        </svg>
+        <img
+          src={isSportsMode ? authHeroBadmintonImg : authHeroGymImg}
+          alt=""
+          className="auth-top-athlete-watermark"
+        />
+      </div>
+
       {/* Top Header / Navigation on Auth Page */}
       <header className="auth-page-header">
         <div className="auth-header-brand" onClick={handleClose} role="button" tabIndex={0}>
@@ -383,6 +435,26 @@ const AuthPage = ({
           </button>
 
           <div className="auth-form-card">
+            <div
+              className="auth-center-brand-lockup"
+              onClick={handleClose}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleClose(); }}
+            >
+              <img
+                src={pamsLogoImg}
+                alt="PAMS Fitness & Sports"
+                className="auth-center-logo-img"
+              />
+              <span className="auth-center-logo-title">PAMS</span>
+              <div className="auth-center-logo-sub-row">
+                <span className="auth-sub-hairline" aria-hidden="true" />
+                <span className="auth-center-logo-sub">FITNESS &amp; SPORTS</span>
+                <span className="auth-sub-hairline" aria-hidden="true" />
+              </div>
+            </div>
+
             <div className="auth-form-intro">
               <h1 className="auth-form-heading">
                 {authMode === 'signup'
@@ -402,9 +474,7 @@ const AuthPage = ({
                   ? resetStep === 1
                     ? 'Enter your email or phone to receive a 6-digit SMTP code.'
                     : `Enter the 6-digit code sent to ${maskedResetEmail || 'your email'}.`
-                  : isSportsMode
-                  ? 'Sign in to manage court bookings, matches & coaching.'
-                  : 'Sign in to access memberships, classes & top trainers.'}
+                  : 'Sign in to continue your fitness journey'}
               </p>
             </div>
 
@@ -657,7 +727,7 @@ const AuthPage = ({
 
               {authMode !== 'forgot' && (
               <div className="auth-field-block">
-                <div className="auth-field-label-row">
+                <div className="auth-field-label-row auth-password-label-row">
                   <label className="auth-field-label" htmlFor="pams-auth-password">
                     Password
                   </label>
@@ -710,6 +780,17 @@ const AuthPage = ({
                   )}
                 </button>
               </div>
+              {authMode === 'login' && (
+                <div className="auth-forgot-password-row md:hidden flex justify-end">
+                  <button
+                    type="button"
+                    className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                    onClick={() => handleToggleAuthMode('forgot')}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
               </div>
               )}
 
@@ -717,7 +798,9 @@ const AuthPage = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className={`btn-auth-primary-submit ${isSportsMode ? 'sports-submit-theme' : ''}`}
+                className={`btn-auth-primary-submit auth-pill-submit ${
+                  isSportsMode ? 'auth-green-pill-submit sports-submit-theme' : 'auth-gym-pill-submit'
+                }`}
               >
                 {isLoading ? (
                   <span className="auth-loading-spinner" />
@@ -743,16 +826,20 @@ const AuthPage = ({
               {/* Create Account / Back to Sign In Switch */}
               <div className="auth-create-account-footer">
                 {authMode === 'login' ? (
-                  <p className="auth-bottom-text">
-                    New to PAMS?{' '}
-                    <button
-                      type="button"
-                      className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                      onClick={() => handleToggleAuthMode('signup')}
-                    >
-                      Create account
-                    </button>
-                  </p>
+                  <div className="auth-bottom-flanked">
+                    <span className="auth-bottom-hairline" aria-hidden="true" />
+                    <p className="auth-bottom-text">
+                      New to PAMS?{' '}
+                      <button
+                        type="button"
+                        className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                        onClick={() => handleToggleAuthMode('signup')}
+                      >
+                        Create account
+                      </button>
+                    </p>
+                    <span className="auth-bottom-hairline" aria-hidden="true" />
+                  </div>
                 ) : authMode === 'forgot' ? (
                   <p className="auth-bottom-text">
                     Remembered your password?{' '}
@@ -825,6 +912,58 @@ const AuthPage = ({
         </div>
       </div>
     </div>
+
+      {/* Mobile Bottom Theme Wave & Fitness Accent */}
+      <div className="auth-mobile-bottom-wave" aria-hidden="true">
+        <svg className="auth-bottom-wave-svg" viewBox="0 0 390 100" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id={isSportsMode ? 'authBotWave1Sports' : 'authBotWave1Gym'} x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor={isSportsMode ? '#4ADE80' : '#FB923C'} />
+              <stop offset="55%" stopColor={isSportsMode ? '#16A34A' : '#F97316'} />
+              <stop offset="100%" stopColor={isSportsMode ? '#15803D' : '#EA580C'} />
+            </linearGradient>
+            <linearGradient id={isSportsMode ? 'authBotWave2Sports' : 'authBotWave2Gym'} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={isSportsMode ? '#22C55E' : '#F59E0B'} />
+              <stop offset="100%" stopColor={isSportsMode ? '#047857' : '#C2410C'} />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0,46 C75,18 155,48 232,36 C305,24 345,6 390,0 L390,100 L0,100 Z"
+            fill={isSportsMode ? '#86EFAC' : '#FDBA74'}
+            fillOpacity="0.6"
+          />
+          <path
+            d="M0,58 C90,26 175,62 260,42 C325,26 360,12 390,18 L390,100 L0,100 Z"
+            fill={`url(#${isSportsMode ? 'authBotWave1Sports' : 'authBotWave1Gym'})`}
+          />
+          <path
+            d="M0,74 C105,46 195,84 295,62 C345,50 370,40 390,46 L390,100 L0,100 Z"
+            fill={`url(#${isSportsMode ? 'authBotWave2Sports' : 'authBotWave2Gym'})`}
+          />
+        </svg>
+        <svg
+          width="116"
+          height="54"
+          viewBox="0 0 116 54"
+          fill="none"
+          style={{ position: 'absolute', right: 14, bottom: 16 }}
+        >
+          {/* Stylized Dumbbell */}
+          <g transform="rotate(-10 42 30)">
+            <rect x="14" y="25" width="54" height="6" rx="3" fill="#475569" />
+            <rect x="8" y="16" width="8" height="24" rx="4" fill="#0F172A" />
+            <rect x="18" y="13" width="9" height="30" rx="4" fill="#1E293B" />
+            <rect x="57" y="13" width="9" height="30" rx="4" fill="#1E293B" />
+            <rect x="68" y="16" width="8" height="24" rx="4" fill="#0F172A" />
+          </g>
+          {/* Stylized Shaker Bottle */}
+          <rect x="86" y="10" width="20" height="36" rx="5" fill="#0F172A" />
+          <rect x="84" y="6" width="24" height="6" rx="2.5" fill="#1E293B" />
+          <rect x="92" y="2" width="8" height="5" rx="2" fill="#334155" />
+          <line x1="91" y1="20" x2="101" y2="20" stroke="#334155" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="91" y1="27" x2="99" y2="27" stroke="#334155" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </div>
   </div>
   );
 };
