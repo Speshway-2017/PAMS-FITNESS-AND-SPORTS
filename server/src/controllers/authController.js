@@ -132,6 +132,10 @@ const login = async (req, res) => {
         { role: 'RECEPTIONIST' },
         { role: 'receptionist' }
       );
+    } else if (searchIdentifier === 'gymtrainer' || searchIdentifier === 'gym_trainer' || searchIdentifier === 'gym-trainer' || searchIdentifier === 'gym trainer') {
+      aliasConditions.push({ email: 'gymtrainer@titangym.com' });
+    } else if (searchIdentifier === 'sportstrainer' || searchIdentifier === 'sports_trainer' || searchIdentifier === 'sports-trainer' || searchIdentifier === 'sports trainer') {
+      aliasConditions.push({ email: 'sportstrainer@pams.in' });
     } else if (searchIdentifier === 'trainer' || searchIdentifier === 'coach') {
       aliasConditions.push({ email: 'trainer@titangym.com' });
     } else if (searchIdentifier === 'superadmin' || searchIdentifier === 'super') {

@@ -29,7 +29,7 @@ const normalizeRole = (role) => {
   if (upper === 'SUPER_ADMIN' || upper === 'SUPERADMIN') return ROLES.SUPER_ADMIN;
   if (upper === 'ADMIN') return ROLES.ADMIN;
   if (upper === 'RECEPTIONIST' || upper === 'RECEPTION') return ROLES.RECEPTIONIST;
-  if (upper === 'TRAINER' || upper === 'COACH') return ROLES.TRAINER;
+  if (upper === 'TRAINER' || upper === 'COACH' || upper === 'GYM_TRAINER' || upper === 'GYM-TRAINER' || upper === 'SPORTS_TRAINER' || upper === 'SPORTS-TRAINER') return ROLES.TRAINER;
   if (upper === 'CUSTOMER' || upper === 'MEMBER' || upper === 'ATHLETE') return ROLES.CUSTOMER;
   return ROLES.CUSTOMER;
 };

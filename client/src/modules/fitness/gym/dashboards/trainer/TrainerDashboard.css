@@ -153,10 +153,10 @@
 }
 
 .trainer-portal-wrapper .admin-nav-item-white.active {
-  background: #FF3278 !important;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
   color: #FFFFFF !important;
   font-weight: 700 !important;
-  box-shadow: 0 4px 14px rgba(255, 50, 120, 0.35) !important;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.32) !important;
 }
 
 .trainer-portal-wrapper .admin-nav-item-white.active .nav-icon {
@@ -329,9 +329,9 @@
 .trainer-portal-wrapper .pams-modern-canvas select:focus,
 .trainer-portal-wrapper .pams-modern-canvas textarea:focus {
   background-color: #FFFFFF !important;
-  border-color: #FF3278 !important;
+  border-color: #EA580C !important;
   outline: none !important;
-  box-shadow: 0 0 0 3px rgba(255, 50, 120, 0.12) !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14) !important;
 }
 
 .trainer-portal-wrapper .pams-modern-canvas input::placeholder,
@@ -384,13 +384,13 @@
 }
 
 /* ==========================================================================
-   6. SUPER ADMIN CULT.FIT PINK & BRAND ACCENT REMAPPINGS
+   6. GYM FITNESS AMBER / ORANGE PALETTE REMAPPINGS
    ========================================================================== */
 .trainer-portal-wrapper .text-purple-400,
 .trainer-portal-wrapper .text-purple-300,
 .trainer-portal-wrapper .text-purple-500,
 .trainer-portal-wrapper .text-purple-600 {
-  color: #FF3278 !important;
+  color: #EA580C !important;
 }
 
 .trainer-portal-wrapper .bg-purple-600,
@@ -398,13 +398,13 @@
 .trainer-portal-wrapper button[class*="bg-purple-600"],
 .trainer-portal-wrapper .hover\:bg-purple-500:hover,
 .trainer-portal-wrapper .hover\:bg-purple-600:hover {
-  background-color: #FF3278 !important;
+  background-color: #EA580C !important;
   color: #FFFFFF !important;
 }
 
 .trainer-portal-wrapper [class*="hover:border-purple"]:hover,
 .trainer-portal-wrapper [class*="border-purple"] {
-  border-color: rgba(255, 50, 120, 0.25) !important;
+  border-color: rgba(234, 88, 12, 0.28) !important;
 }
 
 .trainer-portal-wrapper [class*="bg-purple-950"],
@@ -414,17 +414,2222 @@
 .trainer-portal-wrapper [class*="bg-purple-500/20"],
 .trainer-portal-wrapper [class*="bg-purple-600/20"],
 .trainer-portal-wrapper [class*="bg-purple-600/30"] {
-  background-color: #FFF0F5 !important;
-  color: #FF3278 !important;
-  border-color: rgba(255, 50, 120, 0.2) !important;
+  background-color: #FFF7ED !important;
+  color: #C2410C !important;
+  border-color: rgba(234, 88, 12, 0.22) !important;
 }
 
 .trainer-portal-wrapper .focus\:border-purple-500:focus {
-  border-color: #FF3278 !important;
-  box-shadow: 0 0 0 3px rgba(255, 50, 120, 0.12) !important;
+  border-color: #EA580C !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14) !important;
 }
 
 .trainer-portal-wrapper [class*="shadow-purple"] {
-  box-shadow: 0 4px 14px rgba(255, 50, 120, 0.2) !important;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.22) !important;
+}
+
+/* Gym Hero Amber/Warm Light Styling */
+.trainer-portal-wrapper .trainer-gym-banner {
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%) !important;
+}
+
+.trainer-portal-wrapper .trainer-gym-banner-glow {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.72) 60%, rgba(234, 88, 12, 0.14) 100%) !important;
+}
+
+.trainer-portal-wrapper .trainer-gym-banner-icon {
+  background: rgba(234, 88, 12, 0.16) !important;
+  border-color: #EA580C !important;
+}
+
+.trainer-portal-wrapper .profile-hero-header {
+  background: linear-gradient(135deg, #FFFBEB 0%, #FFF7ED 55%, #FFEDD5 100%) !important;
+  border-bottom: 1px solid #FED7AA !important;
+  color: #0F172A !important;
+}
+
+.trainer-portal-wrapper .profile-hero-header h2,
+.trainer-portal-wrapper .profile-hero-header p,
+.trainer-portal-wrapper .profile-hero-header .kpi-number {
+  color: #0F172A !important;
+}
+
+.trainer-portal-wrapper .profile-avatar-large {
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  border: 3px solid #FFFFFF !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.28) !important;
+}
+
+.trainer-portal-wrapper .profile-kpi-chip {
+  background: #FFFFFF !important;
+  border: 1px solid #FED7AA !important;
+  box-shadow: 0 2px 10px rgba(234, 88, 12, 0.06) !important;
+}
+
+.trainer-portal-wrapper .profile-kpi-chip .kpi-label {
+  color: #9A3412 !important;
+}
+
+.trainer-portal-wrapper .profile-kpi-chip .kpi-subtext {
+  color: #64748B !important;
+}
+
+/* Override AthleteMemberProfilePage.css dark bar & pink accents inside Gym Trainer Portal */
+.trainer-portal-wrapper .profile-page-top-bar {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+}
+
+.trainer-portal-wrapper .profile-page-top-bar .breadcrumb-item {
+  color: #64748B !important;
+}
+
+.trainer-portal-wrapper .profile-page-top-bar .breadcrumb-separator {
+  color: #CBD5E1 !important;
+}
+
+.trainer-portal-wrapper .profile-page-top-bar .breadcrumb-current {
+  color: #EA580C !important;
+}
+
+.trainer-portal-wrapper .profile-page-top-bar .btn-profile-back {
+  background: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+.trainer-portal-wrapper .profile-page-top-bar .profile-page-nav-right > div {
+  background: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+.trainer-portal-wrapper .profile-page-top-bar .profile-page-nav-right span,
+.trainer-portal-wrapper .profile-page-top-bar .profile-page-nav-right button {
+  color: #0F172A !important;
+}
+
+.trainer-portal-wrapper .profile-page-top-bar .trainer-shift-chip {
+  background: #ECFDF5 !important;
+  border-color: #A7F3D0 !important;
+  color: #047857 !important;
+}
+
+.trainer-portal-wrapper .profile-page-top-bar .trainer-shift-chip span:not(.w-2) {
+  color: #047857 !important;
+}
+
+.trainer-portal-wrapper .profile-plan-pill {
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA !important;
+  color: #C2410C !important;
+}
+
+.trainer-portal-wrapper .profile-id-pill {
+  background: #FFFFFF !important;
+  border: 1px solid #FED7AA !important;
+  color: #9A3412 !important;
+}
+
+.trainer-portal-wrapper .profile-discipline-pill {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #334155 !important;
+}
+
+.trainer-portal-wrapper .profile-hero-back-btn:hover {
+  background: #EA580C !important;
+  border-color: #EA580C !important;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.32) !important;
+}
+
+@media (max-width: 900px) {
+  .trainer-portal-wrapper .profile-page-top-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+
+  .trainer-portal-wrapper .profile-breadcrumbs {
+    flex-wrap: wrap !important;
+    font-size: 0.72rem !important;
+    gap: 5px !important;
+  }
+
+  .trainer-portal-wrapper .profile-page-nav-right {
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  .trainer-portal-wrapper .profile-hero-header {
+    padding: 16px !important;
+  }
+
+  .trainer-portal-wrapper .profile-name-row h2 {
+    font-size: 1.15rem !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .trainer-portal-wrapper {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  .trainer-portal-wrapper .trainer-duty-pill,
+  .trainer-portal-wrapper .trainer-topbar-user-menu {
+    display: none !important;
+  }
+
+  .trainer-portal-wrapper .pams-modern-topbar {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border-bottom: 1px solid #F1F5F9 !important;
+    padding: 0 14px !important;
+    height: 60px !important;
+    min-height: 60px !important;
+  }
+
+  .trainer-portal-wrapper .pams-modern-topbar .trainer-brand-title {
+    color: #0F172A !important;
+  }
+
+  .trainer-portal-wrapper .pams-modern-topbar .trainer-topbar-bell {
+    color: #1E293B !important;
+  }
+
+  .trainer-portal-wrapper .admin-white-sidebar {
+    display: none !important;
+  }
+
+  .trainer-portal-wrapper .pams-modern-canvas {
+    padding: 12px 14px 104px 14px !important;
+  }
+}
+
+/* ==========================================================================
+   GYM TRAINER OVERVIEW REDESIGN (AMBER / ORANGE FITNESS PALETTE)
+   ========================================================================== */
+.trainer-gym-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-gym-mode-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #334155;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.trainer-gym-mode-pill.is-active {
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.28);
+}
+
+.trainer-gym-hero-card {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0B111C !important;
+  min-height: 172px;
+  padding: 20px 20px 26px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+
+.trainer-gym-hero-bg-photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 68%;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.trainer-gym-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #0B111C 0%,
+    rgba(11, 17, 28, 0.94) 28%,
+    rgba(11, 17, 28, 0.56) 62%,
+    rgba(11, 17, 28, 0.15) 100%
+  );
+}
+
+.trainer-gym-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 65%;
+}
+
+.trainer-gym-hero-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #E2E8F0 !important;
+}
+
+.trainer-gym-hero-name {
+  margin: 2px 0 0 0;
+  font-size: 1.42rem;
+  font-weight: 900;
+  line-height: 1.15;
+  color: #FFFFFF !important;
+  letter-spacing: -0.02em;
+  text-transform: capitalize;
+}
+
+.trainer-gym-hero-role {
+  margin: 3px 0 0 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #CBD5E1 !important;
+}
+
+.trainer-gym-hero-tagline-wrap {
+  margin-top: 12px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.trainer-gym-hero-tagline {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #FFFFFF !important;
+}
+
+.trainer-gym-hero-swoosh {
+  width: 112px;
+  height: 9px;
+}
+
+.trainer-gym-hero-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+
+.trainer-gym-hero-dots .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.trainer-gym-hero-dots .dot.is-active {
+  width: 14px;
+  background: #F59E0B;
+}
+
+.trainer-gym-stat-card {
+  background: #FFFFFF !important;
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 16px;
+  padding: 14px 12px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.trainer-gym-stat-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(234, 88, 12, 0.08);
+}
+
+.trainer-gym-stat-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.trainer-gym-stat-val {
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #0F172A !important;
+  line-height: 1.05;
+}
+
+.trainer-gym-stat-lbl {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #475569 !important;
+  margin-top: 2px;
+  line-height: 1.2;
+}
+
+.trainer-gym-service-card {
+  background: #FFFFFF !important;
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 14px;
+  padding: 7px 7px 10px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.trainer-gym-service-card:hover {
+  transform: translateY(-2px);
+  border-color: #FED7AA !important;
+}
+
+.trainer-gym-service-thumb {
+  width: 100%;
+  height: 58px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0F172A;
+}
+
+.trainer-gym-service-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.trainer-gym-service-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0F172A !important;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.trainer-gym-session-card {
+  background: #FFFFFF !important;
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-gym-session-thumb {
+  width: 78px;
+  height: 62px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.trainer-gym-session-badge {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA !important;
+  color: #C2410C !important;
+  font-size: 0.7rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   GYM TRAINER MOBILE SESSIONS REDESIGN
+   ========================================================================== */
+.trainer-sessions-mobile-view {
+  display: none;
+}
+
+.trainer-sessions-desktop-view {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .trainer-sessions-mobile-view {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .trainer-sessions-desktop-view {
+    display: none !important;
+  }
+}
+
+.trainer-sessions-mobile-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trainer-sessions-mobile-back {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.trainer-sessions-mobile-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #0F172A !important;
+  letter-spacing: -0.02em;
+}
+
+.trainer-sessions-shift-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ECFDF5 !important;
+  border: 1px solid #A7F3D0 !important;
+  color: #047857 !important;
+  font-size: 0.68rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.trainer-sessions-shift-badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #10B981;
+}
+
+.trainer-sessions-week-card {
+  background: #FFFFFF !important;
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-sessions-week-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA !important;
+  color: #EA580C !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.trainer-sessions-week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #0F172A !important;
+}
+
+.trainer-sessions-week-nav button {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0 !important;
+  background: #FFFFFF !important;
+  color: #334155 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.trainer-sessions-segmented-pill {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-sessions-pill-btn {
+  padding: 9px 10px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.trainer-sessions-pill-btn.is-active {
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+}
+
+.trainer-sessions-mobile-card {
+  background: #FFFFFF !important;
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 16px;
+  padding: 11px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-sessions-mobile-thumb {
+  width: 78px;
+  height: 78px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.trainer-sessions-status-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA !important;
+  color: #C2410C !important;
+  font-size: 0.66rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.trainer-sessions-status-pill.is-completed {
+  background: #ECFDF5 !important;
+  border-color: #A7F3D0 !important;
+  color: #047857 !important;
+}
+
+.trainer-sessions-details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA !important;
+  color: #EA580C !important;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   GYM TRAINER MOBILE CUSTOMERS REDESIGN
+   ========================================================================== */
+.trainer-customers-mobile-view {
+  display: none;
+}
+
+.trainer-customers-desktop-view {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .trainer-customers-mobile-view {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .trainer-customers-desktop-view {
+    display: none !important;
+  }
+}
+
+.trainer-cust-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trainer-cust-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.trainer-cust-search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94A3B8;
+  pointer-events: none;
+}
+
+.trainer-cust-search-input {
+  width: 100% !important;
+  height: 42px !important;
+  padding: 0 14px 0 38px !important;
+  border-radius: 14px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  font-size: 0.84rem !important;
+  color: #0F172A !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+}
+
+.trainer-cust-filter-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #334155 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.trainer-cust-filter-btn.is-open {
+  background: #FFF7ED !important;
+  border-color: #FED7AA !important;
+  color: #EA580C !important;
+}
+
+.trainer-cust-chip {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #475569 !important;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trainer-cust-chip.is-active {
+  background: #FFF7ED !important;
+  border-color: #EA580C !important;
+  color: #C2410C !important;
+}
+
+.trainer-cust-empty-card {
+  background: #FFFFFF !important;
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 20px;
+  padding: 34px 20px;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-cust-empty-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA !important;
+  color: #EA580C !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trainer-cust-empty-cta {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.25);
+}
+
+.trainer-cust-mobile-card {
+  background: #FFFFFF !important;
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-cust-mobile-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 900;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.trainer-cust-status-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ECFDF5 !important;
+  color: #047857 !important;
+  font-size: 0.66rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   GYM TRAINER MOBILE REPORTS & FEEDBACKS REDESIGN
+   ========================================================================== */
+.trainer-reports-mobile-view {
+  display: none;
+}
+
+.trainer-feedbacks-desktop-view {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .trainer-reports-mobile-view {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .trainer-feedbacks-desktop-view {
+    display: none !important;
+  }
+}
+
+.trainer-reports-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #FEF3C7 !important;
+  border: 1px solid #FDE68A !important;
+  color: #92400E !important;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.trainer-reports-range-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.trainer-reports-range-pill {
+  padding: 8px 4px;
+  border-radius: 999px;
+  border: 1px solid #E2E8F0 !important;
+  background: #FFFFFF !important;
+  color: #475569 !important;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.trainer-reports-range-pill.is-active {
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  border-color: #EA580C !important;
+  color: #FFFFFF !important;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.24);
+}
+
+.trainer-reports-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.trainer-reports-kpi-card {
+  background: #FFFFFF !important;
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 16px;
+  padding: 14px 12px;
+  text-align: center;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-reports-kpi-icon {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 8px auto;
+  border-radius: 999px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA !important;
+  color: #EA580C !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trainer-reports-kpi-val {
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: #0F172A !important;
+  line-height: 1.1;
+}
+
+.trainer-reports-kpi-lbl {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #64748B !important;
+  margin-top: 2px;
+}
+
+.trainer-reports-card {
+  background: #FFFFFF !important;
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-reports-card-title {
+  margin: 0 0 12px 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0F172A !important;
+}
+
+.trainer-reports-chart-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 146px;
+}
+
+.trainer-reports-y-axis {
+  height: 122px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #94A3B8 !important;
+  padding-bottom: 20px;
+}
+
+.trainer-reports-bars-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  height: 100%;
+  align-items: end;
+}
+
+.trainer-reports-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.trainer-reports-bar-track {
+  width: 100%;
+  max-width: 22px;
+  height: 112px;
+  border-radius: 999px;
+  background: #FFF7ED !important;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.trainer-reports-bar-fill {
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #F59E0B 0%, #EA580C 100%) !important;
+}
+
+.trainer-reports-bar-day {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748B !important;
+}
+
+.trainer-reports-svc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trainer-reports-svc-thumb {
+  width: 44px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.trainer-reports-svc-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #FFF7ED !important;
+  overflow: hidden;
+}
+
+.trainer-reports-svc-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F59E0B 0%, #EA580C 100%) !important;
+}
+
+/* ==========================================================================
+   GYM TRAINER MOBILE PROFILE REDESIGN
+   ========================================================================== */
+.trainer-profile-mobile-view {
+  display: none;
+}
+
+.trainer-profile-desktop-view {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .trainer-profile-mobile-view {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .trainer-profile-desktop-view {
+    display: none !important;
+  }
+}
+
+.trainer-mobile-profile-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF7ED 100%) !important;
+  border: 1px solid #FED7AA !important;
+  border-radius: 22px;
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(234, 88, 12, 0.08);
+}
+
+.trainer-mobile-profile-avatar {
+  width: 82px;
+  height: 82px;
+  border-radius: 999px;
+  object-fit: cover;
+  object-position: top;
+  border: 3px solid #FFFFFF !important;
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.22);
+}
+
+.trainer-mobile-profile-name {
+  margin: 12px 0 2px 0;
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #0F172A !important;
+  text-transform: capitalize;
+}
+
+.trainer-mobile-profile-role {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748B !important;
+}
+
+.trainer-mobile-edit-btn {
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 22px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.28);
+}
+
+.trainer-mobile-profile-menu {
+  background: #FFFFFF !important;
+  border: 1px solid #F1F5F9 !important;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-mobile-profile-row {
+  width: 100%;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #FFFFFF !important;
+  border: none;
+  border-bottom: 1px solid #F1F5F9 !important;
+  color: #0F172A !important;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.trainer-mobile-profile-row-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.trainer-mobile-profile-logout {
+  width: 100%;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #FEF2F2 !important;
+  border: none;
+  color: #DC2626 !important;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* ==========================================================================
+   GYM TRAINER MOBILE FULL-SCREEN EDIT PROFILE REDESIGN
+   ========================================================================== */
+.trainer-edit-profile-mobile {
+  display: none;
+}
+
+.trainer-edit-profile-desktop {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .trainer-edit-profile-mobile {
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    background: #FFFFFF !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden;
+  }
+
+  .trainer-edit-profile-desktop {
+    display: none !important;
+  }
+}
+
+.trainer-edit-fs-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #F1F5F9 !important;
+  background: #FFFFFF !important;
+  flex-shrink: 0;
+}
+
+.trainer-edit-fs-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 16px 36px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #FFFFFF !important;
+}
+
+.trainer-edit-fs-avatar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.trainer-edit-fs-avatar {
+  width: 86px;
+  height: 86px;
+  border-radius: 999px;
+  object-fit: cover;
+  object-position: top;
+  border: 3px solid #FED7AA !important;
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.2);
+}
+
+.trainer-edit-fs-photo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA !important;
+  color: #C2410C !important;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.trainer-edit-fs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.trainer-edit-fs-field label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #0F172A !important;
+}
+
+.trainer-edit-fs-field input,
+.trainer-edit-fs-field textarea {
+  width: 100% !important;
+  padding: 11px 13px !important;
+  border-radius: 14px !important;
+  border: 1px solid #E2E8F0 !important;
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+  font-size: 0.86rem !important;
+  font-weight: 600 !important;
+}
+
+.trainer-edit-fs-field input.is-readonly {
+  background: #F1F5F9 !important;
+  color: #64748B !important;
+  cursor: not-allowed;
+}
+
+.trainer-edit-fs-submit {
+  margin-top: 6px;
+  height: 48px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 0.9rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.28);
+  flex-shrink: 0;
+}
+
+/* Mobile Notifications Redesign */
+.trainer-notifs-mobile-view {
+  display: none;
+}
+
+.trainer-notifs-desktop-view {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .trainer-notifs-mobile-view {
+    display: flex !important;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 2px 16px;
+  }
+
+  .trainer-notifs-desktop-view {
+    display: none !important;
+  }
+}
+
+.trainer-notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.trainer-notif-back {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-notif-title {
+  margin: 0;
+  flex: 1;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #0F172A !important;
+  letter-spacing: -0.02em;
+}
+
+.trainer-notif-mark-btn {
+  border: 1px solid #FED7AA;
+  background: #FFF7ED !important;
+  color: #C2410C !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.trainer-notif-spacer {
+  width: 36px;
+}
+
+.trainer-notif-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.trainer-notif-filter-row::-webkit-scrollbar {
+  display: none;
+}
+
+.trainer-notif-filter-pill {
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF !important;
+  color: #475569 !important;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.16s ease;
+}
+
+.trainer-notif-filter-pill.is-active {
+  border-color: #EA580C !important;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.24);
+}
+
+.trainer-notif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trainer-notif-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.trainer-notif-row.is-unread {
+  background: #FFF7ED !important;
+  border-color: #FDBA74 !important;
+}
+
+.trainer-notif-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.trainer-notif-avatar.is-orange {
+  background: #FFF7ED !important;
+  color: #EA580C !important;
+  border: 1px solid #FED7AA;
+}
+
+.trainer-notif-avatar.is-amber {
+  background: #FEF3C7 !important;
+  color: #D97706 !important;
+  border: 1px solid #FDE68A;
+}
+
+.trainer-notif-avatar.is-emerald {
+  background: #ECFDF5 !important;
+  color: #059669 !important;
+  border: 1px solid #A7F3D0;
+}
+
+.trainer-notif-avatar.is-blue {
+  background: #EFF6FF !important;
+  color: #2563EB !important;
+  border: 1px solid #BFDBFE;
+}
+
+.trainer-notif-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.trainer-notif-row-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trainer-notif-row-title {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0F172A !important;
+  line-height: 1.25;
+}
+
+.trainer-notif-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #EA580C !important;
+  flex-shrink: 0;
+}
+
+.trainer-notif-row-desc {
+  margin: 0;
+  font-size: 0.77rem;
+  color: #64748B !important;
+  line-height: 1.42;
+}
+
+.trainer-notif-row-time {
+  margin-top: 2px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #94A3B8 !important;
+}
+
+.trainer-notif-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+.trainer-notif-dismiss {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #94A3B8 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.trainer-notif-chevron {
+  color: #94A3B8 !important;
+}
+
+.trainer-notif-empty {
+  padding: 28px 18px;
+  border-radius: 18px;
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.trainer-notif-empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #FFF7ED !important;
+  color: #EA580C !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trainer-notif-empty h3 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #0F172A !important;
+}
+
+.trainer-notif-empty p {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #64748B !important;
+}
+
+/* Mobile Settings Redesign */
+.trainer-settings-mobile-view {
+  display: none;
+}
+
+.trainer-settings-desktop-view {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .trainer-settings-mobile-view {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 2px 92px;
+  }
+
+  .trainer-settings-desktop-view {
+    display: none !important;
+  }
+}
+
+.trainer-settings-mobile-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.trainer-settings-mobile-back {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-settings-mobile-title {
+  margin: 0;
+  flex: 1;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #0F172A !important;
+  letter-spacing: -0.02em;
+}
+
+.trainer-settings-hdr-save {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(234, 88, 12, 0.22);
+}
+
+.trainer-settings-m-card {
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2;
+  border-radius: 18px;
+  padding: 12px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trainer-settings-m-section-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #C2410C !important;
+  padding: 0 2px;
+}
+
+.trainer-settings-m-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trainer-settings-m-row,
+.trainer-settings-m-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 6px;
+  border-radius: 12px;
+  border: none;
+  background: transparent !important;
+  width: 100%;
+  text-align: left;
+}
+
+.trainer-settings-m-action-row {
+  cursor: pointer;
+}
+
+.trainer-settings-m-row + .trainer-settings-m-row,
+.trainer-settings-m-action-row + .trainer-settings-m-action-row,
+.trainer-settings-m-pw-form + .trainer-settings-m-action-row {
+  border-top: 1px solid #F1F5F9;
+  border-radius: 0;
+  padding-top: 8px;
+}
+
+.trainer-settings-m-row-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.trainer-settings-m-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0;
+  color: #94A3B8 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.trainer-settings-m-icon.is-on {
+  background: #FFF7ED !important;
+  border-color: #FED7AA !important;
+  color: #EA580C !important;
+}
+
+.trainer-settings-m-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trainer-settings-m-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0F172A !important;
+  line-height: 1.25;
+}
+
+.trainer-settings-m-desc {
+  font-size: 0.72rem;
+  color: #64748B !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trainer-settings-m-switch {
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  padding: 2px;
+  background: #CBD5E1 !important;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.18s ease;
+}
+
+.trainer-settings-m-switch.is-on {
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+}
+
+.trainer-settings-m-knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #FFFFFF !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+  transform: translateX(0);
+  transition: transform 0.18s ease;
+}
+
+.trainer-settings-m-switch.is-on .trainer-settings-m-knob {
+  transform: translateX(20px);
+}
+
+.trainer-settings-m-chev {
+  color: #94A3B8 !important;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.trainer-settings-m-chev.is-open {
+  transform: rotate(180deg);
+  color: #EA580C !important;
+}
+
+.trainer-settings-m-pw-form {
+  margin: 4px 0 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trainer-settings-m-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trainer-settings-m-field label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #9A3412 !important;
+}
+
+.trainer-settings-m-field input {
+  width: 100%;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #FDBA74;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  padding: 0 11px;
+  font-size: 0.78rem;
+  outline: none;
+}
+
+.trainer-settings-m-pw-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.trainer-settings-m-pw-cancel {
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF !important;
+  color: #334155 !important;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.trainer-settings-m-pw-submit {
+  border: none;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 7px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.trainer-settings-m-save-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 0.88rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.25);
+}
+
+/* Mobile Profile Sub-Pages (Privacy & Security, Help & Support, About PAMS) */
+.trainer-subpage-mobile {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .trainer-subpage-mobile {
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    background: #FFFFFF !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden;
+  }
+}
+
+.trainer-subpage-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA;
+}
+
+.trainer-subpage-hero-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.trainer-subpage-hero-title {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0F172A !important;
+}
+
+.trainer-subpage-hero-desc {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: #64748B !important;
+  line-height: 1.45;
+}
+
+.trainer-subpage-card {
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2;
+  border-radius: 18px;
+  padding: 15px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trainer-subpage-label {
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #C2410C !important;
+}
+
+.trainer-subpage-text {
+  margin: 0;
+  font-size: 0.81rem;
+  color: #475569 !important;
+  line-height: 1.55;
+}
+
+.trainer-subpage-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.trainer-subpage-ctrl-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0F172A !important;
+}
+
+.trainer-subpage-ctrl-desc {
+  font-size: 0.72rem;
+  color: #64748B !important;
+  margin-top: 2px;
+}
+
+.trainer-subpage-link-btn {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #FED7AA;
+  background: #FFF7ED !important;
+  color: #C2410C !important;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.trainer-subpage-link-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.trainer-subpage-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: #0F172A !important;
+  background: #F8FAFC !important;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+}
+
+.trainer-subpage-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trainer-subpage-kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.78rem;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.trainer-subpage-kv-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.trainer-subpage-kv-row span {
+  color: #64748B !important;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.trainer-subpage-kv-row strong {
+  color: #0F172A !important;
+  font-weight: 700;
+  text-align: right;
+}
+
+.trainer-subpage-link-val {
+  color: #EA580C !important;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.trainer-subpage-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trainer-subpage-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.79rem;
+  color: #475569 !important;
+  line-height: 1.45;
+}
+
+/* About PAMS Redesign */
+.trainer-about-hero-card {
+  background: linear-gradient(160deg, #FFF7ED 0%, #FFFFFF 100%) !important;
+  border: 1px solid #FED7AA;
+  border-radius: 22px;
+  padding: 20px 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.08);
+}
+
+.trainer-about-emblem {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(234, 88, 12, 0.25);
+  margin-bottom: 2px;
+}
+
+.trainer-about-brand {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0F172A !important;
+  letter-spacing: -0.02em;
+}
+
+.trainer-about-version-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #FFEDD5 !important;
+  color: #C2410C !important;
+  font-size: 0.71rem;
+  font-weight: 800;
+}
+
+.trainer-about-tagline {
+  margin: 2px 0 0;
+  font-size: 0.79rem;
+  color: #64748B !important;
+  line-height: 1.48;
+  max-width: 310px;
+}
+
+.trainer-about-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.trainer-about-grid-card {
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2;
+  border-radius: 16px;
+  padding: 13px 12px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trainer-about-grid-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA;
+  color: #EA580C !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trainer-about-grid-title {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0F172A !important;
+}
+
+.trainer-about-grid-desc {
+  margin: 0;
+  font-size: 0.71rem;
+  color: #64748B !important;
+  line-height: 1.38;
+}
+
+.trainer-about-footer {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: #94A3B8 !important;
+}
+
+/* Logout Confirmation Card */
+.trainer-logout-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.trainer-logout-card {
+  width: 100%;
+  max-width: 360px;
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2;
+  border-radius: 24px;
+  padding: 26px 22px 22px;
+  text-align: center;
+  box-shadow: 0 24px 54px rgba(15, 23, 42, 0.24);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.trainer-logout-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: #FEE2E2 !important;
+  color: #DC2626 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.trainer-logout-title {
+  margin: 0 0 6px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0F172A !important;
+}
+
+.trainer-logout-desc {
+  margin: 0 0 22px;
+  font-size: 0.82rem;
+  color: #64748B !important;
+  line-height: 1.45;
+}
+
+.trainer-logout-actions {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+.trainer-logout-cancel {
+  flex: 1;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF !important;
+  color: #334155 !important;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trainer-logout-confirm {
+  flex: 1;
+  height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
 }
 

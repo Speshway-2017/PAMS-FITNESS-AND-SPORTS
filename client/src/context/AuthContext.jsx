@@ -44,10 +44,13 @@ export const AuthProvider = ({ children }) => {
 
       const verifiedUser = res.data?.data?.user || res.data?.user;
       if (verifiedUser) {
-        setUser(verifiedUser);
+        const mergedUser = storedUser?.origin && !verifiedUser.origin
+          ? { ...verifiedUser, origin: storedUser.origin }
+          : verifiedUser;
+        setUser(mergedUser);
         setToken(storedToken);
         setIsAuthenticated(true);
-        sessionManager.setSession(verifiedUser, storedToken);
+        sessionManager.setSession(mergedUser, storedToken);
       }
     } catch (error) {
       if (error.response?.status === 401) {
