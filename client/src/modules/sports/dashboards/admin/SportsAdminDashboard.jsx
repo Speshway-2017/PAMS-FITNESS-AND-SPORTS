@@ -61,6 +61,7 @@ import { cn } from "@/lib/utils";
 import api from "@/lib/api";
 import { compressImageFile } from "@/utils/imageCompressor";
 import { getTodayStaffDutyRecord } from "@/utils/shiftTiming";
+import pamsLogoImg from "@/assets/pams_logo.png";
 import "./SportsAdminDashboard.css";
 import ArenaConfigurationPage from "./ArenaConfigurationPage";
 import AthleteDetailPage from "./AthleteDetailPage";
@@ -2522,13 +2523,37 @@ export default function SportsAdminDashboard({
         <div>
           {/* Brand Header */}
           <div className="sports-sidebar-brand" style={{ justifyContent: "space-between" }} onClick={() => setActiveTab("dashboard")}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <div className="sports-sidebar-logo-icon" style={{ background: "linear-gradient(135deg, #10B981, #059669)" }}>
-                <Trophy size={20} color="#FFFFFF" />
+            <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+              <div
+                className="sports-sidebar-logo-icon"
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  background: "#FFFFFF",
+                  padding: "3px 4px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
+                }}
+              >
+                <img
+                  src={pamsLogoImg}
+                  alt="PAMS Fitness & Sports"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                    mixBlendMode: "multiply",
+                    display: "block",
+                  }}
+                />
               </div>
               <div className="sports-sidebar-brand-text">
                 <span className="sports-sidebar-brand-name">PAMS</span>
-                <span className="sports-sidebar-brand-tagline" style={{ color: "#10B981" }}>Fitness & Sports</span>
+                <span className="sports-sidebar-brand-tagline" style={{ color: "#10B981", fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>Fitness & Sports</span>
               </div>
             </div>
             <button
@@ -2699,7 +2724,7 @@ export default function SportsAdminDashboard({
         <div>
           <button
             type="button"
-            className="sports-sidebar-btn"
+            className="sports-sidebar-btn sports-sidebar-logout-btn"
             style={{ margin: "0 12px 10px 12px", width: "calc(100% - 24px)" }}
             onClick={onLogout}
           >
@@ -2759,18 +2784,6 @@ export default function SportsAdminDashboard({
           </div>
 
           <div className="sports-topbar-right">
-            {onOpenSportsPage && (
-              <button
-                type="button"
-                className="sports-btn-secondary"
-                onClick={onOpenSportsPage}
-                style={{ padding: "6px 14px", fontSize: "0.78rem" }}
-              >
-                <Eye size={14} color="#10B981" />
-                <span>View Sports Home Page</span>
-              </button>
-            )}
-
             <button
               type="button"
               className="sports-topbar-icon-btn"
@@ -2780,20 +2793,6 @@ export default function SportsAdminDashboard({
               <Bell size={16} />
               <span className="alert-dot" />
             </button>
-
-            <div
-              className="sports-topbar-profile-pill"
-              onClick={() => setActiveTab("settings")}
-              title={adminProfile.email}
-            >
-              <div className="sports-topbar-profile-avatar">
-                {adminProfile.name.charAt(0).toUpperCase()}
-              </div>
-              <span className="sports-topbar-profile-name">
-                {adminProfile.name.split(" ")[0]} (Admin)
-              </span>
-              <ChevronDown size={14} color="#94A3B8" />
-            </div>
           </div>
         </header>
 
@@ -2816,7 +2815,7 @@ export default function SportsAdminDashboard({
                     className="sports-btn-primary"
                     onClick={() => setActiveTab("add-sport")}
                   >
-                    <Plus size={15} /> + Add Sport
+                    <Plus size={15} /> Add Sport
                   </button>
                 </div>
               </div>
@@ -3103,7 +3102,7 @@ export default function SportsAdminDashboard({
                   className="sports-btn-primary"
                   onClick={() => setActiveTab("add-sport")}
                 >
-                  <Plus size={15} /> + Add Sport
+                  <Plus size={15} /> Add Sport
                 </button>
               </div>
 
@@ -3142,7 +3141,7 @@ export default function SportsAdminDashboard({
                     style={{ padding: "10px 24px", fontSize: "0.88rem" }}
                     onClick={() => setActiveTab("add-sport")}
                   >
-                    <Plus size={16} /> + Add First Sport
+                    <Plus size={16} /> Add First Sport
                   </button>
                 </div>
               ) : (
@@ -3976,69 +3975,6 @@ export default function SportsAdminDashboard({
                 {/* Header: Title, Subtitle, and Date Selector ("Today ⌵") matching Image 2 */}
                 <div className="sports-view-header" style={{ marginBottom: 18 }}>
                   <div>
-                    {/* Back navigation buttons to go back to previous sections */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("dashboard")}
-                        style={{
-                          background: "#FFFFFF",
-                          border: "1.5px solid #CBD5E1",
-                          borderRadius: 9999,
-                          padding: "6px 14px",
-                          fontSize: "0.82rem",
-                          fontWeight: 700,
-                          color: "#1E293B",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          cursor: "pointer",
-                          boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
-                          transition: "all 0.15s ease",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.borderColor = "#10B981";
-                          e.currentTarget.style.color = "#059669";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.borderColor = "#CBD5E1";
-                          e.currentTarget.style.color = "#1E293B";
-                        }}
-                      >
-                        <ArrowLeft size={14} /> Back to Dashboard
-                      </button>
-                      <span style={{ color: "#CBD5E1" }}>|</span>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("sports")}
-                        style={{
-                          background: "#FFFFFF",
-                          border: "1.5px solid #CBD5E1",
-                          borderRadius: 9999,
-                          padding: "6px 14px",
-                          fontSize: "0.82rem",
-                          fontWeight: 700,
-                          color: "#1E293B",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          cursor: "pointer",
-                          boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
-                          transition: "all 0.15s ease",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.borderColor = "#10B981";
-                          e.currentTarget.style.color = "#059669";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.borderColor = "#CBD5E1";
-                          e.currentTarget.style.color = "#1E293B";
-                        }}
-                      >
-                        <ArrowLeft size={14} /> Back to Sports
-                      </button>
-                    </div>
-
                     <h1 className="sports-view-title" style={{ fontSize: "1.75rem", fontWeight: 900, color: "#0F172A", margin: "0 0 6px 0" }}>
                       Court Availability
                     </h1>
@@ -4151,7 +4087,7 @@ export default function SportsAdminDashboard({
                         fontWeight: 700,
                       }}
                     >
-                      <Plus size={15} /> + Add Court
+                      <Plus size={15} /> Add Court
                     </button>
                   </div>
                 </div>
@@ -4760,7 +4696,7 @@ export default function SportsAdminDashboard({
                   className="sports-btn-primary"
                   onClick={() => showToast("Add pricing rule modal.")}
                 >
-                  <Plus size={15} /> + Add Pricing
+                  <Plus size={15} /> Add Pricing
                 </button>
               </div>
 
@@ -4798,7 +4734,7 @@ export default function SportsAdminDashboard({
                     className="sports-btn-primary"
                     onClick={() => setActiveTab("add-sport")}
                   >
-                    <Plus size={15} /> + Add First Sport
+                    <Plus size={15} /> Add First Sport
                   </button>
                 </div>
               ) : (
@@ -4880,35 +4816,38 @@ export default function SportsAdminDashboard({
 
               {/* Advanced Filter Toolbar */}
               <div
+                className="sports-bookings-filter-bar"
                 style={{
                   background: "#FFFFFF",
                   border: "1px solid #E2E8F0",
                   borderRadius: 14,
-                  padding: "16px 20px",
-                  marginBottom: 20,
+                  padding: "12px 16px",
+                  marginBottom: 14,
                   display: "flex",
-                  flexWrap: "wrap",
-                  gap: 12,
+                  flexWrap: "nowrap",
+                  gap: 8,
                   alignItems: "center",
+                  flexShrink: 0,
                   boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
                 }}
               >
                 {/* Search query input */}
-                <div style={{ position: "relative", minWidth: 220, flex: 1 }}>
-                  <div style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#94A3B8" }}>
-                    <Search size={15} />
+                <div style={{ position: "relative", minWidth: 160, flex: "1.4 1 180px" }}>
+                  <div style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#94A3B8" }}>
+                    <Search size={14} />
                   </div>
                   <input
                     type="text"
-                    placeholder="Search by ID, Customer, Court, Phone..."
+                    placeholder="Search ID, customer, court, phone..."
                     value={bookingSearchQuery}
                     onChange={(e) => setBookingSearchQuery(e.target.value)}
                     style={{
                       width: "100%",
-                      padding: "9px 12px 9px 34px",
+                      height: 36,
+                      padding: "6px 10px 6px 30px",
                       borderRadius: 8,
                       border: "1px solid #CBD5E1",
-                      fontSize: "0.84rem",
+                      fontSize: "0.8rem",
                       boxSizing: "border-box",
                       color: "#0F172A",
                     }}
@@ -4918,7 +4857,7 @@ export default function SportsAdminDashboard({
                 {/* Filter by Sport */}
                 <select
                   className="sports-bookings-select-ref3"
-                  style={{ minWidth: 150 }}
+                  style={{ flex: "0.85 1 120px", minWidth: 0, maxWidth: 145 }}
                   value={bookingFilterSport}
                   onChange={(e) => setBookingFilterSport(e.target.value)}
                 >
@@ -4939,7 +4878,7 @@ export default function SportsAdminDashboard({
                 {/* Filter by Court */}
                 <select
                   className="sports-bookings-select-ref3"
-                  style={{ minWidth: 150 }}
+                  style={{ flex: "0.85 1 120px", minWidth: 0, maxWidth: 145 }}
                   value={bookingFilterCourt}
                   onChange={(e) => setBookingFilterCourt(e.target.value)}
                 >
@@ -4959,7 +4898,7 @@ export default function SportsAdminDashboard({
                 {/* Filter by Booking Status */}
                 <select
                   className="sports-bookings-select-ref3"
-                  style={{ minWidth: 140 }}
+                  style={{ flex: "0.95 1 135px", minWidth: 0, maxWidth: 160 }}
                   value={bookingFilterStatus}
                   onChange={(e) => setBookingFilterStatus(e.target.value)}
                 >
@@ -4974,7 +4913,7 @@ export default function SportsAdminDashboard({
                 {/* Filter by Payment Status */}
                 <select
                   className="sports-bookings-select-ref3"
-                  style={{ minWidth: 140 }}
+                  style={{ flex: "0.85 1 120px", minWidth: 0, maxWidth: 140 }}
                   value={bookingFilterPayment}
                   onChange={(e) => setBookingFilterPayment(e.target.value)}
                 >
@@ -5056,18 +4995,18 @@ export default function SportsAdminDashboard({
 
                 return (
                   <div className="sports-table-container">
-                    <table className="sports-table">
+                    <table className="sports-table sports-bookings-table">
                       <thead>
                         <tr>
-                          <th>Booking ID</th>
-                          <th>Customer Details</th>
-                          <th>Sport & Court</th>
-                          <th>Booking Date & Timing</th>
-                          <th>Amount</th>
-                          <th>Payment Status</th>
-                          <th>Booking Status</th>
-                          <th>Created At</th>
-                          <th style={{ textAlign: "right" }}>Actions</th>
+                          <th style={{ width: "12%" }}>Booking ID</th>
+                          <th style={{ width: "16%" }}>Customer Details</th>
+                          <th style={{ width: "11%" }}>Sport & Court</th>
+                          <th style={{ width: "13%" }}>Booking Date & Timing</th>
+                          <th style={{ width: "8%" }}>Amount</th>
+                          <th style={{ width: "9%" }}>Payment Status</th>
+                          <th style={{ width: "9%" }}>Booking Status</th>
+                          <th style={{ width: "9%" }}>Created At</th>
+                          <th style={{ width: "13%", textAlign: "right" }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -5121,8 +5060,9 @@ export default function SportsAdminDashboard({
                                       fontWeight: 800,
                                       color: "#10B981",
                                       cursor: "pointer",
-                                      fontSize: "0.86rem",
+                                      fontSize: "0.78rem",
                                       textDecoration: "underline",
+                                      whiteSpace: "nowrap",
                                     }}
                                   >
                                     {bId}
@@ -5130,15 +5070,15 @@ export default function SportsAdminDashboard({
                                 </td>
 
                                 {/* Customer details */}
-                                <td>
-                                  <div style={{ fontWeight: 700, color: "#0F172A" }}>
+                                <td style={{ minWidth: 0 }}>
+                                  <div style={{ fontWeight: 700, color: "#0F172A", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                     {b.customerName || "Athlete Member"}
                                   </div>
-                                  <div style={{ fontSize: "0.74rem", color: "#64748B" }}>
+                                  <div style={{ fontSize: "0.72rem", color: "#64748B", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={b.customerEmail || ""}>
                                     {b.customerEmail || "--"}
                                   </div>
                                   {b.customerPhone && (
-                                    <div style={{ fontSize: "0.72rem", color: "#94A3B8" }}>
+                                    <div style={{ fontSize: "0.7rem", color: "#94A3B8" }}>
                                       {b.customerPhone}
                                     </div>
                                   )}
@@ -5230,7 +5170,7 @@ export default function SportsAdminDashboard({
 
                                 {/* Actions */}
                                 <td style={{ textAlign: "right" }}>
-                                  <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                                  <div style={{ display: "flex", gap: 4, justifyContent: "flex-end", flexWrap: "nowrap" }}>
                                     <button
                                       type="button"
                                       title="View Booking Details"
@@ -5240,15 +5180,16 @@ export default function SportsAdminDashboard({
                                         background: "#FFFFFF",
                                         color: "#334155",
                                         borderRadius: 6,
-                                        padding: "6px 8px",
+                                        padding: "4px 7px",
                                         cursor: "pointer",
-                                        fontSize: "0.75rem",
-                                        display: "flex",
+                                        fontSize: "0.72rem",
+                                        display: "inline-flex",
                                         alignItems: "center",
-                                        gap: 4,
+                                        gap: 3,
+                                        whiteSpace: "nowrap",
                                       }}
                                     >
-                                      <Eye size={13} /> View
+                                      <Eye size={12} /> View
                                     </button>
                                     {!isCancelled && !isExpired && (
                                       <button
@@ -5260,15 +5201,16 @@ export default function SportsAdminDashboard({
                                           background: "#FEF2F2",
                                           color: "#DC2626",
                                           borderRadius: 6,
-                                          padding: "6px 8px",
+                                          padding: "4px 7px",
                                           cursor: "pointer",
-                                          fontSize: "0.75rem",
-                                          display: "flex",
+                                          fontSize: "0.72rem",
+                                          display: "inline-flex",
                                           alignItems: "center",
-                                          gap: 4,
+                                          gap: 3,
+                                          whiteSpace: "nowrap",
                                         }}
                                       >
-                                        <XCircle size={13} /> Cancel
+                                        <XCircle size={12} /> Cancel
                                       </button>
                                     )}
                                   </div>
@@ -5512,7 +5454,7 @@ export default function SportsAdminDashboard({
                     fontWeight: 700,
                   }}
                 >
-                  + + Add Member
+                  <Plus size={15} /> Add Member
                 </button>
               </div>
 
@@ -5772,7 +5714,7 @@ export default function SportsAdminDashboard({
                     className="sports-btn-primary"
                     onClick={() => setActiveTab("add-staff")}
                   >
-                    <Plus size={15} /> + Add Staff
+                    <Plus size={15} /> Add Staff
                   </button>
                 </div>
 
@@ -5980,7 +5922,7 @@ export default function SportsAdminDashboard({
                                   className="sports-btn-primary"
                                   onClick={() => setActiveTab("add-staff")}
                                 >
-                                  <Plus size={15} /> + Add Staff
+                                  <Plus size={15} /> Add Staff
                                 </button>
                               </td>
                             </tr>
