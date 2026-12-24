@@ -204,8 +204,6 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
   const [viewSportsModalOpen, setViewSportsModalOpen] = useState(false);
   const [assignmentHistoryModalOpen, setAssignmentHistoryModalOpen] = useState(false);
   const [viewAllSessionsModalOpen, setViewAllSessionsModalOpen] = useState(false);
-  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
-  const dropdownRef = useRef(null);
 
   // Real-time custom assigned athletes from localStorage
   const [customAssignedAthletes, setCustomAssignedAthletes] = useState(() => {
@@ -513,17 +511,6 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
       avatar: currentTrainer.avatar,
     });
   }, [currentTrainer]);
-
-  // Close profile dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setProfileDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Update Profile Handler
   const handleUpdateProfile = (e) => {
@@ -1009,129 +996,6 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
               />
             </button>
 
-            {/* Profile Dropdown */}
-            <div className="st-topbar-profile-dropdown" style={{ position: 'relative' }} ref={dropdownRef}>
-              <div
-                onClick={() => setProfileDropdownOpen((prev) => !prev)}
-                className="st-topbar-profile-trigger"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  cursor: 'pointer',
-                  padding: '4px 8px',
-                  borderRadius: 10,
-                }}
-              >
-                <img
-                  src={currentTrainer.avatar}
-                  alt={currentTrainer.name}
-                  className="st-topbar-avatar-img"
-                  style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', border: '2px solid #E2E8F0' }}
-                />
-                <div className="st-topbar-profile-meta">
-                  <div style={{ fontSize: '0.90rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
-                    {currentTrainer.name}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748B' }}>
-                    {currentTrainer.role}
-                  </div>
-                </div>
-                <ChevronDown className="st-topbar-profile-meta" size={16} color="#64748B" />
-              </div>
-
-              {profileDropdownOpen && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '100%',
-                    right: 0,
-                    marginTop: 8,
-                    width: 220,
-                    background: '#FFFFFF',
-                    borderRadius: 14,
-                    boxShadow: '0 10px 30px rgba(0,0,0,0.12)',
-                    border: '1px solid #E2E8F0',
-                    padding: 8,
-                    zIndex: 60,
-                  }}
-                >
-                  <button
-                    onClick={() => {
-                      setActiveTab('profile');
-                      setProfileDropdownOpen(false);
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: 8,
-                      border: 'none',
-                      background: 'transparent',
-                      textAlign: 'left',
-                      fontSize: '0.86rem',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                    }}
-                  >
-                    <User size={16} color="#64748B" />
-                    <span>My Profile</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setActiveTab('sessions');
-                      setProfileDropdownOpen(false);
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: 8,
-                      border: 'none',
-                      background: 'transparent',
-                      textAlign: 'left',
-                      fontSize: '0.86rem',
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                    }}
-                  >
-                    <CalendarDays size={16} color="#64748B" />
-                    <span>My Sessions</span>
-                  </button>
-                  <div style={{ height: 1, background: '#F1F5F9', margin: '6px 0' }} />
-                  <button
-                    onClick={() => {
-                      setProfileDropdownOpen(false);
-                      setLogoutModalOpen(true);
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: 8,
-                      border: 'none',
-                      background: 'transparent',
-                      textAlign: 'left',
-                      fontSize: '0.86rem',
-                      fontWeight: 600,
-                      color: '#EF4444',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                    }}
-                  >
-                    <LogOut size={16} color="#EF4444" />
-                    <span>Logout</span>
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
         </header>
 

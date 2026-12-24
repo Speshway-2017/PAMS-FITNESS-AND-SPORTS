@@ -3376,16 +3376,16 @@ export default function DisciplineServiceManager({
             )}
 
             {/* Customer Attendance Data Table */}
-            <div className="acc-table-wrapper" style={{ marginTop: 12 }}>
-              <table className="acc-data-table">
+            <div className="acc-table-wrapper" style={{ marginTop: 4 }}>
+              <table className="acc-data-table attendance-ledger-table" style={{ width: '100%', tableLayout: 'fixed' }}>
                 <thead>
                   <tr>
-                    <th style={{ whiteSpace: 'nowrap' }}>Customer / Athlete</th>
-                    <th style={{ whiteSpace: 'nowrap' }}>Date</th>
-                    <th style={{ whiteSpace: 'nowrap' }}>Check-In & Exit Time</th>
-                    <th style={{ whiteSpace: 'nowrap' }}>Gate / Terminal</th>
-                    <th style={{ whiteSpace: 'nowrap' }}>Verification</th>
-                    <th style={{ whiteSpace: 'nowrap' }}>Status</th>
+                    <th style={{ width: '20%' }}>Customer / Athlete</th>
+                    <th style={{ width: '11%', whiteSpace: 'nowrap' }}>Date</th>
+                    <th style={{ width: '19%' }}>Check-In & Exit Time</th>
+                    <th style={{ width: '23%' }}>Gate / Terminal</th>
+                    <th style={{ width: '16%' }}>Verification</th>
+                    <th style={{ width: '11%', textAlign: 'center' }}>Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -3417,54 +3417,58 @@ export default function DisciplineServiceManager({
                   ) : (
                     filteredAttendance.map((a) => (
                       <tr key={a.id || a._id || a.logId}>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}>
-                            <div className="att-user-avatar">
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                            <div className="att-user-avatar" style={{ flexShrink: 0 }}>
                               {(a.name || 'U').charAt(0).toUpperCase()}
                             </div>
-                            <strong style={{ color: '#0F172A', fontSize: '0.88rem', whiteSpace: 'nowrap' }}>{a.name || 'Customer Athlete'}</strong>
-                            {a.phone && (
-                              <span style={{ fontSize: '0.74rem', color: '#64748B', whiteSpace: 'nowrap' }}>
-                                ({a.phone})
-                              </span>
-                            )}
+                            <div style={{ minWidth: 0 }}>
+                              <strong style={{ color: '#0F172A', fontSize: '0.84rem', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {a.name || 'Customer Athlete'}
+                              </strong>
+                              {a.phone && (
+                                <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block' }}>
+                                  ({a.phone})
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
-                          <span style={{ fontWeight: 600, color: '#334155', fontSize: '0.84rem', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontWeight: 600, color: '#334155', fontSize: '0.81rem' }}>
                             {a.date || (a.createdAt ? new Date(a.createdAt).toISOString().split('T')[0] : '--')}
                           </span>
                         </td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
-                            <span style={{ fontSize: '0.82rem', color: '#059669', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                        <td>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            <span style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 700, whiteSpace: 'nowrap' }}>
                               <i className="fa-solid fa-arrow-right-to-bracket" style={{ marginRight: 4 }}></i>
                               In: {a.timeIn || a.in || a.time || '--'}
                             </span>
                             {(a.timeOut && a.timeOut !== '--') ? (
-                              <span style={{ fontSize: '0.78rem', color: '#64748B', whiteSpace: 'nowrap' }}>
-                                • Out: {a.timeOut}
+                              <span style={{ fontSize: '0.75rem', color: '#64748B', whiteSpace: 'nowrap' }}>
+                                Out: {a.timeOut}
                               </span>
                             ) : (
-                              <span style={{ fontSize: '0.74rem', color: '#94A3B8', whiteSpace: 'nowrap' }}>
+                              <span style={{ fontSize: '0.72rem', color: '#94A3B8', whiteSpace: 'nowrap' }}>
                                 (Active Inside)
                               </span>
                             )}
                           </div>
                         </td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <span style={{ fontSize: '0.8rem', color: '#475569', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
-                            <i className="fa-solid fa-door-open" style={{ color: '#94A3B8' }}></i>
-                            {a.gate || a.terminal || 'Turnstile Gate Alpha-1'}
+                        <td>
+                          <span style={{ fontSize: '0.79rem', color: '#475569', display: 'inline-flex', alignItems: 'flex-start', gap: 6, lineHeight: 1.35 }}>
+                            <i className="fa-solid fa-door-open" style={{ color: '#94A3B8', marginTop: 2, flexShrink: 0 }}></i>
+                            <span>{a.gate || a.terminal || 'Turnstile Gate Alpha-1'}</span>
                           </span>
                         </td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <span style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
-                            <i className="fa-solid fa-shield-check" style={{ color: '#10B981' }}></i>
-                            {a.verification || a.method || 'Verified Entry'}
+                        <td>
+                          <span style={{ fontSize: '0.79rem', color: '#059669', fontWeight: 600, display: 'inline-flex', alignItems: 'flex-start', gap: 5, lineHeight: 1.35 }}>
+                            <i className="fa-solid fa-shield-check" style={{ color: '#10B981', marginTop: 2, flexShrink: 0 }}></i>
+                            <span>{a.verification || a.method || 'Verified Entry'}</span>
                           </span>
                         </td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
+                        <td style={{ textAlign: 'center' }}>
                           <span className={`badge-status-pill ${(a.status || 'Active Inside').toLowerCase().replace(/\s+/g, '-')}`} style={{ whiteSpace: 'nowrap' }}>
                             {a.status || 'Active Inside'}
                           </span>
