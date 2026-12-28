@@ -1,8 +1,51 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
-const { User } = require('./models');
+const { User, Booking } = require('./models');
+const { ROLES, normalizeRole } = require('./constants/roles');
 
 let io = null;
+// Map<userIdString, Set<socketId>>
+const onlineUsers = new Map();
+
+const joinUserRoomsAndPresence = (socket, user) => {
+  if (!socket || !user) return;
+  const uid = String(user._id);
+  const normRole = normalizeRole(user.role);
+
+  socket.user = user;
+  socket.join(`user:${uid}`);
+  socket.join(`role:${normRole}`);
+
+  if (normRole === ROLES.SUPER_ADMIN || normRole === ROLES.ADMIN || normRole === ROLES.RECEPTIONIST) {
+    socket.join('admin-room');
+  }
+
+  let socketsSet = onlineUsers.get(uid);
+  const wasOffline = !socketsSet || socketsSet.size === 0;
+  if (!socketsSet) {
+    socketsSet = new Set();
+    onlineUsers.set(uid, socketsSet);
+  }
+  socketsSet.add(socket.id);
+
+  if (wasOffline && io) {
+    io.emit('user:online', { userId: uid, role: normRole, timestamp: new Date().toISOString() });
+  }
+};
+
+const removeSocketPresence = (socket) => {
+  if (!socket?.user?._id) return;
+  const uid = String(socket.user._id);
+  const socketsSet = onlineUsers.get(uid);
+  if (!socketsSet) return;
+  socketsSet.delete(socket.id);
+  if (socketsSet.size === 0) {
+    onlineUsers.delete(uid);
+    if (io) {
+      io.emit('user:offline', { userId: uid, timestamp: new Date().toISOString() });
+    }
+  }
+};
 
 /**
  * Initializes and configures Socket.IO server.
@@ -17,7 +60,7 @@ const initSocket = (httpServer, allowedOrigins = []) => {
         if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
           return callback(null, true);
         }
-        return callback(null, true); // Allow all configured origins with credentials
+        return callback(new Error(`CORS error: Origin ${origin} not permitted.`));
       },
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
       credentials: true,
@@ -27,7 +70,7 @@ const initSocket = (httpServer, allowedOrigins = []) => {
     transports: ['polling', 'websocket'],
   });
 
-  // Authentication middleware (optional for guest customers, verifies admin/user identity if token provided)
+  // Authentication middleware (optional for guest customers, verifies admin/trainer/user identity if token provided)
   io.use(async (socket, next) => {
     try {
       const token =
@@ -48,7 +91,6 @@ const initSocket = (httpServer, allowedOrigins = []) => {
             }
           }
         } catch (jwtErr) {
-          // Token expired or invalid, still connect as guest customer
           socket.user = null;
         }
       } else {
@@ -65,13 +107,94 @@ const initSocket = (httpServer, allowedOrigins = []) => {
     const email = socket.user?.email || 'Anonymous';
     console.log(`[Socket.IO] Client connected: ${socket.id} (${role} - ${email})`);
 
-    // Join room based on role if needed
-    if (socket.user && (socket.user.role === 'superadmin' || socket.user.role === 'admin' || socket.user.role === 'sports-admin')) {
-      socket.join('admin-room');
+    if (socket.user) {
+      joinUserRoomsAndPresence(socket, socket.user);
     }
     socket.join('public-room');
 
+    // Allow SPA clients to authenticate or switch account on an open socket
+    socket.on('authenticate', async (payload) => {
+      try {
+        const token = typeof payload === 'string' ? payload : payload?.token;
+        if (!token || token === 'null' || token === 'undefined') {
+          removeSocketPresence(socket);
+          socket.user = null;
+          return;
+        }
+        const jwtSecret = process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure';
+        const decoded = jwt.verify(token, jwtSecret);
+        const userId = decoded.id || decoded._id;
+        if (!userId) return;
+        const user = await User.findById(userId).select('-password');
+        if (!user) return;
+        if (socket.user && String(socket.user._id) !== String(user._id)) {
+          removeSocketPresence(socket);
+          socket.leave(`user:${String(socket.user._id)}`);
+          socket.leave('admin-room');
+        }
+        joinUserRoomsAndPresence(socket, user);
+        socket.emit('authenticated', { userId: String(user._id), role: normalizeRole(user.role) });
+      } catch (err) {
+        // Ignore invalid token upgrades
+      }
+    });
+
+    // Strict private booking conversation room: ONLY the booking's customer and assigned trainer may join (Admins excluded!)
+    socket.on('join:booking-chat', async ({ bookingId } = {}, cb) => {
+      try {
+        if (!socket.user?._id || !bookingId) {
+          if (typeof cb === 'function') cb({ ok: false, message: 'Unauthorized chat access' });
+          return;
+        }
+        const booking = await Booking.findById(bookingId).select('user userId trainerId').lean();
+        if (!booking) {
+          if (typeof cb === 'function') cb({ ok: false, message: 'Booking not found' });
+          return;
+        }
+        const uid = String(socket.user._id);
+        const customerUid = String(booking.userId || booking.user || '');
+        const trainerUid = String(booking.trainerId || '');
+        if (uid !== customerUid && uid !== trainerUid) {
+          if (typeof cb === 'function') cb({ ok: false, message: 'Private chat restricted to booking user and assigned trainer' });
+          return;
+        }
+        socket.join(`chat:booking:${String(bookingId)}`);
+        const peerId = uid === customerUid ? trainerUid : customerUid;
+        if (typeof cb === 'function') {
+          cb({ ok: true, peerOnline: peerId ? isUserOnline(peerId) : false });
+        }
+      } catch (err) {
+        if (typeof cb === 'function') cb({ ok: false, message: err.message });
+      }
+    });
+
+    socket.on('leave:booking-chat', ({ bookingId } = {}) => {
+      if (bookingId) socket.leave(`chat:booking:${String(bookingId)}`);
+    });
+
+    socket.on('chat:typing', ({ bookingId, isTyping } = {}) => {
+      if (!socket.user?._id || !bookingId) return;
+      const room = `chat:booking:${String(bookingId)}`;
+      if (socket.rooms.has(room)) {
+        socket.to(room).emit('chat:typing', {
+          bookingId: String(bookingId),
+          userId: String(socket.user._id),
+          isTyping: Boolean(isTyping),
+        });
+      }
+    });
+
+    socket.on('presence:check', (userIds = [], cb) => {
+      if (typeof cb !== 'function') return;
+      const result = {};
+      (Array.isArray(userIds) ? userIds : []).forEach((id) => {
+        if (id) result[String(id)] = isUserOnline(String(id));
+      });
+      cb(result);
+    });
+
     socket.on('disconnect', (reason) => {
+      removeSocketPresence(socket);
       console.log(`[Socket.IO] Client disconnected: ${socket.id} (${reason})`);
     });
 
@@ -177,9 +300,52 @@ const emitSocketEvent = (event, data) => {
   }
 };
 
+const isUserOnline = (userId) => {
+  if (!userId) return false;
+  const set = onlineUsers.get(String(userId));
+  return Boolean(set && set.size > 0);
+};
+
+const getOnlineUserIds = () => Array.from(onlineUsers.keys());
+
+const emitToUser = (userId, event, data) => {
+  try {
+    if (!io || !userId) return;
+    const payload = typeof data === 'object' && data !== null ? { ...data, timestamp: new Date().toISOString() } : data;
+    io.to(`user:${String(userId)}`).emit(event, payload);
+  } catch (err) {
+    console.error(`[Socket.IO] emitToUser(${userId}, ${event}) error:`, err.message);
+  }
+};
+
+const emitToAdmins = (event, data) => {
+  try {
+    if (!io) return;
+    const payload = typeof data === 'object' && data !== null ? { ...data, timestamp: new Date().toISOString() } : data;
+    io.to('admin-room').emit(event, payload);
+  } catch (err) {
+    console.error(`[Socket.IO] emitToAdmins(${event}) error:`, err.message);
+  }
+};
+
+const emitToBookingChat = (bookingId, event, data) => {
+  try {
+    if (!io || !bookingId) return;
+    const payload = typeof data === 'object' && data !== null ? { ...data, timestamp: new Date().toISOString() } : data;
+    io.to(`chat:booking:${String(bookingId)}`).emit(event, payload);
+  } catch (err) {
+    console.error(`[Socket.IO] emitToBookingChat(${bookingId}, ${event}) error:`, err.message);
+  }
+};
+
 module.exports = {
   initSocket,
   getIO,
   emitSocketEvent,
+  emitToUser,
+  emitToAdmins,
+  emitToBookingChat,
+  isUserOnline,
+  getOnlineUserIds,
 };
 

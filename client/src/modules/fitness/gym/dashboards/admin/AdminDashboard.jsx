@@ -80,6 +80,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import DisciplineServiceManager from "@/components/DisciplineServiceManager";
+import { getSocket } from "@/services/socket";
 import yogaMeditationImg from "@/assets/yoga_meditation.jpg";
 import zumbaDanceImg from "@/assets/zumba_dance_party.jpg";
 import strengthTrainingImg from "@/assets/group_class_strength.jpg";
@@ -89,6 +90,8 @@ import AddStaffPage from "./AddStaffPage";
 import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/ThermalReceiptPrinter";
 import Interactive3DAnalytics from "./Interactive3DAnalytics";
 import AdminNotificationsHub from "./AdminNotificationsHub";
+import WorkflowNotificationBell from "@/components/workflow/WorkflowNotificationBell";
+import AdminBookingRequestsPanel from "@/components/workflow/AdminBookingRequestsPanel";
 import GymBentoCommandCenter from "@/components/magicui/GymBentoCommandCenter";
 import AthleteMemberProfilePage from "@/components/AthleteMemberProfilePage";
 import { useLandingPageCMS, defaultLandingData } from "@/context/LandingPageCMSContext";
@@ -2048,12 +2051,45 @@ export default function AdminDashboard({
     window.addEventListener("titan_enquiry_sync", handleSync);
     window.addEventListener("titan_payment_sync", handleSync);
     window.addEventListener("titan_customer_sync", handleSync);
+
+    // Unthrottled real-time booking & payment sync so newly booked slots appear immediately in Admin
+    const handleBookingLiveSync = () => {
+      fetchUsers();
+      fetchPayments();
+    };
+    const socket = getSocket();
+    const bookingSocketEvents = [
+      "bookingCreated",
+      "booking:created",
+      "bookingConfirmed",
+      "booking:updated",
+      "bookingCancelled",
+      "booking:cancelled",
+      "paymentStatusUpdated",
+      "userCreated",
+      "userUpdated",
+    ];
+    bookingSocketEvents.forEach((evt) => socket.on(evt, handleBookingLiveSync));
+    window.addEventListener("titan_booking_created", handleBookingLiveSync);
+    window.addEventListener("pams:realtime_booking_created", handleBookingLiveSync);
+    window.addEventListener("pams:realtime_booking_confirmed", handleBookingLiveSync);
+    window.addEventListener("pams:realtime_booking_cancelled", handleBookingLiveSync);
+    window.addEventListener("pams:realtime_payment_updated", handleBookingLiveSync);
+    window.addEventListener("storage", handleBookingLiveSync);
+
     return () => {
       window.removeEventListener("titan_attendance_sync", handleSync);
       window.removeEventListener("titan_duty_status_changed", handleSync);
       window.removeEventListener("titan_enquiry_sync", handleSync);
       window.removeEventListener("titan_payment_sync", handleSync);
       window.removeEventListener("titan_customer_sync", handleSync);
+      bookingSocketEvents.forEach((evt) => socket.off(evt, handleBookingLiveSync));
+      window.removeEventListener("titan_booking_created", handleBookingLiveSync);
+      window.removeEventListener("pams:realtime_booking_created", handleBookingLiveSync);
+      window.removeEventListener("pams:realtime_booking_confirmed", handleBookingLiveSync);
+      window.removeEventListener("pams:realtime_booking_cancelled", handleBookingLiveSync);
+      window.removeEventListener("pams:realtime_payment_updated", handleBookingLiveSync);
+      window.removeEventListener("storage", handleBookingLiveSync);
     };
   }, []);
 
@@ -3870,7 +3906,15 @@ export default function AdminDashboard({
 
 
 
-        <div className="topbar-actions-section">
+        <div className="topbar-actions-section" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {/* Workflow Real-Time Notification Bell */}
+          <WorkflowNotificationBell
+            accentColor="#F97316"
+            darkTrigger
+            compact
+            onNotificationSelect={() => setActiveTab("booking-requests")}
+          />
+
           {/* Notification Bell with Badge & Popover */}
           <div className="relative" ref={notifDropdownRef}>
             <button
@@ -4045,6 +4089,16 @@ export default function AdminDashboard({
             >
               <Calendar size={17} className="nav-icon" />
               <span>Bookings</span>
+            </button>
+
+            {/* 7b. Booking Requests & Trainer Assignment */}
+            <button
+              type="button"
+              className={`admin-nav-item-white ${activeTab === "booking-requests" ? "active" : ""}`}
+              onClick={() => setActiveTab("booking-requests")}
+            >
+              <UserPlus size={17} className="nav-icon" />
+              <span>Booking Requests</span>
             </button>
 
             {/* 8. Reports */}
@@ -7281,6 +7335,17 @@ export default function AdminDashboard({
               </div>
             )}
 
+            {/* DEDICATED BOOKING REQUESTS & TRAINER ASSIGNMENT TAB */}
+            {activeTab === "booking-requests" && (
+              <div className="space-y-6">
+                <AdminBookingRequestsPanel
+                  defaultCategory="gym"
+                  accentColor="#F97316"
+                  title="Gym & Sports Booking Requests"
+                />
+              </div>
+            )}
+
             {/* TAB 4.8: BOOKINGS & PASSES MANAGEMENT VIEW (CLEAN MINIMAL MATCHING IMAGE 1 & 2) */}
             {activeTab === "bookings" && (() => {
               const defaultPasses = [
@@ -7413,6 +7478,13 @@ export default function AdminDashboard({
                     </div>
                   </div>
 
+                  {/* LIVE BOOKING REQUESTS & TRAINER ASSIGNMENT QUEUE */}
+                  <AdminBookingRequestsPanel
+                    defaultCategory="gym"
+                    accentColor="#F97316"
+                    title="Booking Requests & Trainer Assignment"
+                  />
+
                   {/* ENROLLED ATHLETES DIRECTORY TABLE (EXACT MATCH TO IMAGE 1) */}
                   <div className="rounded-2xl bg-white border border-[#ECEEF2] shadow-sm overflow-hidden font-['Outfit',sans-serif]">
                     {/* Header & Search Bar matching Image 1 */}
@@ -7484,9 +7556,12 @@ export default function AdminDashboard({
                                 </span>
                               </td>
 
-                              {/* Join Date */}
+                              {/* Join Date & Slot Time */}
                               <td className="py-4 px-6 text-slate-700 font-medium text-xs whitespace-nowrap">
-                                {b.joinDate || b.date || "2026-10-22"}
+                                <div>{b.joinDate || b.date || "2026-10-22"}</div>
+                                {b.timeSlot && (
+                                  <div className="text-[11px] text-slate-500 mt-0.5">{b.timeSlot}</div>
+                                )}
                               </td>
 
                               {/* Status (Light Green Pill) */}

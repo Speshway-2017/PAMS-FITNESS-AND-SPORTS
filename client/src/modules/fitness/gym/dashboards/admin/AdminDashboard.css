@@ -844,6 +844,11 @@
   padding: 9px 10px !important;
 }
 
+.admin-portal-wrapper:not(.trainer-portal-wrapper) .attendance-ledger-table td {
+  white-space: normal !important;
+  word-break: break-word;
+}
+
 @media (max-width: 1024px) {
   .admin-portal-wrapper:not(.trainer-portal-wrapper) .attendance-ledger-table {
     table-layout: auto !important;

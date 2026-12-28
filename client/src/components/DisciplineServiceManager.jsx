@@ -3057,10 +3057,15 @@ export default function DisciplineServiceManager({
                     </tr>
                   ) : (
                     filteredUsers.map((u) => (
-                      <tr key={u.id} className="clickable-athlete-row">
-                        <td onClick={() => { setViewingUser(u); setCustomerDetailTab('overview'); }} style={{ cursor: 'pointer' }}>
+                      <tr
+                        key={u.id}
+                        className="clickable-athlete-row"
+                        onClick={() => { setViewingUser(u); setCustomerDetailTab('overview'); }}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <div className="table-user-avatar" style={{ width: 32, height: 32, fontSize: '0.8rem', background: currentDiscipline === 'sports' ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : '#FF3278' }}>
+                            <div className="table-user-avatar" style={{ width: 32, height: 32, fontSize: '0.8rem', background: currentDiscipline === 'sports' ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : '#F97316' }}>
                               {u.name ? u.name.charAt(0).toUpperCase() : 'A'}
                             </div>
                             <div>
@@ -3099,12 +3104,12 @@ export default function DisciplineServiceManager({
                         <td>
                           <span className={`badge-status-pill ${(u.status || 'Active').toLowerCase()}`}>{u.status || 'Active'}</span>
                         </td>
-                        <td>
+                        <td onClick={(e) => e.stopPropagation()}>
                           <div className="table-action-btn-group">
                             <button
                               type="button"
                               className="btn-table-action view"
-                              onClick={() => { setViewingUser(u); setCustomerDetailTab('overview'); }}
+                              onClick={(e) => { e.stopPropagation(); setViewingUser(u); setCustomerDetailTab('overview'); }}
                               title="View Complete Athlete 360° Dossier"
                               aria-label="View Complete Athlete 360° Dossier"
                             >
@@ -3113,7 +3118,7 @@ export default function DisciplineServiceManager({
                             <button
                               type="button"
                               className="btn-table-action edit"
-                              onClick={() => setEditingUser({ ...u })}
+                              onClick={(e) => { e.stopPropagation(); setEditingUser({ ...u }); }}
                               title="Edit Member"
                               aria-label="Edit Member"
                             >
@@ -3122,7 +3127,7 @@ export default function DisciplineServiceManager({
                             <button
                               type="button"
                               className="btn-table-action delete"
-                              onClick={() => handleDeleteUser(u.id)}
+                              onClick={(e) => { e.stopPropagation(); handleDeleteUser(u.id); }}
                               title="Delete Member"
                               aria-label="Delete Member"
                             >
@@ -3382,10 +3387,10 @@ export default function DisciplineServiceManager({
                   <tr>
                     <th style={{ width: '20%' }}>Customer / Athlete</th>
                     <th style={{ width: '11%', whiteSpace: 'nowrap' }}>Date</th>
-                    <th style={{ width: '19%' }}>Check-In & Exit Time</th>
-                    <th style={{ width: '23%' }}>Gate / Terminal</th>
-                    <th style={{ width: '16%' }}>Verification</th>
-                    <th style={{ width: '11%', textAlign: 'center' }}>Status</th>
+                    <th style={{ width: '18%' }}>Check-In & Exit Time</th>
+                    <th style={{ width: '22%' }}>Gate / Terminal</th>
+                    <th style={{ width: '17%' }}>Verification</th>
+                    <th style={{ width: '12%', textAlign: 'center' }}>Status</th>
                   </tr>
                 </thead>
                 <tbody>

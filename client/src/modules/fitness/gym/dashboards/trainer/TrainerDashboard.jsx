@@ -87,6 +87,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
 import { compressImageFile } from "@/utils/imageCompressor";
 import ExerciseIllustration from "./ExerciseIllustration";
+import WorkflowNotificationBell from "@/components/workflow/WorkflowNotificationBell";
+import TrainerAssignedBookingsPanel from "@/components/workflow/TrainerAssignedBookingsPanel";
 import trainerHeroBannerImg from "@/assets/trainer_arjun_exact.jpg";
 import gymBannerAthleteImg from "@/assets/auth_hero_gym.jpg";
 import pamsLogoImg from "@/assets/pams_logo.png";
@@ -3173,6 +3175,14 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
 
         {/* Right Header Badges & Actions */}
         <div className="flex items-center gap-3.5">
+          {/* Workflow Real-Time Notification Bell */}
+          <WorkflowNotificationBell
+            accentColor="#EA580C"
+            darkTrigger
+            compact
+            onNotificationSelect={() => setActiveTab("schedule")}
+          />
+
           {/* Coach Duty Shift Pill - Live Receptionist Sync */}
           <div className="trainer-duty-pill hidden md:flex">
             <span
@@ -3621,6 +3631,13 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                       ))}
                     </div>
                   </div>
+
+                  {/* LIVE WORKFLOW ASSIGNED BOOKINGS & PRIVATE CUSTOMER CHAT */}
+                  <TrainerAssignedBookingsPanel
+                    user={user}
+                    accentColor="#EA580C"
+                    title="Assigned Gym Training Bookings"
+                  />
                 </div>
               );
             })()}
@@ -5522,7 +5539,12 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
                 scheduleSubTab === "upcoming" ? mobileUpcomingList : mobileCompletedList;
 
               return (
-              <div className="pams-athlete-profile-page-root animate-fadeIn">
+              <div className="pams-athlete-profile-page-root animate-fadeIn space-y-5">
+                <TrainerAssignedBookingsPanel
+                  user={user}
+                  accentColor="#EA580C"
+                  title="Assigned Gym Training Bookings & Chat"
+                />
                 {/* MOBILE SESSIONS VIEW */}
                 <div className="trainer-sessions-mobile-view">
                   {/* Top Header Row */}

@@ -14,6 +14,9 @@ const Feedback = require('./Feedback');
 const Ticket = require('./Ticket');
 const CMS = require('./CMS');
 const Court = require('./Court');
+const Message = require('./Message');
+const Notification = require('./Notification');
+const BookingHistory = require('./BookingHistory');
 
 module.exports = {
   User,
@@ -32,4 +35,7 @@ module.exports = {
   Feedback,
   Ticket,
   CMS,
+  Message,
+  Notification,
+  BookingHistory,
 };

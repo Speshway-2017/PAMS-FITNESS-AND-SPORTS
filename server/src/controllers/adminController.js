@@ -1077,26 +1077,45 @@ const createBooking = async (req, res) => {
 
     const effectiveTrainer = req.body.trainerAssigned || req.body.trainerName || (effectiveActivity.includes('Coaching:') ? effectiveActivity.split('Coaching:')[1]?.trim() : 'None');
 
-    // Concurrency / Double-booking protection: Ensure slot is not already reserved
-    const existingConflict = await Booking.findOne({
-      facilityCourt: effectiveCourt,
-      date: effectiveDate,
-      timeSlot: effectiveSlot,
-      status: { $in: ['confirmed', 'active', 'pending'] },
-    });
-
-    if (existingConflict) {
-      return res.status(409).json({
-        success: false,
-        message: `Slot ${effectiveSlot} for ${effectiveCourt} on ${effectiveDate} is already booked. Please choose another slot.`,
-      });
-    }
-
     const callerRole = (req.user?.role || '').toLowerCase();
     const isStaffUser = ['superadmin', 'admin', 'receptionist', 'trainer'].includes(callerRole);
     const finalName = isStaffUser ? effectiveName : (req.user?.name || effectiveName);
     const finalEmail = isStaffUser ? effectiveEmail : (req.user?.email || effectiveEmail);
     const finalPhone = isStaffUser ? effectivePhone : (req.user?.phone || effectivePhone);
+
+    const isGroupClassBooking =
+      req.body.bookingType === 'class' ||
+      effectiveActivity.toLowerCase().includes('group fitness') ||
+      effectiveCourt.toLowerCase().includes('group studio');
+
+    // Concurrency / Double-booking protection:
+    // - Single courts & 1-on-1 trainers prevent duplicate booking of the exact same slot.
+    // - Group classes prevent the same customer double-booking the exact same class/slot, while allowing multiple members to enroll.
+    const conflictFilter = isGroupClassBooking
+      ? {
+          customerEmail: finalEmail,
+          activity: effectiveActivity,
+          date: effectiveDate,
+          timeSlot: effectiveSlot,
+          status: { $in: ['confirmed', 'active', 'pending'] },
+        }
+      : {
+          facilityCourt: effectiveCourt,
+          date: effectiveDate,
+          timeSlot: effectiveSlot,
+          status: { $in: ['confirmed', 'active', 'pending'] },
+        };
+
+    const existingConflict = await Booking.findOne(conflictFilter);
+
+    if (existingConflict) {
+      return res.status(409).json({
+        success: false,
+        message: isGroupClassBooking
+          ? `You already booked ${effectiveActivity} at ${effectiveSlot} on ${effectiveDate}.`
+          : `Slot ${effectiveSlot} for ${effectiveCourt} on ${effectiveDate} is already booked. Please choose another slot.`,
+      });
+    }
 
     let startMinutes = 360;
     let endMinutes = 420;

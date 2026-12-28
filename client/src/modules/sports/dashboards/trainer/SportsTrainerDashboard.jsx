@@ -49,6 +49,8 @@ import {
 import api from '@/lib/api';
 import { getSocket } from '@/services/socket';
 import TrainerMobileBottomBar from '@/components/TrainerMobileBottomBar';
+import WorkflowNotificationBell from '@/components/workflow/WorkflowNotificationBell';
+import TrainerAssignedBookingsPanel from '@/components/workflow/TrainerAssignedBookingsPanel';
 
 // Assets matching the user's reference image exactly
 import pamsLogoImg from '@/assets/pams_logo.png';
@@ -959,7 +961,17 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
           </div>
 
           {/* Right Header Controls: Notification & Trainer Profile */}
-          <div className="st-topbar-right-controls" style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+          <div className="st-topbar-right-controls" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <WorkflowNotificationBell
+              accentColor="#10B981"
+              compact
+              onNotificationSelect={() => {
+                setMobileCustomerDetail(null);
+                setAddSessionOpen(false);
+                setActiveTab('sessions');
+              }}
+            />
+
             {/* Notification Bell */}
             <button
               className="st-notif-bell-btn"
@@ -1397,6 +1409,14 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
                     })}
                   </div>
                 </div>
+
+                <div style={{ marginTop: 18 }}>
+                  <TrainerAssignedBookingsPanel
+                    user={user}
+                    accentColor="#10B981"
+                    title="Assigned Sports Training Bookings"
+                  />
+                </div>
               </div>
             );
           })()}
@@ -1406,6 +1426,11 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
           {/* ============================================================== */}
           {activeTab === 'sessions' && (
             <>
+              <TrainerAssignedBookingsPanel
+                user={user}
+                accentColor="#10B981"
+                title="Assigned Sports Bookings & Private Chat"
+              />
               {/* MOBILE SESSIONS VIEW */}
               <div className="st-sessions-mobile-view">
                 {/* Mobile Sessions Top Bar */}
