@@ -75,6 +75,8 @@ import { getSocket } from "@/services/socket";
 import { DEFAULT_WORKOUT_SPLITS } from "../trainer/TrainerDashboard";
 import ThermalReceiptPrinter from "@/modules/fitness/gym/dashboards/shared/ThermalReceiptPrinter";
 import ToastNotificationStack from "@/components/ui/ToastNotificationStack";
+import WorkflowNotificationBell from "@/components/workflow/WorkflowNotificationBell";
+import UserSlotBookingPanel from "@/components/workflow/UserSlotBookingPanel";
 import WorkoutStreakGraph from "./WorkoutStreakGraph";
 import Footer from "@/components/Footer";
 import gymPushupsImg from "@/assets/gym_pushups.jpg";
@@ -181,6 +183,7 @@ export default function CustomerDashboard({
     }
     if (clean === "account" || clean === "personal" || clean === "profile") return "account";
     if (clean === "support" || clean === "feedback") return "support";
+    if (clean === "book-slot" || clean === "slot-booking" || clean === "slots") return "book-slot";
     if (clean === "orders" || clean === "passes") return "orders";
     return "orders";
   };
@@ -188,6 +191,7 @@ export default function CustomerDashboard({
   // Active Main Tab
   const rawTab = propInitialTab || searchParams.get("tab") || "orders";
   const [activeTab, setActiveTab] = useState(normalizeTab(rawTab));
+  const [workflowBookingsCount, setWorkflowBookingsCount] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileBookingFilterOpen, setMobileBookingFilterOpen] = useState(false);
   const [mobileShowDetail, setMobileShowDetail] = useState(Boolean(propInitialTab));
@@ -1757,6 +1761,12 @@ export default function CustomerDashboard({
         {/* Right Controls */}
         <div className="flex items-center gap-2.5">
           {/* Mobile-Only Notification Bell */}
+          <WorkflowNotificationBell
+            accentColor={isSportsMode ? "#10B981" : "#F59E0B"}
+            compact
+            onNotificationSelect={() => handleTabChange("book-slot")}
+          />
+
           <MobileHeaderBell
             isSportsMode={isSportsMode}
             notifications={mobileNotifications}
@@ -1913,6 +1923,13 @@ export default function CustomerDashboard({
                   {
                     group: "Activity & Passes",
                     items: [
+                      {
+                        id: "book-slot",
+                        label: "Book Training Slot",
+                        sub: "Gym & Sports slots + Trainer chat",
+                        icon: Sparkles,
+                        count: workflowBookingsCount,
+                      },
                       {
                         id: "orders",
                         label: "Orders",
@@ -2164,6 +2181,20 @@ export default function CustomerDashboard({
 
                 {/* Card Body */}
                 <div className="p-5 flex-1">
+
+          {/* ========================================================= */}
+          {/* TAB 0: WORKFLOW SLOT BOOKING, TRACKING & TRAINER CHAT    */}
+          {/* ========================================================= */}
+          {activeTab === "book-slot" && (
+            <div className="w-full">
+              <UserSlotBookingPanel
+                user={liveMemberProfile || user}
+                defaultCategory={isSportsMode ? "Sports Training" : "Gym Training"}
+                accentColor={isSportsMode ? "#10B981" : "#F59E0B"}
+                onBookingCountChange={setWorkflowBookingsCount}
+              />
+            </div>
+          )}
 
           {/* ========================================================= */}
           {/* TAB 1: ALL ORDERS                                         */}

@@ -204,9 +204,49 @@ export const getSocket = () => {
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
       window.dispatchEvent(new CustomEvent('pams:realtime_payment_updated', { detail: data }));
     });
+
+    // 7. Booking Workflow Lifecycle, Assignments & Notifications
+    ['booking:new', 'booking:statusUpdated', 'trainer:assigned'].forEach((evt) => {
+      socketInstance.on(evt, (data) => {
+        queryClient.invalidateQueries({ queryKey: ['bookings'] });
+        window.dispatchEvent(new CustomEvent('pams:workflow_booking_updated', { detail: { event: evt, ...data } }));
+      });
+    });
+
+    socketInstance.on('notification:new', (data) => {
+      window.dispatchEvent(new CustomEvent('pams:realtime_notification', { detail: data }));
+    });
+
+    socketInstance.on('chat:message', (data) => {
+      window.dispatchEvent(new CustomEvent('pams:realtime_chat_message', { detail: data }));
+    });
   }
 
   return socketInstance;
+};
+
+/**
+ * Re-authenticates the active Socket.IO connection whenever login/logout occurs in the SPA.
+ */
+export const refreshSocketAuth = (explicitToken = null) => {
+  try {
+    const token =
+      explicitToken ||
+      sessionManager.getAuthToken() ||
+      (typeof window !== 'undefined'
+        ? sessionStorage.getItem('pams_auth_token') ||
+          localStorage.getItem('pams_auth_token') ||
+          sessionStorage.getItem('titan_token') ||
+          localStorage.getItem('titan_token') ||
+          localStorage.getItem('token')
+        : '') ||
+      '';
+    const socket = getSocket();
+    socket.auth = { token };
+    socket.emit('authenticate', { token });
+  } catch (err) {
+    console.warn('[Socket.IO] refreshSocketAuth warning:', err.message);
+  }
 };
 
 /**

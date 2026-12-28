@@ -61,9 +61,12 @@ import { cn } from "@/lib/utils";
 import api from "@/lib/api";
 import { compressImageFile } from "@/utils/imageCompressor";
 import { getTodayStaffDutyRecord } from "@/utils/shiftTiming";
+import pamsLogoImg from "@/assets/pams_logo.png";
 import "./SportsAdminDashboard.css";
 import ArenaConfigurationPage from "./ArenaConfigurationPage";
 import AthleteDetailPage from "./AthleteDetailPage";
+import WorkflowNotificationBell from "@/components/workflow/WorkflowNotificationBell";
+import AdminBookingRequestsPanel from "@/components/workflow/AdminBookingRequestsPanel";
 import {
   fetchSportsArenas,
   saveSportsArena,
@@ -192,6 +195,12 @@ export const AVAILABILITY_TIME_SLOTS_REF2 = [
   "07:00 AM – 08:00 AM",
   "08:00 AM – 09:00 AM",
   "09:00 AM – 10:00 AM",
+  "10:00 AM – 11:00 AM",
+  "11:00 AM – 12:00 PM",
+  "12:00 PM – 01:00 PM",
+  "01:00 PM – 02:00 PM",
+  "02:00 PM – 03:00 PM",
+  "04:00 PM – 05:00 PM",
   "05:00 PM – 06:00 PM",
   "06:00 PM – 07:00 PM",
   "07:00 PM – 08:00 PM",
@@ -233,21 +242,35 @@ export const getCourtDisplayName = (court) => {
   return cName;
 };
 
-export const CALENDAR_DAYS_PRESET = Array.from({ length: 30 }, (_, i) => ({
+const TODAY_REF = new Date();
+const CURRENT_MONTH_SHORT = TODAY_REF.toLocaleDateString("en-US", { month: "short" });
+const CURRENT_MONTH_YEAR_LABEL = TODAY_REF.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+const DAYS_IN_CURRENT_MONTH = new Date(TODAY_REF.getFullYear(), TODAY_REF.getMonth() + 1, 0).getDate();
+
+export const CALENDAR_DAYS_PRESET = Array.from({ length: DAYS_IN_CURRENT_MONTH }, (_, i) => ({
   day: i + 1,
-  active: i + 1 === 6,
+  active: i + 1 === TODAY_REF.getDate(),
   empty: false,
 }));
 
-export const COURT_DAYS_PRESET = [
-  { day: "Thu", date: "Nov 6", fullDate: "Thu, Nov 6, 2026", dateNum: 6 },
-  { day: "Fri", date: "Nov 7", fullDate: "Fri, Nov 7, 2026", dateNum: 7 },
-  { day: "Sat", date: "Nov 8", fullDate: "Sat, Nov 8, 2026", dateNum: 8 },
-  { day: "Sun", date: "Nov 9", fullDate: "Sun, Nov 9, 2026", dateNum: 9 },
-  { day: "Mon", date: "Nov 10", fullDate: "Mon, Nov 10, 2026", dateNum: 10 },
-  { day: "Tue", date: "Nov 11", fullDate: "Tue, Nov 11, 2026", dateNum: 11 },
-  { day: "Wed", date: "Nov 12", fullDate: "Wed, Nov 12, 2026", dateNum: 12 },
-];
+export const COURT_DAYS_PRESET = Array.from({ length: 7 }, (_, i) => {
+  const d = new Date(TODAY_REF);
+  d.setDate(TODAY_REF.getDate() + i);
+  const weekday = d.toLocaleDateString("en-US", { weekday: "short" });
+  const monthShort = d.toLocaleDateString("en-US", { month: "short" });
+  const dateNum = d.getDate();
+  const year = d.getFullYear();
+  const isoDate = `${year}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(dateNum).padStart(2, "0")}`;
+  return {
+    day: weekday,
+    date: `${monthShort} ${dateNum}`,
+    fullDate: `${weekday}, ${monthShort} ${dateNum}, ${year}`,
+    dateNum,
+    monthShort,
+    year,
+    isoDate,
+  };
+});
 
 export const getSportEmoji = (sportName = "") => {
   const s = String(sportName || "").toLowerCase();
@@ -277,15 +300,11 @@ export const ORIGINAL_MEMBERS = [
   },
 ];
 
-export const COURT_CARD_DATES = [
-  { dayName: "Thu", dateStr: "Nov 6", dayNum: 6 },
-  { dayName: "Fri", dateStr: "Nov 7", dayNum: 7 },
-  { dayName: "Sat", dateStr: "Nov 8", dayNum: 8 },
-  { dayName: "Sun", dateStr: "Nov 9", dayNum: 9 },
-  { dayName: "Mon", dateStr: "Nov 10", dayNum: 10 },
-  { dayName: "Tue", dateStr: "Nov 11", dayNum: 11 },
-  { dayName: "Wed", dateStr: "Nov 12", dayNum: 12 },
-];
+export const COURT_CARD_DATES = COURT_DAYS_PRESET.map((d) => ({
+  dayName: d.day,
+  dateStr: d.date,
+  dayNum: d.dateNum,
+}));
 
 export const COURT_CARD_SLOTS = [
   "05:00 AM", "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM",
@@ -694,6 +713,9 @@ export default function SportsAdminDashboard({
   const isSlotBooked = (courtId, dateNum, slot, courtObj = null) => {
     const cleanSlot = String(slot || '').trim();
     const dNum = parseInt(String(dateNum).match(/\d+/)?.[0] || '0', 10);
+    const activeDayObj = COURT_DAYS_PRESET.find((d) => d.dateNum === dNum) || COURT_DAYS_PRESET[selectedCourtDayIndex] || COURT_DAYS_PRESET[0];
+    const activeMonth = (activeDayObj?.monthShort || CURRENT_MONTH_SHORT).toLowerCase();
+    const activeIso = activeDayObj?.isoDate || '';
     const court = courtObj || effectiveCourts.find((c) => (c.id || c._id || c.name) === courtId);
     const cName = (court?.name || '').toLowerCase().trim();
     const cId = String(court?.id || court?._id || courtId || '');
@@ -704,7 +726,7 @@ export default function SportsAdminDashboard({
       const match = bookingsList.some((b) => {
         if (!b) return false;
         const bStatus = (b.status || '').toLowerCase();
-        if (bStatus === 'cancelled' || bStatus === 'rejected') return false;
+        if (bStatus === 'cancelled' || bStatus === 'rejected' || bStatus === 'expired') return false;
 
         // Check Court Match (Strict sport and court isolation via isCourtMatching)
         const targetCourtObj = court || { id: courtId, name: cName, sport: selectedAvailabilitySport };
@@ -712,13 +734,24 @@ export default function SportsAdminDashboard({
 
         if (!isCourtMatch) return false;
 
-        // Check Date Match (Accurately handles ISO, formatted dates, day numbers)
+        // Check Date Match (Accurately handles ISO, formatted dates, month + day numbers)
         const bDateStr = String(b.date || b.bookingDate || b.dateIso || '');
+        const bDateLower = bDateStr.toLowerCase();
         const bDay = extractDayNumber(bDateStr);
-        const isDateMatch =
-          (dNum > 0 && bDay === dNum) ||
-          bDateStr.toLowerCase().includes(`nov ${dNum}`) ||
-          bDateStr.toLowerCase().includes(`${dNum} nov`);
+        const monthTokens = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+        const mentionedMonth = monthTokens.find((m) => new RegExp(`\\b${m}`, 'i').test(bDateLower));
+        const isoMatch = bDateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        let isDateMatch = false;
+        if (activeIso && bDateStr.startsWith(activeIso)) {
+          isDateMatch = true;
+        } else if (isoMatch) {
+          const bMonth = monthTokens[parseInt(isoMatch[2], 10) - 1];
+          isDateMatch = dNum > 0 && parseInt(isoMatch[3], 10) === dNum && bMonth === activeMonth;
+        } else if (mentionedMonth) {
+          isDateMatch = dNum > 0 && bDay === dNum && mentionedMonth === activeMonth;
+        } else {
+          isDateMatch = dNum > 0 && bDay === dNum;
+        }
 
         if (!isDateMatch) return false;
 
@@ -731,20 +764,23 @@ export default function SportsAdminDashboard({
     }
 
     // 2. Check courtSlotStatusMap (real-time availability from MongoDB for this specific court)
+    const activeMonthCap = activeDayObj?.monthShort || CURRENT_MONTH_SHORT;
     const checkKeys = [];
     for (const v of variants) {
       checkKeys.push(
         `${cId}_${dNum}_${v}`,
-        `${cId}_Nov ${dNum}_${v}`,
+        `${cId}_${activeMonthCap} ${dNum}_${v}`,
+        ...(activeIso ? [`${cId}_${activeIso}_${v}`, `${cName}_${activeIso}_${v}`] : []),
         `${cName}_${dNum}_${v}`,
-        `${cName}_Nov ${dNum}_${v}`,
+        `${cName}_${activeMonthCap} ${dNum}_${v}`,
         `${courtId}_${dateNum}_${v}`,
         `${courtId}_${dNum}_${v}`
       );
       if (court?._id) {
         checkKeys.push(
           `${court._id}_${dNum}_${v}`,
-          `${court._id}_Nov ${dNum}_${v}`
+          `${court._id}_${activeMonthCap} ${dNum}_${v}`,
+          ...(activeIso ? [`${court._id}_${activeIso}_${v}`] : [])
         );
       }
     }
@@ -794,13 +830,13 @@ export default function SportsAdminDashboard({
       const localUserB = JSON.parse(localStorage.getItem("pams_user_sports_bookings") || "[]");
       if (Array.isArray(localUserB)) {
         const hasLocalBooking = localUserB.some((lb) => {
-          if (!lb) return false;
+          if (!lb || (lb.status || '').toLowerCase() === 'cancelled' || (lb.status || '').toLowerCase() === 'expired') return false;
           // Strictly enforce sport and court isolation via isCourtMatching
           const targetCourtObj = court || { id: courtId, name: cName, sport: selectedAvailabilitySport };
           if (!isCourtMatching(lb, targetCourtObj)) return false;
           const lbDate = String(lb.date || lb.bookingDate || lb.dateIso || '');
           const lbDay = extractDayNumber(lbDate);
-          if (lbDay !== dNum && !lbDate.toLowerCase().includes(`nov ${dNum}`)) return false;
+          if (lbDay !== dNum && !(activeIso && lbDate.startsWith(activeIso))) return false;
           const lbSlot = String(lb.selectedSlot || lb.timeSlot || lb.startTime || '').trim();
           return areSlotsMatching(lbSlot, cleanSlot);
         });
@@ -826,6 +862,8 @@ export default function SportsAdminDashboard({
     const nextBooked = !wasBooked;
     const cleanSlot = String(slot).trim();
     const dNum = parseInt(String(dateNum).match(/\d+/)?.[0] || '0', 10);
+    const activeDayObj = COURT_DAYS_PRESET.find((d) => d.dateNum === dNum) || COURT_DAYS_PRESET[selectedCourtDayIndex] || COURT_DAYS_PRESET[0];
+    const activeMonthCap = activeDayObj?.monthShort || CURRENT_MONTH_SHORT;
     const cName = matchedCourt?.name || courtId;
     const sportName = matchedCourt?.sport || matchedCourt?.facility || selectedCourtForAvailability?.sport || 'Badminton';
     const variants = getSlotVariants(cleanSlot);
@@ -835,13 +873,13 @@ export default function SportsAdminDashboard({
 
     for (const v of variants) {
       updated[`${courtId}_${dNum}_${v}`] = nextBooked;
-      updated[`${courtId}_Nov ${dNum}_${v}`] = nextBooked;
+      updated[`${courtId}_${activeMonthCap} ${dNum}_${v}`] = nextBooked;
       updated[`${cName}_${dNum}_${v}`] = nextBooked;
-      updated[`${cName}_Nov ${dNum}_${v}`] = nextBooked;
+      updated[`${cName}_${activeMonthCap} ${dNum}_${v}`] = nextBooked;
       updated[`${courtId}_${dateNum}_${v}`] = nextBooked;
       if (matchedCourt?._id) {
         updated[`${matchedCourt._id}_${dNum}_${v}`] = nextBooked;
-        updated[`${matchedCourt._id}_Nov ${dNum}_${v}`] = nextBooked;
+        updated[`${matchedCourt._id}_${activeMonthCap} ${dNum}_${v}`] = nextBooked;
       }
 
       updatedStatusMap[`${courtId}_${dNum}_${v}`] = nextBooked ? 'booked' : 'available';
@@ -871,7 +909,7 @@ export default function SportsAdminDashboard({
     // Persist to MongoDB via backend API
     try {
       await updateCourtAvailabilityAPI(matchedCourt?._id || courtId, {
-        dateStr: `Nov ${dNum}`,
+        dateStr: `${activeMonthCap} ${dNum}`,
         slot: cleanSlot,
         status: nextBooked ? 'booked' : 'available',
       });
@@ -1182,8 +1220,8 @@ export default function SportsAdminDashboard({
     setActiveTab("add-court");
   };
 
-  // Interactive Calendar State (November 2026)
-  const [selectedCalendarDate, setSelectedCalendarDate] = useState(7);
+  // Interactive Calendar State (Current Month)
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(() => new Date().getDate());
   const [courtSlotStates, setCourtSlotStates] = useState({
     "06:00 AM - 07:00 AM": true,
     "07:00 AM - 08:00 AM": true,
@@ -1308,17 +1346,18 @@ export default function SportsAdminDashboard({
     slots: ["06:00 AM", "07:00 AM", "05:00 PM", "06:00 PM", "07:00 PM", "08:00 PM"],
   });
 
-  // Fetch and Segment Live Data strictly for Sports
+  // Fetch and Segment Live Data strictly for Sports (non-blocking for fast bookings & courts)
   const fetchSportsData = async () => {
     setLoadingData(true);
     try {
-      const [usersRes, bookingsRes, attRes, payRes, arenas, sportsRes, courtsRes] = await Promise.all([
+      // Trigger single sports catalog fetch asynchronously so multi-MB base64 payloads never delay bookings/courts sync
+      const sportsPromise = api.get("/api/services?category=sports").catch(() => ({ data: { data: [] } }));
+
+      const [usersRes, bookingsRes, attRes, payRes, courtsRes] = await Promise.all([
         api.get("/api/users").catch(() => ({ data: { status: "success", data: [] } })),
         api.get("/api/bookings/admin").catch(() => api.get("/api/admin/bookings?category=sports")).catch(() => ({ data: { success: true, data: [] } })),
         api.get("/api/attendance").catch(() => ({ data: { data: [] } })),
         api.get("/api/payments").catch(() => ({ data: { data: [] } })),
-        fetchSportsArenas().catch(() => []),
-        api.get("/api/services?category=sports").catch(() => ({ data: { data: [] } })),
         api.get("/api/courts").catch(() => ({ data: { data: [] } })),
       ]);
 
@@ -1481,7 +1520,6 @@ export default function SportsAdminDashboard({
       setBookingsList(sportsOnlyBookings.sort(compareBookingsNewestFirst));
       setAttendanceList(Array.isArray(attRes.data?.data) ? attRes.data.data : []);
       setPaymentsList(Array.isArray(payRes.data?.data) ? payRes.data.data : []);
-      setServicesList(Array.isArray(arenas) ? arenas : []);
 
       // Sync registered staff (receptionists & trainers) from MongoDB to staffList
       const serverStaff = allUsers
@@ -1540,41 +1578,7 @@ export default function SportsAdminDashboard({
         });
       }
 
-      // 1. Sync Sports Catalog from MongoDB
-      if (sportsRes?.data?.data && Array.isArray(sportsRes.data.data)) {
-        const serverSports = sportsRes.data.data
-          .filter((s) => !isDummySport(s))
-          .map((s) => ({
-            id: s._id || s.id,
-            _id: s._id || s.id,
-            name: s.name || s.sport,
-            sport: s.sport || s.name,
-            category: s.category || "Outdoor",
-            courts: Number(s.courts) || 0,
-            facilities: Number(s.courts) || 0,
-            pricePerHour: Number(s.pricePerHour) || 500,
-            monthlyPrice: Number(s.monthlyPrice) || 3500,
-            timings: s.timings || "05:30 AM – 11:00 PM",
-            capacity: Number(s.capacity) || 0,
-            status: s.status || "Active",
-            image: s.image,
-            desc: s.description || s.desc || "",
-            description: s.description || s.desc || "",
-            surface: s.surface || "Professional Synthetic / Turf",
-            slots: Array.isArray(s.slots) && s.slots.length > 0 ? s.slots : getStandardDefaultSlots(),
-          }));
-        if (serverSports.length > 0) {
-          setSportsList(serverSports);
-          safeStorageSet('pams_admin_sports_catalog', serverSports);
-        }
-      } else {
-        const cleanSports = fetchAdminSportsCatalog();
-        if (cleanSports.length > 0) {
-          setSportsList(cleanSports);
-        }
-      }
-
-      // 2. Sync Courts & Slot Availability from MongoDB
+      // 2. Sync Courts & Slot Availability immediately (before waiting on multi-MB sports catalog)
       if (courtsRes?.data?.data && Array.isArray(courtsRes.data.data)) {
         const serverCourts = courtsRes.data.data;
         if (serverCourts.length > 0) {
@@ -1602,7 +1606,6 @@ export default function SportsAdminDashboard({
               const cleanCourts = parsedCourts.filter((c) => {
                 if (!c || !c.name) return false;
                 const cLower = String(c.name).toLowerCase();
-                const cSport = String(c.sport || c.facility || '').toLowerCase();
                 if (cLower === 'turf cricket' || String(c.id || c._id || '') === 'default_cricket_court') return false;
                 return true;
               });
@@ -1610,6 +1613,43 @@ export default function SportsAdminDashboard({
             }
           }
         } catch (e) {}
+      }
+
+      // 1. Sync Sports Catalog & Arenas from single non-blocking response
+      const sportsRes = await sportsPromise;
+      if (sportsRes?.data?.data && Array.isArray(sportsRes.data.data)) {
+        const serverSports = sportsRes.data.data
+          .filter((s) => !isDummySport(s))
+          .map((s) => ({
+            id: s._id || s.id,
+            _id: s._id || s.id,
+            name: s.name || s.sport,
+            sport: s.sport || s.name,
+            category: s.category || "Outdoor",
+            courts: Number(s.courts) || 0,
+            facilities: Number(s.courts) || 0,
+            pricePerHour: Number(s.pricePerHour) || 500,
+            monthlyPrice: Number(s.monthlyPrice) || 3500,
+            timings: s.timings || "05:30 AM – 11:00 PM",
+            capacity: Number(s.capacity) || 0,
+            status: s.status || "Active",
+            image: s.image,
+            desc: s.description || s.desc || "",
+            description: s.description || s.desc || "",
+            surface: s.surface || "Professional Synthetic / Turf",
+            slots: Array.isArray(s.slots) && s.slots.length > 0 ? s.slots : getStandardDefaultSlots(),
+          }));
+        if (serverSports.length > 0) {
+          setSportsList(serverSports);
+          setServicesList(serverSports);
+          safeStorageSet('pams_admin_sports_catalog', serverSports);
+        }
+      } else {
+        const cleanSports = fetchAdminSportsCatalog();
+        if (cleanSports.length > 0) {
+          setSportsList(cleanSports);
+          setServicesList(cleanSports);
+        }
       }
     } catch (err) {
       console.warn("Sports data sync notice:", err);
@@ -2522,13 +2562,37 @@ export default function SportsAdminDashboard({
         <div>
           {/* Brand Header */}
           <div className="sports-sidebar-brand" style={{ justifyContent: "space-between" }} onClick={() => setActiveTab("dashboard")}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <div className="sports-sidebar-logo-icon" style={{ background: "linear-gradient(135deg, #10B981, #059669)" }}>
-                <Trophy size={20} color="#FFFFFF" />
+            <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+              <div
+                className="sports-sidebar-logo-icon"
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  background: "#FFFFFF",
+                  padding: "3px 4px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
+                }}
+              >
+                <img
+                  src={pamsLogoImg}
+                  alt="PAMS Fitness & Sports"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                    mixBlendMode: "multiply",
+                    display: "block",
+                  }}
+                />
               </div>
               <div className="sports-sidebar-brand-text">
                 <span className="sports-sidebar-brand-name">PAMS</span>
-                <span className="sports-sidebar-brand-tagline" style={{ color: "#10B981" }}>Fitness & Sports</span>
+                <span className="sports-sidebar-brand-tagline" style={{ color: "#10B981", fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>Fitness & Sports</span>
               </div>
             </div>
             <button
@@ -2648,6 +2712,17 @@ export default function SportsAdminDashboard({
 
             <button
               type="button"
+              className={`sports-sidebar-btn ${activeTab === "booking-requests" ? "active" : ""}`}
+              onClick={() => setActiveTab("booking-requests")}
+            >
+              <div className="sports-sidebar-btn-left">
+                <span className="sports-sidebar-icon"><i className="fa-solid fa-user-check"></i></span>
+                <span>Booking Requests</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
               className={`sports-sidebar-btn ${activeTab === "members" ? "active" : ""}`}
               onClick={() => setActiveTab("members")}
             >
@@ -2699,7 +2774,7 @@ export default function SportsAdminDashboard({
         <div>
           <button
             type="button"
-            className="sports-sidebar-btn"
+            className="sports-sidebar-btn sports-sidebar-logout-btn"
             style={{ margin: "0 12px 10px 12px", width: "calc(100% - 24px)" }}
             onClick={onLogout}
           >
@@ -2759,41 +2834,11 @@ export default function SportsAdminDashboard({
           </div>
 
           <div className="sports-topbar-right">
-            {onOpenSportsPage && (
-              <button
-                type="button"
-                className="sports-btn-secondary"
-                onClick={onOpenSportsPage}
-                style={{ padding: "6px 14px", fontSize: "0.78rem" }}
-              >
-                <Eye size={14} color="#10B981" />
-                <span>View Sports Home Page</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="sports-topbar-icon-btn"
-              title="Notifications"
-              onClick={() => showToast("All sports notifications are up to date.")}
-            >
-              <Bell size={16} />
-              <span className="alert-dot" />
-            </button>
-
-            <div
-              className="sports-topbar-profile-pill"
-              onClick={() => setActiveTab("settings")}
-              title={adminProfile.email}
-            >
-              <div className="sports-topbar-profile-avatar">
-                {adminProfile.name.charAt(0).toUpperCase()}
-              </div>
-              <span className="sports-topbar-profile-name">
-                {adminProfile.name.split(" ")[0]} (Admin)
-              </span>
-              <ChevronDown size={14} color="#94A3B8" />
-            </div>
+            <WorkflowNotificationBell
+              accentColor="#10B981"
+              compact
+              onNotificationSelect={() => setActiveTab("booking-requests")}
+            />
           </div>
         </header>
 
@@ -2816,7 +2861,7 @@ export default function SportsAdminDashboard({
                     className="sports-btn-primary"
                     onClick={() => setActiveTab("add-sport")}
                   >
-                    <Plus size={15} /> + Add Sport
+                    <Plus size={15} /> Add Sport
                   </button>
                 </div>
               </div>
@@ -3103,7 +3148,7 @@ export default function SportsAdminDashboard({
                   className="sports-btn-primary"
                   onClick={() => setActiveTab("add-sport")}
                 >
-                  <Plus size={15} /> + Add Sport
+                  <Plus size={15} /> Add Sport
                 </button>
               </div>
 
@@ -3142,7 +3187,7 @@ export default function SportsAdminDashboard({
                     style={{ padding: "10px 24px", fontSize: "0.88rem" }}
                     onClick={() => setActiveTab("add-sport")}
                   >
-                    <Plus size={16} /> + Add First Sport
+                    <Plus size={16} /> Add First Sport
                   </button>
                 </div>
               ) : (
@@ -3570,7 +3615,7 @@ export default function SportsAdminDashboard({
               );
             });
 
-            const activeSelectedDayNum = COURT_DAYS_PRESET[selectedCourtDayIndex]?.dateNum || 6;
+            const activeSelectedDayNum = COURT_DAYS_PRESET[selectedCourtDayIndex]?.dateNum || TODAY_REF.getDate();
 
             {/* =================================================================
                 SCREEN 5A: DEDICATED LIVE COURT AVAILABILITY CONSOLE (IMAGE 1)
@@ -3816,7 +3861,7 @@ export default function SportsAdminDashboard({
                             <ChevronLeft size={16} color="#64748B" />
                           </button>
                           <strong style={{ fontSize: "1.10rem", color: "#0F172A", fontWeight: 800 }}>
-                            November 2026
+                            {CURRENT_MONTH_YEAR_LABEL}
                           </strong>
                           <button
                             type="button"
@@ -3873,7 +3918,7 @@ export default function SportsAdminDashboard({
                             textAlign: "center",
                           }}
                         >
-                          {Array.from({ length: 30 }, (_, i) => i + 1).map((date) => {
+                          {Array.from({ length: DAYS_IN_CURRENT_MONTH }, (_, i) => i + 1).map((date) => {
                             const isSelected = selectedCalendarDate === date;
                             return (
                               <button
@@ -3899,7 +3944,7 @@ export default function SportsAdminDashboard({
                                 }}
                                 onClick={() => {
                                   setSelectedCalendarDate(date);
-                                  showToast(`Viewing slots for Nov ${date}, 2026`);
+                                  showToast(`Viewing slots for ${CURRENT_MONTH_SHORT} ${date}, ${TODAY_REF.getFullYear()}`);
                                 }}
                               >
                                 {date}
@@ -3976,69 +4021,6 @@ export default function SportsAdminDashboard({
                 {/* Header: Title, Subtitle, and Date Selector ("Today ⌵") matching Image 2 */}
                 <div className="sports-view-header" style={{ marginBottom: 18 }}>
                   <div>
-                    {/* Back navigation buttons to go back to previous sections */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("dashboard")}
-                        style={{
-                          background: "#FFFFFF",
-                          border: "1.5px solid #CBD5E1",
-                          borderRadius: 9999,
-                          padding: "6px 14px",
-                          fontSize: "0.82rem",
-                          fontWeight: 700,
-                          color: "#1E293B",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          cursor: "pointer",
-                          boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
-                          transition: "all 0.15s ease",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.borderColor = "#10B981";
-                          e.currentTarget.style.color = "#059669";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.borderColor = "#CBD5E1";
-                          e.currentTarget.style.color = "#1E293B";
-                        }}
-                      >
-                        <ArrowLeft size={14} /> Back to Dashboard
-                      </button>
-                      <span style={{ color: "#CBD5E1" }}>|</span>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("sports")}
-                        style={{
-                          background: "#FFFFFF",
-                          border: "1.5px solid #CBD5E1",
-                          borderRadius: 9999,
-                          padding: "6px 14px",
-                          fontSize: "0.82rem",
-                          fontWeight: 700,
-                          color: "#1E293B",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          cursor: "pointer",
-                          boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
-                          transition: "all 0.15s ease",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.borderColor = "#10B981";
-                          e.currentTarget.style.color = "#059669";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.borderColor = "#CBD5E1";
-                          e.currentTarget.style.color = "#1E293B";
-                        }}
-                      >
-                        <ArrowLeft size={14} /> Back to Sports
-                      </button>
-                    </div>
-
                     <h1 className="sports-view-title" style={{ fontSize: "1.75rem", fontWeight: 900, color: "#0F172A", margin: "0 0 6px 0" }}>
                       Court Availability
                     </h1>
@@ -4151,7 +4133,7 @@ export default function SportsAdminDashboard({
                         fontWeight: 700,
                       }}
                     >
-                      <Plus size={15} /> + Add Court
+                      <Plus size={15} /> Add Court
                     </button>
                   </div>
                 </div>
@@ -4760,7 +4742,7 @@ export default function SportsAdminDashboard({
                   className="sports-btn-primary"
                   onClick={() => showToast("Add pricing rule modal.")}
                 >
-                  <Plus size={15} /> + Add Pricing
+                  <Plus size={15} /> Add Pricing
                 </button>
               </div>
 
@@ -4798,7 +4780,7 @@ export default function SportsAdminDashboard({
                     className="sports-btn-primary"
                     onClick={() => setActiveTab("add-sport")}
                   >
-                    <Plus size={15} /> + Add First Sport
+                    <Plus size={15} /> Add First Sport
                   </button>
                 </div>
               ) : (
@@ -4847,10 +4829,26 @@ export default function SportsAdminDashboard({
           )}
 
           {/* =================================================================
+              SCREEN 9B: SPORTS BOOKING REQUESTS & TRAINER ASSIGNMENT
+              ================================================================= */}
+          {activeTab === "booking-requests" && (
+            <AdminBookingRequestsPanel
+              defaultCategory="sports"
+              accentColor="#10B981"
+              title="Sports Booking Requests & Coach Assignment"
+            />
+          )}
+
+          {/* =================================================================
               SCREEN 9: SPORTS BOOKINGS MANAGEMENT
               ================================================================= */}
           {activeTab === "bookings" && (
             <>
+              <AdminBookingRequestsPanel
+                defaultCategory="sports"
+                accentColor="#10B981"
+                title="Booking Requests & Coach Assignment"
+              />
               {/* Header */}
               <div className="sports-view-header">
                 <div>
@@ -4880,35 +4878,38 @@ export default function SportsAdminDashboard({
 
               {/* Advanced Filter Toolbar */}
               <div
+                className="sports-bookings-filter-bar"
                 style={{
                   background: "#FFFFFF",
                   border: "1px solid #E2E8F0",
                   borderRadius: 14,
-                  padding: "16px 20px",
-                  marginBottom: 20,
+                  padding: "12px 16px",
+                  marginBottom: 14,
                   display: "flex",
-                  flexWrap: "wrap",
-                  gap: 12,
+                  flexWrap: "nowrap",
+                  gap: 8,
                   alignItems: "center",
+                  flexShrink: 0,
                   boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
                 }}
               >
                 {/* Search query input */}
-                <div style={{ position: "relative", minWidth: 220, flex: 1 }}>
-                  <div style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#94A3B8" }}>
-                    <Search size={15} />
+                <div style={{ position: "relative", minWidth: 160, flex: "1.4 1 180px" }}>
+                  <div style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#94A3B8" }}>
+                    <Search size={14} />
                   </div>
                   <input
                     type="text"
-                    placeholder="Search by ID, Customer, Court, Phone..."
+                    placeholder="Search ID, customer, court, phone..."
                     value={bookingSearchQuery}
                     onChange={(e) => setBookingSearchQuery(e.target.value)}
                     style={{
                       width: "100%",
-                      padding: "9px 12px 9px 34px",
+                      height: 36,
+                      padding: "6px 10px 6px 30px",
                       borderRadius: 8,
                       border: "1px solid #CBD5E1",
-                      fontSize: "0.84rem",
+                      fontSize: "0.8rem",
                       boxSizing: "border-box",
                       color: "#0F172A",
                     }}
@@ -4918,7 +4919,7 @@ export default function SportsAdminDashboard({
                 {/* Filter by Sport */}
                 <select
                   className="sports-bookings-select-ref3"
-                  style={{ minWidth: 150 }}
+                  style={{ flex: "0.85 1 120px", minWidth: 0, maxWidth: 145 }}
                   value={bookingFilterSport}
                   onChange={(e) => setBookingFilterSport(e.target.value)}
                 >
@@ -4939,7 +4940,7 @@ export default function SportsAdminDashboard({
                 {/* Filter by Court */}
                 <select
                   className="sports-bookings-select-ref3"
-                  style={{ minWidth: 150 }}
+                  style={{ flex: "0.85 1 120px", minWidth: 0, maxWidth: 145 }}
                   value={bookingFilterCourt}
                   onChange={(e) => setBookingFilterCourt(e.target.value)}
                 >
@@ -4959,7 +4960,7 @@ export default function SportsAdminDashboard({
                 {/* Filter by Booking Status */}
                 <select
                   className="sports-bookings-select-ref3"
-                  style={{ minWidth: 140 }}
+                  style={{ flex: "0.95 1 135px", minWidth: 0, maxWidth: 160 }}
                   value={bookingFilterStatus}
                   onChange={(e) => setBookingFilterStatus(e.target.value)}
                 >
@@ -4974,7 +4975,7 @@ export default function SportsAdminDashboard({
                 {/* Filter by Payment Status */}
                 <select
                   className="sports-bookings-select-ref3"
-                  style={{ minWidth: 140 }}
+                  style={{ flex: "0.85 1 120px", minWidth: 0, maxWidth: 140 }}
                   value={bookingFilterPayment}
                   onChange={(e) => setBookingFilterPayment(e.target.value)}
                 >
@@ -5056,18 +5057,18 @@ export default function SportsAdminDashboard({
 
                 return (
                   <div className="sports-table-container">
-                    <table className="sports-table">
+                    <table className="sports-table sports-bookings-table">
                       <thead>
                         <tr>
-                          <th>Booking ID</th>
-                          <th>Customer Details</th>
-                          <th>Sport & Court</th>
-                          <th>Booking Date & Timing</th>
-                          <th>Amount</th>
-                          <th>Payment Status</th>
-                          <th>Booking Status</th>
-                          <th>Created At</th>
-                          <th style={{ textAlign: "right" }}>Actions</th>
+                          <th style={{ width: "12%" }}>Booking ID</th>
+                          <th style={{ width: "16%" }}>Customer Details</th>
+                          <th style={{ width: "11%" }}>Sport & Court</th>
+                          <th style={{ width: "13%" }}>Booking Date & Timing</th>
+                          <th style={{ width: "8%" }}>Amount</th>
+                          <th style={{ width: "9%" }}>Payment Status</th>
+                          <th style={{ width: "9%" }}>Booking Status</th>
+                          <th style={{ width: "9%" }}>Created At</th>
+                          <th style={{ width: "13%", textAlign: "right" }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -5121,8 +5122,9 @@ export default function SportsAdminDashboard({
                                       fontWeight: 800,
                                       color: "#10B981",
                                       cursor: "pointer",
-                                      fontSize: "0.86rem",
+                                      fontSize: "0.78rem",
                                       textDecoration: "underline",
+                                      whiteSpace: "nowrap",
                                     }}
                                   >
                                     {bId}
@@ -5130,15 +5132,15 @@ export default function SportsAdminDashboard({
                                 </td>
 
                                 {/* Customer details */}
-                                <td>
-                                  <div style={{ fontWeight: 700, color: "#0F172A" }}>
+                                <td style={{ minWidth: 0 }}>
+                                  <div style={{ fontWeight: 700, color: "#0F172A", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                     {b.customerName || "Athlete Member"}
                                   </div>
-                                  <div style={{ fontSize: "0.74rem", color: "#64748B" }}>
+                                  <div style={{ fontSize: "0.72rem", color: "#64748B", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={b.customerEmail || ""}>
                                     {b.customerEmail || "--"}
                                   </div>
                                   {b.customerPhone && (
-                                    <div style={{ fontSize: "0.72rem", color: "#94A3B8" }}>
+                                    <div style={{ fontSize: "0.7rem", color: "#94A3B8" }}>
                                       {b.customerPhone}
                                     </div>
                                   )}
@@ -5230,7 +5232,7 @@ export default function SportsAdminDashboard({
 
                                 {/* Actions */}
                                 <td style={{ textAlign: "right" }}>
-                                  <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                                  <div style={{ display: "flex", gap: 4, justifyContent: "flex-end", flexWrap: "nowrap" }}>
                                     <button
                                       type="button"
                                       title="View Booking Details"
@@ -5240,15 +5242,16 @@ export default function SportsAdminDashboard({
                                         background: "#FFFFFF",
                                         color: "#334155",
                                         borderRadius: 6,
-                                        padding: "6px 8px",
+                                        padding: "4px 7px",
                                         cursor: "pointer",
-                                        fontSize: "0.75rem",
-                                        display: "flex",
+                                        fontSize: "0.72rem",
+                                        display: "inline-flex",
                                         alignItems: "center",
-                                        gap: 4,
+                                        gap: 3,
+                                        whiteSpace: "nowrap",
                                       }}
                                     >
-                                      <Eye size={13} /> View
+                                      <Eye size={12} /> View
                                     </button>
                                     {!isCancelled && !isExpired && (
                                       <button
@@ -5260,15 +5263,16 @@ export default function SportsAdminDashboard({
                                           background: "#FEF2F2",
                                           color: "#DC2626",
                                           borderRadius: 6,
-                                          padding: "6px 8px",
+                                          padding: "4px 7px",
                                           cursor: "pointer",
-                                          fontSize: "0.75rem",
-                                          display: "flex",
+                                          fontSize: "0.72rem",
+                                          display: "inline-flex",
                                           alignItems: "center",
-                                          gap: 4,
+                                          gap: 3,
+                                          whiteSpace: "nowrap",
                                         }}
                                       >
-                                        <XCircle size={13} /> Cancel
+                                        <XCircle size={12} /> Cancel
                                       </button>
                                     )}
                                   </div>
@@ -5512,7 +5516,7 @@ export default function SportsAdminDashboard({
                     fontWeight: 700,
                   }}
                 >
-                  + + Add Member
+                  <Plus size={15} /> Add Member
                 </button>
               </div>
 
@@ -5772,7 +5776,7 @@ export default function SportsAdminDashboard({
                     className="sports-btn-primary"
                     onClick={() => setActiveTab("add-staff")}
                   >
-                    <Plus size={15} /> + Add Staff
+                    <Plus size={15} /> Add Staff
                   </button>
                 </div>
 
@@ -5980,7 +5984,7 @@ export default function SportsAdminDashboard({
                                   className="sports-btn-primary"
                                   onClick={() => setActiveTab("add-staff")}
                                 >
-                                  <Plus size={15} /> + Add Staff
+                                  <Plus size={15} /> Add Staff
                                 </button>
                               </td>
                             </tr>

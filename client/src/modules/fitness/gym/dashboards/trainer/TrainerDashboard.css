@@ -88,6 +88,45 @@
   border-color: rgba(255, 255, 255, 0.25) !important;
 }
 
+@media (min-width: 901px) {
+  .trainer-portal-wrapper .pams-modern-topbar .trainer-duty-pill span,
+  .trainer-portal-wrapper .pams-modern-topbar .trainer-topbar-user-menu > button span {
+    color: #F8FAFC !important;
+  }
+
+  .trainer-portal-wrapper .pams-modern-topbar .trainer-duty-pill .font-mono {
+    color: #CBD5E1 !important;
+  }
+
+  .trainer-portal-wrapper .pams-modern-topbar .trainer-topbar-bell,
+  .trainer-portal-wrapper .pams-modern-topbar .trainer-topbar-bell svg,
+  .trainer-portal-wrapper .pams-modern-topbar .trainer-topbar-user-menu > button svg {
+    color: #F8FAFC !important;
+  }
+
+  .trainer-portal-wrapper .pams-modern-canvas {
+    padding: 14px 26px 24px 26px !important;
+    gap: 14px !important;
+  }
+
+  .trainer-portal-wrapper .trainer-gym-hero-card {
+    min-height: 132px !important;
+    padding: 14px 24px 18px 24px !important;
+  }
+
+  .trainer-portal-wrapper .trainer-gym-stat-card {
+    padding: 10px 14px !important;
+  }
+
+  .trainer-portal-wrapper .trainer-gym-service-thumb {
+    height: 128px !important;
+  }
+
+  .trainer-portal-wrapper .trainer-gym-service-card {
+    padding: 8px 8px 10px 8px !important;
+  }
+}
+
 /* ==========================================================================
    3. MODERN TWO-COLUMN LAYOUT & WHITE CLEAN SIDEBAR
    ========================================================================== */
@@ -129,12 +168,12 @@
   align-items: center !important;
   justify-content: space-between !important;
   width: 100% !important;
-  padding: 10px 14px !important;
+  padding: 10px 12px !important;
   background: transparent !important;
   border: none !important;
   border-radius: 12px !important;
   color: #E2E8F0 !important;
-  font-size: 0.88rem !important;
+  font-size: 0.84rem !important;
   font-weight: 600 !important;
   text-align: left !important;
   cursor: pointer !important;
@@ -831,6 +870,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 22%;
   display: block;
 }
 
@@ -2631,5 +2671,189 @@
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+}
+
+/* Desktop Customers Redesign */
+.trainer-cust-desktop-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2 !important;
+  border-radius: 18px;
+  padding: 16px 20px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-cust-desktop-title {
+  margin: 0;
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0F172A !important;
+}
+
+.trainer-cust-desktop-count {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #FFF7ED !important;
+  border: 1px solid #FED7AA !important;
+  color: #C2410C !important;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.trainer-cust-desktop-sub {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: #64748B !important;
+}
+
+.trainer-cust-desktop-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+.trainer-cust-desktop-pill {
+  border: none;
+  background: transparent;
+  color: #475569 !important;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.trainer-cust-desktop-pill.is-active {
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.22);
+}
+
+.trainer-cust-desktop-search-wrap {
+  position: relative;
+  width: 230px;
+}
+
+.trainer-cust-desktop-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94A3B8 !important;
+  pointer-events: none;
+}
+
+.trainer-cust-desktop-search {
+  width: 100% !important;
+  height: 38px !important;
+  padding: 0 12px 0 34px !important;
+  border-radius: 999px !important;
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+  font-size: 0.78rem !important;
+}
+
+.trainer-cust-desktop-kpi {
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2 !important;
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-cust-desktop-kpi-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.trainer-cust-desktop-kpi-icon.is-orange {
+  background: #FFF7ED !important;
+  color: #EA580C !important;
+  border: 1px solid #FED7AA !important;
+}
+
+.trainer-cust-desktop-kpi-icon.is-amber {
+  background: #FEF3C7 !important;
+  color: #D97706 !important;
+  border: 1px solid #FDE68A !important;
+}
+
+.trainer-cust-desktop-kpi-icon.is-warm {
+  background: #FFEDD5 !important;
+  color: #C2410C !important;
+  border: 1px solid #FDBA74 !important;
+}
+
+.trainer-cust-desktop-kpi-val {
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0F172A !important;
+  line-height: 1.2;
+}
+
+.trainer-cust-desktop-kpi-lbl {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #64748B !important;
+  margin-top: 2px;
+}
+
+.trainer-cust-desktop-empty {
+  background: #FFFFFF !important;
+  border: 1px solid #ECEEF2 !important;
+  border-radius: 22px;
+  padding: 52px 24px;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.trainer-cust-desktop-empty-title {
+  margin: 14px 0 6px;
+  font-family: 'Outfit', sans-serif !important;
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: #0F172A !important;
+}
+
+.trainer-cust-desktop-empty-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748B !important;
+  max-width: 440px;
+  line-height: 1.5;
+}
+
+.trainer-cust-desktop-sec-btn {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid #E2E8F0 !important;
+  background: #FFFFFF !important;
+  color: #334155 !important;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 

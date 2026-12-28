@@ -266,15 +266,15 @@ const AuthPage = ({
       const res =
         authMode === 'signup'
           ? await signupUser({
-              name: fullName.trim(),
-              email: email.trim(),
-              phone: phone.trim(),
-              password,
-              assignedService: domainKey,
-              adminDomain: isSportsMode ? 'sports' : 'fitness',
-              category: isSportsMode ? 'sports' : 'fitness',
-              domain: isSportsMode ? 'sports' : 'fitness',
-            })
+            name: fullName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            password,
+            assignedService: domainKey,
+            adminDomain: isSportsMode ? 'sports' : 'fitness',
+            category: isSportsMode ? 'sports' : 'fitness',
+            domain: isSportsMode ? 'sports' : 'fitness',
+          })
           : await loginUser({ emailOrPhone, password });
 
       const receivedToken = res.token || res.data?.token;
@@ -283,9 +283,9 @@ const AuthPage = ({
       const resolvedLoginUser =
         receivedUser && authMode === 'login'
           ? {
-              ...receivedUser,
-              origin: isSportsMode ? 'sports' : 'fitness',
-            }
+            ...receivedUser,
+            origin: isSportsMode ? 'sports' : 'fitness',
+          }
           : receivedUser;
 
       if (receivedToken && resolvedLoginUser) {
@@ -320,8 +320,8 @@ const AuthPage = ({
           userData.role === 'superadmin'
             ? '⚡ Super Admin Verified! Opening Dashboard...'
             : authMode === 'login'
-            ? 'Welcome back! Login successful.'
-            : 'Account created successfully!',
+              ? 'Welcome back! Login successful.'
+              : 'Account created successfully!',
       });
 
       setTimeout(() => {
@@ -364,9 +364,8 @@ const AuthPage = ({
 
   return (
     <div
-      className={`auth-page-root auth-wave-theme ${
-        isSportsMode ? 'auth-green-wave-theme auth-sports-theme' : 'auth-gym-wave-theme auth-fitness-theme'
-      }`}
+      className={`auth-page-root auth-wave-theme ${isSportsMode ? 'auth-green-wave-theme auth-sports-theme' : 'auth-gym-wave-theme auth-fitness-theme'
+        }`}
     >
       {/* Mobile Top Theme Waves & Faint Athlete Watermark */}
       <div className="auth-mobile-top-decor" aria-hidden="true">
@@ -421,454 +420,7 @@ const AuthPage = ({
         <div
           className={`auth-split-container ${isSportsMode ? 'sports-theme' : ''}`}
         >
-        {/* AUTH FORM PANEL (Left Column) */}
-        <div className="auth-form-card-wrapper">
-          <button
-            type="button"
-            className="auth-back-to-home-btn auth-card-corner-back"
-            onClick={handleClose}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-            <span>Back</span>
-          </button>
-
-          <div className="auth-form-card">
-            <div
-              className="auth-center-brand-lockup"
-              onClick={handleClose}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleClose(); }}
-            >
-              <img
-                src={pamsLogoImg}
-                alt="PAMS Fitness & Sports"
-                className="auth-center-logo-img"
-              />
-              <span className="auth-center-logo-title">PAMS</span>
-              <div className="auth-center-logo-sub-row">
-                <span className="auth-sub-hairline" aria-hidden="true" />
-                <span className="auth-center-logo-sub">FITNESS &amp; SPORTS</span>
-                <span className="auth-sub-hairline" aria-hidden="true" />
-              </div>
-            </div>
-
-            <div className="auth-form-intro">
-              <h1 className="auth-form-heading">
-                {authMode === 'signup'
-                  ? 'Create your account'
-                  : authMode === 'forgot'
-                  ? resetStep === 1
-                    ? 'Reset your password'
-                    : 'Verify & set password'
-                  : 'Welcome back'}
-              </h1>
-              <p className="auth-form-subheading">
-                {authMode === 'signup'
-                  ? isSportsMode
-                    ? 'Join PAMS Sports to book courts, passes & coaches.'
-                    : 'Join PAMS to unlock memberships, classes & trainers.'
-                  : authMode === 'forgot'
-                  ? resetStep === 1
-                    ? 'Enter your email or phone to receive a 6-digit SMTP code.'
-                    : `Enter the 6-digit code sent to ${maskedResetEmail || 'your email'}.`
-                  : 'Sign in to continue your fitness journey'}
-              </p>
-            </div>
-
-            {/* Status notification toast */}
-            {statusMessage && (
-              <div className={`auth-status-toast ${statusMessage.type}`}>
-                {statusMessage.type === 'success' ? '✓ ' : '⚠️ '}
-                {statusMessage.text}
-              </div>
-            )}
-
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="auth-main-form" autoComplete="off">
-              {authMode === 'signup' ? (
-                <>
-                  <div className="auth-signup-dual-row">
-                    <div className="auth-field-block">
-                      <label className="auth-field-label" htmlFor="pams-auth-name">
-                        Full Name
-                      </label>
-                      <div className="auth-input-group">
-                        <span className="auth-input-icon" aria-hidden="true">
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                            <circle cx="12" cy="7" r="4" />
-                          </svg>
-                        </span>
-                        <input
-                          id="pams-auth-name"
-                          name="pams_member_fullname"
-                          type="text"
-                          required
-                          readOnly
-                          autoComplete="off"
-                          placeholder="Full name"
-                          value={fullName}
-                          onFocus={(e) => e.target.removeAttribute('readonly')}
-                          onChange={(e) => setFullName(e.target.value)}
-                          className="auth-input-field has-icon"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="auth-field-block">
-                      <label className="auth-field-label" htmlFor="pams-auth-phone">
-                        Phone Number
-                      </label>
-                      <div className="auth-input-group">
-                        <span className="auth-input-icon" aria-hidden="true">
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
-                          </svg>
-                        </span>
-                        <input
-                          id="pams-auth-phone"
-                          name="pams_member_phone"
-                          type="tel"
-                          required
-                          readOnly
-                          autoComplete="off"
-                          placeholder="10-digit phone"
-                          value={phone}
-                          onFocus={(e) => e.target.removeAttribute('readonly')}
-                          onChange={(e) => setPhone(e.target.value)}
-                          className="auth-input-field has-icon"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="auth-field-block">
-                    <label className="auth-field-label" htmlFor="pams-auth-email">
-                      Email Address
-                    </label>
-                    <div className="auth-input-group">
-                      <span className="auth-input-icon" aria-hidden="true">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                          <polyline points="22,6 12,13 2,6" />
-                        </svg>
-                      </span>
-                      <input
-                        id="pams-auth-email"
-                        name="pams_member_email"
-                        type="email"
-                        required
-                        readOnly
-                        autoComplete="off"
-                        placeholder="Enter your email"
-                        value={email}
-                        onFocus={(e) => e.target.removeAttribute('readonly')}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="auth-input-field has-icon"
-                      />
-                    </div>
-                  </div>
-                </>
-              ) : authMode === 'forgot' ? (
-                resetStep === 1 ? (
-                  <div className="auth-field-block">
-                    <label className="auth-field-label" htmlFor="pams-auth-reset-id">
-                      Email or Phone
-                    </label>
-                    <div className="auth-input-group">
-                      <span className="auth-input-icon" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                          <polyline points="22,6 12,13 2,6" />
-                        </svg>
-                      </span>
-                      <input
-                        id="pams-auth-reset-id"
-                        name="pams_reset_identifier"
-                        type="text"
-                        required
-                        readOnly
-                        autoComplete="off"
-                        placeholder="Enter your registered email or phone"
-                        value={resetIdentifier}
-                        onFocus={(e) => e.target.removeAttribute('readonly')}
-                        onChange={(e) => setResetIdentifier(e.target.value)}
-                        className="auth-input-field has-icon"
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div className="auth-field-block">
-                      <div className="auth-field-label-row">
-                        <label className="auth-field-label" htmlFor="pams-auth-reset-otp">
-                          6-Digit Verification Code
-                        </label>
-                        <button
-                          type="button"
-                          disabled={isLoading}
-                          className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                          onClick={() => handleSendResetOtp(resetIdentifier)}
-                        >
-                          Resend code
-                        </button>
-                      </div>
-                      <div className="auth-input-group">
-                        <span className="auth-input-icon" aria-hidden="true">
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                          </svg>
-                        </span>
-                        <input
-                          id="pams-auth-reset-otp"
-                          name="pams_reset_otp"
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          required
-                          autoComplete="one-time-code"
-                          placeholder="Enter 6-digit code"
-                          value={resetOtp}
-                          onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          className="auth-input-field has-icon"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="auth-signup-dual-row">
-                      <div className="auth-field-block">
-                        <label className="auth-field-label" htmlFor="pams-auth-new-pass">
-                          New Password
-                        </label>
-                        <div className="auth-input-group auth-password-group">
-                          <span className="auth-input-icon" aria-hidden="true">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                          </span>
-                          <input
-                            id="pams-auth-new-pass"
-                            name="pams_new_secret"
-                            type={showPassword ? 'text' : 'password'}
-                            required
-                            readOnly
-                            autoComplete="new-password"
-                            placeholder="New password"
-                            value={resetNewPassword}
-                            onFocus={(e) => e.target.removeAttribute('readonly')}
-                            onChange={(e) => setResetNewPassword(e.target.value)}
-                            className="auth-input-field has-icon"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="auth-field-block">
-                        <label className="auth-field-label" htmlFor="pams-auth-confirm-pass">
-                          Confirm Password
-                        </label>
-                        <div className="auth-input-group">
-                          <span className="auth-input-icon" aria-hidden="true">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                          </span>
-                          <input
-                            id="pams-auth-confirm-pass"
-                            name="pams_confirm_secret"
-                            type={showPassword ? 'text' : 'password'}
-                            required
-                            readOnly
-                            autoComplete="new-password"
-                            placeholder="Confirm password"
-                            value={resetConfirmPassword}
-                            onFocus={(e) => e.target.removeAttribute('readonly')}
-                            onChange={(e) => setResetConfirmPassword(e.target.value)}
-                            className="auth-input-field has-icon"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )
-              ) : (
-                <>
-                  <div className="auth-field-block">
-                    <label className="auth-field-label" htmlFor="pams-auth-identifier">
-                      Email or Phone
-                    </label>
-                    <div className="auth-input-group">
-                      <span className="auth-input-icon" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                          <polyline points="22,6 12,13 2,6" />
-                        </svg>
-                      </span>
-                      <input
-                        id="pams-auth-identifier"
-                        name="pams_member_identifier"
-                        type="text"
-                        required
-                        readOnly
-                        autoComplete="off"
-                        placeholder="Enter your email or phone"
-                        value={emailOrPhone}
-                        onFocus={(e) => e.target.removeAttribute('readonly')}
-                        onChange={(e) => setEmailOrPhone(e.target.value)}
-                        className="auth-input-field has-icon"
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {authMode !== 'forgot' && (
-              <div className="auth-field-block">
-                <div className="auth-field-label-row auth-password-label-row">
-                  <label className="auth-field-label" htmlFor="pams-auth-password">
-                    Password
-                  </label>
-                  {authMode === 'login' && (
-                    <button
-                      type="button"
-                      className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                      onClick={() => handleToggleAuthMode('forgot')}
-                    >
-                      Forgot password?
-                    </button>
-                  )}
-                </div>
-                <div className="auth-input-group auth-password-group">
-                  <span className="auth-input-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                    </svg>
-                  </span>
-                  <input
-                    id="pams-auth-password"
-                    name="pams_member_secret"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    readOnly
-                    autoComplete="new-password"
-                    placeholder="Enter your password"
-                    value={password}
-                    onFocus={(e) => e.target.removeAttribute('readonly')}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="auth-input-field has-icon"
-                  />
-                <button
-                  type="button"
-                  className="auth-password-toggle-btn"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                      <circle cx="12" cy="12" r="3"></circle>
-                    </svg>
-                  ) : (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                      <line x1="1" y1="1" x2="23" y2="23"></line>
-                    </svg>
-                  )}
-                </button>
-              </div>
-              {authMode === 'login' && (
-                <div className="auth-forgot-password-row md:hidden flex justify-end">
-                  <button
-                    type="button"
-                    className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                    onClick={() => handleToggleAuthMode('forgot')}
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-              )}
-              </div>
-              )}
-
-              {/* Primary Action Button */}
-              <button
-                type="submit"
-                disabled={isLoading}
-                className={`btn-auth-primary-submit auth-pill-submit ${
-                  isSportsMode ? 'auth-green-pill-submit sports-submit-theme' : 'auth-gym-pill-submit'
-                }`}
-              >
-                {isLoading ? (
-                  <span className="auth-loading-spinner" />
-                ) : (
-                  <>
-                    <span>
-                      {authMode === 'signup'
-                        ? 'Create Account'
-                        : authMode === 'forgot'
-                        ? resetStep === 1
-                          ? 'Send Verification Code'
-                          : 'Update Password'
-                        : 'Sign In'}
-                    </span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                      <polyline points="12 5 19 12 12 19" />
-                    </svg>
-                  </>
-                )}
-              </button>
-
-              {/* Create Account / Back to Sign In Switch */}
-              <div className="auth-create-account-footer">
-                {authMode === 'login' ? (
-                  <div className="auth-bottom-flanked">
-                    <span className="auth-bottom-hairline" aria-hidden="true" />
-                    <p className="auth-bottom-text">
-                      New to PAMS?{' '}
-                      <button
-                        type="button"
-                        className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                        onClick={() => handleToggleAuthMode('signup')}
-                      >
-                        Create account
-                      </button>
-                    </p>
-                    <span className="auth-bottom-hairline" aria-hidden="true" />
-                  </div>
-                ) : authMode === 'forgot' ? (
-                  <p className="auth-bottom-text">
-                    Remembered your password?{' '}
-                    <button
-                      type="button"
-                      className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                      onClick={() => handleToggleAuthMode('login')}
-                    >
-                      Back to Sign in
-                    </button>
-                  </p>
-                ) : (
-                  <p className="auth-bottom-text">
-                    Already have an account?{' '}
-                    <button
-                      type="button"
-                      className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
-                      onClick={() => handleToggleAuthMode('login')}
-                    >
-                      Sign in
-                    </button>
-                  </p>
-                )}
-              </div>
-            </form>
-          </div>
-        </div>
-
-        {/* RIGHT EDITORIAL VISUAL SHOWCASE */}
+        {/* LEFT EDITORIAL VISUAL SHOWCASE */}
         <div className="auth-hero-banner hidden md:flex" aria-hidden="true">
           {currentSlides.map((slide, idx) => (
             <img
@@ -910,8 +462,454 @@ const AuthPage = ({
             </div>
           </div>
         </div>
+
+        {/* AUTH FORM PANEL (Right Column) */}
+        <div className="auth-form-card-wrapper">
+          <button
+            type="button"
+            className="auth-back-to-home-btn auth-card-corner-back"
+            onClick={handleClose}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            <span>Back</span>
+          </button>
+
+          <div className="auth-form-card">
+              <div
+                className="auth-center-brand-lockup"
+                onClick={handleClose}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleClose(); }}
+              >
+                <img
+                  src={pamsLogoImg}
+                  alt="PAMS Fitness & Sports"
+                  className="auth-center-logo-img"
+                />
+                <span className="auth-center-logo-title">PAMS</span>
+                <div className="auth-center-logo-sub-row">
+                  <span className="auth-sub-hairline" aria-hidden="true" />
+                  <span className="auth-center-logo-sub">FITNESS &amp; SPORTS</span>
+                  <span className="auth-sub-hairline" aria-hidden="true" />
+                </div>
+              </div>
+
+              <div className="auth-form-intro">
+                <h1 className="auth-form-heading">
+                  {authMode === 'signup'
+                    ? 'Create your account'
+                    : authMode === 'forgot'
+                      ? resetStep === 1
+                        ? 'Reset your password'
+                        : 'Verify & set password'
+                      : 'Welcome back'}
+                </h1>
+                <p className="auth-form-subheading">
+                  {authMode === 'signup'
+                    ? isSportsMode
+                      ? 'Join PAMS Sports to book courts, passes & coaches.'
+                      : 'Join PAMS to unlock memberships, classes & trainers.'
+                    : authMode === 'forgot'
+                      ? resetStep === 1
+                        ? 'Enter your email or phone to receive a 6-digit SMTP code.'
+                        : `Enter the 6-digit code sent to ${maskedResetEmail || 'your email'}.`
+                      : 'Sign in to continue your fitness journey'}
+                </p>
+              </div>
+
+              {/* Status notification toast */}
+              {statusMessage && (
+                <div className={`auth-status-toast ${statusMessage.type}`}>
+                  {statusMessage.type === 'success' ? '✓ ' : '⚠️ '}
+                  {statusMessage.text}
+                </div>
+              )}
+
+              {/* Form */}
+              <form onSubmit={handleSubmit} className="auth-main-form" autoComplete="off">
+                {authMode === 'signup' ? (
+                  <>
+                    <div className="auth-signup-dual-row">
+                      <div className="auth-field-block">
+                        <label className="auth-field-label" htmlFor="pams-auth-name">
+                          Full Name
+                        </label>
+                        <div className="auth-input-group">
+                          <span className="auth-input-icon" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                              <circle cx="12" cy="7" r="4" />
+                            </svg>
+                          </span>
+                          <input
+                            id="pams-auth-name"
+                            name="pams_member_fullname"
+                            type="text"
+                            required
+                            readOnly
+                            autoComplete="off"
+                            placeholder="Full name"
+                            value={fullName}
+                            onFocus={(e) => e.target.removeAttribute('readonly')}
+                            onChange={(e) => setFullName(e.target.value)}
+                            className="auth-input-field has-icon"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="auth-field-block">
+                        <label className="auth-field-label" htmlFor="pams-auth-phone">
+                          Phone Number
+                        </label>
+                        <div className="auth-input-group">
+                          <span className="auth-input-icon" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+                            </svg>
+                          </span>
+                          <input
+                            id="pams-auth-phone"
+                            name="pams_member_phone"
+                            type="tel"
+                            required
+                            readOnly
+                            autoComplete="off"
+                            placeholder="10-digit phone"
+                            value={phone}
+                            onFocus={(e) => e.target.removeAttribute('readonly')}
+                            onChange={(e) => setPhone(e.target.value)}
+                            className="auth-input-field has-icon"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="auth-field-block">
+                      <label className="auth-field-label" htmlFor="pams-auth-email">
+                        Email Address
+                      </label>
+                      <div className="auth-input-group">
+                        <span className="auth-input-icon" aria-hidden="true">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                            <polyline points="22,6 12,13 2,6" />
+                          </svg>
+                        </span>
+                        <input
+                          id="pams-auth-email"
+                          name="pams_member_email"
+                          type="email"
+                          required
+                          readOnly
+                          autoComplete="off"
+                          placeholder="Enter your email"
+                          value={email}
+                          onFocus={(e) => e.target.removeAttribute('readonly')}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="auth-input-field has-icon"
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : authMode === 'forgot' ? (
+                  resetStep === 1 ? (
+                    <div className="auth-field-block">
+                      <label className="auth-field-label" htmlFor="pams-auth-reset-id">
+                        Email or Phone
+                      </label>
+                      <div className="auth-input-group">
+                        <span className="auth-input-icon" aria-hidden="true">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                            <polyline points="22,6 12,13 2,6" />
+                          </svg>
+                        </span>
+                        <input
+                          id="pams-auth-reset-id"
+                          name="pams_reset_identifier"
+                          type="text"
+                          required
+                          readOnly
+                          autoComplete="off"
+                          placeholder="Enter your registered email or phone"
+                          value={resetIdentifier}
+                          onFocus={(e) => e.target.removeAttribute('readonly')}
+                          onChange={(e) => setResetIdentifier(e.target.value)}
+                          className="auth-input-field has-icon"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="auth-field-block">
+                        <div className="auth-field-label-row">
+                          <label className="auth-field-label" htmlFor="pams-auth-reset-otp">
+                            6-Digit Verification Code
+                          </label>
+                          <button
+                            type="button"
+                            disabled={isLoading}
+                            className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                            onClick={() => handleSendResetOtp(resetIdentifier)}
+                          >
+                            Resend code
+                          </button>
+                        </div>
+                        <div className="auth-input-group">
+                          <span className="auth-input-icon" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            </svg>
+                          </span>
+                          <input
+                            id="pams-auth-reset-otp"
+                            name="pams_reset_otp"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            required
+                            autoComplete="one-time-code"
+                            placeholder="Enter 6-digit code"
+                            value={resetOtp}
+                            onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            className="auth-input-field has-icon"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="auth-signup-dual-row">
+                        <div className="auth-field-block">
+                          <label className="auth-field-label" htmlFor="pams-auth-new-pass">
+                            New Password
+                          </label>
+                          <div className="auth-input-group auth-password-group">
+                            <span className="auth-input-icon" aria-hidden="true">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                            </span>
+                            <input
+                              id="pams-auth-new-pass"
+                              name="pams_new_secret"
+                              type={showPassword ? 'text' : 'password'}
+                              required
+                              readOnly
+                              autoComplete="new-password"
+                              placeholder="New password"
+                              value={resetNewPassword}
+                              onFocus={(e) => e.target.removeAttribute('readonly')}
+                              onChange={(e) => setResetNewPassword(e.target.value)}
+                              className="auth-input-field has-icon"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="auth-field-block">
+                          <label className="auth-field-label" htmlFor="pams-auth-confirm-pass">
+                            Confirm Password
+                          </label>
+                          <div className="auth-input-group">
+                            <span className="auth-input-icon" aria-hidden="true">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                              </svg>
+                            </span>
+                            <input
+                              id="pams-auth-confirm-pass"
+                              name="pams_confirm_secret"
+                              type={showPassword ? 'text' : 'password'}
+                              required
+                              readOnly
+                              autoComplete="new-password"
+                              placeholder="Confirm password"
+                              value={resetConfirmPassword}
+                              onFocus={(e) => e.target.removeAttribute('readonly')}
+                              onChange={(e) => setResetConfirmPassword(e.target.value)}
+                              className="auth-input-field has-icon"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )
+                ) : (
+                  <>
+                    <div className="auth-field-block">
+                      <label className="auth-field-label" htmlFor="pams-auth-identifier">
+                        Email or Phone
+                      </label>
+                      <div className="auth-input-group">
+                        <span className="auth-input-icon" aria-hidden="true">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                            <polyline points="22,6 12,13 2,6" />
+                          </svg>
+                        </span>
+                        <input
+                          id="pams-auth-identifier"
+                          name="pams_member_identifier"
+                          type="text"
+                          required
+                          readOnly
+                          autoComplete="off"
+                          placeholder="Enter your email or phone"
+                          value={emailOrPhone}
+                          onFocus={(e) => e.target.removeAttribute('readonly')}
+                          onChange={(e) => setEmailOrPhone(e.target.value)}
+                          className="auth-input-field has-icon"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {authMode !== 'forgot' && (
+                  <div className="auth-field-block">
+                    <div className="auth-field-label-row auth-password-label-row">
+                      <label className="auth-field-label" htmlFor="pams-auth-password">
+                        Password
+                      </label>
+                      {authMode === 'login' && (
+                        <button
+                          type="button"
+                          className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                          onClick={() => handleToggleAuthMode('forgot')}
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                    <div className="auth-input-group auth-password-group">
+                      <span className="auth-input-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                      </span>
+                      <input
+                        id="pams-auth-password"
+                        name="pams_member_secret"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        readOnly
+                        autoComplete="new-password"
+                        placeholder="Enter your password"
+                        value={password}
+                        onFocus={(e) => e.target.removeAttribute('readonly')}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="auth-input-field has-icon"
+                      />
+                      <button
+                        type="button"
+                        className="auth-password-toggle-btn"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? (
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                          </svg>
+                        ) : (
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                    {authMode === 'login' && (
+                      <div className="auth-forgot-password-row md:hidden flex justify-end">
+                        <button
+                          type="button"
+                          className={`auth-forgot-password-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                          onClick={() => handleToggleAuthMode('forgot')}
+                        >
+                          Forgot password?
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Primary Action Button */}
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className={`btn-auth-primary-submit auth-pill-submit ${isSportsMode ? 'auth-green-pill-submit sports-submit-theme' : 'auth-gym-pill-submit'
+                    }`}
+                >
+                  {isLoading ? (
+                    <span className="auth-loading-spinner" />
+                  ) : (
+                    <>
+                      <span>
+                        {authMode === 'signup'
+                          ? 'Create Account'
+                          : authMode === 'forgot'
+                            ? resetStep === 1
+                              ? 'Send Verification Code'
+                              : 'Update Password'
+                            : 'Sign In'}
+                      </span>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                        <polyline points="12 5 19 12 12 19" />
+                      </svg>
+                    </>
+                  )}
+                </button>
+
+                {/* Create Account / Back to Sign In Switch */}
+                <div className="auth-create-account-footer">
+                  {authMode === 'login' ? (
+                    <div className="auth-bottom-flanked">
+                      <span className="auth-bottom-hairline" aria-hidden="true" />
+                      <p className="auth-bottom-text">
+                        New to PAMS?{' '}
+                        <button
+                          type="button"
+                          className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                          onClick={() => handleToggleAuthMode('signup')}
+                        >
+                          Create account
+                        </button>
+                      </p>
+                      <span className="auth-bottom-hairline" aria-hidden="true" />
+                    </div>
+                  ) : authMode === 'forgot' ? (
+                    <p className="auth-bottom-text">
+                      Remembered your password?{' '}
+                      <button
+                        type="button"
+                        className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                        onClick={() => handleToggleAuthMode('login')}
+                      >
+                        Back to Sign in
+                      </button>
+                    </p>
+                  ) : (
+                    <p className="auth-bottom-text">
+                      Already have an account?{' '}
+                      <button
+                        type="button"
+                        className={`auth-switch-link ${isSportsMode ? 'sports-link-theme' : ''}`}
+                        onClick={() => handleToggleAuthMode('login')}
+                      >
+                        Sign in
+                      </button>
+                    </p>
+                  )}
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
 
       {/* Mobile Bottom Theme Wave & Fitness Accent */}
       <div className="auth-mobile-bottom-wave" aria-hidden="true">
@@ -964,7 +962,7 @@ const AuthPage = ({
           <line x1="91" y1="27" x2="99" y2="27" stroke="#334155" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       </div>
-  </div>
+    </div>
   );
 };
 

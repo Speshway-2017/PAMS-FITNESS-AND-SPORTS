@@ -172,7 +172,7 @@ function ModernAnimatedBarGraph({ monthlyData }) {
       {/* Target & Benchmark Header */}
       <div className="flex items-center justify-between text-xs text-[#64748B] pb-2 border-b border-[#ECEEF2]">
         <span className="flex items-center gap-1.5 font-medium">
-          <span className="w-2 h-2 rounded-full bg-[#FF3278]" /> Current Month
+          <span className="w-2 h-2 rounded-full bg-[#F97316]" /> Current Month
         </span>
         <span className="flex items-center gap-1.5 font-medium">
           <span className="w-2 h-2 rounded-full bg-cyan-500" /> Historical Performance
@@ -202,7 +202,7 @@ function ModernAnimatedBarGraph({ monthlyData }) {
               <div
                 className={`absolute -top-7 px-2 py-0.5 rounded-md text-[10px] font-bold text-white transition-all pointer-events-none ${
                   isHovered || item.isCurrent
-                    ? "opacity-100 scale-100 bg-[#FF3278] shadow-xs"
+                    ? "opacity-100 scale-100 bg-[#F97316] shadow-xs"
                     : "opacity-0 scale-95 bg-[#0F172A]"
                 }`}
               >
@@ -213,7 +213,7 @@ function ModernAnimatedBarGraph({ monthlyData }) {
               <div
                 className={`w-full max-w-[42px] rounded-t-xl transition-all duration-300 relative overflow-hidden ${
                   item.isCurrent
-                    ? "bg-gradient-to-t from-[#FF3278]/30 via-[#FF3278]/80 to-[#FF3278] border-t-2 border-[#FF3278] shadow-xs"
+                    ? "bg-gradient-to-t from-[#F97316]/30 via-[#F97316]/80 to-[#F97316] border-t-2 border-[#EA580C] shadow-xs"
                     : isHovered
                     ? "bg-gradient-to-t from-cyan-600/30 via-cyan-500/80 to-cyan-500 border-t-2 border-cyan-500 shadow-xs"
                     : "bg-gradient-to-t from-slate-200 to-slate-400 border-t border-slate-300 hover:from-cyan-600/30 hover:to-cyan-500"
@@ -228,7 +228,7 @@ function ModernAnimatedBarGraph({ monthlyData }) {
               <span
                 className={`text-[11px] font-semibold mt-2.5 transition-colors ${
                   item.isCurrent
-                    ? "text-[#FF3278] font-bold"
+                    ? "text-[#EA580C] font-bold"
                     : isHovered
                     ? "text-[#0F172A] font-bold"
                     : "text-[#64748B]"
@@ -245,7 +245,7 @@ function ModernAnimatedBarGraph({ monthlyData }) {
       {hoveredMonth ? (
         <div className="p-3 rounded-xl bg-white border border-[#ECEEF2] shadow-xs flex items-center justify-between text-xs animate-fadeIn">
           <div className="flex items-center gap-2">
-            <Calendar size={14} className="text-[#FF3278]" />
+            <Calendar size={14} className="text-[#F97316]" />
             <span className="font-bold text-[#0F172A]">{hoveredMonth.month} 2026 Telemetry:</span>
           </div>
           <div className="flex items-center gap-4 text-[11px]">
@@ -322,7 +322,7 @@ export default function Interactive3DAnalytics({
         value: eliteRev,
         percentage: Math.round((eliteRev / total) * 100),
         subscribers: eliteCount,
-        color: "#FF3278", // Signature Pink
+        color: "#F97316", // Signature Gym Orange
         planKey: "elite",
       },
       {
@@ -419,17 +419,17 @@ export default function Interactive3DAnalytics({
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn font-['Inter',sans-serif]">
+    <div className="space-y-4 animate-fadeIn font-['Inter',sans-serif]">
       {/* 1. Executive Intelligence Header & Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#FFF0F5] border border-[#FF3278]/25 text-[#FF3278] flex items-center justify-center shrink-0 shadow-xs">
-            <PieIcon size={22} />
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-[#ECEEF2] shadow-xs">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#FFF7ED] border border-[#F97316]/25 text-[#F97316] flex items-center justify-center shrink-0 shadow-xs">
+            <PieIcon size={20} />
           </div>
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight flex items-center gap-2.5">
-              <span>Executive Analytics & Reports</span>
-              <span className="text-[10px] uppercase px-2.5 py-0.5 rounded-full bg-[#FFF0F5] text-[#FF3278] border border-[#FF3278]/30 font-bold tracking-wider">
+          <div className="min-w-0">
+            <h2 className="text-lg sm:text-xl font-black text-[#0F172A] tracking-tight flex flex-wrap items-center gap-2">
+              <span className="whitespace-nowrap">Executive Analytics & Reports</span>
+              <span className="text-[10px] uppercase px-2.5 py-0.5 rounded-full bg-[#FFF7ED] text-[#EA580C] border border-[#F97316]/30 font-bold tracking-wider whitespace-nowrap shrink-0">
                 Real-Time Stream
               </span>
             </h2>
@@ -439,9 +439,9 @@ export default function Interactive3DAnalytics({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
           {/* Timeframe Switcher */}
-          <div className="flex items-center bg-[#F8FAFC] p-1 rounded-xl border border-[#ECEEF2]">
+          <div className="flex items-center bg-[#F8FAFC] p-1 rounded-xl border border-[#ECEEF2] shrink-0">
             {[
               { id: "7d", label: "7D" },
               { id: "30d", label: "30D" },
@@ -454,9 +454,9 @@ export default function Interactive3DAnalytics({
                   setTimeframe(t.id);
                   showToast(`✓ Filtered analytics telemetry to: ${t.label}`);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   timeframe === t.id
-                    ? "bg-[#FF3278] text-white shadow-xs"
+                    ? "bg-[#F97316] text-white shadow-xs"
                     : "text-[#64748B] hover:text-[#0F172A] hover:bg-slate-200/50"
                 }`}
               >
@@ -467,9 +467,9 @@ export default function Interactive3DAnalytics({
 
           <button
             onClick={handleExportPDF}
-            className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-[#ECEEF2] text-[#0F172A] font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs"
+            className="px-3.5 py-2 rounded-xl bg-white hover:bg-orange-50/60 border border-[#ECEEF2] hover:border-[#F97316]/35 text-[#0F172A] font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs whitespace-nowrap shrink-0"
           >
-            <Download size={14} className="text-[#FF3278]" />
+            <Download size={14} className="text-[#F97316]" />
             <span>Export Report PDF</span>
           </button>
         </div>
@@ -529,7 +529,7 @@ export default function Interactive3DAnalytics({
             <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
               Turnstile Passes Logged
             </span>
-            <div className="w-8 h-8 rounded-xl bg-pink-50 border border-pink-200 text-[#FF3278] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-orange-50 border border-orange-200 text-[#EA580C] flex items-center justify-center">
               <Zap size={15} />
             </div>
           </div>
@@ -538,7 +538,7 @@ export default function Interactive3DAnalytics({
               1,680
             </div>
             <div className="mt-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-pink-50 border border-pink-200 text-[#FF3278] text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-orange-50 border border-orange-200 text-[#EA580C] text-[11px] font-bold">
                 <TrendingUp size={12} />
                 <span>98.6% auth pass rate</span>
               </span>
@@ -577,7 +577,7 @@ export default function Interactive3DAnalytics({
           <div className="flex items-center justify-between border-b border-[#ECEEF2] pb-3">
             <div>
               <h3 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
-                <PieIcon size={16} className="text-[#FF3278]" />
+                <PieIcon size={16} className="text-[#F97316]" />
                 <span>Revenue Distribution by Tier</span>
               </h3>
               <p className="text-xs text-[#64748B] font-normal">
@@ -626,7 +626,7 @@ export default function Interactive3DAnalytics({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ECEEF2] pb-3">
           <div>
             <h3 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
-              <Activity size={16} className="text-[#FF3278]" />
+              <Activity size={16} className="text-[#F97316]" />
               <span>Real-Time 14-Day Attendance & Pulse Waveform</span>
             </h3>
             <p className="text-xs text-[#64748B] font-normal">
@@ -653,15 +653,15 @@ export default function Interactive3DAnalytics({
           >
             <defs>
               <linearGradient id="waveGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#FF3278" stopOpacity="0.25" />
-                <stop offset="70%" stopColor="#FF3278" stopOpacity="0.04" />
-                <stop offset="100%" stopColor="#FF3278" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#F97316" stopOpacity="0.25" />
+                <stop offset="70%" stopColor="#F97316" stopOpacity="0.04" />
+                <stop offset="100%" stopColor="#F97316" stopOpacity="0.0" />
               </linearGradient>
 
               <linearGradient id="lineStroke" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#0284C7" />
-                <stop offset="50%" stopColor="#FF3278" />
-                <stop offset="100%" stopColor="#9333EA" />
+                <stop offset="0%" stopColor="#F59E0B" />
+                <stop offset="50%" stopColor="#F97316" />
+                <stop offset="100%" stopColor="#EA580C" />
               </linearGradient>
             </defs>
 
@@ -701,7 +701,7 @@ export default function Interactive3DAnalytics({
                     cx={x}
                     cy={y}
                     r={isHovered ? 5.5 : 3}
-                    fill={isHovered ? "#FF3278" : "#0F172A"}
+                    fill={isHovered ? "#F97316" : "#0F172A"}
                     stroke="#FFFFFF"
                     strokeWidth="2"
                   />
@@ -747,7 +747,7 @@ export default function Interactive3DAnalytics({
             <span
               key={idx}
               className={`${idx % 2 === 0 ? "block" : "hidden sm:block"} ${
-                hoveredWaveIndex === idx ? "text-[#FF3278] font-bold" : ""
+                hoveredWaveIndex === idx ? "text-[#EA580C] font-bold" : ""
               }`}
             >
               {p.day}

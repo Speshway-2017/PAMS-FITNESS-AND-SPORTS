@@ -44,6 +44,7 @@ import SportsTrainerDashboard from './modules/sports/dashboards/trainer/SportsTr
 import CustomerDashboard from './modules/fitness/gym/dashboards/customer/CustomerDashboard';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import sessionManager from './services/sessionManager';
+import { refreshSocketAuth } from './services/socket';
 import { useAuth } from './context/AuthContext';
 import './App.css';
 import './PamsLanding.css';
@@ -702,6 +703,7 @@ function App() {
   const handleAuthSuccess = (userData) => {
     setCurrentUser(userData);
     if (setAuthUser) setAuthUser(userData);
+    refreshSocketAuth(userData?.token || null);
     if (userData) {
       try {
         localStorage.setItem('pams_current_user', JSON.stringify(userData));
@@ -801,6 +803,7 @@ function App() {
     setPendingBooking(null);
     setIsBookingPreConfirmed(false);
     sessionManager.clearSession();
+    refreshSocketAuth('');
     if (authLogout) authLogout();
     setAuthInitialMode('login');
     window.location.hash = '';

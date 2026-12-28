@@ -70,6 +70,14 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    profileImage: {
+      type: String,
+      default: '',
+    },
+    trainingCategory: {
+      type: String,
+      default: '',
+    },
     lastLogin: {
       type: Date,
       default: Date.now,

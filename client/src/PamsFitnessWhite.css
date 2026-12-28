@@ -3825,6 +3825,36 @@
     width: 100%;
   }
 
+  .st-settings-desktop-view {
+    display: none !important;
+  }
+
+  .st-settings-mobile-view {
+    display: flex !important;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+  }
+
+  .st-main-content.is-add-session {
+    background: #FFFFFF !important;
+    padding: 0 14px 28px !important;
+  }
+
+  .st-main-content.is-notifications-page {
+    background: #FFFFFF !important;
+    padding: 0 14px 96px !important;
+  }
+
+  .st-reports-range-row {
+    max-width: 100%;
+  }
+
+  .st-reports-chart-wrap {
+    height: 146px;
+  }
+}
+
   .st-mobile-page-header {
     display: flex;
     align-items: center;
@@ -4032,6 +4062,8 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
+    width: 100%;
+    max-width: 440px;
   }
 
   .st-reports-range-pill {
@@ -4111,7 +4143,7 @@
     display: flex;
     align-items: stretch;
     gap: 10px;
-    height: 146px;
+    height: 180px;
   }
 
   .st-reports-y-axis {
@@ -4194,17 +4226,6 @@
     height: 100%;
     border-radius: 9999px;
     background: linear-gradient(90deg, #10B981 0%, #34D399 100%);
-  }
-
-  .st-settings-desktop-view {
-    display: none !important;
-  }
-
-  .st-settings-mobile-view {
-    display: flex !important;
-    flex-direction: column;
-    gap: 14px;
-    width: 100%;
   }
 
   .st-mobile-settings-profile-card {
@@ -4442,11 +4463,6 @@
     flex-shrink: 0;
   }
 
-  .st-main-content.is-add-session {
-    background: #FFFFFF !important;
-    padding: 0 14px 28px !important;
-  }
-
   .st-add-session-view {
     width: 100%;
     max-width: 520px;
@@ -4568,11 +4584,6 @@
     gap: 8px;
     cursor: pointer;
     box-shadow: 0 6px 18px rgba(5, 150, 105, 0.28);
-  }
-
-  .st-main-content.is-notifications-page {
-    background: #FFFFFF !important;
-    padding: 0 14px 96px !important;
   }
 
   .st-notifications-view {
@@ -4708,6 +4719,7 @@
     background: #FFFFFF;
   }
 
+@media (max-width: 900px) {
   .st-sports-modal-backdrop {
     padding: 12px !important;
   }

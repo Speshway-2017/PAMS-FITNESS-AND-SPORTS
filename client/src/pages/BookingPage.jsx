@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
+import api from '../lib/api';
 
 const BookingCustomSelect = ({ value, options, onChange, ariaLabel }) => {
   const [open, setOpen] = useState(false);
@@ -323,25 +324,29 @@ const BookingPage = ({
     }
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    const generatedId = 'PAMS-' + Math.floor(100000 + Math.random() * 900000);
+    const generatedId = (selectedCategory === 'sports' ? 'BKG-SP-' : 'BKG-GYM-') + Math.floor(100000 + Math.random() * 900000);
     setBookingId(generatedId);
 
+    const effName = userName || authenticatedUser?.name || 'Athlete';
+    const effEmail = authenticatedUser?.email || userEmail || `${effName.toLowerCase().replace(/\s+/g, '')}@pamsfitness.in`;
+    const effPhone = userPhone || authenticatedUser?.phone || '';
     const bookingPayload = {
       bookingId: generatedId,
       bookingType,
-      category: selectedCategory,
+      category: selectedCategory === 'sports' ? 'sports' : 'fitness',
       activity: selectedActivity,
       durationHours,
       sessionWindow: formattedSessionWindow,
-      date: `${selectedDate} Sep 2026`,
+      date: `${selectedDate} ${selectedMonth}`,
       time: selectedTime,
+      timeSlot: formattedSessionWindow || selectedTime,
       membershipTier,
       membershipCycle,
       amount: finalPayableAmount,
-      userName: userName || authenticatedUser?.name || 'Athlete',
-      userPhone: userPhone || authenticatedUser?.phone || '',
+      userName: effName,
+      userPhone: effPhone,
     };
 
     // If user is not logged in, route to Login / Signup page as requested
@@ -350,11 +355,53 @@ const BookingPage = ({
       return;
     }
 
+    // Persist authenticated slot/pass booking to MongoDB so Admin dashboards update immediately
+    let savedRecord = null;
+    try {
+      const token = localStorage.getItem('pams_auth_token') || sessionStorage.getItem('pams_auth_token') || localStorage.getItem('titan_token');
+      if (token) {
+        const res = await api.post('/api/admin/bookings', {
+          bookingId: generatedId,
+          customerName: effName,
+          customerEmail: effEmail,
+          customerPhone: effPhone,
+          activity: bookingType === 'membership' ? `${membershipTier} Membership (${membershipCycle})` : selectedActivity,
+          facilityCourt: selectedCategory === 'sports' ? `${selectedActivity} Court 1` : 'Main Strength Floor',
+          date: bookingPayload.date,
+          timeSlot: bookingPayload.timeSlot,
+          amount: finalPayableAmount,
+          bookingType: bookingType === 'membership' ? 'membership' : 'class',
+          category: selectedCategory === 'sports' ? 'sports' : 'fitness',
+          paymentMethod: 'Online / Card',
+          status: 'confirmed',
+        });
+        if (res.data?.success && res.data?.data) {
+          savedRecord = res.data.data;
+        }
+      }
+    } catch (err) {
+      console.warn('Booking API persistence notice:', err?.response?.data?.message || err.message);
+    }
+
+    const finalPayload = savedRecord ? { ...bookingPayload, ...savedRecord } : bookingPayload;
+    try {
+      if (selectedCategory === 'sports') {
+        const existing = JSON.parse(localStorage.getItem('pams_user_sports_bookings') || '[]');
+        localStorage.setItem('pams_user_sports_bookings', JSON.stringify([finalPayload, ...existing]));
+        window.dispatchEvent(new CustomEvent('pams:slot_booking_updated', { detail: finalPayload }));
+        window.dispatchEvent(new Event('pams:sports_data_updated'));
+      } else {
+        const existing = JSON.parse(localStorage.getItem('titan_gym_bookings') || '[]');
+        localStorage.setItem('titan_gym_bookings', JSON.stringify([finalPayload, ...existing]));
+        window.dispatchEvent(new CustomEvent('titan_booking_created', { detail: finalPayload }));
+      }
+    } catch (err) {}
+
     setBookingConfirmed(true);
 
     // Save membership state and trigger success callback
     if (onBookingSuccess) {
-      onBookingSuccess(bookingPayload);
+      onBookingSuccess(finalPayload);
     }
   };
 
@@ -710,7 +757,7 @@ const BookingPage = ({
                     <strong>Activity:</strong> {selectedActivity}
                   </div>
                   <div className="summary-line">
-                    <strong>Schedule:</strong> {selectedDate} Sep 2026 {bookingType === 'day' ? `• ${formattedSessionWindow}` : '(Start Date)'}
+                    <strong>Schedule:</strong> {selectedDate} {selectedMonth} {bookingType === 'day' ? `• ${formattedSessionWindow}` : '(Start Date)'}
                   </div>
                   <div className="summary-line highlight-amount">
                     <strong>Total Amount:</strong> ₹{formatPrice(finalPayableAmount)}

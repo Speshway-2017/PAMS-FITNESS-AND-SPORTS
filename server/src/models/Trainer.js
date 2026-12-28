@@ -2,18 +2,50 @@ const mongoose = require('mongoose');
 
 const trainerSchema = new mongoose.Schema(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
     name: {
       type: String,
       required: true,
       trim: true,
     },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+      index: true,
+    },
+    phone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     specialty: {
       type: String,
       required: true,
     },
+    specialization: {
+      type: String,
+      default: '',
+    },
+    trainingCategory: {
+      type: String,
+      enum: ['gym', 'sports', 'Gym Training', 'Sports Training'],
+      default: 'gym',
+      index: true,
+    },
     experience: {
       type: String,
       required: true,
+    },
+    availability: {
+      shift: { type: String, default: '06:00 AM - 02:00 PM' },
+      days: { type: [String], default: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] },
     },
     rating: {
       type: Number,
@@ -37,6 +69,10 @@ const trainerSchema = new mongoose.Schema(
       default: 'available',
     },
     image: {
+      type: String,
+      default: '',
+    },
+    profileImage: {
       type: String,
       default: '',
     },
