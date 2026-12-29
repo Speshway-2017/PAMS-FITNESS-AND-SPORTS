@@ -242,6 +242,8 @@ export default function CustomerDashboard({
   // Expanded Order Details state
   const [selectedBookingDetails, setSelectedBookingDetails] = useState(null);
   const [customerBookingFilter, setCustomerBookingFilter] = useState("all"); // 'all' | 'upcoming' | 'completed' | 'cancelled'
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
+  const [paymentSearch, setPaymentSearch] = useState("");
   const [receiptModalData, setReceiptModalData] = useState(null);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [editProfileModalOpen, setEditProfileModalOpen] = useState(false);
@@ -1487,15 +1489,47 @@ export default function CustomerDashboard({
     return items;
   }, [ordersList, isSportsMode, hasActiveMembershipForMode, assignedTrainersList]);
 
-  // Mode-isolated Payments Ledger
+  // Mode-isolated Payments Ledger (merges API payments with genuine paid booking/pass orders)
   const displayPayments = useMemo(() => {
-    return paymentsList.filter((p) => {
+    const base = paymentsList.filter((p) => {
       const planName = p.plan || p.title || p.desc || p.type || "";
       const cat = p.category || p.type || "";
       const isSports = isSportsItem(planName, cat);
       return isSportsMode ? isSports : !isSports;
     });
-  }, [paymentsList, isSportsMode]);
+
+    const seenKeys = new Set(
+      base.map((p) => String(p.invoiceId || p.bookingId || p.id || "").toLowerCase()).filter(Boolean)
+    );
+
+    const fromOrders = ordersList
+      .filter((o) => (isSportsMode ? Boolean(o.isSports) : !o.isSports))
+      .map((o) => {
+        const numericAmt =
+          typeof o.amount === "number"
+            ? o.amount
+            : parseInt(String(o.paid || o.basePrice || "0").replace(/[^\d]/g, ""), 10) || 0;
+        const code = o.bookingId || o.id;
+        return {
+          id: code,
+          invoiceId: code,
+          bookingId: code,
+          plan: o.title || o.program || (isSportsMode ? "Sports Arena Session" : "Fitness Training Session"),
+          method: o.paymentMode || "Online / Razorpay",
+          date: o.date || "Recent",
+          amount: numericAmt,
+          status:
+            String(o.status || "").toLowerCase() === "cancelled"
+              ? "Refunded"
+              : String(o.paymentStatus || "").toLowerCase() === "pending"
+              ? "Pending"
+              : "Paid",
+        };
+      })
+      .filter((item) => item.amount > 0 && !seenKeys.has(String(item.invoiceId || "").toLowerCase()));
+
+    return [...base, ...fromOrders];
+  }, [paymentsList, ordersList, isSportsMode]);
 
   // Total Invested amount calculation per mode
   const totalInvestedStr = useMemo(() => {
@@ -1791,16 +1825,6 @@ export default function CustomerDashboard({
             <ArrowLeft size={13} />
             <span>Back</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (onBackToHome) onBackToHome();
-              else navigate("/");
-            }}
-            className="hidden md:inline-flex items-center text-xs font-bold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
-          >
-            Home
-          </button>
           {isSportsMode && (
             <div className="relative hidden md:block">
               <button
@@ -1921,7 +1945,7 @@ export default function CustomerDashboard({
                 {/* Grouped Menu Cards (One by One) */}
                 {[
                   {
-                    group: "Activity & Passes",
+                    group: "",
                     items: [
                       {
                         id: "book-slot",
@@ -2761,180 +2785,348 @@ export default function CustomerDashboard({
           {/* ========================================================= */}
           {/* TAB 3: PAYMENTS & BILLING                                 */}
           {/* ========================================================= */}
-          {activeTab === "payments" && (
-            <div className="space-y-6 w-full">
-              {/* TRANSACTION HISTORY & TAX INVOICES */}
-              <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-base">
-                      {isSportsMode ? "Sports Billing & Payment History" : "Payment & Billing History"}
-                    </h3>
-                    <p className="text-xs text-slate-500">Official GST tax invoices, renewal receipts, and transaction records.</p>
+          {activeTab === "payments" && (() => {
+            const paidTransactions = displayPayments.filter(
+              (p) => String(p.status || "Paid").toLowerCase() === "paid"
+            );
+            const pendingTransactions = displayPayments.filter(
+              (p) => String(p.status || "").toLowerCase() === "pending"
+            );
+            const filteredPayments = displayPayments.filter((p) => {
+              const stLower = String(p.status || "Paid").toLowerCase();
+              const matchStatus =
+                paymentStatusFilter === "all" || stLower === paymentStatusFilter.toLowerCase();
+              const q = paymentSearch.trim().toLowerCase();
+              const matchSearch =
+                !q ||
+                String(p.invoiceId || p.id || "").toLowerCase().includes(q) ||
+                String(p.plan || p.title || "").toLowerCase().includes(q) ||
+                String(p.method || p.paymentMode || "").toLowerCase().includes(q);
+              return matchStatus && matchSearch;
+            });
+
+            return (
+              <div className="space-y-5 w-full">
+                {/* 1. HEADER & 3 SUMMARY STAT CARDS */}
+                <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                          isSportsMode
+                            ? "bg-emerald-50 text-[#059669] border border-emerald-200/70"
+                            : "bg-amber-50 text-[#D97706] border border-amber-200/70"
+                        }`}
+                      >
+                        <CreditCard size={20} />
+                      </div>
+                      <div>
+                        <h3 className="font-extrabold text-slate-900 text-base sm:text-lg leading-tight">
+                          {isSportsMode ? "Sports Billing & Payment History" : "Payment & Billing History"}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Official GST tax invoices, renewal receipts, and booking transactions.
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={fetchPayments}
+                      disabled={paymentsLoading}
+                      className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                    >
+                      <RefreshCw size={13} className={paymentsLoading ? "animate-spin" : ""} />
+                      <span>Refresh Ledger</span>
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={fetchPayments}
-                    disabled={paymentsLoading}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-                  >
-                    <RefreshCw size={13} className={paymentsLoading ? "animate-spin" : ""} />
-                    <span>Refresh Ledger</span>
-                  </button>
+                  {/* KPI Summary Row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div
+                      className={`p-4 rounded-xl border ${
+                        isSportsMode
+                          ? "bg-emerald-50/45 border-emerald-200/70"
+                          : "bg-amber-50/45 border-amber-200/70"
+                      }`}
+                    >
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                        Total Invested
+                      </span>
+                      <div
+                        className={`text-xl font-black mt-1 ${
+                          isSportsMode ? "text-[#047857]" : "text-[#B45309]"
+                        }`}
+                      >
+                        {totalInvestedStr}
+                      </div>
+                      <span className="text-[11px] text-slate-500 mt-0.5 block">
+                        {displayPayments.length} {displayPayments.length === 1 ? "record" : "records"} synced
+                      </span>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                        Paid Invoices
+                      </span>
+                      <div className="text-xl font-black text-slate-900 mt-1">
+                        {paidTransactions.length}
+                      </div>
+                      <span className="text-[11px] text-emerald-600 font-semibold mt-0.5 block">
+                        Verified &amp; settled receipts
+                      </span>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                        {pendingTransactions.length > 0 ? "Pending Payments" : "Active Membership"}
+                      </span>
+                      <div className="text-sm sm:text-base font-extrabold text-slate-900 mt-1.5 truncate">
+                        {pendingTransactions.length > 0
+                          ? `${pendingTransactions.length} Pending`
+                          : user?.membershipPlan || (isSportsMode ? "Sports Explorer" : "Free Explorer")}
+                      </div>
+                      <span className="text-[11px] text-slate-500 mt-0.5 block">
+                        {pendingTransactions.length > 0 ? "Awaiting confirmation" : "Instant GST billing ready"}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Mobile Payment Cards */}
-                <div className="sm:hidden">
-                  {displayPayments.length > 0 ? (
-                    <div className="space-y-3">
-                      {displayPayments.map((p) => (
-                        <div key={p.id || p.invoiceId} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2 text-xs">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="font-bold text-slate-900 truncate">
-                                {p.plan || p.title || (isSportsMode ? "Sports Arena Booking" : "Membership Access")}
-                              </div>
-                              <div className="text-[11px] font-mono text-slate-500 truncate">{p.invoiceId || p.id}</div>
-                            </div>
-                            <span className="font-black text-slate-900 shrink-0">
-                              ₹ {Number(p.amount || (isSportsMode ? 499 : 2499)).toLocaleString("en-IN")}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between text-[11px] text-slate-500">
-                            <span>{p.date || "Active Pass"} • {p.method || p.paymentMode || "Online"}</span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                              {p.status || "Paid"}
-                            </span>
-                          </div>
+                {/* 2. FILTER BAR & TRANSACTION LEDGER */}
+                <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-start">
+                      {[
+                        { id: "all", label: `All (${displayPayments.length})` },
+                        { id: "paid", label: `Paid (${paidTransactions.length})` },
+                        { id: "pending", label: `Pending (${pendingTransactions.length})` },
+                      ].map((pill) => {
+                        const isAct = paymentStatusFilter === pill.id;
+                        return (
                           <button
+                            key={pill.id}
                             type="button"
-                            onClick={() => handleDownloadInvoice(p)}
-                            className={`w-full py-2 rounded-lg ${
-                              isSportsMode
-                                ? "bg-emerald-50 text-[#059669] hover:bg-emerald-100"
-                                : "bg-amber-50 text-[#D97706] hover:bg-amber-100"
-                            } font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer`}
+                            onClick={() => setPaymentStatusFilter(pill.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              isAct
+                                ? isSportsMode
+                                  ? "bg-[#10B981] text-white shadow-xs"
+                                  : "bg-[#F59E0B] text-white shadow-xs"
+                                : "text-slate-600 hover:text-slate-900"
+                            }`}
                           >
-                            <Download size={13} />
-                            <span>Download Invoice</span>
+                            {pill.label}
                           </button>
-                        </div>
-                      ))}
+                        );
+                      })}
+                    </div>
+
+                    <div className="relative w-full sm:w-64">
+                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        placeholder="Search invoice ID or plan..."
+                        value={paymentSearch}
+                        onChange={(e) => setPaymentSearch(e.target.value)}
+                        className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 outline-none focus:border-amber-400"
+                      />
+                    </div>
+                  </div>
+
+                  {filteredPayments.length === 0 ? (
+                    <div className="py-12 px-6 text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 space-y-3">
+                      <div
+                        className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${
+                          isSportsMode ? "bg-emerald-50 text-[#059669]" : "bg-amber-50 text-[#D97706]"
+                        }`}
+                      >
+                        <FileText size={22} />
+                      </div>
+                      <div>
+                        <p className="font-bold text-sm text-slate-800">
+                          {paymentSearch || paymentStatusFilter !== "all"
+                            ? "No matching invoices found"
+                            : isSportsMode
+                            ? "No sports transactions recorded yet"
+                            : "No payment transactions recorded yet"}
+                        </p>
+                        <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
+                          {paymentSearch || paymentStatusFilter !== "all"
+                            ? "Try clearing your search or switching the status filter above."
+                            : isSportsMode
+                            ? "Your court reservations, arena passes, and coaching invoices will appear here automatically."
+                            : "Your membership renewals, pass upgrades, and training invoices will appear here once processed."}
+                        </p>
+                      </div>
+                      {!paymentSearch && paymentStatusFilter === "all" && (
+                        <button
+                          type="button"
+                          onClick={handleExploreMembershipPlans}
+                          className={`px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs cursor-pointer transition-all ${
+                            isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-[#D97706] hover:bg-[#B45309]"
+                          }`}
+                        >
+                          {isSportsMode ? "Browse Sports Passes" : "View Membership Passes"}
+                        </button>
+                      )}
                     </div>
                   ) : (
-                    <div className="py-10 px-4 text-center rounded-xl border border-slate-200 text-slate-400">
-                      <CreditCard size={28} className="mx-auto mb-2 text-slate-300" />
-                      <p className="font-semibold text-xs text-slate-600">
-                        {isSportsMode ? "No sports transactions found" : "No payment transactions found"}
-                      </p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
-                        {isSportsMode
-                          ? "Invoices for court slots and passes will appear here once reserved."
-                          : "Invoices and membership receipts will appear here once processed."}
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {/* Desktop Table Container */}
-                <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 uppercase tracking-wider text-[10px]">
-                      <tr>
-                        <th className="py-3 px-4">Invoice ID</th>
-                        <th className="py-3 px-4">Description / Plan</th>
-                        <th className="py-3 px-4">Payment Mode</th>
-                        <th className="py-3 px-4">Date</th>
-                        <th className="py-3 px-4">Amount</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {displayPayments.length > 0 ? (
-                        displayPayments.map((p) => (
-                          <tr key={p.id || p.invoiceId} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
-                              {p.invoiceId || p.id}
-                            </td>
-                            <td className="py-3.5 px-4 text-slate-800 font-medium whitespace-nowrap">
-                              {p.plan || p.title || (isSportsMode ? "Sports Arena Booking" : "Membership Access")}
-                            </td>
-                            <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">
-                              {p.method || p.paymentMode || "Online / UPI"}
-                            </td>
-                            <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
-                              {p.date || "Active Pass"}
-                            </td>
-                            <td className="py-3.5 px-4 font-black text-slate-900 whitespace-nowrap">
-                              ₹ {Number(p.amount || (isSportsMode ? 499 : 2499)).toLocaleString("en-IN")}
-                            </td>
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                {p.status || "Paid"}
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <>
+                      {/* Mobile Invoice Cards */}
+                      <div className="sm:hidden space-y-3">
+                        {filteredPayments.map((p) => {
+                          const st = String(p.status || "Paid");
+                          const stLower = st.toLowerCase();
+                          const badgeCls =
+                            stLower === "paid"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : stLower === "pending"
+                              ? "bg-amber-50 text-amber-700 border-amber-200"
+                              : "bg-slate-100 text-slate-600 border-slate-200";
+                          return (
+                            <div key={p.id || p.invoiceId} className="p-4 rounded-xl border border-slate-200 bg-white space-y-2.5 text-xs shadow-2xs">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="font-bold text-slate-900 truncate">
+                                    {p.plan || p.title || (isSportsMode ? "Sports Arena Booking" : "Membership Access")}
+                                  </div>
+                                  <div className="text-[11px] font-mono text-slate-500 truncate mt-0.5">
+                                    {p.invoiceId || p.id}
+                                  </div>
+                                </div>
+                                <span className="font-black text-slate-900 text-sm shrink-0">
+                                  ₹ {Number(p.amount || 0).toLocaleString("en-IN")}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                                <span>{p.date || "Recent"} • {p.method || p.paymentMode || "Online"}</span>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
+                                  {st}
+                                </span>
+                              </div>
                               <button
                                 type="button"
                                 onClick={() => handleDownloadInvoice(p)}
-                                className={`px-3 py-1.5 rounded-lg ${
+                                className={`w-full py-2 rounded-lg font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                                   isSportsMode
                                     ? "bg-emerald-50 text-[#059669] hover:bg-emerald-100"
                                     : "bg-amber-50 text-[#D97706] hover:bg-amber-100"
-                                } font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer`}
+                                }`}
                               >
                                 <Download size={13} />
-                                <span>Invoice</span>
+                                <span>Download Invoice</span>
                               </button>
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan={7} className="py-12 text-center text-slate-400">
-                            <CreditCard size={28} className="mx-auto mb-2 text-slate-300" />
-                            <p className="font-semibold text-xs text-slate-600">
-                              {isSportsMode ? "No sports transactions found" : "No payment transactions found"}
-                            </p>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                              {isSportsMode
-                                ? "Invoices for court slots and passes will appear here once reserved."
-                                : "Invoices and membership receipts will appear here once processed."}
-                            </p>
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
 
-              {/* 3. QUICK PASS RENEWAL & UPGRADE CTA */}
-              <div className="p-6 rounded-2xl bg-slate-100 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h4 className="font-bold text-slate-900 text-sm">
-                    {isSportsMode ? "Need Court Slots or a Multi-Session Sports Pass?" : "Need to Renew or Upgrade Your Pass?"}
-                  </h4>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {isSportsMode
-                      ? "Explore Badminton, Box Cricket, Pickleball, Swimming, and Turf Football courts."
-                      : "Explore Elite multi-arena access, personal training packages, and sports sessions."}
-                  </p>
+                      {/* Desktop Fit-to-Width Ledger Table */}
+                      <div className="hidden sm:block rounded-xl border border-slate-200 overflow-hidden">
+                        <table className="w-full table-fixed text-left text-xs">
+                          <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                            <tr>
+                              <th className="py-3 px-4 w-[34%]">Invoice &amp; Plan</th>
+                              <th className="py-3 px-3 w-[23%]">Date &amp; Mode</th>
+                              <th className="py-3 px-3 w-[14%]">Amount</th>
+                              <th className="py-3 px-3 w-[13%]">Status</th>
+                              <th className="py-3 px-4 w-[16%] text-right">Receipt</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 bg-white">
+                            {filteredPayments.map((p) => {
+                              const st = String(p.status || "Paid");
+                              const stLower = st.toLowerCase();
+                              const badgeCls =
+                                stLower === "paid"
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : stLower === "pending"
+                                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                                  : "bg-slate-100 text-slate-600 border-slate-200";
+                              return (
+                                <tr key={p.id || p.invoiceId} className="hover:bg-slate-50/80 transition-colors">
+                                  <td className="py-3.5 px-4 align-middle">
+                                    <div className="font-bold text-slate-900 truncate">
+                                      {p.plan || p.title || (isSportsMode ? "Sports Arena Booking" : "Membership Access")}
+                                    </div>
+                                    <div className="text-[11px] font-mono text-slate-500 truncate mt-0.5">
+                                      {p.invoiceId || p.id}
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-3 align-middle">
+                                    <div className="font-semibold text-slate-700 truncate">
+                                      {p.date || "Recent"}
+                                    </div>
+                                    <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                                      {p.method || p.paymentMode || "Online / UPI"}
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-3 font-black text-slate-900 whitespace-nowrap align-middle">
+                                    ₹ {Number(p.amount || 0).toLocaleString("en-IN")}
+                                  </td>
+                                  <td className="py-3.5 px-3 whitespace-nowrap align-middle">
+                                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
+                                      {st}
+                                    </span>
+                                  </td>
+                                  <td className="py-3.5 px-4 text-right whitespace-nowrap align-middle">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDownloadInvoice(p)}
+                                      className={`px-2.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                                        isSportsMode
+                                          ? "bg-emerald-50 text-[#059669] hover:bg-emerald-100"
+                                          : "bg-amber-50 text-[#D97706] hover:bg-amber-100"
+                                      }`}
+                                    >
+                                      <Download size={13} />
+                                      <span>Invoice</span>
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={handleExploreMembershipPlans}
-                  className={`px-5 py-2.5 rounded-xl ${
-                    isSportsMode ? "bg-[#059669] hover:bg-[#047857]" : "bg-slate-900 hover:bg-black"
-                  } text-white text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer`}
+
+                {/* 3. QUICK PASS RENEWAL & UPGRADE CTA */}
+                <div
+                  className={`p-5 sm:p-6 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                    isSportsMode
+                      ? "bg-gradient-to-r from-[#064E3B] to-[#047857] border-emerald-700 text-white"
+                      : "bg-gradient-to-r from-[#0F172A] to-[#1E293B] border-slate-800 text-white"
+                  }`}
                 >
-                  {isSportsMode ? "Explore Sports Arenas" : "Explore Membership Plans"}
-                </button>
+                  <div>
+                    <h4 className="font-extrabold text-white text-sm sm:text-base">
+                      {isSportsMode ? "Need Court Slots or a Multi-Session Sports Pass?" : "Need to Renew or Upgrade Your Pass?"}
+                    </h4>
+                    <p className="text-xs text-slate-300 mt-0.5">
+                      {isSportsMode
+                        ? "Explore Badminton, Box Cricket, Pickleball, Swimming, and Turf Football courts."
+                        : "Explore Elite multi-arena access, personal training packages, and sports sessions."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleExploreMembershipPlans}
+                    className={`px-5 py-2.5 rounded-xl text-xs font-extrabold transition-all shadow-sm shrink-0 cursor-pointer ${
+                      isSportsMode
+                        ? "bg-white text-[#047857] hover:bg-emerald-50"
+                        : "bg-gradient-to-r from-[#F59E0B] to-[#D97706] text-white hover:brightness-110"
+                    }`}
+                  >
+                    {isSportsMode ? "Explore Sports Arenas" : "Explore Membership Plans"}
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* ========================================================= */}
           {/* TAB 4: ACTIVE PACKS AND SUBSCRIPTION                      */}
