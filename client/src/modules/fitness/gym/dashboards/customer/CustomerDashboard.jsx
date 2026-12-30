@@ -66,7 +66,6 @@ import {
   ChevronDown,
   Trash2,
 } from "lucide-react";
-import MobileHeaderBell from "@/components/MobileHeaderBell";
 import QRCode from "qrcode";
 import { useAuth } from "@/context/AuthContext";
 import { useLandingPageCMS } from "@/context/LandingPageCMSContext";
@@ -207,15 +206,28 @@ export default function CustomerDashboard({
   const [liveMemberProfile, setLiveMemberProfile] = useState(user);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
+  const activeUser = useMemo(
+    () => ({ ...(user || {}), ...(liveMemberProfile || {}) }),
+    [user, liveMemberProfile]
+  );
+
   const fetchMemberDossier = useCallback(async () => {
     try {
       const res = await api.get("/api/auth/me");
       const freshUser = res.data?.data?.user || res.data?.user || res.data?.data;
       if (freshUser && (freshUser._id || freshUser.id)) {
         setLiveMemberProfile(freshUser);
+        if (typeof setAuthUser === "function") {
+          setAuthUser((prev) => {
+            if (prev && prev.email && freshUser.email && prev.email.toLowerCase() !== freshUser.email.toLowerCase()) {
+              return prev;
+            }
+            return { ...(prev || {}), ...freshUser };
+          });
+        }
       }
     } catch (err) {}
-  }, []);
+  }, [setAuthUser]);
 
   useEffect(() => {
     setLiveMemberProfile((prev) => ({ ...prev, ...user }));
@@ -225,16 +237,17 @@ export default function CustomerDashboard({
     fetchMemberDossier();
     const handleSync = () => fetchMemberDossier();
     window.addEventListener("pams:realtime_user_updated", handleSync);
+    window.addEventListener("pams:workflow_booking_updated", handleSync);
     const socket = getSocket();
+    const events = ["userUpdated", "user:updated", "trainer:assigned", "booking:statusUpdated"];
     if (socket) {
-      socket.on("userUpdated", handleSync);
-      socket.on("user:updated", handleSync);
+      events.forEach((evt) => socket.on(evt, handleSync));
     }
     return () => {
       window.removeEventListener("pams:realtime_user_updated", handleSync);
+      window.removeEventListener("pams:workflow_booking_updated", handleSync);
       if (socket) {
-        socket.off("userUpdated", handleSync);
-        socket.off("user:updated", handleSync);
+        events.forEach((evt) => socket.off(evt, handleSync));
       }
     };
   }, [fetchMemberDossier]);
@@ -364,6 +377,7 @@ export default function CustomerDashboard({
 
   // Trainer Bookings State
   const [trainerBookings, setTrainerBookings] = useState([]);
+  const [assignedBookingCoaches, setAssignedBookingCoaches] = useState([]);
   const [trainerBookingsLoading, setTrainerBookingsLoading] = useState(false);
 
   // Payments State
@@ -676,20 +690,44 @@ export default function CustomerDashboard({
   };
 
   // Fetch Trainer Bookings for the customer
+  const isValidCoachName = (val) => {
+    const clean = String(val || "").trim().toLowerCase();
+    return Boolean(clean && !["none", "unassigned", "none (self workout)", "self", "floor access"].includes(clean));
+  };
+
+  const extractBookingCoachName = (b) => {
+    if (!b) return "";
+    if (b.trainerId && typeof b.trainerId === "object" && isValidCoachName(b.trainerId.name)) {
+      return b.trainerId.name;
+    }
+    if (isValidCoachName(b.trainerAssigned)) return b.trainerAssigned;
+    if (isValidCoachName(b.trainerName)) return b.trainerName;
+    if (isValidCoachName(b.coachName)) return b.coachName;
+    if (isValidCoachName(b.staffName)) return b.staffName;
+    return "";
+  };
+
   const fetchTrainerBookings = useCallback(async () => {
     setTrainerBookingsLoading(true);
     const combined = [];
+    const assignedOnly = [];
     const seenIds = new Set();
-    const uEmail = (user.email || "").toLowerCase().trim();
-    const uPhone = (user.phone || "").trim();
-    const uName = (user.name || user.fullName || "").toLowerCase().trim();
-    const uId = String(user._id || user.id || "");
+    const seenAssignedIds = new Set();
+    const targetUser = activeUser || user || {};
+    const uEmail = (targetUser.email || "").toLowerCase().trim();
+    const uPhone = (targetUser.phone || "").trim();
+    const uName = (targetUser.name || targetUser.fullName || "").toLowerCase().trim();
+    const uId = String(targetUser._id || targetUser.id || "");
 
     const isMatch = (b) => {
       const bEmail = (b.customerEmail || b.email || "").toLowerCase().trim();
       const bPhone = (b.customerPhone || b.phone || "").trim();
       const bName = (b.customerName || b.name || "").toLowerCase().trim();
-      const bUserId = String(b.userId || b.user || "");
+      const bUserId = String(
+        (b.userId && typeof b.userId === "object" ? b.userId._id || b.userId.id : b.userId) ||
+        (b.user && typeof b.user === "object" ? b.user._id || b.user.id : b.user) ||
+        ""
+      );
       if (uId && bUserId && uId === bUserId) return true;
       if (uEmail && bEmail && uEmail === bEmail) return true;
       if (uPhone && bPhone && uPhone === bPhone) return true;
@@ -701,7 +739,7 @@ export default function CustomerDashboard({
       const bId = String(b.bookingId || b._id || b.id || "").toUpperCase();
       if (bId.startsWith("BKG-SP") || bId.startsWith("PAMS-SPT")) return false;
       const act = (b.activity || b.serviceName || b.plan || b.title || "").toLowerCase();
-      const cat = (b.category || "").toLowerCase();
+      const cat = (b.category || b.trainingCategory || "").toLowerCase();
       const isSports = isSportsItem(act, cat);
       if (isSports) return false;
       return (
@@ -719,9 +757,9 @@ export default function CustomerDashboard({
         act.includes("consultation") ||
         cat === "gym" ||
         cat === "fitness" ||
-        Boolean(b.trainerAssigned) ||
+        isValidCoachName(b.trainerAssigned) ||
         Boolean(b.trainerId) ||
-        Boolean(b.trainer)
+        isValidCoachName(b.trainer)
       );
     };
 
@@ -748,7 +786,17 @@ export default function CustomerDashboard({
       if (res.data?.data && Array.isArray(res.data.data)) {
         res.data.data.forEach((b) => {
           const id = b.bookingId || b._id || b.id;
-          if (id && !seenIds.has(id) && isMatch(b) && isTrainerOrFitness(b)) {
+          if (!id || !isMatch(b)) return;
+          const coachName = extractBookingCoachName(b);
+          const hasTrainerRef = Boolean(
+            (b.trainerId && (typeof b.trainerId === "string" || b.trainerId._id || b.trainerId.id)) ||
+            coachName
+          );
+          if (hasTrainerRef && !seenAssignedIds.has(id)) {
+            seenAssignedIds.add(id);
+            assignedOnly.push(b);
+          }
+          if (!seenIds.has(id) && isTrainerOrFitness(b)) {
             seenIds.add(id);
             combined.push(b);
           }
@@ -759,8 +807,9 @@ export default function CustomerDashboard({
     }
 
     setTrainerBookings(combined);
+    setAssignedBookingCoaches(assignedOnly);
     setTrainerBookingsLoading(false);
-  }, [user]);
+  }, [activeUser, user]);
 
   // Fetch Live Master Trainers
   const fetchLiveTrainers = useCallback(async () => {
@@ -798,13 +847,22 @@ export default function CustomerDashboard({
   const assignedTrainersList = useMemo(() => {
     const list = [];
     const seenKeys = new Set();
+    const targetUser = activeUser || user || {};
 
-    // 1. Check user profile assignment
-    const userTrainerName =
-      user.assignedTrainerName ||
-      user.trainer ||
-      (user.assignedTrainer && !user.assignedTrainer.startsWith("TRN") ? null : user.assignedTrainer);
-    const userTrainerId = user.assignedTrainer || null;
+    // 1. Check live user profile assignment
+    const rawUserTrainerName =
+      targetUser.assignedTrainerName ||
+      targetUser.trainer ||
+      (targetUser.assignedTrainer && typeof targetUser.assignedTrainer === "string" && !targetUser.assignedTrainer.startsWith("TRN")
+        ? null
+        : typeof targetUser.assignedTrainer === "object"
+        ? targetUser.assignedTrainer?.name
+        : targetUser.assignedTrainer);
+    const userTrainerName = isValidCoachName(rawUserTrainerName) ? rawUserTrainerName : null;
+    const userTrainerId =
+      targetUser.assignedTrainer && typeof targetUser.assignedTrainer === "object"
+        ? targetUser.assignedTrainer._id || targetUser.assignedTrainer.id
+        : targetUser.assignedTrainer || null;
 
     // Check reception customer record in localStorage for assigned trainer
     let receptionTrainerName = null;
@@ -815,12 +873,13 @@ export default function CustomerDashboard({
         const cList = JSON.parse(savedCusts);
         const match = cList.find(
           (c) =>
-            (c.email && user.email && c.email.toLowerCase() === user.email.toLowerCase()) ||
-            (c.name && user.name && c.name.toLowerCase() === user.name.toLowerCase()) ||
-            (c.customerId && user.customerId && c.customerId === user.customerId)
+            (c.email && targetUser.email && c.email.toLowerCase() === targetUser.email.toLowerCase()) ||
+            (c.name && targetUser.name && c.name.toLowerCase() === targetUser.name.toLowerCase()) ||
+            (c.customerId && targetUser.customerId && c.customerId === targetUser.customerId)
         );
         if (match) {
-          receptionTrainerName = match.assignedTrainerName || match.trainer || null;
+          const rName = match.assignedTrainerName || match.trainer || null;
+          receptionTrainerName = isValidCoachName(rName) ? rName : null;
           receptionTrainerId = match.assignedTrainer || null;
         }
       }
@@ -854,8 +913,8 @@ export default function CustomerDashboard({
     // If customer has an assigned trainer on their profile or reception records
     if (primaryName || primaryId) {
       const match = findCoach(primaryName, primaryId);
-      const name = primaryName || match?.name || "Coach Vikram Singh";
-      const key = (name || primaryId).toLowerCase();
+      const name = primaryName || match?.name || "Assigned Coach";
+      const key = String(name || primaryId).toLowerCase().trim();
       seenKeys.add(key);
       list.push({
         id: match?.id || primaryId || "TRN-001",
@@ -872,11 +931,11 @@ export default function CustomerDashboard({
           match?.bio ||
           "Specialized in biomechanically sound resistance training, progressive overload programming, and athlete injury prevention.",
         certifications: match?.certifications || ["NSCA-CSCS Certified", "ACE Master Trainer", "CPR & First Aid"],
-        slot: user.assignedSlot || user.slot || match?.shift || "07:00 AM - 08:00 AM",
-        days: user.assignedDays || user.workDays || "Mon, Wed, Fri",
+        slot: targetUser.assignedSlot || targetUser.slot || match?.shift || "07:00 AM - 08:00 AM",
+        days: targetUser.assignedDays || targetUser.workDays || "Mon, Wed, Fri",
         room: match?.room || "Main Strength & Conditioning Floor (Level 1)",
-        goal: user.trainingGoal || user.goal || "Hypertrophy & Biomechanics",
-        phone: match?.phone || user.trainerPhone || "+91 98765 43210",
+        goal: targetUser.trainingGoal || targetUser.goal || "Hypertrophy & Biomechanics",
+        phone: match?.phone || targetUser.trainerPhone || "+91 98765 43210",
         email: match?.email || "coaching@pamsfitness.com",
         type: "Dedicated 1-on-1 Coach",
         source: "Primary Membership Assignment",
@@ -884,79 +943,131 @@ export default function CustomerDashboard({
       });
     }
 
-    // 2. Also incorporate any trainer, group class, or transformation bookings from trainerBookings state
-    if (Array.isArray(trainerBookings) && trainerBookings.length > 0) {
-      trainerBookings.forEach((b, idx) => {
-        const actLower = String(b.activity || b.serviceName || b.title || "").toLowerCase();
-        const inferredCoach = actLower.includes("yoga")
+    // 2. Also incorporate any Admin-assigned booking coaches (both Gym & Sports) and verified class bookings
+    const bookingPool = [];
+    const seenBookingObjIds = new Set();
+    [...(Array.isArray(assignedBookingCoaches) ? assignedBookingCoaches : []), ...(Array.isArray(trainerBookings) ? trainerBookings : [])].forEach((b) => {
+      const bKey = String(b.bookingId || b._id || b.id || "");
+      if (bKey && seenBookingObjIds.has(bKey)) return;
+      if (bKey) seenBookingObjIds.add(bKey);
+      if (isSportsMode) {
+        const cat = String(b.category || b.trainingCategory || "").toLowerCase();
+        const act = String(b.activity || b.trainingProgram || b.serviceName || "").toLowerCase();
+        if (!cat.includes("sport") && !isSportsItem(act, cat) && !String(b.bookingId || "").startsWith("BKG-SP")) {
+          return;
+        }
+      }
+      bookingPool.push(b);
+    });
+
+    bookingPool.forEach((b, idx) => {
+      const populatedTrainer = b.trainerId && typeof b.trainerId === "object" ? b.trainerId : null;
+      const explicitCoach = extractBookingCoachName(b);
+      const bStatusLower = String(b.bookingStatus || b.status || "").toLowerCase();
+      if (["cancelled", "rejected"].includes(bStatusLower)) return;
+
+      const actLower = String(b.activity || b.trainingProgram || b.serviceName || b.title || "").toLowerCase();
+      const isPendingApprovalOnly = bStatusLower.includes("pending") || bStatusLower.includes("approved");
+      let fallbackCoach = "";
+      if (!explicitCoach && !isPendingApprovalOnly && bStatusLower === "confirmed") {
+        fallbackCoach = actLower.includes("yoga")
           ? "Sneha Kapoor"
           : actLower.includes("strength") || actLower.includes("hrx")
           ? "Arjun Mehta"
           : actLower.includes("dance")
           ? "Rohit Sharma"
-          : actLower.includes("transformation") || actLower.includes("consultation")
-          ? "PAMS Transformation Coach"
-          : b.serviceName || b.activity || "Personal Coach";
-        const bTrainerName = b.trainerAssigned || b.trainerName || b.trainer || b.coachName || b.staffName || inferredCoach;
-        const bTrainerId = b.trainerId || b.coachId;
-        const key = (bTrainerName || b.bookingId || `booking-${idx}`).toLowerCase();
+          : "";
+      }
 
-        if (bTrainerName && !seenKeys.has(key)) {
-          seenKeys.add(key);
-          const match = findCoach(bTrainerName, bTrainerId);
-          list.push({
-            id: match?.id || bTrainerId || `TRN-BOOK-${idx + 1}`,
-            displayId: match?.displayId || `TRN-${601 + idx}`,
-            name: bTrainerName,
-            role: b.activity || match?.role || match?.spec || "Personal Training Specialist",
-            specialization: match?.specialization || match?.spec || b.activity || "Strength & Conditioning",
-            experience: match?.experience || "6+ Years Experience",
-            rating: match?.rating || "4.9",
-            reviews: match?.reviews || "85+",
-            image: match?.image || match?.avatar || (idx % 2 === 0 ? trainerSnehaImg : trainerArjunImg),
-            badge: "Booked Coaching Session",
-            bio: match?.bio || b.notes || "Customized 1-on-1 private training session focusing on strength goals and fitness acceleration.",
-            certifications: match?.certifications || ["Certified Personal Trainer", "Sports Nutrition Specialist"],
-            slot: b.timeSlot || b.slot || b.time || match?.shift || "06:00 PM - 07:00 PM",
-            days: b.date || "Scheduled Session",
-            room: b.facilityCourt || b.venue || match?.room || "Personal Training Studio",
-            goal: b.goal || b.activity || "Private Coaching",
-            phone: match?.phone || "+91 98765 43210",
-            email: match?.email || "trainer@pamsfitness.com",
-            type: "Booked Session",
-            source: "Verified Booking",
-            bookingId: b.bookingId || b.id || b._id,
-            amount: b.amount,
-            status: b.status || "Confirmed",
-          });
-        }
-      });
-    }
+      const bTrainerName = explicitCoach || fallbackCoach;
+      const bTrainerId = populatedTrainer?._id || populatedTrainer?.id || (typeof b.trainerId === "string" ? b.trainerId : null) || b.coachId;
+      if (!bTrainerName) return;
+
+      const key = `${String(bTrainerName).toLowerCase().trim()}::${String(b.bookingId || b._id || b.id || idx)}`;
+      const coachOnlyKey = String(bTrainerName).toLowerCase().trim();
+      if (!seenKeys.has(coachOnlyKey) && !seenKeys.has(key)) {
+        seenKeys.add(coachOnlyKey);
+        const match = findCoach(bTrainerName, bTrainerId);
+        const isSportsBooking = String(b.category || b.trainingCategory || "").toLowerCase().includes("sport");
+        list.push({
+          id: match?.id || bTrainerId || `TRN-BOOK-${idx + 1}`,
+          displayId: match?.displayId || `TRN-${601 + idx}`,
+          name: bTrainerName,
+          role: b.trainingProgram || b.activity || populatedTrainer?.specialization || match?.role || match?.spec || "Personal Training Specialist",
+          specialization: populatedTrainer?.specialization || match?.specialization || match?.spec || b.trainingProgram || b.activity || "Strength & Conditioning",
+          experience: populatedTrainer?.experience || match?.experience || "6+ Years Experience",
+          rating: populatedTrainer?.rating || match?.rating || "4.9",
+          reviews: match?.reviews || "85+",
+          image: populatedTrainer?.avatar || populatedTrainer?.profileImage || match?.image || match?.avatar || (idx % 2 === 0 ? trainerSnehaImg : trainerArjunImg),
+          badge: isSportsBooking ? "Assigned Sports Coach" : "Assigned Coach",
+          bio: match?.bio || b.notes || b.requirements || "Customized 1-on-1 private training session focusing on your athletic goals.",
+          certifications: match?.certifications || ["Certified Personal Trainer", "Sports Nutrition Specialist"],
+          slot: b.timeSlot || b.slot || b.time || populatedTrainer?.shift || match?.shift || "06:00 PM - 07:00 PM",
+          days: b.date || "Scheduled Session",
+          room: b.facilityCourt || b.courtName || b.venue || match?.room || "Personal Training Studio",
+          goal: b.goal || b.trainingProgram || b.activity || "Private Coaching",
+          phone: populatedTrainer?.phone || match?.phone || "+91 98765 43210",
+          email: populatedTrainer?.email || match?.email || "trainer@pamsfitness.com",
+          type: isSportsBooking ? "Sports Coaching Booking" : "Booked Session",
+          source: "Verified Booking Assignment",
+          bookingId: b.bookingId || b.id || b._id,
+          amount: b.amount,
+          status: b.bookingStatus || b.status || "Trainer Assigned",
+        });
+      }
+    });
 
     return list;
-  }, [user, liveTrainersList, trainerBookings]);
+  }, [activeUser, user, liveTrainersList, trainerBookings, assignedBookingCoaches, isSportsMode]);
 
   // Initial Fetch for attendance, payments, trainer bookings & live trainers
   useEffect(() => {
     fetchLiveTrainers();
-    if (user?._id || user?.email || user?.customerId || user?.name) {
+    if (activeUser?._id || activeUser?.email || activeUser?.customerId || activeUser?.name) {
       fetchAttendance();
       fetchPayments();
       fetchTrainerBookings();
     }
 
     const handleSync = () => {
+      fetchMemberDossier();
       fetchLiveTrainers();
       fetchTrainerBookings();
     };
 
     window.addEventListener("titan_booking_created", handleSync);
+    window.addEventListener("pams:workflow_booking_updated", handleSync);
+    window.addEventListener("pams:slot_booking_updated", handleSync);
+    window.addEventListener("pams:realtime_user_updated", handleSync);
+    window.addEventListener("pams:sports_data_updated", handleSync);
     window.addEventListener("storage", handleSync);
+
+    const socket = getSocket();
+    const sockEvents = [
+      "trainer:assigned",
+      "booking:updated",
+      "bookingConfirmed",
+      "booking:statusUpdated",
+      "booking:cancelled",
+      "userUpdated",
+      "user:updated",
+    ];
+    if (socket) {
+      sockEvents.forEach((evt) => socket.on(evt, handleSync));
+    }
+
     return () => {
       window.removeEventListener("titan_booking_created", handleSync);
+      window.removeEventListener("pams:workflow_booking_updated", handleSync);
+      window.removeEventListener("pams:slot_booking_updated", handleSync);
+      window.removeEventListener("pams:realtime_user_updated", handleSync);
+      window.removeEventListener("pams:sports_data_updated", handleSync);
       window.removeEventListener("storage", handleSync);
+      if (socket) {
+        sockEvents.forEach((evt) => socket.off(evt, handleSync));
+      }
     };
-  }, [user?._id, user?.email, fetchTrainerBookings, fetchLiveTrainers]);
+  }, [activeUser?._id, activeUser?.email, fetchMemberDossier, fetchTrainerBookings, fetchLiveTrainers]);
 
   // Handle Quick 1-Tap Check-In
   const handleQuickCheckIn = async () => {
@@ -1245,7 +1356,11 @@ export default function CustomerDashboard({
   useEffect(() => {
     fetchSportsData();
     window.addEventListener("pams:sports_data_updated", fetchSportsData);
-    return () => window.removeEventListener("pams:sports_data_updated", fetchSportsData);
+    window.addEventListener("pams:workflow_booking_updated", fetchSportsData);
+    return () => {
+      window.removeEventListener("pams:sports_data_updated", fetchSportsData);
+      window.removeEventListener("pams:workflow_booking_updated", fetchSportsData);
+    };
   }, [fetchSportsData]);
 
   // Mode-aware Active Membership checks
@@ -1337,7 +1452,8 @@ export default function CustomerDashboard({
       // Add all Trainer Bookings for the customer!
       trainerBookings.forEach((tb) => {
         const id = tb.bookingId || tb._id || tb.id || `BKG-TR-${Math.floor(1000 + Math.random() * 9000)}`;
-        const title = tb.activity || tb.serviceName || (tb.trainerAssigned ? `1-on-1 Coaching: ${tb.trainerAssigned}` : "Personal Training Session");
+        const coachName = extractBookingCoachName(tb);
+        const title = tb.activity || tb.trainingProgram || tb.serviceName || (coachName ? `1-on-1 Coaching: ${coachName}` : "Personal Training Session");
         const amountStr = tb.amount ? `₹ ${Number(tb.amount).toLocaleString("en-IN")}` : "₹ 999";
         const dateStr = tb.date
           ? new Date(tb.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
@@ -1347,9 +1463,10 @@ export default function CustomerDashboard({
 
         const trainerImg =
           tb.trainerImage ||
-          (tb.trainerAssigned && tb.trainerAssigned.toLowerCase().includes("arjun")
+          (tb.trainerId && typeof tb.trainerId === "object" && (tb.trainerId.avatar || tb.trainerId.profileImage)) ||
+          (coachName && coachName.toLowerCase().includes("arjun")
             ? trainerArjunImg
-            : tb.trainerAssigned && tb.trainerAssigned.toLowerCase().includes("sneha")
+            : coachName && coachName.toLowerCase().includes("sneha")
             ? trainerSnehaImg
             : trainerRohitImg);
 
@@ -1366,14 +1483,14 @@ export default function CustomerDashboard({
           basePrice: amountStr,
           image: trainerImg,
           time: tb.timeSlot || tb.slot || "Confirmed Session",
-          status: tb.status || "Confirmed",
+          status: tb.bookingStatus || tb.status || "Confirmed",
           inclusions: tb.notes
-            ? `1-on-1 Personal Trainer Coaching, Certified Fitness Trainer (${tb.trainerAssigned || "Assigned Trainer"}), RFID Turnstile Gate Pass, Floor & Locker Access [${tb.notes}]`
-            : `1-on-1 Personal Trainer Coaching, Certified Fitness Trainer (${tb.trainerAssigned || "Assigned Trainer"}), RFID Turnstile Gate Pass, Floor & Locker Access`,
+            ? `1-on-1 Personal Trainer Coaching, Certified Fitness Trainer (${coachName || "Pending Assignment"}), RFID Turnstile Gate Pass, Floor & Locker Access [${tb.notes}]`
+            : `1-on-1 Personal Trainer Coaching, Certified Fitness Trainer (${coachName || "Pending Assignment"}), RFID Turnstile Gate Pass, Floor & Locker Access`,
           facility: tb.facilityCourt || "Main Strength & Conditioning Floor",
           isSports: false,
           isTrainerBooking: true,
-          trainerAssigned: tb.trainerAssigned,
+          trainerAssigned: coachName || "Pending Assignment",
         });
       });
     } else {
@@ -1458,36 +1575,6 @@ export default function CustomerDashboard({
       return true;
     });
   }, [ordersList, isSportsMode, customerBookingFilter]);
-
-  const mobileNotifications = useMemo(() => {
-    const items = [];
-    if (ordersList.length > 0) {
-      const latest = ordersList[0];
-      items.push({
-        id: `order-${latest.id || latest._id || 0}`,
-        title: isSportsMode ? "Latest Court Booking" : "Latest Order",
-        desc: `${latest.title || latest.planName || latest.serviceName || (isSportsMode ? "Sports Booking" : "Gym Pass")}${latest.status ? ` • ${String(latest.status).toUpperCase()}` : ""}`,
-        tab: "orders",
-      });
-    }
-    if (hasActiveMembershipForMode) {
-      items.push({
-        id: "active-pass",
-        title: isSportsMode ? "Sports Pass Active" : "Gym Membership Active",
-        desc: "Your digital Gate QR pass is active for entry.",
-        tab: "subscriptions",
-      });
-    }
-    if (assignedTrainersList.length > 0) {
-      items.push({
-        id: "assigned-coach",
-        title: `${assignedTrainersList.length} Assigned ${assignedTrainersList.length === 1 ? "Coach" : "Coaches"}`,
-        desc: "View coaching plans and assigned schedules.",
-        tab: "trainers",
-      });
-    }
-    return items;
-  }, [ordersList, isSportsMode, hasActiveMembershipForMode, assignedTrainersList]);
 
   // Mode-isolated Payments Ledger (merges API payments with genuine paid booking/pass orders)
   const displayPayments = useMemo(() => {
@@ -1794,37 +1881,11 @@ export default function CustomerDashboard({
 
         {/* Right Controls */}
         <div className="flex items-center gap-2.5">
-          {/* Mobile-Only Notification Bell */}
           <WorkflowNotificationBell
             accentColor={isSportsMode ? "#10B981" : "#F59E0B"}
             compact
             onNotificationSelect={() => handleTabChange("book-slot")}
           />
-
-          <MobileHeaderBell
-            isSportsMode={isSportsMode}
-            notifications={mobileNotifications}
-            onSelectNotification={(item) => {
-              if (item.tab) handleTabChange(item.tab);
-            }}
-          />
-
-          <button
-            type="button"
-            onClick={() => {
-              if (selectedTrainerDossier) {
-                setSelectedTrainerDossier(null);
-              } else if (onBackToHome) {
-                onBackToHome();
-              } else {
-                navigate(-1);
-              }
-            }}
-            className="hidden md:inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
-          >
-            <ArrowLeft size={13} />
-            <span>Back</span>
-          </button>
           {isSportsMode && (
             <div className="relative hidden md:block">
               <button
@@ -1869,8 +1930,27 @@ export default function CustomerDashboard({
       </header>
 
       <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-hidden">
-        <main ref={mainScrollRef} className="flex-1 h-full min-h-0 bg-[#F5F7F9] text-[#0F172A] py-5 px-4 sm:px-6 font-sans overflow-y-auto overflow-x-hidden">
+        <main ref={mainScrollRef} className="flex-1 h-full min-h-0 bg-[#F5F7F9] text-[#0F172A] py-3 px-2.5 sm:py-4 sm:px-6 font-sans overflow-y-auto overflow-x-hidden">
           <div className="max-w-6xl mx-auto w-full pb-28 md:pb-12">
+            {/* Back button placed under the header on the left side */}
+            <div className={`${mobileShowDetail ? "hidden lg:flex" : "flex"} items-center justify-start mb-3.5`}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedTrainerDossier) {
+                    setSelectedTrainerDossier(null);
+                  } else if (onBackToHome) {
+                    onBackToHome();
+                  } else {
+                    navigate(-1);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 shadow-2xs transition-colors cursor-pointer"
+              >
+                <ArrowLeft size={13} />
+                <span>Back</span>
+              </button>
+            </div>
             {mobileShowDetail && (
               <div className="lg:hidden mb-3">
                 <button
@@ -1897,13 +1977,15 @@ export default function CustomerDashboard({
                     : activeTab === "orders" && displayOrdersList.length === 0
                     ? "lg:col-span-12 max-w-2xl mx-auto w-full"
                     : "lg:col-span-4 lg:sticky lg:top-0 lg:self-start"
-                } space-y-3.5`}
+                } bg-white rounded-2xl border ${
+                  isSportsMode ? "border-emerald-200/80" : "border-slate-200/85"
+                } shadow-xs overflow-hidden divide-y divide-slate-100`}
               >
                 {/* Compact Light Member Greeting Strip */}
                 <div
-                  className={`bg-white rounded-2xl border ${
-                    isSportsMode ? "border-emerald-200/70" : "border-amber-200/70"
-                  } p-4 shadow-xs flex items-center justify-between gap-3`}
+                  className={`${
+                    isSportsMode ? "bg-emerald-50/35" : "bg-amber-50/35"
+                  } p-4 flex items-center justify-between gap-3`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
@@ -2007,13 +2089,8 @@ export default function CustomerDashboard({
                     ],
                   },
                 ].map((section, sectionIdx) => (
-                  <div key={section.group || `group-${sectionIdx}`} className="space-y-1.5">
-                    {section.group && (
-                      <div className="px-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                        {section.group}
-                      </div>
-                    )}
-                    <div className="bg-white rounded-2xl border border-slate-200/85 shadow-xs overflow-hidden divide-y divide-slate-100">
+                  <div key={section.group || `group-${sectionIdx}`}>
+                    <div className="divide-y divide-slate-100">
                       {section.items.map((t) => {
                         const isActive = activeTab === t.id;
                         const Icon = t.icon;
@@ -2075,7 +2152,7 @@ export default function CustomerDashboard({
                   </div>
                 ))}
 
-                <div className="bg-white rounded-2xl border border-slate-200/85 shadow-xs overflow-hidden divide-y divide-slate-100">
+                <div className="divide-y divide-slate-100">
                   <button
                     type="button"
                     onClick={handleLogoutClick}
@@ -2204,7 +2281,7 @@ export default function CustomerDashboard({
                 })()}
 
                 {/* Card Body */}
-                <div className="p-5 flex-1">
+                <div className="p-3 sm:p-5 flex-1 min-w-0">
 
           {/* ========================================================= */}
           {/* TAB 0: WORKFLOW SLOT BOOKING, TRACKING & TRAINER CHAT    */}
@@ -3422,10 +3499,10 @@ export default function CustomerDashboard({
           {/* TAB 4.5: ASSIGNED TRAINERS & COACHING                     */}
           {/* ========================================================= */}
           {activeTab === "trainers" && (
-            <div className="space-y-6 w-full">
+            <div className="space-y-3.5 sm:space-y-6 w-full min-w-0">
               {/* Top Status Header */}
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-6 shadow-xs space-y-3 sm:space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start sm:items-center gap-3 min-w-0">
                     <div
                       className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl ${
@@ -3443,7 +3520,7 @@ export default function CustomerDashboard({
                           {assignedTrainersList.length} Active {assignedTrainersList.length === 1 ? "Coach" : "Coaches"}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      <p className="text-[11.5px] sm:text-xs text-slate-500 mt-1 leading-relaxed">
                         {isSportsMode
                           ? "Your designated tournament coaches, practice drills, and specialized court mentors."
                           : "Your designated 1-on-1 personal trainers, coaching slots, and workout plans."}
@@ -3456,7 +3533,7 @@ export default function CustomerDashboard({
                       <button
                         type="button"
                         onClick={() => setSelectedTrainerDossier(null)}
-                        className="col-span-2 sm:col-span-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="hidden sm:flex px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <ArrowLeft size={13} />
                         <span>All Coaches</span>
@@ -3465,6 +3542,7 @@ export default function CustomerDashboard({
                     <button
                       type="button"
                       onClick={() => {
+                        fetchMemberDossier();
                         fetchLiveTrainers();
                         fetchTrainerBookings();
                         showToast("Coach assignments and bookings refreshed!");
@@ -3518,29 +3596,29 @@ export default function CustomerDashboard({
                 return (
                   <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-fadeIn">
                     {/* Dark Hero Header Matching Reference Image 3 */}
-                    <div className="bg-[#12141a] text-white p-5 sm:p-7 space-y-5">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center font-black text-xl shrink-0 shadow-md">
+                    <div className="bg-[#12141a] text-white p-4 sm:p-7 space-y-4 sm:space-y-5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                        <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
+                          <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center font-black text-lg sm:text-xl shrink-0 shadow-md">
                             {(liveMemberProfile?.name || user?.name || "A").charAt(0).toUpperCase()}
                           </div>
-                          <div>
-                            <div className="flex items-center gap-2.5 flex-wrap">
-                              <h3 className="text-lg sm:text-xl font-black text-white">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="text-base sm:text-xl font-black text-white truncate">
                                 {liveMemberProfile?.name || user?.name || "Athlete"}
                               </h3>
-                              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10.5px] sm:text-[11px] font-bold">
                                 ● Active
                               </span>
                             </div>
-                            <div className="flex items-center gap-2 flex-wrap mt-1.5">
-                              <span className="px-2.5 py-0.5 rounded-lg bg-white/10 border border-white/10 text-slate-200 text-[11px] font-mono">
+                            <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                              <span className="px-2 py-0.5 rounded-lg bg-white/10 border border-white/10 text-slate-200 text-[10.5px] sm:text-[11px] font-mono">
                                 ID: {memberDisplayId}
                               </span>
-                              <span className="px-2.5 py-0.5 rounded-lg bg-[#F59E0B]/20 border border-[#F59E0B]/35 text-amber-200 text-[11px] font-bold">
+                              <span className="px-2 py-0.5 rounded-lg bg-[#F59E0B]/20 border border-[#F59E0B]/35 text-amber-200 text-[10.5px] sm:text-[11px] font-bold">
                                 {liveMemberProfile?.membershipPlan || "PAMS Pass Elite"}
                               </span>
-                              <span className="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-[11px] font-bold">
+                              <span className="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-[10.5px] sm:text-[11px] font-bold">
                                 Coach: {selectedTrainerDossier.name}
                               </span>
                             </div>
@@ -3550,7 +3628,7 @@ export default function CustomerDashboard({
                         <button
                           type="button"
                           onClick={() => setSelectedTrainerDossier(null)}
-                          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                          className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <ArrowLeft size={14} />
                           <span>Back to Trainers</span>
@@ -3558,32 +3636,32 @@ export default function CustomerDashboard({
                       </div>
 
                       {/* 4 KPI Chips */}
-                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Current Weight</div>
-                          <div className="text-lg font-black text-white mt-1">{progressObj.currentWeight || liveMemberProfile?.weight || "--"}</div>
-                          <div className="text-[11px] text-slate-400 mt-0.5">Tracked by coach</div>
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5 sm:p-3.5 min-w-0">
+                          <div className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Current Weight</div>
+                          <div className="text-base sm:text-lg font-black text-white mt-0.5 sm:mt-1 truncate">{progressObj.currentWeight || liveMemberProfile?.weight || "--"}</div>
+                          <div className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">Tracked by coach</div>
                         </div>
-                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Body Fat</div>
-                          <div className="text-lg font-black text-white mt-1">{progressObj.bodyFat || liveMemberProfile?.bodyFat || "--"}</div>
-                          <div className="text-[11px] text-emerald-400 mt-0.5">On target</div>
+                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5 sm:p-3.5 min-w-0">
+                          <div className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Body Fat</div>
+                          <div className="text-base sm:text-lg font-black text-white mt-0.5 sm:mt-1 truncate">{progressObj.bodyFat || liveMemberProfile?.bodyFat || "--"}</div>
+                          <div className="text-[10px] sm:text-[11px] text-emerald-400 mt-0.5 truncate">On target</div>
                         </div>
-                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Workout Streak</div>
-                          <div className="text-lg font-black text-white mt-1">{attendanceLogs.length} {attendanceLogs.length === 1 ? "day" : "days"}</div>
-                          <div className="text-[11px] text-slate-400 mt-0.5">Keep it going</div>
+                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5 sm:p-3.5 min-w-0">
+                          <div className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Workout Streak</div>
+                          <div className="text-base sm:text-lg font-black text-white mt-0.5 sm:mt-1 truncate">{attendanceLogs.length} {attendanceLogs.length === 1 ? "day" : "days"}</div>
+                          <div className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">Keep it going</div>
                         </div>
-                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Assigned Slot</div>
-                          <div className="text-sm font-black text-white mt-1 truncate">{selectedTrainerDossier.slot || liveMemberProfile?.assignedSlot || "07:00 AM - 08:00 AM"}</div>
-                          <div className="text-[11px] text-slate-400 mt-0.5 truncate">{selectedTrainerDossier.days || liveMemberProfile?.assignedDays || "Mon, Wed, Fri"}</div>
+                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5 sm:p-3.5 min-w-0">
+                          <div className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Assigned Slot</div>
+                          <div className="text-xs sm:text-sm font-black text-white mt-0.5 sm:mt-1 truncate">{selectedTrainerDossier.slot || liveMemberProfile?.assignedSlot || "07:00 AM - 08:00 AM"}</div>
+                          <div className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">{selectedTrainerDossier.days || liveMemberProfile?.assignedDays || "Mon, Wed, Fri"}</div>
                         </div>
                       </div>
                     </div>
 
                     {/* Sub-Navigation Tabs Bar */}
-                    <div className="px-4 sm:px-6 border-b border-slate-200 bg-white flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <div className="px-3 sm:px-6 border-b border-slate-200 bg-white flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
                       {[
                         { id: "workout-plan", label: "Workout Protocol", icon: Dumbbell },
                         { id: "diet-plan", label: "Diet & Nutrition", icon: Utensils },
@@ -3597,13 +3675,13 @@ export default function CustomerDashboard({
                             key={tab.id}
                             type="button"
                             onClick={() => setDossierSubTab(tab.id)}
-                            className={`px-3.5 py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                            className={`px-2.5 sm:px-3.5 py-3 sm:py-3.5 text-[11.5px] sm:text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer ${
                               active
                                 ? "border-[#D97706] text-[#D97706]"
                                 : "border-transparent text-slate-500 hover:text-slate-900"
                             }`}
                           >
-                            <Icon size={14} />
+                            <Icon size={13} />
                             <span>{tab.label}</span>
                             {tab.badge !== undefined && (
                               <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
@@ -3616,7 +3694,7 @@ export default function CustomerDashboard({
                     </div>
 
                     {/* Dossier Tab Content */}
-                    <div className="p-5 sm:p-7 bg-white space-y-6">
+                    <div className="p-3.5 sm:p-7 bg-white space-y-4 sm:space-y-6">
                       {/* 1. WORKOUT PROTOCOL */}
                       {dossierSubTab === "workout-plan" && (
                         <div className="space-y-5 animate-fadeIn">
@@ -3662,8 +3740,40 @@ export default function CustomerDashboard({
                             </div>
                           </div>
 
-                          {/* Exercises Table */}
-                          <div className="rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden">
+                          {/* Exercises Table (Desktop) + Stacked Cards (Mobile) */}
+                          <div className="md:hidden space-y-2.5">
+                            {(currentDayObj.exercises || []).length === 0 ? (
+                              <div className="p-6 text-center rounded-2xl border border-[#ECEEF2] bg-slate-50 text-xs text-slate-500">
+                                No exercises added for this day yet.
+                              </div>
+                            ) : (
+                              (currentDayObj.exercises || []).map((ex, exIdx) => (
+                                <div
+                                  key={ex.id || exIdx}
+                                  className="p-3.5 rounded-xl border border-[#ECEEF2] bg-white space-y-2.5"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className="w-6 h-6 rounded-full bg-amber-50 text-[#D97706] font-bold text-[11px] flex items-center justify-center shrink-0">
+                                      {exIdx + 1}
+                                    </span>
+                                    <span className="text-xs font-bold text-slate-900 break-words">{ex.name}</span>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                                    <div className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] border border-slate-100">
+                                      <span className="text-slate-400 font-semibold block text-[10px]">Sets × Reps</span>
+                                      <span className="font-bold text-slate-800">{ex.sets || "3 Sets"} • {ex.reps || "10-12"}</span>
+                                    </div>
+                                    <div className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] border border-slate-100">
+                                      <span className="text-slate-400 font-semibold block text-[10px]">Load • Rest</span>
+                                      <span className="font-bold text-slate-900">{ex.weight || "Bodyweight"} • {ex.rest || "60s"}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+
+                          <div className="hidden md:block rounded-2xl bg-white border border-[#ECEEF2] overflow-hidden">
                             <div className="overflow-x-auto">
                               <div className="min-w-[640px]">
                                 <div className="grid grid-cols-12 items-center px-5 py-3.5 border-b border-[#ECEEF2] text-xs font-bold text-slate-900 bg-slate-50/70">
@@ -3819,6 +3929,10 @@ export default function CustomerDashboard({
                           <img
                             src={trainer.image || trainerRohitImg}
                             alt={trainer.name}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = trainerRohitImg;
+                            }}
                             className="w-12 h-12 rounded-xl object-cover border border-slate-200"
                           />
                           <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" />
@@ -3930,27 +4044,30 @@ export default function CustomerDashboard({
                     </span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {trainerBookings.map((tb, idx) => (
+                    {trainerBookings.map((tb, idx) => {
+                      const coachLabel = extractBookingCoachName(tb);
+                      return (
                       <div
                         key={tb.bookingId || tb._id || tb.id || idx}
                         className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex items-start justify-between gap-3"
                       >
                         <div className="min-w-0 space-y-1">
                           <div className="text-xs font-bold text-slate-900 truncate">
-                            {tb.activity || tb.serviceName || tb.title || "Coaching Session"}
+                            {tb.activity || tb.trainingProgram || tb.serviceName || tb.title || "Coaching Session"}
                           </div>
                           <div className="text-[11px] text-slate-600 truncate">
-                            {tb.trainerAssigned ? `Coach: ${tb.trainerAssigned}` : tb.facilityCourt || "PAMS Studio"}
+                            {coachLabel ? `Coach: ${coachLabel}` : tb.facilityCourt || "PAMS Studio"}
                           </div>
                           <div className="text-[11px] font-semibold text-[#D97706]">
                             {tb.date || "Scheduled"} • {tb.timeSlot || tb.slot || "Confirmed Slot"}
                           </div>
                         </div>
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                          {tb.status || "Confirmed"}
+                          {tb.bookingStatus || tb.status || "Confirmed"}
                         </span>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}

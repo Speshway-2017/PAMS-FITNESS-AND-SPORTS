@@ -780,6 +780,9 @@ const assignTrainerToBooking = async (req, res) => {
       };
     }
 
+    const previousTrainerId = booking.trainerId ? String(booking.trainerId) : '';
+    const isReassignment = Boolean(previousTrainerId && previousTrainerId !== String(trainer.userId));
+
     booking.trainerId = trainer.userId;
     booking.trainerAssigned = trainer.name;
     booking.bookingStatus = BOOKING_STATUSES.TRAINER_ASSIGNED;
@@ -793,46 +796,55 @@ const assignTrainerToBooking = async (req, res) => {
     };
     await booking.save();
 
-    await recordBookingHistory({
-      bookingId: booking._id,
-      previousStatus: prevStatus,
-      newStatus: BOOKING_STATUSES.TRAINER_ASSIGNED,
-      updatedBy: req.user._id,
-      updatedByName: req.user.name,
-      updatedByRole: normalizeRole(req.user.role),
-      remarks: `Assigned ${trainer.name} (${trainer.specialization}). Awaiting trainer acceptance; private chat enabled.`,
-    });
-
-    const populated = await Booking.findById(booking._id)
-      .populate('userId', 'name email phone avatar profileImage')
-      .populate('trainerId', 'name email phone avatar profileImage specialization experience rating shift')
-      .lean();
+    const [, populated] = await Promise.all([
+      recordBookingHistory({
+        bookingId: booking._id,
+        previousStatus: prevStatus,
+        newStatus: BOOKING_STATUSES.TRAINER_ASSIGNED,
+        updatedBy: req.user._id,
+        updatedByName: req.user.name,
+        updatedByRole: normalizeRole(req.user.role),
+        remarks: `${isReassignment ? 'Reassigned to' : 'Assigned'} ${trainer.name} (${trainer.specialization}). Awaiting trainer acceptance; private chat enabled.`,
+      }),
+      Booking.findById(booking._id)
+        .populate('userId', 'name email phone avatar profileImage')
+        .populate('trainerId', 'name email phone avatar profileImage specialization experience rating shift')
+        .lean(),
+    ]);
     const [enriched] = await attachHistoriesAndUsers([populated], null);
 
     const customerUid = booking.userId || booking.user;
-    if (customerUid) {
-      await createAndEmitNotification({
-        recipientId: customerUid,
-        recipientRole: 'CUSTOMER',
-        title: 'Trainer Assigned',
-        description: `Coach ${trainer.name} (${trainer.specialization}) has been assigned to your ${booking.trainingProgram || booking.activity} session on ${booking.date} (${booking.timeSlot}). You can now message your trainer.`,
+    await Promise.all([
+      customerUid
+        ? createAndEmitNotification({
+            recipientId: customerUid,
+            recipientRole: 'CUSTOMER',
+            title: isReassignment ? 'Trainer Reassigned' : 'Trainer Assigned',
+            description: `Coach ${trainer.name} (${trainer.specialization}) has been assigned to your ${booking.trainingProgram || booking.activity} session on ${booking.date} (${booking.timeSlot}). You can now message your trainer.`,
+            notificationType: 'trainer_assigned',
+            bookingId: booking._id,
+            bookingCode: booking.bookingId,
+          })
+        : Promise.resolve(),
+      createAndEmitNotification({
+        recipientId: trainer.userId,
+        recipientRole: 'TRAINER',
+        title: 'New Booking Assigned',
+        description: `You have been assigned to ${booking.customerName} for ${booking.trainingProgram || booking.activity} on ${booking.date} (${booking.timeSlot}).`,
         notificationType: 'trainer_assigned',
         bookingId: booking._id,
         bookingCode: booking.bookingId,
-      });
+      }),
+    ]);
+
+    if (customerUid) {
       emitToUser(customerUid, 'trainer:assigned', { booking: enriched, trainer });
       emitToUser(customerUid, 'booking:statusUpdated', { booking: enriched });
     }
-
-    await createAndEmitNotification({
-      recipientId: trainer.userId,
-      recipientRole: 'TRAINER',
-      title: 'New Booking Assigned',
-      description: `You have been assigned to ${booking.customerName} for ${booking.trainingProgram || booking.activity} on ${booking.date} (${booking.timeSlot}).`,
-      notificationType: 'trainer_assigned',
-      bookingId: booking._id,
-      bookingCode: booking.bookingId,
-    });
+    if (isReassignment) {
+      emitToUser(previousTrainerId, 'booking:updated', { booking: enriched });
+      emitToUser(previousTrainerId, 'booking:statusUpdated', { booking: enriched });
+    }
     emitToUser(trainer.userId, 'trainer:assigned', { booking: enriched, trainer });
     emitToUser(trainer.userId, 'booking:statusUpdated', { booking: enriched });
 

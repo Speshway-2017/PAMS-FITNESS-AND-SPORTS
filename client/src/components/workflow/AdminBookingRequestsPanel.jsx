@@ -43,6 +43,7 @@ export default function AdminBookingRequestsPanel({
   const [availableTrainers, setAvailableTrainers] = useState([]);
   const [trainersLoading, setTrainersLoading] = useState(false);
   const [selectedTrainerId, setSelectedTrainerId] = useState('');
+  const [assignModalError, setAssignModalError] = useState('');
 
   // Reject / Reschedule Modals
   const [rejectModalBooking, setRejectModalBooking] = useState(null);
@@ -50,9 +51,9 @@ export default function AdminBookingRequestsPanel({
   const [rescheduleModalBooking, setRescheduleModalBooking] = useState(null);
   const [rescheduleForm, setRescheduleForm] = useState({ date: todayIso, timeSlot: WORKFLOW_TIME_SLOTS[0], reason: '' });
 
-  const fetchBookings = useCallback(async () => {
+  const fetchBookings = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.get('/api/bookings/all', {
         params: {
           ...(categoryFilter !== 'all' ? { category: categoryFilter } : {}),
@@ -65,15 +66,15 @@ export default function AdminBookingRequestsPanel({
     } catch (err) {
       // Keep UI clean
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [categoryFilter, statusFilter]);
 
   useEffect(() => {
-    fetchBookings();
+    fetchBookings(false);
 
     const socket = getSocket();
-    const syncBookings = () => fetchBookings();
+    const syncBookings = () => fetchBookings(true);
     const events = [
       'booking:new',
       'booking:created',
@@ -159,7 +160,8 @@ export default function AdminBookingRequestsPanel({
 
   const openAssignTrainerModal = async (booking) => {
     setAssignModalBooking(booking);
-    setSelectedTrainerId(String(booking.preferredTrainerId || booking.trainerId?._id || booking.trainerId || ''));
+    setAssignModalError('');
+    setSelectedTrainerId('');
     setAvailableTrainers([]);
     try {
       setTrainersLoading(true);
@@ -174,29 +176,53 @@ export default function AdminBookingRequestsPanel({
         },
       });
       if (res.data?.success) {
-        setAvailableTrainers(res.data.data || []);
+        const list = res.data.data || [];
+        setAvailableTrainers(list);
+        const prefId = booking.preferredTrainerId ? String(booking.preferredTrainerId) : '';
+        const prefAvailable = prefId && list.some((t) => String(t.userId) === prefId && t.isAvailableForSlot);
+        if (prefAvailable) {
+          setSelectedTrainerId(prefId);
+        }
       }
     } catch (err) {
-      showNotice('error', 'Failed to fetch available trainers.');
+      const msg = err.response?.data?.message || 'Failed to fetch available trainers.';
+      setAssignModalError(msg);
+      showNotice('error', msg);
     } finally {
       setTrainersLoading(false);
     }
   };
 
   const handleAssignTrainerSubmit = async () => {
-    if (!assignModalBooking || !selectedTrainerId) return;
+    if (!assignModalBooking || !selectedTrainerId || busyId === assignModalBooking._id) return;
     try {
+      setAssignModalError('');
       setBusyId(assignModalBooking._id);
       const res = await api.put(`/api/bookings/${assignModalBooking._id}/assign-trainer`, {
         trainerId: selectedTrainerId,
       });
       if (res.data?.success) {
+        const updatedBooking = res.data.data;
+        if (updatedBooking && updatedBooking._id) {
+          setBookings((prev) =>
+            prev.map((item) =>
+              String(item._id) === String(updatedBooking._id) ||
+              (item.bookingId && item.bookingId === updatedBooking.bookingId)
+                ? { ...item, ...updatedBooking }
+                : item
+            )
+          );
+        }
         showNotice('success', res.data.message || 'Trainer assigned successfully!');
         setAssignModalBooking(null);
-        await fetchBookings();
+        fetchBookings(true);
+      } else {
+        setAssignModalError(res.data?.message || 'Could not assign trainer.');
       }
     } catch (err) {
-      showNotice('error', err.response?.data?.message || 'Failed to assign trainer.');
+      const errMsg = err.response?.data?.message || 'Failed to assign trainer.';
+      setAssignModalError(errMsg);
+      showNotice('error', errMsg);
     } finally {
       setBusyId('');
     }
@@ -222,38 +248,38 @@ export default function AdminBookingRequestsPanel({
       data-testid="admin-booking-requests-panel"
       style={{
         background: '#FFFFFF',
-        borderRadius: 18,
+        borderRadius: 16,
         border: '1px solid #E2E8F0',
-        padding: 20,
+        padding: '16px 18px',
         boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
-        marginBottom: 20,
+        marginBottom: 0,
       }}
     >
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: '#0F172A' }}>{title}</h3>
+            <h3 style={{ margin: 0, fontSize: 15.5, fontWeight: 800, color: '#0F172A' }}>{title}</h3>
             {pendingCount > 0 && (
               <span style={{ padding: '2px 9px', borderRadius: 999, background: '#FEF3C7', color: '#B45309', fontSize: 11, fontWeight: 800 }}>
                 {pendingCount} Pending Approval
               </span>
             )}
           </div>
-          <p style={{ margin: '3px 0 0', fontSize: 12, color: '#64748B' }}>
+          <p style={{ margin: '2px 0 0', fontSize: 11.5, color: '#64748B' }}>
             Real-time user slot requests • Approve, reschedule, or assign category-matched trainers (private chat stays restricted)
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: 11, color: '#94A3B8' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', width: '100%' }}>
+          <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 180 }}>
+            <Search size={14} style={{ position: 'absolute', left: 10, top: 10, color: '#94A3B8' }} />
             <input
               type="text"
               placeholder="Search ID, user, program..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ height: 36, paddingLeft: 30, paddingRight: 10, borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 12, width: 200 }}
+              style={{ height: 34, paddingLeft: 30, paddingRight: 10, borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 12, width: '100%', boxSizing: 'border-box' }}
             />
           </div>
 
@@ -314,29 +340,28 @@ export default function AdminBookingRequestsPanel({
       )}
 
       {/* Table */}
-      <div style={{ overflowX: 'auto', borderRadius: 12, border: '1px solid #E2E8F0' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: 980 }}>
+      <div style={{ overflowX: 'hidden', borderRadius: 12, border: '1px solid #E2E8F0' }}>
+        <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
-            <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', fontSize: 11, fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>
-              <th style={{ padding: '11px 12px' }}>Booking ID</th>
-              <th style={{ padding: '11px 12px' }}>User & Contact</th>
-              <th style={{ padding: '11px 12px' }}>Category & Program</th>
-              <th style={{ padding: '11px 12px' }}>Date & Time Slot</th>
-              <th style={{ padding: '11px 12px' }}>Requirements</th>
-              <th style={{ padding: '11px 12px' }}>Status & Trainer</th>
-              <th style={{ padding: '11px 12px', textAlign: 'right' }}>Admin Actions</th>
+            <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', fontSize: 10.5, fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>
+              <th style={{ padding: '9px 8px', width: '12%' }}>Booking ID</th>
+              <th style={{ padding: '9px 8px', width: '23%' }}>User &amp; Contact</th>
+              <th style={{ padding: '9px 8px', width: '17%' }}>Program &amp; Req</th>
+              <th style={{ padding: '9px 8px', width: '16%' }}>Date &amp; Slot</th>
+              <th style={{ padding: '9px 8px', width: '15%' }}>Status</th>
+              <th style={{ padding: '9px 8px', width: '17%', textAlign: 'right' }}>Admin Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading && visibleBookings.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: 28, textAlign: 'center', fontSize: 13, color: '#64748B' }}>
+                <td colSpan={6} style={{ padding: 28, textAlign: 'center', fontSize: 13, color: '#64748B' }}>
                   Loading booking requests...
                 </td>
               </tr>
             ) : visibleBookings.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: 28, textAlign: 'center', fontSize: 13, color: '#64748B' }}>
+                <td colSpan={6} style={{ padding: 28, textAlign: 'center', fontSize: 13, color: '#64748B' }}>
                   No booking requests found for the current filters.
                 </td>
               </tr>
@@ -353,22 +378,39 @@ export default function AdminBookingRequestsPanel({
                 const canAssign = !isClosed;
 
                 return (
-                  <tr key={b._id || b.bookingId} style={{ borderBottom: '1px solid #F1F5F9', fontSize: 12.5, verticalAlign: 'middle' }}>
-                    <td style={{ padding: '11px 12px', fontFamily: 'monospace', fontWeight: 800, color: accentColor, whiteSpace: 'nowrap' }}>
-                      {b.bookingId}
+                  <tr key={b._id || b.bookingId} style={{ borderBottom: '1px solid #F1F5F9', fontSize: 12, verticalAlign: 'middle' }}>
+                    <td style={{ padding: '9px 10px', verticalAlign: 'middle' }}>
+                      <div style={{ fontFamily: 'monospace', fontWeight: 800, color: accentColor, fontSize: 11, whiteSpace: 'nowrap' }}>
+                        {b.bookingId}
+                      </div>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          padding: '2px 6px',
+                          borderRadius: 999,
+                          fontSize: 9.5,
+                          fontWeight: 800,
+                          background: isSports ? '#ECFDF5' : '#FFF7ED',
+                          color: isSports ? '#047857' : '#C2410C',
+                          marginTop: 3,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {b.trainingCategory || (isSports ? 'Sports Training' : 'Gym Training')}
+                      </span>
                     </td>
 
-                    <td style={{ padding: '11px 12px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                    <td style={{ padding: '9px 10px', verticalAlign: 'middle', overflow: 'hidden' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                         <div
                           style={{
-                            width: 34,
-                            height: 34,
+                            width: 28,
+                            height: 28,
                             borderRadius: 999,
                             background: isSports ? '#10B981' : accentColor,
                             color: '#FFFFFF',
                             fontWeight: 800,
-                            fontSize: 12,
+                            fontSize: 11,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -382,124 +424,119 @@ export default function AdminBookingRequestsPanel({
                             userName.charAt(0).toUpperCase()
                           )}
                         </div>
-                        <div>
-                          <div style={{ fontWeight: 700, color: '#0F172A' }}>{userName}</div>
-                          <div style={{ fontSize: 11, color: '#64748B' }}>{userEmail}</div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontWeight: 700, color: '#0F172A', lineHeight: 1.25, wordBreak: 'break-word' }}>
+                            {userName}
+                          </div>
+                          <div style={{ fontSize: 10.5, color: '#64748B', lineHeight: 1.25, overflowWrap: 'anywhere', wordBreak: 'break-word', marginTop: 1 }}>
+                            {userEmail}
+                          </div>
                           {userPhone && userPhone !== '--' && (
-                            <div style={{ fontSize: 10.5, color: '#94A3B8' }}>{userPhone}</div>
+                            <div style={{ fontSize: 10, color: '#94A3B8', whiteSpace: 'nowrap', marginTop: 1 }}>{userPhone}</div>
                           )}
                         </div>
                       </div>
                     </td>
 
-                    <td style={{ padding: '11px 12px' }}>
-                      <span
-                        style={{
-                          display: 'inline-block',
-                          padding: '2px 8px',
-                          borderRadius: 999,
-                          fontSize: 10,
-                          fontWeight: 800,
-                          background: isSports ? '#ECFDF5' : '#FFF7ED',
-                          color: isSports ? '#047857' : '#C2410C',
-                          marginBottom: 4,
-                        }}
-                      >
-                        {b.trainingCategory || (isSports ? 'Sports Training' : 'Gym Training')}
-                      </span>
-                      <div style={{ fontWeight: 700, color: '#1E293B' }}>{b.trainingProgram || b.activity}</div>
-                      {b.trainingType && <div style={{ fontSize: 11, color: '#64748B' }}>{b.trainingType}</div>}
+                    <td style={{ padding: '9px 10px', verticalAlign: 'middle', wordBreak: 'break-word' }}>
+                      <div style={{ fontWeight: 700, color: '#1E293B', lineHeight: 1.3, fontSize: 11.5 }}>{b.trainingProgram || b.activity}</div>
+                      {b.trainingType && <div style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }}>{b.trainingType}</div>}
+                      {(b.requirements || b.notes) && (
+                        <div style={{ fontSize: 10, color: '#64748B', marginTop: 2, lineHeight: 1.3 }}>
+                          Req: {b.requirements || b.notes}
+                        </div>
+                      )}
                     </td>
 
-                    <td style={{ padding: '11px 12px', whiteSpace: 'nowrap' }}>
-                      <div style={{ fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <Calendar size={12} color="#64748B" />
+                    <td style={{ padding: '9px 10px', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5 }}>
+                        <Calendar size={11} color="#64748B" style={{ flexShrink: 0 }} />
                         <span>{b.date}</span>
                       </div>
-                      <div style={{ fontSize: 11.5, color: '#475569', display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
-                        <Clock size={12} color="#64748B" />
+                      <div style={{ fontSize: 10.5, color: '#475569', display: 'flex', alignItems: 'center', gap: 4, marginTop: 3 }}>
+                        <Clock size={11} color="#64748B" style={{ flexShrink: 0 }} />
                         <span>{b.timeSlot}</span>
                       </div>
                     </td>
 
-                    <td style={{ padding: '11px 12px', maxWidth: 190 }}>
-                      <div style={{ fontSize: 11.5, color: '#475569', whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                        {b.requirements || b.notes || <span style={{ color: '#94A3B8' }}>None specified</span>}
-                      </div>
-                    </td>
-
-                    <td style={{ padding: '11px 12px' }}>
+                    <td style={{ padding: '9px 10px', verticalAlign: 'middle' }}>
                       <span
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: 5,
-                          padding: '4px 9px',
+                          gap: 4,
+                          padding: '3px 8px',
                           borderRadius: 999,
-                          fontSize: 11,
+                          fontSize: 10,
                           fontWeight: 800,
                           background: st.badgeBg,
                           color: st.badgeText,
                           border: `1px solid ${st.badgeBorder}`,
+                          lineHeight: 1.25,
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        <span style={{ width: 6, height: 6, borderRadius: 999, background: st.dotColor }} />
-                        {st.label || b.bookingStatus}
+                        <span style={{ width: 5, height: 5, borderRadius: 999, background: st.dotColor, flexShrink: 0 }} />
+                        <span>{st.label || b.bookingStatus}</span>
                       </span>
                       {b.trainerAssigned && b.trainerAssigned !== 'None' && (
-                        <div style={{ fontSize: 11, fontWeight: 700, color: '#0F172A', marginTop: 4 }}>
+                        <div style={{ fontSize: 10.5, fontWeight: 700, color: '#0F172A', marginTop: 3, lineHeight: 1.25, wordBreak: 'break-word' }}>
                           Coach: {b.trainerAssigned}
                         </div>
                       )}
                     </td>
 
-                    <td style={{ padding: '11px 12px', textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          onClick={() => setDetailBooking(b)}
-                          title="View Booking Details"
-                          style={{ padding: '5px 8px', borderRadius: 8, border: '1px solid #E2E8F0', background: '#FFFFFF', fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                        >
-                          <Eye size={12} />
-                          <span>View</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setTimelineBooking(b)}
-                          title="Status Timeline"
-                          style={{ padding: '5px 8px', borderRadius: 8, border: '1px solid #E2E8F0', background: '#F8FAFC', fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                        >
-                          <History size={12} />
-                        </button>
-
-                        {canApprove && (
+                    <td style={{ padding: '9px 10px', textAlign: 'right', verticalAlign: 'middle' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
                           <button
                             type="button"
-                            disabled={busyId === b._id}
-                            onClick={() => handleApprove(b)}
-                            style={{ padding: '5px 9px', borderRadius: 8, border: 'none', background: '#10B981', color: '#FFFFFF', fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            onClick={() => setDetailBooking(b)}
+                            title="View Booking Details"
+                            style={{ padding: '4px 6px', borderRadius: 6, border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#475569', fontSize: 10, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
                           >
-                            <CheckCircle2 size={12} />
-                            <span>Approve</span>
+                            <Eye size={12} />
                           </button>
-                        )}
 
-                        {canAssign && (
                           <button
                             type="button"
-                            onClick={() => openAssignTrainerModal(b)}
-                            style={{ padding: '5px 9px', borderRadius: 8, border: 'none', background: accentColor, color: '#FFFFFF', fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            onClick={() => setTimelineBooking(b)}
+                            title="Status Timeline"
+                            style={{ padding: '4px 6px', borderRadius: 6, border: '1px solid #E2E8F0', background: '#F8FAFC', color: '#475569', fontSize: 10, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
                           >
-                            <UserPlus size={12} />
-                            <span>{b.trainerId ? 'Reassign' : 'Assign Trainer'}</span>
+                            <History size={12} />
                           </button>
-                        )}
+
+                          {canApprove && (
+                            <button
+                              type="button"
+                              disabled={busyId === b._id}
+                              onClick={() => handleApprove(b)}
+                              style={{ padding: '4px 7px', borderRadius: 6, border: 'none', background: '#10B981', color: '#FFFFFF', fontSize: 10, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}
+                            >
+                              <CheckCircle2 size={11} />
+                              <span>Approve</span>
+                            </button>
+                          )}
+
+                          {canAssign && (
+                            <button
+                              type="button"
+                              onClick={() => openAssignTrainerModal(b)}
+                              style={{ padding: '4px 7px', borderRadius: 6, border: 'none', background: accentColor, color: '#FFFFFF', fontSize: 10, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}
+                            >
+                              <UserPlus size={11} />
+                              <span>
+                                {b.trainerId || (b.trainerAssigned && b.trainerAssigned !== 'None')
+                                  ? 'Reassign'
+                                  : 'Assign'}
+                              </span>
+                            </button>
+                          )}
+                        </div>
 
                         {!isClosed && (
-                          <>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
                             <button
                               type="button"
                               onClick={() => {
@@ -510,7 +547,7 @@ export default function AdminBookingRequestsPanel({
                                   reason: '',
                                 });
                               }}
-                              style={{ padding: '5px 8px', borderRadius: 8, border: '1px solid #BAE6FD', background: '#E0F2FE', color: '#0369A1', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                              style={{ padding: '3px 7px', borderRadius: 6, border: '1px solid #BAE6FD', background: '#E0F2FE', color: '#0369A1', fontSize: 10, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
                             >
                               Reschedule
                             </button>
@@ -521,11 +558,11 @@ export default function AdminBookingRequestsPanel({
                                 setRejectModalBooking(b);
                                 setRejectReason('');
                               }}
-                              style={{ padding: '5px 8px', borderRadius: 8, border: '1px solid #FECACA', background: '#FEF2F2', color: '#B91C1C', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                              style={{ padding: '3px 7px', borderRadius: 6, border: '1px solid #FECACA', background: '#FEF2F2', color: '#B91C1C', fontSize: 10, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
                             >
                               Reject
                             </button>
-                          </>
+                          </div>
                         )}
                       </div>
                     </td>
@@ -583,9 +620,17 @@ export default function AdminBookingRequestsPanel({
                 {assignModalBooking.trainingCategory} • {assignModalBooking.date} ({assignModalBooking.timeSlot})
               </div>
               <h4 style={{ margin: '3px 0 0', fontSize: 16, fontWeight: 800, color: '#0F172A' }}>
-                Assign Available Trainer for {assignModalBooking.customerName}
+                {assignModalBooking.trainerId || (assignModalBooking.trainerAssigned && assignModalBooking.trainerAssigned !== 'None')
+                  ? `Reassign Trainer for ${assignModalBooking.customerName}`
+                  : `Assign Available Trainer for ${assignModalBooking.customerName}`}
               </h4>
             </div>
+
+            {assignModalError && (
+              <div style={{ margin: '12px 18px 0', padding: '9px 12px', borderRadius: 10, background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', fontSize: 12, fontWeight: 600 }}>
+                {assignModalError}
+              </div>
+            )}
 
             <div style={{ padding: 18, overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {trainersLoading ? (
@@ -702,7 +747,13 @@ export default function AdminBookingRequestsPanel({
                   opacity: !selectedTrainerId ? 0.5 : 1,
                 }}
               >
-                {busyId === assignModalBooking._id ? 'Assigning...' : 'Assign Trainer'}
+                {busyId === assignModalBooking._id
+                  ? (assignModalBooking.trainerId || (assignModalBooking.trainerAssigned && assignModalBooking.trainerAssigned !== 'None')
+                    ? 'Reassigning...'
+                    : 'Assigning...')
+                  : (assignModalBooking.trainerId || (assignModalBooking.trainerAssigned && assignModalBooking.trainerAssigned !== 'None')
+                    ? 'Reassign Trainer'
+                    : 'Assign Trainer')}
               </button>
             </div>
           </div>

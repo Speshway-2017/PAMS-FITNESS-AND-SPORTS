@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const User = require('../../../../models/User');
 const Trainer = require('../../../../models/Trainer');
+const { emitSocketEvent, emitToUser } = require('../../../../socket');
+const { createAndEmitNotification } = require('../../../../utils/notificationHelper');
 
 // GET /api/trainers - Retrieve only genuine registered gym/fitness trainers/coaches (Exclude sports coaches)
 const getAllTrainers = async (req, res) => {
@@ -84,16 +86,34 @@ const getAllTrainers = async (req, res) => {
 const assignTrainer = async (req, res) => {
   try {
     const { trainerId, trainerName } = req.body;
-    if (!trainerName) {
+    const cleanTrainerName = String(trainerName || '').trim();
+    if (!cleanTrainerName) {
       return res.status(400).json({ status: 'error', message: 'Trainer name is required' });
+    }
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ status: 'error', message: 'User not found' });
+    }
+
+    let resolvedTrainerId = null;
+    if (trainerId && mongoose.Types.ObjectId.isValid(String(trainerId))) {
+      resolvedTrainerId = String(trainerId);
+    } else {
+      const escaped = cleanTrainerName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const matchedTrainer = await User.findOne({
+        role: { $regex: /^(trainer|coach)$/i },
+        name: { $regex: `^${escaped}$`, $options: 'i' },
+      }).select('_id').lean();
+      if (matchedTrainer?._id) {
+        resolvedTrainerId = String(matchedTrainer._id);
+      }
     }
 
     const updated = await User.findByIdAndUpdate(
       req.params.id,
       {
         $set: {
-          assignedTrainer: trainerId ? String(trainerId) : null,
-          assignedTrainerName: trainerName,
+          assignedTrainer: resolvedTrainerId,
+          assignedTrainerName: cleanTrainerName,
         },
       },
       { new: true }
@@ -103,9 +123,45 @@ const assignTrainer = async (req, res) => {
       return res.status(404).json({ status: 'error', message: 'User not found' });
     }
 
+    try {
+      const userObj = updated.toObject ? updated.toObject() : updated;
+      emitToUser(updated._id, 'user:updated', { user: userObj });
+      emitToUser(updated._id, 'trainer:assigned', {
+        user: userObj,
+        trainerId: resolvedTrainerId,
+        trainerName: cleanTrainerName,
+      });
+      emitSocketEvent('userUpdated', { user: userObj });
+
+      await createAndEmitNotification({
+        recipientId: updated._id,
+        recipientRole: 'CUSTOMER',
+        title: 'Coach Assigned',
+        description: `Coach ${cleanTrainerName} has been assigned to your training profile.`,
+        notificationType: 'trainer_assigned',
+      });
+
+      if (resolvedTrainerId) {
+        emitToUser(resolvedTrainerId, 'trainer:assigned', {
+          user: userObj,
+          trainerId: resolvedTrainerId,
+          trainerName: cleanTrainerName,
+        });
+        await createAndEmitNotification({
+          recipientId: resolvedTrainerId,
+          recipientRole: 'TRAINER',
+          title: 'New Athlete Assigned',
+          description: `${updated.name || 'An athlete'} has been assigned to you by Admin.`,
+          notificationType: 'trainer_assigned',
+        });
+      }
+    } catch (sockErr) {
+      console.warn('Assign trainer socket/notification broadcast warning:', sockErr.message);
+    }
+
     res.status(200).json({
       status: 'success',
-      message: `Successfully assigned Coach ${trainerName} to athlete`,
+      message: `Successfully assigned Coach ${cleanTrainerName} to athlete`,
       data: updated,
     });
   } catch (error) {

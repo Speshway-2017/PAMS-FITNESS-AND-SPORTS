@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Bell, CheckCheck, Clock, X, MessageSquare, CalendarCheck } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Bell, CheckCheck, Clock, X, MessageSquare, CalendarCheck, ArrowLeft, Trash2 } from 'lucide-react';
 import api from '../../lib/api';
 import { getSocket } from '../../services/socket';
 
@@ -17,6 +18,7 @@ export default function WorkflowNotificationBell({
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const containerRef = useRef(null);
+  const mobileOverlayRef = useRef(null);
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -54,23 +56,44 @@ export default function WorkflowNotificationBell({
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
       setUnreadCount(0);
     };
+    const handleCleared = () => {
+      setNotifications([]);
+      setUnreadCount(0);
+    };
+    const handleDeleted = (payload) => {
+      const delId = payload?.notificationId;
+      if (!delId) return;
+      setNotifications((prev) => {
+        const next = prev.filter((n) => String(n._id) !== String(delId));
+        setUnreadCount(next.filter((n) => !n.isRead).length);
+        return next;
+      });
+    };
 
     socket.on('notification:new', handleNewNotif);
     socket.on('notificationUpdated', handleNewNotif);
     socket.on('notification:readAll', handleReadAll);
+    socket.on('notification:cleared', handleCleared);
+    socket.on('notification:deleted', handleDeleted);
     window.addEventListener('pams:realtime_notification', handleNewNotif);
 
     return () => {
       socket.off('notification:new', handleNewNotif);
       socket.off('notificationUpdated', handleNewNotif);
       socket.off('notification:readAll', handleReadAll);
+      socket.off('notification:cleared', handleCleared);
+      socket.off('notification:deleted', handleDeleted);
       window.removeEventListener('pams:realtime_notification', handleNewNotif);
     };
   }, [fetchNotifications]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target) &&
+        !(mobileOverlayRef.current && mobileOverlayRef.current.contains(e.target))
+      ) {
         setOpen(false);
       }
     };
@@ -88,6 +111,7 @@ export default function WorkflowNotificationBell({
       } catch (e) {}
     }
     if (typeof onNotificationSelect === 'function') {
+      setOpen(false);
       onNotificationSelect(notif);
     }
   };
@@ -97,6 +121,14 @@ export default function WorkflowNotificationBell({
     setUnreadCount(0);
     try {
       await api.put('/api/notifications/read-all');
+    } catch (e) {}
+  };
+
+  const handleDeleteAll = async () => {
+    setNotifications([]);
+    setUnreadCount(0);
+    try {
+      await api.delete('/api/notifications');
     } catch (e) {}
   };
 
@@ -161,20 +193,8 @@ export default function WorkflowNotificationBell({
 
       {open && (
         <div
-          style={{
-            position: 'absolute',
-            right: 0,
-            top: 'calc(100% + 8px)',
-            width: 350,
-            maxWidth: '92vw',
-            background: '#FFFFFF',
-            borderRadius: 16,
-            border: '1px solid #E2E8F0',
-            boxShadow: '0 20px 45px rgba(15, 23, 42, 0.16)',
-            zIndex: 9999,
-            overflow: 'hidden',
-            textAlign: 'left',
-          }}
+          data-testid="workflow-notif-dropdown"
+          className="hidden md:flex md:flex-col md:absolute md:right-0 md:top-[calc(100%+8px)] md:w-[350px] md:max-w-[92vw] bg-white rounded-2xl border border-slate-200 shadow-[0_20px_45px_rgba(15,23,42,0.16)] z-[9999] overflow-hidden text-left"
         >
           <div
             style={{
@@ -195,25 +215,47 @@ export default function WorkflowNotificationBell({
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleMarkAllRead}
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: accentColor,
-                    background: 'transparent',
-                    border: 'none',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  <CheckCheck size={13} />
-                  Mark all read
-                </button>
+              {notifications.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    disabled={unreadCount === 0}
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: unreadCount > 0 ? accentColor : '#94A3B8',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: unreadCount > 0 ? 'pointer' : 'default',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    <CheckCheck size={13} />
+                    Mark all read
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Delete all notifications"
+                    title="Delete all notifications"
+                    onClick={handleDeleteAll}
+                    style={{
+                      background: '#FEF2F2',
+                      border: '1px solid #FECACA',
+                      color: '#DC2626',
+                      cursor: 'pointer',
+                      padding: 5,
+                      borderRadius: 8,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </>
               )}
               <button
                 type="button"
@@ -231,7 +273,7 @@ export default function WorkflowNotificationBell({
             </div>
           </div>
 
-          <div style={{ maxHeight: 360, overflowY: 'auto' }}>
+          <div className="flex-1 sm:flex-none" style={{ maxHeight: 360, overflowY: 'auto' }}>
             {loading && notifications.length === 0 ? (
               <div style={{ padding: 28, textAlign: 'center', fontSize: 12, color: '#64748B' }}>
                 Loading notifications...
@@ -309,6 +351,143 @@ export default function WorkflowNotificationBell({
           </div>
         </div>
       )}
+
+      {open && typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={mobileOverlayRef}
+            data-testid="workflow-notif-mobile-fullscreen"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Live Notifications"
+            className="fixed inset-0 z-[1300] md:hidden bg-[#F8FAFC] text-slate-900 flex flex-col animate-fadeIn"
+          >
+            {/* Full-Screen Mobile Notification Header */}
+            <div className="bg-white border-b border-slate-200 px-3 h-16 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  aria-label="Close notifications"
+                  onClick={() => setOpen(false)}
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                >
+                  <ArrowLeft size={17} />
+                </button>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h2 className="text-[15px] font-extrabold text-slate-900 tracking-tight whitespace-nowrap">
+                    Notifications
+                  </h2>
+                  {unreadCount > 0 && (
+                    <span
+                      className="px-2 py-0.5 rounded-full text-[11px] font-extrabold text-white shrink-0"
+                      style={{ background: accentColor }}
+                    >
+                      {unreadCount}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleMarkAllRead}
+                  disabled={unreadCount === 0}
+                  data-testid="mobile-notif-mark-all-read"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${
+                    unreadCount > 0
+                      ? 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer'
+                      : 'border-slate-200/70 bg-slate-50 text-slate-400 cursor-default'
+                  }`}
+                >
+                  <CheckCheck size={13} style={{ color: unreadCount > 0 ? accentColor : '#94A3B8' }} />
+                  <span>Mark all read</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Delete all notifications"
+                  title="Delete all notifications"
+                  onClick={handleDeleteAll}
+                  disabled={notifications.length === 0}
+                  data-testid="mobile-notif-delete-all"
+                  className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${
+                    notifications.length > 0
+                      ? 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-600 cursor-pointer'
+                      : 'bg-slate-50 border-slate-200/70 text-slate-300 cursor-default'
+                  }`}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+
+            {/* Full-Screen Scrollable Notifications Body */}
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5 pb-8">
+              {loading && notifications.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-500">
+                  Loading notifications...
+                </div>
+              ) : notifications.length === 0 ? (
+                <div className="py-16 text-center bg-white rounded-2xl border border-slate-200/80 px-6">
+                  <Bell size={28} className="text-slate-300 mx-auto mb-2.5" />
+                  <div className="text-sm font-bold text-slate-700">No notifications yet</div>
+                  <div className="text-xs text-slate-400 mt-1">
+                    Real-time booking &amp; chat alerts appear here.
+                  </div>
+                </div>
+              ) : (
+                notifications.map((n) => (
+                  <button
+                    key={n._id}
+                    type="button"
+                    onClick={() => handleMarkRead(n)}
+                    className={`w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
+                      n.isRead
+                        ? 'bg-white border-slate-200/80'
+                        : 'bg-[#FFF7ED] border-amber-200/80 shadow-2xs'
+                    }`}
+                  >
+                    <div
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 10,
+                        background: n.notificationType === 'new_message' ? '#EFF6FF' : '#FEF3C7',
+                        color: n.notificationType === 'new_message' ? '#2563EB' : accentColor,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {n.notificationType === 'new_message' ? <MessageSquare size={16} /> : <CalendarCheck size={16} />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-bold text-slate-900 leading-snug">{n.title}</span>
+                        {!n.isRead && (
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ background: accentColor }}
+                          />
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed mt-1">
+                        {n.description}
+                      </p>
+                      <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-1.5">
+                        <Clock size={11} />
+                        <span>{formatTime(n.createdAt)}</span>
+                        {n.bookingCode && <span>• {n.bookingCode}</span>}
+                      </div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
