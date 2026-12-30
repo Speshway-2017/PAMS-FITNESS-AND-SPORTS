@@ -63,8 +63,43 @@ const markNotificationRead = async (req, res) => {
   }
 };
 
+// @desc    DELETE /api/notifications
+// @access  Private
+const deleteAllNotifications = async (req, res) => {
+  try {
+    await Notification.deleteMany({ recipientId: req.user._id });
+    emitToUser(req.user._id, 'notification:cleared', { clearedAt: new Date().toISOString() });
+    return res.status(200).json({ success: true, message: 'All notifications deleted.' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    DELETE /api/notifications/:id
+// @access  Private
+const deleteNotificationById = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid notification ID.' });
+    }
+    const deleted = await Notification.findOneAndDelete({
+      _id: req.params.id,
+      recipientId: req.user._id,
+    });
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Notification not found.' });
+    }
+    emitToUser(req.user._id, 'notification:deleted', { notificationId: String(deleted._id) });
+    return res.status(200).json({ success: true, message: 'Notification deleted.' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   getMyNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  deleteAllNotifications,
+  deleteNotificationById,
 };

@@ -5,7 +5,7 @@ const Payment = require('../../models/Payment');
 const { sendWelcomeCredentialsEmail, sendStaffCredentialsEmail } = require('../../utils/mailer');
 const { ROLES, normalizeRole } = require('../../constants/roles');
 const { resolveUserDomain } = require('../../middlewares/authMiddleware');
-const { emitSocketEvent } = require('../../socket');
+const { emitSocketEvent, emitToUser } = require('../../socket');
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // GET /api/users - Fetch all registered users (Protected: Super Admin, Admin, Receptionist, Trainer)
@@ -649,6 +649,14 @@ const updateUser = async (req, res) => {
       }
       emitSocketEvent('staff:updated', { staff: userPayload });
       emitSocketEvent('userUpdated', { user: userPayload });
+      emitToUser(updated._id, 'user:updated', { user: userPayload });
+      if (updateFields.assignedTrainer !== undefined || updateFields.assignedTrainerName !== undefined) {
+        emitToUser(updated._id, 'trainer:assigned', {
+          user: userPayload,
+          trainerId: updated.assignedTrainer || null,
+          trainerName: updated.assignedTrainerName || '',
+        });
+      }
     } catch (sockErr) {
       console.warn('Socket update broadcast error:', sockErr.message);
     }
