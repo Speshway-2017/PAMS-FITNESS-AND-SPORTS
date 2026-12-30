@@ -431,36 +431,6 @@ const AuthPage = ({
               loading="eager"
             />
           ))}
-          <div className="auth-hero-overlay" />
-
-          <div className="auth-hero-text-content">
-            <h2 className="auth-hero-main-title">
-              {currentMotivation.title.split('\n').map((line, i) => (
-                <React.Fragment key={i}>
-                  {line}
-                  {i === 0 && <br />}
-                </React.Fragment>
-              ))}
-            </h2>
-            <p className="auth-hero-sub-text">{currentMotivation.subtitle}</p>
-
-            <div className="auth-hero-footer-bar">
-              <div className="auth-carousel-dots-row">
-                {currentSlides.map((slide, idx) => (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    className={`auth-carousel-dot ${idx === activeSlide ? 'active' : ''}`}
-                    onClick={() => setActiveSlide(idx)}
-                    aria-label={`Slide ${idx + 1}`}
-                  />
-                ))}
-              </div>
-              <span className="auth-hero-meta-note">
-                {isSportsMode ? 'Courts • Turf • Coaches' : 'Gym • Classes • Coaching'}
-              </span>
-            </div>
-          </div>
         </div>
 
         {/* AUTH FORM PANEL (Right Column) */}

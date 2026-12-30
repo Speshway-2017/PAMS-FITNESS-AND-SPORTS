@@ -5024,8 +5024,8 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: center;
-  padding: 12px 20px 14px;
+  justify-content: stretch;
+  padding: 0;
   box-sizing: border-box;
 }
 
@@ -5071,13 +5071,13 @@
   height: 100%;
   max-height: 100%;
   display: grid;
-  grid-template-columns: 1.15fr 0.9fr;
+  grid-template-columns: 1.12fr 0.88fr;
   background: #FFFFFF !important;
-  border: 1px solid #E2E8F0 !important;
-  border-radius: 20px !important;
+  border: none !important;
+  border-radius: 0 !important;
   overflow: hidden;
-  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.09), 0 4px 12px rgba(15, 23, 42, 0.04) !important;
-  margin: 0 auto;
+  box-shadow: none !important;
+  margin: 0;
 }
 
 /* Right Hero Banner Carousel */
@@ -5281,34 +5281,45 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 14px 28px 16px;
-  background: #FFFFFF !important;
-  border-left: 1px solid #F1F5F9 !important;
+  justify-content: center;
+  padding: 32px 44px;
+  background: #F8FAFC !important;
+  border-left: 1px solid #E2E8F0 !important;
   border-right: none !important;
   position: relative;
   height: 100%;
-  overflow: hidden;
+  overflow-y: auto;
   box-sizing: border-box;
 }
 
 .auth-form-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 440px;
   display: flex;
   flex-direction: column;
   margin: auto 0;
-  padding: 0;
+  padding: 30px 32px 28px;
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.07), 0 2px 8px rgba(15, 23, 42, 0.04);
+  box-sizing: border-box;
+}
+
+.auth-split-container.sports-theme .auth-form-card {
+  border-color: #A7F3D0;
 }
 
 .auth-form-intro {
-  margin-bottom: 10px;
+  margin-bottom: 18px;
 }
 
 .auth-card-corner-back {
-  position: static;
-  align-self: flex-start;
+  position: absolute;
+  top: 22px;
+  left: 28px;
   flex-shrink: 0;
-  margin-bottom: 4px;
+  margin-bottom: 0;
   z-index: 6;
 }
 
@@ -5346,19 +5357,19 @@
 
 .auth-form-heading {
   font-family: var(--font-heading, 'Montserrat', sans-serif) !important;
-  font-size: 24px !important;
+  font-size: 28px !important;
   font-weight: 900 !important;
   color: #0F172A !important;
   letter-spacing: -0.5px !important;
-  margin: 0 0 3px !important;
+  margin: 0 0 5px !important;
   line-height: 1.15 !important;
 }
 
 .auth-form-subheading {
-  font-size: 12.5px !important;
+  font-size: 13.5px !important;
   color: #64748B !important;
   margin: 0 !important;
-  line-height: 1.4 !important;
+  line-height: 1.45 !important;
 }
 
 /* Top Tab Switcher: Login vs Signup */
@@ -5429,7 +5440,7 @@
 .auth-main-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
 .auth-signup-dual-row {
@@ -5496,12 +5507,13 @@
 
 .auth-input-field {
   width: 100%;
+  min-height: 44px;
   background: #F8FAFC !important;
   border: 1.5px solid #E2E8F0 !important;
   border-radius: 10px !important;
-  padding: 9px 12px;
+  padding: 10px 14px;
   color: #0F172A !important;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 550;
   outline: none;
   transition: all 0.2s ease;
@@ -5841,6 +5853,14 @@
     box-shadow: none !important;
   }
 
+  .auth-form-card {
+    padding: 0;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
   .auth-card-corner-back {
     position: fixed;
     top: 14px;
@@ -5976,12 +5996,13 @@
   }
 
   .auth-page-content-area {
-    padding: 4px 20px 12px;
+    padding: 0;
   }
 
   .auth-split-container {
     height: 100%;
     min-height: 0;
+    max-height: 100%;
   }
 
   .auth-hero-banner {
