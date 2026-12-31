@@ -2,6 +2,9 @@ const mongoose = require('mongoose');
 const Attendance = require('../../../../models/Attendance');
 const User = require('../../../../models/User');
 const { sendManualCheckInOtpEmail } = require('../../../../utils/mailer');
+const { emitSocketEvent, emitToUser, emitToAdmins } = require('../../../../socket');
+const { ROLES, normalizeRole } = require('../../../../constants/roles');
+const { escapeRegex } = require('../../../../middlewares/securityMiddleware');
 
 // Global in-memory OTP request cache with auto-expiry
 const activeOtpMap = new Map();
@@ -67,11 +70,15 @@ const check6HourCooldown = async ({ customerId, userId, email, name }) => {
 
     // Find latest attendance record within last 6 hours
     const recentRecord = await Attendance.findOne({
-      $or: orClauses,
       status: { $ne: 'Cancelled' },
-      $or: [
-        { checkInTimestamp: { $gte: sixHoursAgo } },
-        { createdAt: { $gte: sixHoursAgo } },
+      $and: [
+        { $or: orClauses },
+        {
+          $or: [
+            { checkInTimestamp: { $gte: sixHoursAgo } },
+            { createdAt: { $gte: sixHoursAgo } },
+          ],
+        },
       ],
     }).sort({ checkInTimestamp: -1, createdAt: -1 });
 
@@ -136,7 +143,26 @@ const check6HourCooldown = async ({ customerId, userId, email, name }) => {
 // POST /api/attendance/request-otp - Generate & dispatch manual check-in OTP for customer
 const requestOtp = async (req, res) => {
   try {
-    const { customerId, userId, name, email, phone, plan } = req.body;
+    const callerRole = normalizeRole(req.user?.role);
+    const isStaff = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RECEPTIONIST].includes(callerRole);
+    const callerId = String(req.user?._id || req.user?.id || '');
+    const callerEmail = String(req.user?.email || '').toLowerCase().trim();
+
+    let { customerId, userId, name, email, phone, plan } = req.body;
+    if (!isStaff) {
+      // Non-staff can only request an attendance OTP for their own account
+      const reqTargetId = userId ? String(userId) : '';
+      const reqTargetEmail = email ? String(email).toLowerCase().trim() : '';
+      if ((reqTargetId && reqTargetId !== callerId) || (reqTargetEmail && callerEmail && reqTargetEmail !== callerEmail)) {
+        return res.status(403).json({ status: 'error', message: 'Forbidden: You can only request a check-in OTP for yourself.' });
+      }
+      userId = callerId;
+      email = req.user.email;
+      name = req.user.name || name;
+      phone = req.user.phone || phone;
+      plan = req.user.membershipPlan || plan;
+    }
+
     if (!name && !customerId && !userId && !email) {
       return res.status(400).json({ status: 'error', message: 'Customer identifier is required' });
     }
@@ -186,7 +212,7 @@ const requestOtp = async (req, res) => {
           if (dbUser && dbUser.email) targetEmail = dbUser.email.trim();
         }
         if (!targetEmail && name) {
-          const dbUser = await User.findOne({ name: new RegExp(`^${name.trim()}$`, 'i') });
+          const dbUser = await User.findOne({ name: new RegExp(`^${escapeRegex(name.trim())}$`, 'i') });
           if (dbUser && dbUser.email) targetEmail = dbUser.email.trim();
         }
       } catch (dbErr) {
@@ -376,6 +402,15 @@ const verifyOtp = async (req, res) => {
 
     await attendanceDoc.save();
 
+    try {
+      const attPayload = attendanceDoc.toObject ? attendanceDoc.toObject() : attendanceDoc;
+      emitSocketEvent('attendance:created', { attendance: attPayload });
+      emitToAdmins('attendance:created', { attendance: attPayload });
+      if (attendanceDoc.userId) emitToUser(attendanceDoc.userId, 'attendance:created', { attendance: attPayload });
+    } catch (sockErr) {
+      console.warn('Attendance OTP socket broadcast warning:', sockErr.message);
+    }
+
     matchedData.verified = true;
     for (const [k, v] of activeOtpMap.entries()) {
       if (v.otp === cleanOtp || v.customerId === matchedData.customerId) {
@@ -416,7 +451,20 @@ const verifyOtp = async (req, res) => {
 // POST /api/attendance/quick-checkin - Direct RFID / Fast Scanner Check-In
 const quickCheckIn = async (req, res) => {
   try {
-    const { customerId, userId, name, email, phone, plan, terminal, verification } = req.body;
+    const callerRole = normalizeRole(req.user?.role);
+    const isStaff = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RECEPTIONIST].includes(callerRole);
+
+    let { customerId, userId, name, email, phone, plan, terminal, verification } = req.body;
+    if (!isStaff) {
+      // Prevent impersonation: non-staff can only check themselves in using their own profile values
+      userId = String(req.user._id || req.user.id || '');
+      customerId = req.user.memberId || customerId || userId;
+      name = req.user.name;
+      email = req.user.email;
+      phone = req.user.phone || '';
+      plan = req.user.membershipPlan || 'PRO MEMBERSHIP';
+    }
+
     if (!name && !customerId && !userId) {
       return res.status(400).json({ status: 'error', message: 'Member details required for check-in' });
     }
@@ -458,6 +506,15 @@ const quickCheckIn = async (req, res) => {
     });
 
     await attendanceDoc.save();
+
+    try {
+      const attPayload = attendanceDoc.toObject ? attendanceDoc.toObject() : attendanceDoc;
+      emitSocketEvent('attendance:created', { attendance: attPayload });
+      emitToAdmins('attendance:created', { attendance: attPayload });
+      if (attendanceDoc.userId) emitToUser(attendanceDoc.userId, 'attendance:created', { attendance: attPayload });
+    } catch (sockErr) {
+      console.warn('Attendance quick check-in socket broadcast warning:', sockErr.message);
+    }
 
     return res.status(200).json({
       status: 'success',
@@ -543,7 +600,7 @@ const getCustomerAttendance = async (req, res) => {
     const orConditions = [
       { customerId: identifier },
       { email: identifier },
-      { name: new RegExp(`^${identifier.trim()}$`, 'i') },
+      { name: new RegExp(`^${escapeRegex(identifier.trim())}$`, 'i') },
     ];
     if (isObjectId) {
       orConditions.push({ userId: identifier });
@@ -629,6 +686,30 @@ const getMyAttendance = async (req, res) => {
 const checkOut = async (req, res) => {
   try {
     const targetId = req.params.id;
+    const callerRole = normalizeRole(req.user?.role);
+    const isStaff = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RECEPTIONIST].includes(callerRole);
+    const callerId = String(req.user?._id || req.user?.id || '');
+    const callerEmail = String(req.user?.email || '').toLowerCase().trim();
+
+    const filter = { $or: [{ logId: targetId }, ...(mongoose.isValidObjectId(targetId) ? [{ _id: targetId }] : [])] };
+    const existingRecord = await Attendance.findOne(filter);
+    if (!existingRecord) {
+      return res.status(404).json({ status: 'error', message: 'Attendance record not found' });
+    }
+
+    if (!isStaff) {
+      const ownsRecord =
+        (existingRecord.userId && String(existingRecord.userId) === callerId) ||
+        (existingRecord.customerId && String(existingRecord.customerId) === callerId) ||
+        (existingRecord.email && existingRecord.email.toLowerCase().trim() === callerEmail);
+      if (!ownsRecord) {
+        return res.status(403).json({
+          status: 'error',
+          message: 'Forbidden: You can only check out your own attendance session.',
+        });
+      }
+    }
+
     const now = new Date();
     const timeOutStr = now.toLocaleTimeString('en-US', {
       hour: '2-digit',
@@ -637,7 +718,7 @@ const checkOut = async (req, res) => {
     });
 
     const updated = await Attendance.findOneAndUpdate(
-      { $or: [{ logId: targetId }, { _id: mongoose.isValidObjectId(targetId) ? targetId : null }] },
+      { _id: existingRecord._id },
       {
         $set: {
           status: 'Checked Out',
@@ -648,8 +729,13 @@ const checkOut = async (req, res) => {
       { new: true }
     );
 
-    if (!updated) {
-      return res.status(404).json({ status: 'error', message: 'Attendance record not found' });
+    try {
+      const attPayload = updated.toObject ? updated.toObject() : updated;
+      emitSocketEvent('attendance:updated', { attendance: attPayload });
+      emitToAdmins('attendance:updated', { attendance: attPayload });
+      if (updated.userId) emitToUser(updated.userId, 'attendance:updated', { attendance: attPayload });
+    } catch (sockErr) {
+      console.warn('Attendance checkout socket broadcast warning:', sockErr.message);
     }
 
     return res.status(200).json({

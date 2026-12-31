@@ -154,7 +154,7 @@ const getUserById = async (req, res) => {
     ];
     if (userDoc.email) orConditions.push({ email: userDoc.email });
     if (userDoc.phone && userDoc.phone !== 'N/A') orConditions.push({ phone: userDoc.phone });
-    if (userDoc.name) orConditions.push({ name: new RegExp(`^${userDoc.name.trim()}$`, 'i') });
+    if (userDoc.name) orConditions.push({ name: new RegExp(`^${escapeRegex(userDoc.name.trim())}$`, 'i') });
 
     const attendanceDocs = await Attendance.find({ $or: orConditions })
       .sort({ createdAt: -1 })
@@ -191,7 +191,7 @@ const getUserById = async (req, res) => {
     ];
     if (userDoc.email) paymentOrConditions.push({ customerEmail: userDoc.email });
     if (userDoc.phone && userDoc.phone !== 'N/A') paymentOrConditions.push({ customerPhone: userDoc.phone });
-    if (userDoc.name) paymentOrConditions.push({ customerName: new RegExp(`^${userDoc.name.trim()}$`, 'i') });
+    if (userDoc.name) paymentOrConditions.push({ customerName: new RegExp(`^${escapeRegex(userDoc.name.trim())}$`, 'i') });
 
     let paymentDocs = [];
     if (paymentOrConditions.length > 0) {

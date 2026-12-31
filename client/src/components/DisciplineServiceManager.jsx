@@ -968,57 +968,45 @@ export default function DisciplineServiceManager({
       if (isMounted) loadDisciplineData();
     };
 
-    window.addEventListener('storage', handleSync);
-    window.addEventListener('pams:realtime_trainer_updated', handleSync);
-    window.addEventListener('pams:realtime_staff_updated', handleSync);
-    window.addEventListener('pams:sports_data_updated', handleSync);
-    window.addEventListener('pams:realtime_reconnect_sync', handleSync);
+    const winEvents = [
+      'storage',
+      'pams:realtime_trainer_updated',
+      'pams:realtime_staff_updated',
+      'pams:realtime_user_updated',
+      'pams:realtime_attendance_updated',
+      'pams:realtime_payment_updated',
+      'pams:workflow_booking_updated',
+      'pams:sports_data_updated',
+      'pams:realtime_reconnect_sync',
+    ];
+    winEvents.forEach((evt) => window.addEventListener(evt, handleSync));
 
     const socket = getSocket();
+    const sockEvents = [
+      'trainer:created', 'trainerCreated',
+      'trainer:updated', 'trainerUpdated',
+      'trainer:deleted', 'trainerDeleted',
+      'trainer:assigned', 'trainer:statusChanged',
+      'staff:created', 'staffCreated',
+      'staff:updated', 'staff:deleted',
+      'userCreated', 'user:created',
+      'userUpdated', 'user:updated',
+      'userDeleted', 'user:deleted',
+      'booking:created', 'bookingCreated', 'booking:new',
+      'booking:updated', 'bookingConfirmed', 'booking:statusUpdated',
+      'booking:cancelled', 'bookingCancelled',
+      'attendance:created', 'attendance:updated',
+      'paymentStatusUpdated', 'membership:updated',
+    ];
     if (socket) {
-      socket.on('trainer:created', handleSync);
-      socket.on('trainerCreated', handleSync);
-      socket.on('trainer:updated', handleSync);
-      socket.on('trainerUpdated', handleSync);
-      socket.on('trainer:deleted', handleSync);
-      socket.on('trainerDeleted', handleSync);
-      socket.on('staff:created', handleSync);
-      socket.on('staffCreated', handleSync);
-      socket.on('staff:updated', handleSync);
-      socket.on('staff:deleted', handleSync);
-      socket.on('booking:created', handleSync);
-      socket.on('bookingCreated', handleSync);
-      socket.on('booking:updated', handleSync);
-      socket.on('bookingConfirmed', handleSync);
-      socket.on('booking:cancelled', handleSync);
-      socket.on('bookingCancelled', handleSync);
+      sockEvents.forEach((evt) => socket.on(evt, handleSync));
     }
 
     return () => {
       isMounted = false;
-      window.removeEventListener('storage', handleSync);
-      window.removeEventListener('pams:realtime_trainer_updated', handleSync);
-      window.removeEventListener('pams:realtime_staff_updated', handleSync);
-      window.removeEventListener('pams:sports_data_updated', handleSync);
-      window.removeEventListener('pams:realtime_reconnect_sync', handleSync);
-
+      winEvents.forEach((evt) => window.removeEventListener(evt, handleSync));
       if (socket) {
-        socket.off('trainer:created', handleSync);
-        socket.off('trainerCreated', handleSync);
-        socket.off('trainer:updated', handleSync);
-        socket.off('trainerUpdated', handleSync);
-        socket.off('trainer:deleted', handleSync);
-        socket.off('trainerDeleted', handleSync);
-        socket.off('staff:created', handleSync);
-        socket.off('staffCreated', handleSync);
-        socket.off('staff:updated', handleSync);
-        socket.off('staff:deleted', handleSync);
-        socket.off('booking:created', handleSync);
-        socket.off('bookingCreated', handleSync);
-        socket.off('booking:updated', handleSync);
-        socket.off('bookingConfirmed', handleSync);
-        socket.off('booking:cancelled', handleSync);
-        socket.off('bookingCancelled', handleSync);
+        sockEvents.forEach((evt) => socket.off(evt, handleSync));
       }
     };
   }, [currentDiscipline, discipline]);

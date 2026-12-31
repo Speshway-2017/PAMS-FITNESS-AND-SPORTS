@@ -37,6 +37,21 @@ export const getSocket = () => {
 
     socketInstance.on('connect', () => {
       console.log('[Socket.IO] Connected to real-time server with id:', socketInstance.id);
+      const latestToken =
+        sessionManager.getAuthToken() ||
+        (typeof window !== 'undefined'
+          ? sessionStorage.getItem('pams_auth_token') ||
+            localStorage.getItem('pams_auth_token') ||
+            sessionStorage.getItem('titan_token') ||
+            localStorage.getItem('titan_token') ||
+            localStorage.getItem('pams_admin_token') ||
+            localStorage.getItem('token')
+          : null);
+      if (latestToken && latestToken !== 'null' && latestToken !== 'undefined') {
+        socketInstance.auth = { token: latestToken };
+        socketInstance.emit('authenticate', { token: latestToken });
+      }
+      window.dispatchEvent(new CustomEvent('pams:realtime_reconnect_sync'));
     });
 
     socketInstance.on('reconnect', (attempt) => {
@@ -98,7 +113,7 @@ export const getSocket = () => {
       window.dispatchEvent(new CustomEvent('pams:realtime_user_updated', { detail: { event: eventName, ...data } }));
     };
 
-    ['userCreated', 'userUpdated', 'userDeleted', 'user:updated'].forEach((evt) => {
+    ['userCreated', 'userUpdated', 'userDeleted', 'user:updated', 'coaching:updated', 'membership:updated'].forEach((evt) => {
       socketInstance.on(evt, (data) => handleUserChange(evt, data));
     });
 
@@ -209,7 +224,35 @@ export const getSocket = () => {
     ['booking:new', 'booking:statusUpdated', 'trainer:assigned'].forEach((evt) => {
       socketInstance.on(evt, (data) => {
         queryClient.invalidateQueries({ queryKey: ['bookings'] });
+        queryClient.invalidateQueries({ queryKey: ['trainers'] });
+        queryClient.invalidateQueries({ queryKey: ['users'] });
         window.dispatchEvent(new CustomEvent('pams:workflow_booking_updated', { detail: { event: evt, ...data } }));
+        if (evt === 'trainer:assigned') {
+          window.dispatchEvent(new CustomEvent('pams:realtime_trainer_updated', { detail: { event: evt, ...data } }));
+          window.dispatchEvent(new CustomEvent('pams:realtime_user_updated', { detail: { event: evt, ...data } }));
+        }
+      });
+    });
+
+    // 8. Attendance, Enquiries & Tickets
+    ['attendance:created', 'attendance:updated'].forEach((evt) => {
+      socketInstance.on(evt, (data) => {
+        queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        window.dispatchEvent(new CustomEvent('pams:realtime_attendance_updated', { detail: { event: evt, ...data } }));
+      });
+    });
+
+    ['enquiry:created', 'enquiry:updated'].forEach((evt) => {
+      socketInstance.on(evt, (data) => {
+        queryClient.invalidateQueries({ queryKey: ['enquiries'] });
+        window.dispatchEvent(new CustomEvent('pams:realtime_enquiry_updated', { detail: { event: evt, ...data } }));
+      });
+    });
+
+    ['ticket:created', 'ticket:updated'].forEach((evt) => {
+      socketInstance.on(evt, (data) => {
+        queryClient.invalidateQueries({ queryKey: ['tickets'] });
+        window.dispatchEvent(new CustomEvent('pams:realtime_ticket_updated', { detail: { event: evt, ...data } }));
       });
     });
 

@@ -76,6 +76,7 @@ export default function WorkflowNotificationBell({
     socket.on('notification:cleared', handleCleared);
     socket.on('notification:deleted', handleDeleted);
     window.addEventListener('pams:realtime_notification', handleNewNotif);
+    window.addEventListener('pams:realtime_reconnect_sync', fetchNotifications);
 
     return () => {
       socket.off('notification:new', handleNewNotif);
@@ -84,6 +85,7 @@ export default function WorkflowNotificationBell({
       socket.off('notification:cleared', handleCleared);
       socket.off('notification:deleted', handleDeleted);
       window.removeEventListener('pams:realtime_notification', handleNewNotif);
+      window.removeEventListener('pams:realtime_reconnect_sync', fetchNotifications);
     };
   }, [fetchNotifications]);
 

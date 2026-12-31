@@ -2052,30 +2052,65 @@ export default function AdminDashboard({
     window.addEventListener("titan_payment_sync", handleSync);
     window.addEventListener("titan_customer_sync", handleSync);
 
-    // Unthrottled real-time booking & payment sync so newly booked slots appear immediately in Admin
+    // Unthrottled real-time booking, user, trainer, attendance, enquiry & payment sync
     const handleBookingLiveSync = () => {
       fetchUsers();
       fetchPayments();
+      fetchEnquiries();
     };
     const socket = getSocket();
     const bookingSocketEvents = [
       "bookingCreated",
       "booking:created",
+      "booking:new",
       "bookingConfirmed",
       "booking:updated",
+      "booking:statusUpdated",
       "bookingCancelled",
       "booking:cancelled",
+      "trainer:assigned",
+      "trainer:created",
+      "trainerCreated",
+      "trainer:updated",
+      "trainerUpdated",
+      "trainer:deleted",
+      "trainerDeleted",
+      "trainer:statusChanged",
+      "staff:created",
+      "staffCreated",
+      "staff:updated",
+      "staff:deleted",
+      "attendance:created",
+      "attendance:updated",
+      "enquiry:created",
+      "enquiry:updated",
+      "coaching:updated",
+      "membership:updated",
       "paymentStatusUpdated",
       "userCreated",
+      "user:created",
       "userUpdated",
+      "user:updated",
+      "userDeleted",
+      "user:deleted",
+    ];
+    const windowSyncEvents = [
+      "titan_booking_created",
+      "pams:realtime_booking_created",
+      "pams:realtime_booking_confirmed",
+      "pams:realtime_booking_cancelled",
+      "pams:realtime_payment_updated",
+      "pams:workflow_booking_updated",
+      "pams:realtime_user_updated",
+      "pams:realtime_trainer_updated",
+      "pams:realtime_staff_updated",
+      "pams:realtime_attendance_updated",
+      "pams:realtime_enquiry_updated",
+      "pams:realtime_reconnect_sync",
+      "storage",
     ];
     bookingSocketEvents.forEach((evt) => socket.on(evt, handleBookingLiveSync));
-    window.addEventListener("titan_booking_created", handleBookingLiveSync);
-    window.addEventListener("pams:realtime_booking_created", handleBookingLiveSync);
-    window.addEventListener("pams:realtime_booking_confirmed", handleBookingLiveSync);
-    window.addEventListener("pams:realtime_booking_cancelled", handleBookingLiveSync);
-    window.addEventListener("pams:realtime_payment_updated", handleBookingLiveSync);
-    window.addEventListener("storage", handleBookingLiveSync);
+    windowSyncEvents.forEach((evt) => window.addEventListener(evt, handleBookingLiveSync));
 
     return () => {
       window.removeEventListener("titan_attendance_sync", handleSync);
@@ -2084,12 +2119,7 @@ export default function AdminDashboard({
       window.removeEventListener("titan_payment_sync", handleSync);
       window.removeEventListener("titan_customer_sync", handleSync);
       bookingSocketEvents.forEach((evt) => socket.off(evt, handleBookingLiveSync));
-      window.removeEventListener("titan_booking_created", handleBookingLiveSync);
-      window.removeEventListener("pams:realtime_booking_created", handleBookingLiveSync);
-      window.removeEventListener("pams:realtime_booking_confirmed", handleBookingLiveSync);
-      window.removeEventListener("pams:realtime_booking_cancelled", handleBookingLiveSync);
-      window.removeEventListener("pams:realtime_payment_updated", handleBookingLiveSync);
-      window.removeEventListener("storage", handleBookingLiveSync);
+      windowSyncEvents.forEach((evt) => window.removeEventListener(evt, handleBookingLiveSync));
     };
   }, []);
 

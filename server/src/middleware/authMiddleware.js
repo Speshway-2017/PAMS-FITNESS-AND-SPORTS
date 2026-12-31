@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { ROLES, normalizeRole } = require('../constants/roles');
+const { getJwtSecret } = require('../middlewares/securityMiddleware');
 
 /**
  * Middleware to authenticate requests using a Bearer JWT.
@@ -28,10 +29,10 @@ const authenticateToken = async (req, res, next) => {
       });
     }
 
-    const jwtSecret = process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure';
+    const jwtSecret = getJwtSecret();
     let decoded;
     try {
-      decoded = jwt.verify(token, jwtSecret);
+      decoded = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
     } catch (err) {
       const isExpired = err.name === 'TokenExpiredError';
       console.warn(`[AUTH_TOKEN 401] ${req.method} ${req.originalUrl} - Token verification error: ${err.message}`);
@@ -53,7 +54,7 @@ const authenticateToken = async (req, res, next) => {
     }
 
     // Look up the user in database to ensure account is active and role is fresh
-    const user = await User.findById(userId).select('-password');
+    const user = await User.findById(userId).select('-password +passwordChangedAt');
     if (!user) {
       console.warn(`[AUTH_TOKEN 401] ${req.method} ${req.originalUrl} - User ${userId} not found in database.`);
       return res.status(401).json({
@@ -62,7 +63,14 @@ const authenticateToken = async (req, res, next) => {
       });
     }
 
-    if (user.status === 'suspended') {
+    if (typeof user.changedPasswordAfter === 'function' && user.changedPasswordAfter(decoded.iat)) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Password was recently changed. Please log in again.',
+      });
+    }
+
+    if (user.isActive === false || String(user.status || '').toLowerCase() === 'suspended') {
       return res.status(403).json({
         status: 'error',
         message: 'Account is suspended. Please contact Super Admin.',

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Feedback = require('../../models/Feedback');
 const User = require('../../models/User');
+const { escapeRegex } = require('../../middlewares/securityMiddleware');
 
 // POST /api/feedbacks - Create new customer feedback
 const createFeedback = async (req, res) => {
@@ -31,8 +32,8 @@ const createFeedback = async (req, res) => {
       trainerId: trainerId || customerUser?.assignedTrainer || null,
       trainerName: trainerName || customerUser?.assignedTrainerName || 'Master Coach',
       category: category || 'Trainer Consultation',
-      rating: Number(rating) || 5,
-      message: message.trim(),
+      rating: Math.min(5, Math.max(1, Number(rating) || 5)),
+      message: String(message).trim().slice(0, 2000),
     });
 
     await feedbackDoc.save();
@@ -57,7 +58,7 @@ const getAllFeedbacks = async (req, res) => {
     const { trainerId, trainerName, customerId } = req.query;
     let query = {};
     if (trainerId && mongoose.Types.ObjectId.isValid(trainerId)) query.trainerId = trainerId;
-    if (trainerName) query.trainerName = new RegExp(trainerName, 'i');
+    if (trainerName) query.trainerName = new RegExp(escapeRegex(trainerName), 'i');
     if (customerId) query.customerId = customerId;
 
     const feedbacks = await Feedback.find(query).sort({ createdAt: -1 }).lean().exec();
@@ -129,10 +130,10 @@ const getTrainerFeedbacks = async (req, res) => {
       orConditions.push({ trainerId: trainerUser._id });
     }
     if (trainerName) {
-      orConditions.push({ trainerName: new RegExp(trainerName, 'i') });
+      orConditions.push({ trainerName: new RegExp(escapeRegex(trainerName), 'i') });
     }
     if (trainerId && !mongoose.Types.ObjectId.isValid(trainerId) && trainerId !== 'default') {
-      orConditions.push({ trainerName: new RegExp(trainerId, 'i') });
+      orConditions.push({ trainerName: new RegExp(escapeRegex(trainerId), 'i') });
     }
 
     orConditions.push({ customerName: { $exists: true, $ne: '' } });

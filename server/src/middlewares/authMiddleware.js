@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { User } = require('../models');
 const { ROLES, normalizeRole } = require('../constants/roles');
+const { getJwtSecret } = require('./securityMiddleware');
 
 // Protect routes - verify Bearer Token
 const protect = async (req, res, next) => {
@@ -22,8 +23,8 @@ const protect = async (req, res, next) => {
   }
 
   try {
-    const jwtSecret = process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure';
-    const decoded = jwt.verify(token, jwtSecret);
+    const jwtSecret = getJwtSecret();
+    const decoded = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
 
     const userId = decoded.id || decoded._id;
     if (!userId) {
@@ -34,7 +35,7 @@ const protect = async (req, res, next) => {
       });
     }
 
-    const user = await User.findById(userId).select('-password');
+    const user = await User.findById(userId).select('-password +passwordChangedAt');
     if (!user) {
       console.warn(`[PROTECT 401] ${req.method} ${req.originalUrl} - User ${userId} not found.`);
       return res.status(401).json({
@@ -43,7 +44,14 @@ const protect = async (req, res, next) => {
       });
     }
 
-    if (user.status === 'suspended') {
+    if (typeof user.changedPasswordAfter === 'function' && user.changedPasswordAfter(decoded.iat)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Password was recently changed. Please log in again.',
+      });
+    }
+
+    if (user.isActive === false || String(user.status || '').toLowerCase() === 'suspended') {
       return res.status(403).json({
         success: false,
         message: 'Account is suspended. Please contact Super Admin.',
@@ -195,12 +203,13 @@ const optionalAuth = async (req, res, next) => {
   }
 
   try {
-    const jwtSecret = process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure';
-    const decoded = jwt.verify(token, jwtSecret);
+    const jwtSecret = getJwtSecret();
+    const decoded = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
     const userId = decoded.id || decoded._id;
     if (userId) {
-      const user = await User.findById(userId).select('-password');
-      if (user && user.status !== 'suspended') {
+      const user = await User.findById(userId).select('-password +passwordChangedAt');
+      const changed = user && typeof user.changedPasswordAfter === 'function' && user.changedPasswordAfter(decoded.iat);
+      if (user && !changed && user.isActive !== false && String(user.status || '').toLowerCase() !== 'suspended') {
         req.user = user;
       }
     }

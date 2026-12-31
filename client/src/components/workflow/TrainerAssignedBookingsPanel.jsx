@@ -77,10 +77,12 @@ export default function TrainerAssignedBookingsPanel({
     ];
     events.forEach((evt) => socket.on(evt, sync));
     window.addEventListener('pams:workflow_booking_updated', sync);
+    window.addEventListener('pams:realtime_reconnect_sync', sync);
 
     return () => {
       events.forEach((evt) => socket.off(evt, sync));
       window.removeEventListener('pams:workflow_booking_updated', sync);
+      window.removeEventListener('pams:realtime_reconnect_sync', sync);
     };
   }, [fetchAssignedBookings]);
 

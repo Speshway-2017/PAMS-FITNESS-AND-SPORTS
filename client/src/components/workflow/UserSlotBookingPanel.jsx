@@ -150,10 +150,12 @@ export default function UserSlotBookingPanel({
     ];
     events.forEach((evt) => socket.on(evt, syncAll));
     window.addEventListener('pams:workflow_booking_updated', syncAll);
+    window.addEventListener('pams:realtime_reconnect_sync', syncAll);
 
     return () => {
       events.forEach((evt) => socket.off(evt, syncAll));
       window.removeEventListener('pams:workflow_booking_updated', syncAll);
+      window.removeEventListener('pams:realtime_reconnect_sync', syncAll);
     };
   }, [fetchMyBookings, fetchSlotsAndTrainers]);
 

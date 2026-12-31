@@ -2,10 +2,11 @@ const express = require('express');
 const router = express.Router();
 const enquiryController = require('./enquiryController');
 const { authenticateToken, authorizeRoles } = require('../../middleware/authMiddleware');
+const { leadLimiter } = require('../../middlewares/rateLimiter');
 const { ROLES } = require('../../constants/roles');
 
-// Public lead capture (with rate limiting / validation)
-router.post('/', enquiryController.createEnquiry);
+// Public lead capture (strictly rate-limited against bot spam)
+router.post('/', leadLimiter, enquiryController.createEnquiry);
 
 // Trainer connect messages for logged-in sports trainer
 router.get('/trainer', authenticateToken, authorizeRoles(ROLES.TRAINER, ROLES.ADMIN, ROLES.SUPER_ADMIN), enquiryController.getTrainerConnectMessages);

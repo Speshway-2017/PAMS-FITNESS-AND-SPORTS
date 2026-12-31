@@ -88,10 +88,12 @@ export default function AdminBookingRequestsPanel({
     ];
     events.forEach((evt) => socket.on(evt, syncBookings));
     window.addEventListener('pams:workflow_booking_updated', syncBookings);
+    window.addEventListener('pams:realtime_reconnect_sync', syncBookings);
 
     return () => {
       events.forEach((evt) => socket.off(evt, syncBookings));
       window.removeEventListener('pams:workflow_booking_updated', syncBookings);
+      window.removeEventListener('pams:realtime_reconnect_sync', syncBookings);
     };
   }, [fetchBookings]);
 

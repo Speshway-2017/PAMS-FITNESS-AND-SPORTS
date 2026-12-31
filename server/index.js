@@ -9,6 +9,7 @@ const connectDB = require('./src/config/db');
 const { connectCloudinary } = require('./src/config/cloudinary');
 const { notFound, errorHandler } = require('./src/middlewares/errorHandler');
 const { generalApiLimiter } = require('./src/middlewares/rateLimiter');
+const { sanitizeRequest } = require('./src/middlewares/securityMiddleware');
 const apiRoutes = require('./src/routes');
 const { initSocket } = require('./src/socket');
 
@@ -29,9 +30,17 @@ app.disable('x-powered-by');
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    frameguard: { action: 'deny' },
+    noSniff: true,
+    hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false,
     contentSecurityPolicy: false, // Handled per-deployment or API-mode
   })
 );
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  next();
+});
 
 // Connect to Database & Services
 if (process.env.MONGO_URI) {
@@ -83,6 +92,9 @@ app.use(cors({
 // Request size limits (mitigate DoS memory exhaustion)
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
+
+// Security: Global NoSQL injection, prototype pollution & NUL-byte sanitization
+app.use(sanitizeRequest);
 
 // Request tracing logger
 app.use((req, res, next) => {

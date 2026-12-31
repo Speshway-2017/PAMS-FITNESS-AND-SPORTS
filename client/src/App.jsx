@@ -98,6 +98,12 @@ function App() {
     }
   });
 
+  useEffect(() => {
+    if (authUser && (!currentUser || String(authUser.email || '').toLowerCase() === String(currentUser.email || '').toLowerCase())) {
+      setCurrentUser(authUser);
+    }
+  }, [authUser]);
+
   // Determine initial view based on saved session, URL, and saved view
   const [currentView, setCurrentView] = useState(() => {
     try {
