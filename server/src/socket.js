@@ -2,6 +2,7 @@ const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const { User, Booking } = require('./models');
 const { ROLES, normalizeRole } = require('./constants/roles');
+const { getJwtSecret } = require('./middlewares/securityMiddleware');
 
 let io = null;
 // Map<userIdString, Set<socketId>>
@@ -80,13 +81,14 @@ const initSocket = (httpServer, allowedOrigins = []) => {
           : null);
 
       if (token && token !== 'null' && token !== 'undefined') {
-        const jwtSecret = process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure';
+        const jwtSecret = getJwtSecret();
         try {
-          const decoded = jwt.verify(token, jwtSecret);
+          const decoded = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
           const userId = decoded.id || decoded._id;
           if (userId) {
-            const user = await User.findById(userId).select('-password');
-            if (user) {
+            const user = await User.findById(userId).select('-password +passwordChangedAt');
+            const changed = user && typeof user.changedPasswordAfter === 'function' && user.changedPasswordAfter(decoded.iat);
+            if (user && !changed && user.isActive !== false && String(user.status || '').toLowerCase() !== 'suspended') {
               socket.user = user;
             }
           }
@@ -121,12 +123,14 @@ const initSocket = (httpServer, allowedOrigins = []) => {
           socket.user = null;
           return;
         }
-        const jwtSecret = process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure';
-        const decoded = jwt.verify(token, jwtSecret);
+        const jwtSecret = getJwtSecret();
+        const decoded = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
         const userId = decoded.id || decoded._id;
         if (!userId) return;
-        const user = await User.findById(userId).select('-password');
+        const user = await User.findById(userId).select('-password +passwordChangedAt');
         if (!user) return;
+        if (typeof user.changedPasswordAfter === 'function' && user.changedPasswordAfter(decoded.iat)) return;
+        if (user.isActive === false || String(user.status || '').toLowerCase() === 'suspended') return;
         if (socket.user && String(socket.user._id) !== String(user._id)) {
           removeSocketPresence(socket);
           socket.leave(`user:${String(socket.user._id)}`);

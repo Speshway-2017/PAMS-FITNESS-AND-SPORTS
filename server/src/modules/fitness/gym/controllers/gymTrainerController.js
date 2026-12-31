@@ -191,6 +191,22 @@ const updateCoachingData = async (req, res) => {
       return res.status(404).json({ status: 'error', message: 'Athlete not found' });
     }
 
+    try {
+      const userObj = updatedUser.toObject ? updatedUser.toObject() : updatedUser;
+      emitToUser(updatedUser._id, 'user:updated', { user: userObj });
+      emitToUser(updatedUser._id, 'coaching:updated', { user: userObj });
+      emitSocketEvent('userUpdated', { user: userObj });
+      await createAndEmitNotification({
+        recipientId: updatedUser._id,
+        recipientRole: 'CUSTOMER',
+        title: 'Coaching Plan Updated',
+        description: 'Your coach updated your workout, diet, or progress protocol.',
+        notificationType: 'coaching_updated',
+      });
+    } catch (sockErr) {
+      console.warn('Update coaching socket warning:', sockErr.message);
+    }
+
     res.status(200).json({
       status: 'success',
       message: 'Athlete coaching telemetry updated successfully!',
@@ -226,6 +242,15 @@ const sendChatMessage = async (req, res) => {
 
     if (!updatedUser) {
       return res.status(404).json({ status: 'error', message: 'Athlete not found' });
+    }
+
+    try {
+      const userObj = updatedUser.toObject ? updatedUser.toObject() : updatedUser;
+      emitToUser(updatedUser._id, 'coaching:updated', { user: userObj, message: newMsg });
+      emitToUser(updatedUser._id, 'user:updated', { user: userObj });
+      emitSocketEvent('userUpdated', { user: userObj });
+    } catch (sockErr) {
+      console.warn('Chat message socket warning:', sockErr.message);
     }
 
     res.status(200).json({
@@ -271,6 +296,15 @@ const updateShift = async (req, res) => {
 
     if (!updated) {
       return res.status(404).json({ status: 'error', message: 'Trainer not found in database' });
+    }
+
+    try {
+      const trainerObj = updated.toObject ? updated.toObject() : updated;
+      emitSocketEvent('trainer:updated', { trainer: trainerObj });
+      emitSocketEvent('staff:updated', { staff: trainerObj });
+      emitSocketEvent('userUpdated', { user: trainerObj });
+    } catch (sockErr) {
+      console.warn('Update shift socket warning:', sockErr.message);
     }
 
     res.status(200).json({

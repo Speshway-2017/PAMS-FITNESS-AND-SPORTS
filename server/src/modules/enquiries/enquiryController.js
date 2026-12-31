@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Enquiry = require('../../models/Enquiry');
+const { emitSocketEvent, emitToUser, emitToAdmins } = require('../../socket');
 
 // POST /api/enquiries - Capture new prospect lead
 const createEnquiry = async (req, res) => {
@@ -52,6 +53,13 @@ const createEnquiry = async (req, res) => {
     await newEnquiry.save();
 
     console.log(`📥 [Enquiry API] New lead logged: ${newEnquiry.name} (${newEnquiry.enquiryId}) -> Synced to Admin Dashboard.`);
+
+    try {
+      const enqObj = newEnquiry.toObject ? newEnquiry.toObject() : newEnquiry;
+      emitSocketEvent('enquiry:created', { enquiry: enqObj });
+      emitToAdmins('enquiry:created', { enquiry: enqObj });
+      if (newEnquiry.trainerId) emitToUser(newEnquiry.trainerId, 'enquiry:created', { enquiry: enqObj });
+    } catch (sockErr) {}
 
     return res.status(201).json({
       status: 'success',
@@ -116,6 +124,13 @@ const updateEnquiry = async (req, res) => {
         message: 'Prospect lead record not found.',
       });
     }
+
+    try {
+      const enqObj = updated.toObject ? updated.toObject() : updated;
+      emitSocketEvent('enquiry:updated', { enquiry: enqObj });
+      emitToAdmins('enquiry:updated', { enquiry: enqObj });
+      if (updated.trainerId) emitToUser(updated.trainerId, 'enquiry:updated', { enquiry: enqObj });
+    } catch (sockErr) {}
 
     return res.status(200).json({
       status: 'success',

@@ -476,7 +476,7 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
-  // Sync real-time updates from storage and sockets
+  // Sync real-time updates from storage, Socket.IO, and custom events
   useEffect(() => {
     const handleSync = () => {
       try {
@@ -488,16 +488,43 @@ const SportsTrainerDashboard = ({ user = null, onLogout, onBackToHome }) => {
           }
         }
       } catch (e) {}
+      fetchConnectMessages();
     };
 
-    window.addEventListener('pams:sports_data_updated', handleSync);
-    window.addEventListener('pams:realtime_trainer_updated', handleSync);
-    window.addEventListener('storage', handleSync);
+    const winEvents = [
+      'pams:sports_data_updated',
+      'pams:realtime_trainer_updated',
+      'pams:realtime_user_updated',
+      'pams:workflow_booking_updated',
+      'pams:realtime_enquiry_updated',
+      'pams:realtime_reconnect_sync',
+      'storage',
+    ];
+    winEvents.forEach((evt) => window.addEventListener(evt, handleSync));
+
+    const socket = getSocket();
+    const sockEvents = [
+      'trainer:assigned',
+      'trainer:updated',
+      'trainerUpdated',
+      'booking:updated',
+      'bookingConfirmed',
+      'booking:statusUpdated',
+      'booking:cancelled',
+      'userUpdated',
+      'user:updated',
+      'enquiry:created',
+      'enquiry:updated',
+    ];
+    if (socket) {
+      sockEvents.forEach((evt) => socket.on(evt, handleSync));
+    }
 
     return () => {
-      window.removeEventListener('pams:sports_data_updated', handleSync);
-      window.removeEventListener('pams:realtime_trainer_updated', handleSync);
-      window.removeEventListener('storage', handleSync);
+      winEvents.forEach((evt) => window.removeEventListener(evt, handleSync));
+      if (socket) {
+        sockEvents.forEach((evt) => socket.off(evt, handleSync));
+      }
     };
   }, []);
 

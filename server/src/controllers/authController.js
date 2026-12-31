@@ -2,6 +2,8 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const { User, ActivityLog } = require('../models');
+const { ROLES, normalizeRole } = require('../constants/roles');
+const { getJwtSecret } = require('../middlewares/securityMiddleware');
 const { sendPasswordResetOtpEmail } = require('../utils/emailService');
 
 // Helper to escape special regex characters for safe matching
@@ -48,8 +50,9 @@ const generateToken = (userOrId) => {
       role: role || 'customer',
       name,
     },
-    process.env.JWT_SECRET || 'pams_fitness_super_admin_secret_key_2026_jwt_token_secure',
+    getJwtSecret(),
     {
+      algorithm: 'HS256',
       expiresIn: process.env.JWT_EXPIRES_IN || '7d',
     }
   );
@@ -103,9 +106,17 @@ const formatUserPayload = (user) => {
 const login = async (req, res) => {
   try {
     const { email, emailOrPhone, password } = req.body;
-    const rawIdentifier = (email || emailOrPhone || '').trim();
+    const rawEmailField = email || emailOrPhone;
+    if (typeof rawEmailField !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Please provide valid email/phone and password.',
+      });
+    }
+    const rawIdentifier = rawEmailField.trim();
     const searchIdentifier = rawIdentifier.toLowerCase();
-    const cleanPassword = (password || '').trim();
+    const cleanPassword = password.trim();
 
     if (!rawIdentifier || !cleanPassword) {
       return res.status(400).json({
@@ -152,9 +163,9 @@ const login = async (req, res) => {
         { phone: rawIdentifier },
         { name: { $regex: `^${safeRegex}$`, $options: 'i' } },
         ...aliasConditions,
-        ...(digitsOnly.length >= 7 ? [{ phone: { $regex: digitsOnly, $options: 'i' } }] : []),
+        ...(digitsOnly.length >= 7 ? [{ phone: { $regex: escapeRegex(digitsOnly), $options: 'i' } }] : []),
       ],
-    }).select('+password');
+    }).select('+password +failedLoginAttempts +lockUntil');
 
     // Generic error to prevent account enumeration
     if (!user) {
@@ -166,7 +177,7 @@ const login = async (req, res) => {
       });
     }
 
-    if (user.status === 'suspended') {
+    if (user.isActive === false || String(user.status || '').toLowerCase() === 'suspended') {
       return res.status(403).json({
         success: false,
         status: 'error',
@@ -174,9 +185,23 @@ const login = async (req, res) => {
       });
     }
 
+    if (user.lockUntil && user.lockUntil.getTime() > Date.now()) {
+      const waitMins = Math.max(1, Math.ceil((user.lockUntil.getTime() - Date.now()) / 60000));
+      return res.status(429).json({
+        success: false,
+        status: 'error',
+        message: `Account temporarily locked due to repeated failed attempts. Please try again in ${waitMins} minute(s) or reset your password.`,
+      });
+    }
+
     const isMatch = await user.matchPassword(cleanPassword);
     if (!isMatch) {
-      console.warn(`[AUTH 401] Login failed: Password mismatch for user "${user.email}"`);
+      const nextAttempts = (user.failedLoginAttempts || 0) + 1;
+      const updateLock = nextAttempts >= 10
+        ? { failedLoginAttempts: 0, lockUntil: new Date(Date.now() + 15 * 60 * 1000) }
+        : { failedLoginAttempts: nextAttempts };
+      User.updateOne({ _id: user._id }, { $set: updateLock }).catch(() => {});
+      console.warn(`[AUTH 401] Login failed: Password mismatch for user "${user.email}" (attempt ${nextAttempts})`);
       return res.status(401).json({
         success: false,
         status: 'error',
@@ -184,8 +209,11 @@ const login = async (req, res) => {
       });
     }
 
-    // Atomic non-blocking update for last login
-    User.updateOne({ _id: user._id }, { $set: { lastLogin: new Date() } }).catch((err) => {
+    // Atomic non-blocking update for last login & reset failed attempt counter
+    User.updateOne(
+      { _id: user._id },
+      { $set: { lastLogin: new Date(), failedLoginAttempts: 0, lockUntil: null } }
+    ).catch((err) => {
       console.warn('Last login update notice:', err.message);
     });
 
@@ -339,15 +367,23 @@ const getMe = async (req, res) => {
   }
 };
 
-// @desc    Change or Set user password (persisted in MongoDB Atlas with bcrypt)
+// @desc    Change user password (strictly authenticated self or Super Admin)
 // @route   POST / PUT / PATCH /api/auth/change-password
-// @access  Public / Authenticated
+// @access  Private
 const changePassword = async (req, res) => {
   try {
+    if (!req.user || (!req.user._id && !req.user.id)) {
+      return res.status(401).json({
+        success: false,
+        status: 'error',
+        message: 'Authentication required to change password.',
+      });
+    }
+
     const targetPassword = req.body.newPassword || req.body.password;
     const { currentPassword } = req.body;
 
-    if (!targetPassword || String(targetPassword).trim().length < 6) {
+    if (typeof targetPassword !== 'string' || targetPassword.trim().length < 6) {
       return res.status(400).json({
         success: false,
         status: 'error',
@@ -355,21 +391,7 @@ const changePassword = async (req, res) => {
       });
     }
 
-    const cleanNewPassword = String(targetPassword).trim();
-
-    // 1. Identify user from token or body/query payload
-    const userId = req.user?._id || req.user?.id || req.body?.userId || req.body?.id;
-    let user = null;
-
-    // Security check: If authenticated, non-superadmins can only change their own password
-    if (req.user && userId && String(req.user._id || req.user.id) !== String(userId) && normalizeRole(req.user.role) !== ROLES.SUPER_ADMIN) {
-      return res.status(403).json({
-        success: false,
-        status: 'error',
-        message: 'Forbidden: You can only change your own password.',
-      });
-    }
-
+    const cleanNewPassword = targetPassword.trim();
     if (req.body.confirmPassword && String(req.body.confirmPassword).trim() !== cleanNewPassword) {
       return res.status(400).json({
         success: false,
@@ -378,78 +400,57 @@ const changePassword = async (req, res) => {
       });
     }
 
-    if (userId && mongoose.Types.ObjectId.isValid(userId)) {
-      user = await User.findById(userId).select('+password');
+    const callerId = String(req.user._id || req.user.id);
+    const isSuperAdmin = normalizeRole(req.user.role) === ROLES.SUPER_ADMIN;
+    const requestedId = req.body?.userId || req.body?.id;
+    const requestedEmail = typeof req.body?.email === 'string' ? req.body.email.toLowerCase().trim() : '';
+
+    // Prevent IDOR: Non-superadmins can only ever update their own account
+    if (requestedId && String(requestedId) !== callerId && !isSuperAdmin) {
+      return res.status(403).json({
+        success: false,
+        status: 'error',
+        message: 'Forbidden: You can only change your own password.',
+      });
+    }
+    if (
+      requestedEmail &&
+      req.user.email &&
+      requestedEmail !== String(req.user.email).toLowerCase().trim() &&
+      !isSuperAdmin
+    ) {
+      return res.status(403).json({
+        success: false,
+        status: 'error',
+        message: 'Forbidden: You can only change your own password.',
+      });
     }
 
-    const targetEmail = req.user?.email || req.body?.email || req.body?.emailOrPhone || req.query?.email;
-    if (!user && targetEmail) {
-      const cleanEmail = String(targetEmail).toLowerCase().trim();
-      const safeRegex = escapeRegex(cleanEmail);
+    const targetUserId = isSuperAdmin && requestedId && mongoose.Types.ObjectId.isValid(requestedId)
+      ? requestedId
+      : callerId;
+
+    let user = await User.findById(targetUserId).select('+password');
+    if (!user && isSuperAdmin && requestedEmail) {
+      const safeRegex = escapeRegex(requestedEmail);
       user = await User.findOne({
         $or: [
-          { email: cleanEmail },
+          { email: requestedEmail },
           { email: { $regex: `^${safeRegex}$`, $options: 'i' } },
-          { phone: cleanEmail },
         ],
       }).select('+password');
     }
 
-    // 2. If user document does not exist in DB yet, create it so they are saved in MongoDB
     if (!user) {
-      if (targetEmail) {
-        const cleanEmail = String(targetEmail).toLowerCase().trim();
-        const detectedRole = req.body.role || (
-          cleanEmail.includes('superadmin') || cleanEmail.includes('super') ? 'superadmin' :
-            cleanEmail.includes('admin') ? 'admin' :
-              cleanEmail.includes('receptionist') ? 'receptionist' :
-                cleanEmail.includes('trainer') || cleanEmail.includes('coach') ? 'trainer' :
-                  'customer'
-        );
-        const rawName = req.body.name || cleanEmail.split('@')[0].replace(/[._-]/g, ' ');
-        const formattedName = rawName.replace(/\b\w/g, (c) => c.toUpperCase());
-
-        user = new User({
-          name: formattedName,
-          email: cleanEmail,
-          phone: req.body.phone || '',
-          role: detectedRole,
-          password: cleanNewPassword, // pre-save will bcrypt hash
-          status: 'active',
-          assignedService: detectedRole === 'admin' && cleanEmail.includes('sports') ? 'sports' : 'gym',
-          adminDomain: detectedRole === 'admin' && cleanEmail.includes('sports') ? 'sports' : 'all',
-          membershipStatus: detectedRole === 'customer' ? 'Active' : 'vip',
-          currentPlan: detectedRole === 'customer' ? 'Standard Member' : 'All-Access Staff Pass',
-        });
-
-        await user.save();
-        console.log(`✨ Created new user in MongoDB with password: ${user.email} (${user.role})`);
-
-        const token = generateToken(user);
-        const formattedUser = formatUserPayload(user);
-
-        return res.status(200).json({
-          success: true,
-          status: 'success',
-          message: 'Password successfully set and user saved in MongoDB database!',
-          token,
-          user: formattedUser,
-          data: {
-            user: formattedUser,
-            token,
-          },
-        });
-      } else {
-        return res.status(400).json({
-          success: false,
-          status: 'error',
-          message: 'Please provide user email to set password.',
-        });
-      }
+      return res.status(404).json({
+        success: false,
+        status: 'error',
+        message: 'User account not found.',
+      });
     }
 
-    // 3. If current password provided, verify it
-    if (currentPassword && String(currentPassword).trim().length > 0) {
+    // Verify current password when supplied
+    if (typeof currentPassword === 'string' && currentPassword.trim().length > 0) {
       if (user.password) {
         const isMatch = await user.matchPassword(currentPassword);
         if (!isMatch) {
@@ -462,11 +463,13 @@ const changePassword = async (req, res) => {
       }
     }
 
-    // 4. Update and save password in MongoDB (pre-save hook hashes with bcryptjs)
     user.password = cleanNewPassword;
+    user.passwordChangedAt = new Date(Date.now() - 1000);
+    user.failedLoginAttempts = 0;
+    user.lockUntil = null;
     await user.save();
 
-    console.log(`🔐 Password successfully updated and saved in MongoDB for user: ${user.email}`);
+    console.log(`🔐 Password securely updated in MongoDB for user: ${user.email}`);
 
     const token = generateToken(user);
     const formattedUser = formatUserPayload(user);
@@ -549,6 +552,7 @@ const forgotPassword = async (req, res) => {
 
     user.resetPasswordOtpHash = otpHash;
     user.resetPasswordExpires = new Date(Date.now() + 10 * 60 * 1000);
+    user.resetPasswordOtpAttempts = 0;
     await user.save({ validateModifiedOnly: true });
 
     const emailRes = await sendPasswordResetOtpEmail({
@@ -616,7 +620,10 @@ const resetPassword = async (req, res) => {
       });
     }
 
-    const user = await findUserByIdentifier(rawIdentifier, '+password +resetPasswordOtpHash +resetPasswordExpires');
+    const user = await findUserByIdentifier(
+      rawIdentifier,
+      '+password +resetPasswordOtpHash +resetPasswordExpires +resetPasswordOtpAttempts'
+    );
     if (!user || !user.resetPasswordOtpHash || !user.resetPasswordExpires) {
       return res.status(400).json({
         success: false,
@@ -628,6 +635,7 @@ const resetPassword = async (req, res) => {
     if (user.resetPasswordExpires.getTime() < Date.now()) {
       user.resetPasswordOtpHash = undefined;
       user.resetPasswordExpires = undefined;
+      user.resetPasswordOtpAttempts = 0;
       await user.save({ validateModifiedOnly: true }).catch(() => {});
       return res.status(400).json({
         success: false,
@@ -641,16 +649,34 @@ const resetPassword = async (req, res) => {
     const otpValid = storedHash.length === candidateHash.length && crypto.timingSafeEqual(storedHash, candidateHash);
 
     if (!otpValid) {
+      const nextOtpAttempts = (user.resetPasswordOtpAttempts || 0) + 1;
+      if (nextOtpAttempts >= 5) {
+        user.resetPasswordOtpHash = undefined;
+        user.resetPasswordExpires = undefined;
+        user.resetPasswordOtpAttempts = 0;
+        await user.save({ validateModifiedOnly: true }).catch(() => {});
+        return res.status(429).json({
+          success: false,
+          status: 'error',
+          message: 'Too many invalid verification attempts. Please request a new verification code.',
+        });
+      }
+      user.resetPasswordOtpAttempts = nextOtpAttempts;
+      await user.save({ validateModifiedOnly: true }).catch(() => {});
       return res.status(400).json({
         success: false,
         status: 'error',
-        message: 'Invalid verification code. Please check your email and try again.',
+        message: `Invalid verification code. ${5 - nextOtpAttempts} attempt(s) remaining.`,
       });
     }
 
     user.password = cleanNewPassword;
+    user.passwordChangedAt = new Date(Date.now() - 1000);
     user.resetPasswordOtpHash = undefined;
     user.resetPasswordExpires = undefined;
+    user.resetPasswordOtpAttempts = 0;
+    user.failedLoginAttempts = 0;
+    user.lockUntil = null;
     await user.save();
 
     await ActivityLog.create({

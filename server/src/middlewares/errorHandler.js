@@ -6,10 +6,13 @@ const notFound = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  const statusCode = res.statusCode === 200 ? (err.statusCode || 500) : res.statusCode;
+  const isProd = process.env.NODE_ENV === 'production';
   res.status(statusCode).json({
-    message: err.message,
-    stack: process.env.NODE_ENV === 'production' ? null : err.stack,
+    status: 'error',
+    success: false,
+    message: isProd && statusCode >= 500 ? 'Internal server error.' : err.message,
+    stack: isProd ? null : err.stack,
   });
 };
 

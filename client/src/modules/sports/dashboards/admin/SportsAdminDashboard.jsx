@@ -1679,33 +1679,55 @@ export default function SportsAdminDashboard({
       fetchSportsData();
     };
 
-    socket.on('sportsUpdated', handleSportsSync);
-    socket.on('courtsUpdated', handleCourtsSync);
-    socket.on('courtAvailabilityUpdated', handleAvailabilitySync);
-    socket.on('bookingCreated', handleAvailabilitySync);
-    socket.on('bookingConfirmed', handleAvailabilitySync);
-    socket.on('bookingCancelled', handleAvailabilitySync);
-    socket.on('paymentStatusUpdated', handleSportsSync);
-    socket.on('pricingUpdated', handleSportsSync);
+    const sockSyncEvents = [
+      'sportsUpdated',
+      'courtsUpdated',
+      'pricingUpdated',
+      'paymentStatusUpdated',
+      'trainer:created', 'trainerCreated',
+      'trainer:updated', 'trainerUpdated',
+      'trainer:deleted', 'trainerDeleted',
+      'trainer:assigned', 'trainer:statusChanged',
+      'staff:created', 'staffCreated',
+      'staff:updated', 'staff:deleted',
+      'userCreated', 'user:created',
+      'userUpdated', 'user:updated',
+      'userDeleted', 'user:deleted',
+      'attendance:created', 'attendance:updated',
+      'enquiry:created', 'enquiry:updated',
+      'membership:updated',
+    ];
+    const sockAvailEvents = [
+      'courtAvailabilityUpdated',
+      'bookingCreated',
+      'booking:created',
+      'booking:new',
+      'bookingConfirmed',
+      'booking:updated',
+      'booking:statusUpdated',
+      'bookingCancelled',
+      'booking:cancelled',
+    ];
+    sockSyncEvents.forEach((evt) => socket.on(evt, handleSportsSync));
+    sockAvailEvents.forEach((evt) => socket.on(evt, handleAvailabilitySync));
 
-    window.addEventListener('pams:slot_booking_updated', handleAvailabilitySync);
-    window.addEventListener('pams:realtime_booking_confirmed', handleAvailabilitySync);
-    window.addEventListener('pams:realtime_booking_cancelled', handleAvailabilitySync);
-    window.addEventListener('storage', handleAvailabilitySync);
+    const winAvailEvents = [
+      'pams:slot_booking_updated',
+      'pams:realtime_booking_confirmed',
+      'pams:realtime_booking_cancelled',
+      'pams:workflow_booking_updated',
+      'pams:realtime_trainer_updated',
+      'pams:realtime_user_updated',
+      'pams:realtime_attendance_updated',
+      'pams:realtime_reconnect_sync',
+      'storage',
+    ];
+    winAvailEvents.forEach((evt) => window.addEventListener(evt, handleAvailabilitySync));
 
     return () => {
-      socket.off('sportsUpdated', handleSportsSync);
-      socket.off('courtsUpdated', handleCourtsSync);
-      socket.off('courtAvailabilityUpdated', handleAvailabilitySync);
-      socket.off('bookingCreated', handleAvailabilitySync);
-      socket.off('bookingConfirmed', handleAvailabilitySync);
-      socket.off('bookingCancelled', handleAvailabilitySync);
-      socket.off('paymentStatusUpdated', handleSportsSync);
-      socket.off('pricingUpdated', handleSportsSync);
-      window.removeEventListener('pams:slot_booking_updated', handleAvailabilitySync);
-      window.removeEventListener('pams:realtime_booking_confirmed', handleAvailabilitySync);
-      window.removeEventListener('pams:realtime_booking_cancelled', handleAvailabilitySync);
-      window.removeEventListener('storage', handleAvailabilitySync);
+      sockSyncEvents.forEach((evt) => socket.off(evt, handleSportsSync));
+      sockAvailEvents.forEach((evt) => socket.off(evt, handleAvailabilitySync));
+      winAvailEvents.forEach((evt) => window.removeEventListener(evt, handleAvailabilitySync));
     };
   }, []);
 

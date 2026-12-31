@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Ticket = require('../../models/Ticket');
+const { emitSocketEvent, emitToUser, emitToAdmins } = require('../../socket');
 
 // POST /api/tickets - Customer raises a support/service ticket
 const createTicket = async (req, res) => {
@@ -65,6 +66,13 @@ const createTicket = async (req, res) => {
     await newTicket.save();
 
     console.log(`🎫 [Support Ticket API] New ticket logged: ${newTicket.ticketId} by ${newTicket.customerName} (${newTicket.subject}) -> Synced to Receptionist Dashboard.`);
+
+    try {
+      const tObj = newTicket.toObject ? newTicket.toObject() : newTicket;
+      emitSocketEvent('ticket:created', { ticket: tObj });
+      emitToAdmins('ticket:created', { ticket: tObj });
+      if (newTicket.customerId) emitToUser(newTicket.customerId, 'ticket:created', { ticket: tObj });
+    } catch (sockErr) {}
 
     return res.status(201).json({
       status: 'success',
@@ -262,6 +270,13 @@ const updateTicket = async (req, res) => {
     }
 
     console.log(`🎫 [Support Ticket API] Ticket ${updated.ticketId} updated -> Status: ${updated.status}`);
+
+    try {
+      const tObj = updated.toObject ? updated.toObject() : updated;
+      emitSocketEvent('ticket:updated', { ticket: tObj });
+      emitToAdmins('ticket:updated', { ticket: tObj });
+      if (updated.customerId) emitToUser(updated.customerId, 'ticket:updated', { ticket: tObj });
+    } catch (sockErr) {}
 
     return res.status(200).json({
       status: 'success',

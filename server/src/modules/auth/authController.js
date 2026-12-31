@@ -134,7 +134,7 @@ const login = async (req, res) => {
     const cleanPassword = password.trim();
 
     // Look up user in database - explicitly select password
-    const user = await User.findOne({ email: lowerEmail }).select('+password');
+    const user = await User.findOne({ email: lowerEmail }).select('+password +failedLoginAttempts +lockUntil');
     // Unified error message to prevent user enumeration
     if (!user) {
       return res.status(401).json({
@@ -143,21 +143,39 @@ const login = async (req, res) => {
       });
     }
 
-    if (user.status === 'suspended') {
+    if (user.isActive === false || String(user.status || '').toLowerCase() === 'suspended') {
       return res.status(403).json({
         status: 'error',
         message: 'This account has been suspended by the Super Admin.',
       });
     }
 
+    if (user.lockUntil && user.lockUntil.getTime() > Date.now()) {
+      const waitMins = Math.max(1, Math.ceil((user.lockUntil.getTime() - Date.now()) / 60000));
+      return res.status(429).json({
+        status: 'error',
+        message: `Account temporarily locked due to repeated failed attempts. Try again in ${waitMins} minute(s).`,
+      });
+    }
+
     // Verify password with bcrypt
     const isMatch = await user.matchPassword(cleanPassword);
     if (!isMatch) {
+      const nextAttempts = (user.failedLoginAttempts || 0) + 1;
+      const updateLock = nextAttempts >= 10
+        ? { failedLoginAttempts: 0, lockUntil: new Date(Date.now() + 15 * 60 * 1000) }
+        : { failedLoginAttempts: nextAttempts };
+      User.updateOne({ _id: user._id }, { $set: updateLock }).catch(() => {});
       return res.status(401).json({
         status: 'error',
         message: 'Invalid email or password.',
       });
     }
+
+    User.updateOne(
+      { _id: user._id },
+      { $set: { lastLogin: new Date(), failedLoginAttempts: 0, lockUntil: null } }
+    ).catch(() => {});
 
     // Sign genuine JWT
     const token = generateToken(user);

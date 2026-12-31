@@ -20,10 +20,10 @@ router.post('/forgot-password', otpLimiter, forgotPassword);
 router.post('/reset-password', authLimiter, resetPassword);
 router.get('/me', protect, getMe);
 
-// Allow any user to change/set password via POST, PUT, or PATCH
-router.post('/change-password', optionalAuth, authLimiter, changePassword);
-router.put('/change-password', optionalAuth, authLimiter, changePassword);
-router.patch('/change-password', optionalAuth, authLimiter, changePassword);
+// Change password strictly requires an authenticated session (public resets use /forgot-password + /reset-password OTP)
+router.post('/change-password', protect, authLimiter, changePassword);
+router.put('/change-password', protect, authLimiter, changePassword);
+router.patch('/change-password', protect, authLimiter, changePassword);
 
 router.post('/logout', logout);
 router.delete('/me', protect, deleteAccount);

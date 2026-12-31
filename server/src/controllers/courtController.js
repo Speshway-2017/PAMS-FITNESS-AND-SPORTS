@@ -3,6 +3,7 @@ const Court = require('../models/Court');
 const SportsService = require('../models/SportsService');
 const ActivityLog = require('../models/ActivityLog');
 const { emitSocketEvent } = require('../socket');
+const { ROLES, normalizeRole } = require('../constants/roles');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -204,7 +205,31 @@ const createCourt = async (req, res) => {
 // @access  Admin / SuperAdmin
 const updateCourt = async (req, res) => {
   try {
-    const court = await Court.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const allowedFields = [
+      'name',
+      'facility',
+      'sport',
+      'courtType',
+      'surface',
+      'courts',
+      'capacity',
+      'pricePerHour',
+      'peakPricePerHour',
+      'timings',
+      'status',
+      'description',
+      'image',
+      'slots',
+      'slotAvailability',
+    ];
+    const safeUpdate = {};
+    allowedFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        safeUpdate[field] = req.body[field];
+      }
+    });
+
+    const court = await Court.findByIdAndUpdate(req.params.id, safeUpdate, { new: true, runValidators: true });
 
     if (!court) {
       return res.status(404).json({ success: false, message: 'Court not found' });
@@ -320,6 +345,23 @@ const deleteCourt = async (req, res) => {
 const updateCourtAvailability = async (req, res) => {
   try {
     const { dateStr, slot, status, fullMap } = req.body;
+    const normRole = normalizeRole(req.user?.role);
+    const isStaff = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RECEPTIONIST].includes(normRole);
+
+    // Restrict bulk schedule overrides and admin slot toggles (available/blocked/maintenance) strictly to staff
+    if (fullMap && !isStaff) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Only administrative staff can perform bulk court availability overrides.',
+      });
+    }
+    if (status && String(status).toLowerCase().trim() !== 'booked' && !isStaff) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Only administrative staff can unblock or lock court slots.',
+      });
+    }
+
     const court = await findCourtByIdOrName(req.params.id);
 
     if (!court) {

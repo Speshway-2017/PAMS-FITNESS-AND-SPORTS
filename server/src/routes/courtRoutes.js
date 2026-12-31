@@ -8,12 +8,12 @@ const {
   deleteCourt,
   updateCourtAvailability,
 } = require('../controllers/courtController');
-const { protect, authorize } = require('../middlewares/authMiddleware');
+const { protect, authorize, optionalAuth } = require('../middlewares/authMiddleware');
 
 // Public endpoints to read courts and court availability
 router.get('/', getAllCourts);
 router.get('/:id', getCourtById);
-router.patch('/:id/availability', updateCourtAvailability);
+router.patch('/:id/availability', optionalAuth, updateCourtAvailability);
 
 // Admin-protected endpoints to create, update, and delete courts
 router.post('/', protect, authorize('superadmin', 'admin'), createCourt);

@@ -135,7 +135,13 @@ export default function CustomerDashboard({
 }) {
   const isSportsMode = dashboardMode === "sports";
   const { user: authUser, logout, setUser: setAuthUser } = useAuth();
-  const user = propUser || authUser || {};
+  const baseUser = authUser || propUser || {};
+  const [liveMemberProfile, setLiveMemberProfile] = useState(() => baseUser);
+  const user = useMemo(
+    () => ({ ...(baseUser || {}), ...(liveMemberProfile || {}) }),
+    [baseUser, liveMemberProfile]
+  );
+  const activeUser = user;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { cmsData } = useLandingPageCMS();
@@ -203,20 +209,14 @@ export default function CustomerDashboard({
   const [selectedTrainerDossier, setSelectedTrainerDossier] = useState(null);
   const [dossierSubTab, setDossierSubTab] = useState("workout-plan");
   const [dossierWorkoutDay, setDossierWorkoutDay] = useState("day1");
-  const [liveMemberProfile, setLiveMemberProfile] = useState(user);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-
-  const activeUser = useMemo(
-    () => ({ ...(user || {}), ...(liveMemberProfile || {}) }),
-    [user, liveMemberProfile]
-  );
 
   const fetchMemberDossier = useCallback(async () => {
     try {
       const res = await api.get("/api/auth/me");
       const freshUser = res.data?.data?.user || res.data?.user || res.data?.data;
       if (freshUser && (freshUser._id || freshUser.id)) {
-        setLiveMemberProfile(freshUser);
+        setLiveMemberProfile((prev) => ({ ...(prev || {}), ...freshUser }));
         if (typeof setAuthUser === "function") {
           setAuthUser((prev) => {
             if (prev && prev.email && freshUser.email && prev.email.toLowerCase() !== freshUser.email.toLowerCase()) {
@@ -230,22 +230,34 @@ export default function CustomerDashboard({
   }, [setAuthUser]);
 
   useEffect(() => {
-    setLiveMemberProfile((prev) => ({ ...prev, ...user }));
-  }, [user]);
+    const incoming = authUser || propUser;
+    if (incoming) {
+      setLiveMemberProfile((prev) => ({ ...(prev || {}), ...incoming }));
+    }
+  }, [authUser, propUser]);
 
+  const dossierSyncTimerRef = useRef(null);
   useEffect(() => {
     fetchMemberDossier();
-    const handleSync = () => fetchMemberDossier();
+    const handleSync = () => {
+      if (dossierSyncTimerRef.current) clearTimeout(dossierSyncTimerRef.current);
+      dossierSyncTimerRef.current = setTimeout(() => {
+        fetchMemberDossier();
+      }, 150);
+    };
     window.addEventListener("pams:realtime_user_updated", handleSync);
     window.addEventListener("pams:workflow_booking_updated", handleSync);
+    window.addEventListener("pams:realtime_reconnect_sync", handleSync);
     const socket = getSocket();
-    const events = ["userUpdated", "user:updated", "trainer:assigned", "booking:statusUpdated"];
+    const events = ["userUpdated", "user:updated", "trainer:assigned", "booking:statusUpdated", "coaching:updated", "membership:updated"];
     if (socket) {
       events.forEach((evt) => socket.on(evt, handleSync));
     }
     return () => {
+      if (dossierSyncTimerRef.current) clearTimeout(dossierSyncTimerRef.current);
       window.removeEventListener("pams:realtime_user_updated", handleSync);
       window.removeEventListener("pams:workflow_booking_updated", handleSync);
+      window.removeEventListener("pams:realtime_reconnect_sync", handleSync);
       if (socket) {
         events.forEach((evt) => socket.off(evt, handleSync));
       }
@@ -809,7 +821,7 @@ export default function CustomerDashboard({
     setTrainerBookings(combined);
     setAssignedBookingCoaches(assignedOnly);
     setTrainerBookingsLoading(false);
-  }, [activeUser, user]);
+  }, [user?._id, user?.id, user?.email, user?.phone, user?.name]);
 
   // Fetch Live Master Trainers
   const fetchLiveTrainers = useCallback(async () => {
@@ -1020,27 +1032,53 @@ export default function CustomerDashboard({
     return list;
   }, [activeUser, user, liveTrainersList, trainerBookings, assignedBookingCoaches, isSportsMode]);
 
-  // Initial Fetch for attendance, payments, trainer bookings & live trainers
+  // Initial Fetch & comprehensive debounced real-time sync for attendance, payments, bookings, coaches & profile
   useEffect(() => {
     fetchLiveTrainers();
-    if (activeUser?._id || activeUser?.email || activeUser?.customerId || activeUser?.name) {
+    if (user?._id || user?.email || user?.customerId || user?.name) {
       fetchAttendance();
       fetchPayments();
       fetchTrainerBookings();
     }
 
+    let syncTimer = null;
+    let attTimer = null;
+    let payTimer = null;
+
     const handleSync = () => {
-      fetchMemberDossier();
-      fetchLiveTrainers();
-      fetchTrainerBookings();
+      if (syncTimer) clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        fetchLiveTrainers();
+        fetchTrainerBookings();
+      }, 150);
+    };
+    const handleAttendanceSync = () => {
+      if (attTimer) clearTimeout(attTimer);
+      attTimer = setTimeout(() => fetchAttendance(), 150);
+    };
+    const handlePaymentSync = () => {
+      if (payTimer) clearTimeout(payTimer);
+      payTimer = setTimeout(() => fetchPayments(), 150);
+    };
+    const handleReconnectSync = () => {
+      handleSync();
+      handleAttendanceSync();
+      handlePaymentSync();
+      fetchSportsData();
     };
 
-    window.addEventListener("titan_booking_created", handleSync);
-    window.addEventListener("pams:workflow_booking_updated", handleSync);
-    window.addEventListener("pams:slot_booking_updated", handleSync);
-    window.addEventListener("pams:realtime_user_updated", handleSync);
-    window.addEventListener("pams:sports_data_updated", handleSync);
-    window.addEventListener("storage", handleSync);
+    const syncWinEvents = [
+      "titan_booking_created",
+      "pams:workflow_booking_updated",
+      "pams:slot_booking_updated",
+      "pams:realtime_user_updated",
+      "pams:sports_data_updated",
+      "storage",
+    ];
+    syncWinEvents.forEach((evt) => window.addEventListener(evt, handleSync));
+    window.addEventListener("pams:realtime_attendance_updated", handleAttendanceSync);
+    window.addEventListener("pams:realtime_payment_updated", handlePaymentSync);
+    window.addEventListener("pams:realtime_reconnect_sync", handleReconnectSync);
 
     const socket = getSocket();
     const sockEvents = [
@@ -1051,23 +1089,32 @@ export default function CustomerDashboard({
       "booking:cancelled",
       "userUpdated",
       "user:updated",
+      "coaching:updated",
+      "membership:updated",
     ];
+    const attSockEvents = ["attendance:created", "attendance:updated"];
+    const paySockEvents = ["paymentStatusUpdated", "membership:updated"];
     if (socket) {
       sockEvents.forEach((evt) => socket.on(evt, handleSync));
+      attSockEvents.forEach((evt) => socket.on(evt, handleAttendanceSync));
+      paySockEvents.forEach((evt) => socket.on(evt, handlePaymentSync));
     }
 
     return () => {
-      window.removeEventListener("titan_booking_created", handleSync);
-      window.removeEventListener("pams:workflow_booking_updated", handleSync);
-      window.removeEventListener("pams:slot_booking_updated", handleSync);
-      window.removeEventListener("pams:realtime_user_updated", handleSync);
-      window.removeEventListener("pams:sports_data_updated", handleSync);
-      window.removeEventListener("storage", handleSync);
+      if (syncTimer) clearTimeout(syncTimer);
+      if (attTimer) clearTimeout(attTimer);
+      if (payTimer) clearTimeout(payTimer);
+      syncWinEvents.forEach((evt) => window.removeEventListener(evt, handleSync));
+      window.removeEventListener("pams:realtime_attendance_updated", handleAttendanceSync);
+      window.removeEventListener("pams:realtime_payment_updated", handlePaymentSync);
+      window.removeEventListener("pams:realtime_reconnect_sync", handleReconnectSync);
       if (socket) {
         sockEvents.forEach((evt) => socket.off(evt, handleSync));
+        attSockEvents.forEach((evt) => socket.off(evt, handleAttendanceSync));
+        paySockEvents.forEach((evt) => socket.off(evt, handlePaymentSync));
       }
     };
-  }, [activeUser?._id, activeUser?.email, fetchMemberDossier, fetchTrainerBookings, fetchLiveTrainers]);
+  }, [user?._id, user?.email, fetchTrainerBookings, fetchLiveTrainers]);
 
   // Handle Quick 1-Tap Check-In
   const handleQuickCheckIn = async () => {

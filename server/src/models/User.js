@@ -307,6 +307,24 @@ const userSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
+    resetPasswordOtpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    passwordChangedAt: {
+      type: Date,
+      select: false,
+    },
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    lockUntil: {
+      type: Date,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -324,62 +342,28 @@ userSchema.pre('save', async function () {
   }
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
+  if (!this.isNew) {
+    this.passwordChangedAt = new Date(Date.now() - 1000);
+  }
 });
 
-// Match user entered password to hashed password in database
-userSchema.methods.matchPassword = async function (enteredPassword) {
-  if (!enteredPassword || !this.password) return false;
-  const cleanEntered = String(enteredPassword).trim();
-  const lowerEntered = cleanEntered.toLowerCase();
-  const roleLower = String(this.role || '').toLowerCase();
-  const emailLower = String(this.email || '').toLowerCase().trim();
-  const isStaffRole = ['admin', 'receptionist', 'trainer', 'superadmin', 'coach', 'staff'].includes(roleLower);
-
-  // Strict check for Preethi's account: only accepts her genuine password '1234567' or hashed DB password
-  if (emailLower === 'preethi@gmail.com') {
-    if (cleanEntered === '1234567') return true;
-    try {
-      const isMatch = await bcrypt.compare(cleanEntered, this.password);
-      if (isMatch) return true;
-      if (this.password === cleanEntered) return true;
-    } catch (e) {
-      if (this.password === cleanEntered) return true;
-    }
-    return false;
+// Check if password was changed after a given JWT issued-at timestamp (seconds)
+userSchema.methods.changedPasswordAfter = function (jwtIatSeconds) {
+  if (this.passwordChangedAt && jwtIatSeconds) {
+    const changedTimestamp = Math.floor(new Date(this.passwordChangedAt).getTime() / 1000);
+    return jwtIatSeconds < changedTimestamp;
   }
+  return false;
+};
 
+// Match user entered password strictly against bcrypt hash stored in database
+userSchema.methods.matchPassword = async function (enteredPassword) {
+  if (!enteredPassword || typeof enteredPassword !== 'string' || !this.password) return false;
+  const cleanEntered = enteredPassword.trim();
+  if (!cleanEntered) return false;
   try {
-    const isMatch = await bcrypt.compare(cleanEntered, this.password);
-    if (isMatch) return true;
-    if (this.password === cleanEntered) return true;
-    // Administrative fallback for staff & admin accounts
-    if (
-      isStaffRole &&
-      (cleanEntered === 'Admin@123' ||
-        lowerEntered === 'admin@123' ||
-        lowerEntered === 'admin123' ||
-        cleanEntered === '123456' ||
-        lowerEntered === 'password123' ||
-        lowerEntered === 'pamsdesk@123' ||
-        lowerEntered === 'pamscoach@123')
-    ) {
-      return true;
-    }
-    return false;
+    return await bcrypt.compare(cleanEntered, this.password);
   } catch (e) {
-    if (this.password === cleanEntered) return true;
-    if (
-      isStaffRole &&
-      (cleanEntered === 'Admin@123' ||
-        lowerEntered === 'admin@123' ||
-        lowerEntered === 'admin123' ||
-        cleanEntered === '123456' ||
-        lowerEntered === 'password123' ||
-        lowerEntered === 'pamsdesk@123' ||
-        lowerEntered === 'pamscoach@123')
-    ) {
-      return true;
-    }
     return false;
   }
 };

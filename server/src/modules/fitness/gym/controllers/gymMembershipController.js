@@ -1,5 +1,7 @@
 const User = require('../../../../models/User');
 const Payment = require('../../../../models/Payment');
+const { emitSocketEvent, emitToUser, emitToAdmins } = require('../../../../socket');
+const { createAndEmitNotification } = require('../../../../utils/notificationHelper');
 
 // PUT /api/users/:id/membership - Update/Purchase/Renew customer membership
 const updateMembership = async (req, res) => {
@@ -60,6 +62,28 @@ const updateMembership = async (req, res) => {
       } catch (payErr) {
         console.warn('Failed to record renewal payment:', payErr.message);
       }
+    }
+
+    try {
+      const userObj = updated.toObject ? updated.toObject() : updated;
+      emitToUser(updated._id, 'user:updated', { user: userObj });
+      emitToUser(updated._id, 'membership:updated', { user: userObj, plan });
+      emitSocketEvent('userUpdated', { user: userObj });
+      emitSocketEvent('paymentStatusUpdated', {
+        userId: updated._id,
+        plan,
+        amount: Number(amount) || 0,
+      });
+      emitToAdmins('user:updated', { user: userObj });
+      await createAndEmitNotification({
+        recipientId: updated._id,
+        recipientRole: 'CUSTOMER',
+        title: 'Membership Updated',
+        description: `Your ${plan} (${planDuration}) membership is now active until ${updated.membershipExpiry}.`,
+        notificationType: 'membership_updated',
+      });
+    } catch (sockErr) {
+      console.warn('Update membership socket broadcast warning:', sockErr.message);
     }
 
     res.status(200).json({

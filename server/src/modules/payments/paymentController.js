@@ -11,6 +11,7 @@ const Payment = require('../../models/Payment');
 const User = require('../../models/User');
 const Booking = require('../../models/Booking');
 const { ROLES, normalizeRole } = require('../../constants/roles');
+const { emitSocketEvent, emitToUser } = require('../../socket');
 
 const cleanKey = (k) => (k ? String(k).trim().replace(/^['"\s]+|['"\s]+$/g, '').replace(/[\r\n]+/g, '') : '');
 
@@ -255,6 +256,17 @@ const verifyPayment = async (req, res) => {
 
     console.log(`💳 Payment Verified & Saved: ${invoiceId} for ${updatedUser.name} (${planName})`);
 
+    try {
+      const userObj = updatedUser.toObject ? updatedUser.toObject() : updatedUser;
+      const payObj = newPayDoc.toObject ? newPayDoc.toObject() : newPayDoc;
+      emitSocketEvent('paymentStatusUpdated', { payment: payObj, user: userObj });
+      emitSocketEvent('userUpdated', { user: userObj });
+      emitToUser(updatedUser._id, 'user:updated', { user: userObj });
+      emitToUser(updatedUser._id, 'membership:updated', { user: userObj, plan: planName });
+    } catch (sockErr) {
+      console.warn('Payment verify socket warning:', sockErr.message);
+    }
+
     return res.status(200).json({
       status: 'success',
       message: `Payment verified successfully! ${planName} activated until ${expiryDateStr}.`,
@@ -278,12 +290,11 @@ const verifyPayment = async (req, res) => {
 const getAllPayments = async (req, res) => {
   try {
     const callerRole = normalizeRole(req.user?.role);
-    const isCustomer = callerRole === ROLES.CUSTOMER;
-    const myId = req.user?._id?.toString() || req.user?.id?.toString();
+    const isStaff = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RECEPTIONIST].includes(callerRole);
     const myEmail = (req.user?.email || '').toLowerCase().trim();
 
     let query = {};
-    if (isCustomer) {
+    if (!isStaff) {
       query = {
         $or: [
           { userId: req.user._id },
@@ -347,6 +358,9 @@ const deletePayment = async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ status: 'error', message: 'Payment record not found.' });
     }
+    try {
+      emitSocketEvent('paymentStatusUpdated', { deletedId: id });
+    } catch (sockErr) {}
     return res.status(200).json({ status: 'success', message: 'Payment record deleted successfully.' });
   } catch (error) {
     return res.status(500).json({ status: 'error', message: error.message });

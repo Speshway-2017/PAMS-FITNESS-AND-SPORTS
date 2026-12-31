@@ -1567,24 +1567,40 @@ export default function TrainerDashboard({ user: propUser, onLogout }) {
     fetchLiveCustomers();
   }, [user]);
 
-  // Real-time socket listener: re-fetch customers when an athlete is assigned/updated
+  // Real-time socket listener: re-fetch customers & schedules on assignment/booking/attendance/coaching updates
   useEffect(() => {
     const handleUserUpdated = () => {
       fetchLiveCustomers();
     };
-    // Listen to custom DOM event dispatched by socket.js and receptionist
-    window.addEventListener('pams:realtime_user_updated', handleUserUpdated);
-    // Also listen directly on the socket
+    const winEvents = [
+      'pams:realtime_user_updated',
+      'pams:workflow_booking_updated',
+      'pams:realtime_trainer_updated',
+      'pams:realtime_attendance_updated',
+      'pams:realtime_reconnect_sync',
+    ];
+    winEvents.forEach((evt) => window.addEventListener(evt, handleUserUpdated));
+
     const socket = getSocket();
+    const sockEvents = [
+      'userUpdated',
+      'user:updated',
+      'trainer:assigned',
+      'booking:updated',
+      'bookingConfirmed',
+      'booking:statusUpdated',
+      'booking:cancelled',
+      'coaching:updated',
+      'attendance:created',
+      'attendance:updated',
+    ];
     if (socket) {
-      socket.on('userUpdated', handleUserUpdated);
-      socket.on('user:updated', handleUserUpdated);
+      sockEvents.forEach((evt) => socket.on(evt, handleUserUpdated));
     }
     return () => {
-      window.removeEventListener('pams:realtime_user_updated', handleUserUpdated);
+      winEvents.forEach((evt) => window.removeEventListener(evt, handleUserUpdated));
       if (socket) {
-        socket.off('userUpdated', handleUserUpdated);
-        socket.off('user:updated', handleUserUpdated);
+        sockEvents.forEach((evt) => socket.off(evt, handleUserUpdated));
       }
     };
   }, [user]);
